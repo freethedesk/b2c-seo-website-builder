@@ -35,6 +35,7 @@ import {
 import { HomeHero, InnerHero } from '@/components/site/heroes';
 import { ArticleLayout, Prose } from '@/components/site/pages';
 import { Section, SectionHeading, type Band } from '@/components/site/sections';
+import { AccountForm, CartView, WishListView, type Reach } from '@/components/site/ShopLists';
 import { bookingLink } from '@/lib/business';
 import type { Block, ContentEntry, Site, Detail } from '@/lib/site-content';
 import type { PhotoTile } from '@/lib/site-helpers';
@@ -118,8 +119,17 @@ const SOCIAL: Record<string, string> = { facebook: 'Facebook', instagram: 'Insta
 
 /* ------------------------------------------------------------------------------------------------ routes */
 
+/** A cart, wish list or account page holds nothing to find: it is never indexed, whatever the rest of the site is. */
+const PRIVATE_BLOCKS = new Set(['cart', 'wishlist', 'account']);
+export const isPrivatePage = (e: ContentEntry) => e.data.blocks.some((b) => PRIVATE_BLOCKS.has(b.type));
+
 function metaFor(site: Site, e: ContentEntry): Metadata {
-  return { title: e.data.metaTitle, description: e.data.metaDescription, alternates: { canonical: site.helpers.canonical(e.data.path) } };
+  return {
+    title: e.data.metaTitle,
+    description: e.data.metaDescription,
+    alternates: { canonical: site.helpers.canonical(e.data.path) },
+    ...(isPrivatePage(e) ? { robots: { index: false, follow: true } } : {}),
+  };
 }
 
 function joined(segments: string[]): string {
@@ -172,6 +182,13 @@ function bander() {
 }
 
 /** A contact line from the contract: a written value, or the phone, email or a social page from business.ts. */
+/** Who a shop's checkout and sign-in send the visitor to instead: the phone, and the store where customers walk in. */
+export function reachOf(site: Site): Reach {
+  const { business } = site;
+  const walkIn = business.bookingAction?.icon === 'pin' && business.address.street;
+  return { name: business.name, phone: business.phone, phoneHref: business.phoneHref, ...(walkIn ? { visit: `${business.address.street}, ${business.address.suburb}` } : {}) };
+}
+
 function contactLine(site: Site, d: Detail): ContactLine {
   const { business } = site;
   if (d.key === 'phone') return { label: d.label, value: business.phone, href: business.phoneHref };
@@ -359,6 +376,34 @@ function BandBlock({ site, entry, block, band, custom }: { site: Site; entry: Co
         </Section>
       );
     }
+    case 'cart':
+      return (
+        <Section id={block.id} band={band}>
+          <CartView reach={reachOf(site)} browse={{ label: block.link.label, href: helpers.href(block.link.href) }} />
+        </Section>
+      );
+    case 'wishlist':
+      return (
+        <Section id={block.id} band={band}>
+          <WishListView browse={{ label: block.link.label, href: helpers.href(block.link.href) }} share={block.share} cartHref={helpers.href('/cart')} />
+        </Section>
+      );
+    case 'account':
+      return (
+        <Section id={block.id} band={band}>
+          <AccountForm
+            action={block.action}
+            title={block.title}
+            text={block.text}
+            fields={block.fields}
+            button={block.button}
+            forgot={block.forgot}
+            aside={block.aside && { ...block.aside, link: { label: block.aside.link.label, href: helpers.href(block.aside.link.href) } }}
+            link={block.link && { label: block.link.label, href: helpers.href(block.link.href) }}
+            reach={reachOf(site)}
+          />
+        </Section>
+      );
     case 'custom':
       return <Custom site={site} entry={entry} name={block.name} custom={custom} />;
   }

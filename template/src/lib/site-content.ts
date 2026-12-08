@@ -102,6 +102,34 @@ export const blockSchema = z.discriminatedUnion('type', [
     .strict(),
   /** The business's map (business.ts mapEmbed) beside an h2 and a line. */
   z.object({ type: z.literal('map'), ...at, title: z.string(), text: z.string() }).strict(),
+  /** A shop's cart (ShopLists.tsx): the visitor's products, kept in their browser. `link` leads back to the products. */
+  z.object({ type: z.literal('cart'), ...at, link }).strict(),
+  /**
+   * A shop's wish list: what the visitor saved with a product's heart, kept in their browser, each with Add to cart.
+   * `link` as the cart's; `share` the words of a link that sends the list from the visitor's own mail app.
+   */
+  z.object({ type: z.literal('wishlist'), ...at, link, share: z.string().optional() }).strict(),
+  /**
+   * A sign-in or create-account form, field for field and in the original's words, that sends nothing (AccountForm):
+   * `title` and `text` head it, `button` is its button. Sign-in may have `forgot` (the reset form the original opens
+   * in place) and `aside` (the panel beside it that leads to creating an account); `link` is a plain link under it.
+   */
+  z
+    .object({
+      type: z.literal('account'),
+      ...at,
+      action: z.enum(['sign-in', 'create']),
+      title: z.string().optional(),
+      text: z.string().optional(),
+      fields: z
+        .array(z.object({ label: z.string(), type: z.enum(['text', 'email', 'password']), required: z.boolean().optional(), autocomplete: z.string().optional() }).strict())
+        .min(1),
+      button: z.string(),
+      forgot: z.object({ label: z.string(), text: z.string(), field: z.string(), button: z.string(), cancel: z.string() }).strict().optional(),
+      aside: z.object({ title: z.string(), text: z.string(), link }).strict().optional(),
+      link: link.optional(),
+    })
+    .strict(),
   /** A one-off component the page's route names (`custom` in contentRoutes / homeRoute); the exception, with a reason. */
   z.object({ type: z.literal('custom'), ...at, after: z.string().optional(), name: z.string() }).strict(),
 ]);
@@ -323,6 +351,7 @@ export function defineSite({ business, settings, related }: { business: Business
         if (b.type === 'cards') b.cards.forEach((c) => known(c, from));
         if (b.type === 'picker') [...b.items, ...(b.closing ? [b.closing] : [])].forEach((i) => known(i.href, from));
         if ('link' in b && b.link) known(b.link.href, from);
+        if (b.type === 'account' && b.aside) known(b.aside.link.href, from);
         if (b.type === 'split') used.push([from, b.image, b.imageAlt]);
         if (b.type === 'photos') {
           for (const ph of b.photos) {

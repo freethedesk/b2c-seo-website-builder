@@ -14,7 +14,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const BLOCKS = ['split', 'picker', 'cards', 'reviews', 'steps', 'photos', 'area', 'faqs', 'contact', 'map', 'custom'];
+export const BLOCKS = ['split', 'picker', 'cards', 'reviews', 'steps', 'photos', 'area', 'faqs', 'contact', 'map', 'cart', 'wishlist', 'account', 'custom'];
 const KINDS = ['home', 'page', 'service'];
 const JOB_LISTS = ['forms', 'booking', 'downloads', 'logins', 'maps', 'addons'];
 const HEX = /^#[0-9a-f]{6}$/i;

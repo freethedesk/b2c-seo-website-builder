@@ -91,6 +91,9 @@ Each has a `type`, and may have an `id` and a `band`.
 | `faqs` | `title`, `kicker?`, `items` | questions |
 | `contact` | `title`, `text`, `formLabel`, `details` (`{ id, title, lines }`) | the form beside the contact details |
 | `map` | `title`, `text` | the business's map beside a line |
+| `cart` | `link` (back to the products) | a shop's cart: lines, quantities, subtotal, Check out |
+| `wishlist` | `link`, `share?` (the words of a share-by-email link) | the saved products, each with Add to cart and Remove |
+| `account` | `action` (`sign-in` or `create`), `fields` (`{ label, type, required?, autocomplete? }`), `button`, `title?`, `text?`, `forgot?`, `aside?`, `link?` | the original's sign-in or create-account form, sending nothing |
 | `custom` | `name`, `after?` | a custom component, by name |
 
 A block with `after: <h2 id>` sits inside the body, under that section. A contact line is `{ label, key }` for a fact
@@ -209,6 +212,26 @@ Compose it from the library's own pieces where they fit, so it sits in the page'
 
 A business with a phone number has a call button in the nav bar and a call-and-book bar along the bottom of the
 screen. Both come from the library; a site never removes them.
+
+## A shop's cart, wish list and account
+
+`ShopLists.tsx`, with `lib/shop-lists.ts`. The cart and the wish list work in the visitor's browser, stored under the
+site's own folder, so sites that share an address keep separate carts. Their pages are the `cart` and `wishlist`
+blocks; a product page places the rest:
+
+| Piece | Props | Draws |
+|---|---|---|
+| `AddToCart` | `item`, `choices?` (`{ name, price?, outOfStock? }`), `choiceLabel?`, `outOfStock?`, `cartHref` | the choices as radio buttons, the quantity, Add to cart, and what went in |
+| `WishButton` | `item`, `variant` (`card`: a heart on a product card, outside its link; `panel`: a full button) | the heart |
+| `CartCount` | none | the count on the header's cart icon (the icon's link must be `relative`) |
+
+An `item` is `{ key, name, href, price?, image? }`, with addresses as the site serves them (`helpers.href`,
+`helpers.asset`) and the price as the shop prints it. **Checkout and signing in send nothing.** Check out says nothing
+was ordered and offers the phone, and the store where customers walk in (`bookingAction.icon: 'pin'`). The account
+forms are the original's, field for field and in its words: sign-in's `forgot` is the reset form it opens in place
+(`{ label, text, field, button, cancel }`), and `aside` the panel beside it that leads to creating an account. They
+check what is typed as a live form would, then clear the password and say nothing was sent. Their fields have no
+names, so not even a submit before the page has loaded carries anything.
 
 ## Enquiry forms
 
