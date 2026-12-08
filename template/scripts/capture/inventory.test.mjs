@@ -1,0 +1,112 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { bookingSystem, buildInventory, cloudflareEmail, normalPhone, readHtml } from './inventory.mjs';
+
+const frame = (title, body) => `<html><head><title>${title}</title></head><body>
+<header><nav><ul><li><a href="/hot-water/">Hot Water Systems</a></li><li><a href="/blocked-drains/">Blocked Drains</a></li><li><a href="/contact/">Contact</a></li></ul></nav></header>
+<main>${body}</main>
+<footer><p>Acme Plumbing, 12 Smith St, Mandurah, WA 6210. Licence PL 1234 5678.</p><a href="tel:0855503177">(08) 5550 3177</a>
+<div><a href="https://www.facebook.com/acmeplumbing">Facebook</a><a href="https://www.facebook.com/sharer/sharer.php?u=x">Share</a></div>
+<p>Website by <a href="https://www.instagram.com/webstudio">Web Studio</a></p></footer></body></html>`;
+const filler = (seed) => Array.from({ length: 170 }, (_, i) => `word${(seed * 31 + i * 17) % 900}`).join(' ');
+const site = 'https://acme.test/';
+const pages = () => [
+  readHtml(frame('Acme Plumbing', `<h1>Plumbers in Mandurah</h1><p>${filler(1)}</p><h2>Gas Fitting</h2>
+    <a href="https://acme.cliniko.com/bookings">Book online</a><a href="/files/price-list.pdf">Price list</a>
+    <a href="https://portal.acme-clients.test/">Client portal</a><iframe src="https://www.google.com/maps/embed?pb=1"></iframe>`), site),
+  readHtml(frame('Hot water', `<h1>Hot water systems</h1><p>${filler(2)}</p>`), `${site}hot-water/`),
+  readHtml(frame('Blocked drains', `<h1>Blocked drains</h1><p>${filler(2)}</p>`), `${site}blocked-drains/`),
+  readHtml(frame('Contact', `<h1>Contact us</h1><p>Email <span data-cfemail="1a727f7676755a7b79777f346e7f696e"></span> or call 0412 345 678. Fax: (08) 5550 3178</p>
+    <form action="/send"><label for="n">Your name *</label><input id="n" name="name" required>
+    <label>Email <input type="email" name="email"></label><input type="text" name="website_hp" tabindex="-1">
+    <fieldset><legend>Job type</legend><label><input type="radio" name="job" value="gas"> Gas</label><label><input type="radio" name="job" value="water"> Water</label></fieldset>
+    <select name="suburb" aria-label="Suburb"><option>Mandurah</option><option>Halls Head</option></select>
+    <textarea name="message" placeholder="Message"></textarea><label>Leave this empty: <input type="text" name="confirm"></label><button type="submit">Send enquiry</button></form>
+    <p>See <a href="https://www.facebook.com/privacy/policy">how Facebook uses data</a>.</p>
+    <form role="search"><input name="s"></form>`), `${site}contact/`),
+];
+
+test('the inventory lists what a visitor can do and how to reach the business', () => {
+  const inventory = buildInventory(pages(), { site, savedDocuments: new Set(['price-list.pdf']) });
+
+  assert.deepEqual(inventory.forms.map((form) => [form.kind, form.action_host, form.submit, form.pages]), [['enquiry', 'acme.test', 'Send enquiry', [`${site}contact/`]]]);
+  assert.deepEqual(inventory.forms[0].fields, [
+    { label: 'Your name', name: 'name', type: 'text', required: true },
+    { label: 'Email', name: 'email', type: 'email', required: false },
+    { label: 'Job type', name: 'job', type: 'radio', required: false, options: ['Gas', 'Water'] },
+    { label: 'Suburb', name: 'suburb', type: 'select', required: false, options: ['Mandurah', 'Halls Head'] },
+    { label: 'Message', name: 'message', type: 'textarea', required: false },
+  ]);
+  assert.deepEqual(inventory.booking.map((entry) => [entry.system, entry.how, entry.url]), [['Cliniko', 'link', 'https://acme.cliniko.com/bookings']]);
+  assert.deepEqual(inventory.downloads.map((entry) => [entry.file, entry.own_host, entry.saved]), [['price-list.pdf', true, true]]);
+  assert.deepEqual(inventory.logins.map((entry) => entry.url), ['https://portal.acme-clients.test']);
+  assert.deepEqual(inventory.maps.map((entry) => entry.how), ['embed']);
+  assert.deepEqual(inventory.socials.map((entry) => [entry.network, entry.note ?? '', entry.pages]), [
+    ['Facebook', '', ['(all pages)']],
+    ['Instagram', "the web designer's credit, not the business's", ['(all pages)']],
+  ]);
+
+  const phone = (number) => inventory.contact.phones.find((entry) => entry.number === number);
+  assert.deepEqual([phone('(08) 5550 3177').tap_to_call, phone('(08) 5550 3177').pages], [true, ['(all pages)']]);
+  assert.equal(phone('0412 345 678').tap_to_call, false);
+  assert.equal(phone('(08) 5550 3178').fax, true);
+  assert.equal(inventory.contact.phones.length, 3, 'the licence number is not a phone number');
+  assert.deepEqual(inventory.contact.emails.map((entry) => entry.email), ['hello@acme.test']);
+  assert.deepEqual(inventory.contact.addresses.map((entry) => entry.address), ['12 Smith St, Mandurah, WA 6210']);
+
+  assert.deepEqual(inventory.pages.map((page) => [new URL(page.url).pathname, page.h1[0], page.thin]), [
+    ['/', 'Plumbers in Mandurah', false], ['/hot-water/', 'Hot water systems', false], ['/blocked-drains/', 'Blocked drains', false], ['/contact/', 'Contact us', true],
+  ]);
+  assert.deepEqual(inventory.duplicates.map((pair) => [pair.a, pair.b, pair.jaccard > 0.9]), [[`${site}hot-water/`, `${site}blocked-drains/`, true]]);
+  const service = (name) => inventory.named_services.find((entry) => entry.name === name);
+  assert.deepEqual([service('Hot Water Systems').where, service('Hot Water Systems').page, service('Hot Water Systems').matched_by], [['menu'], `${site}hot-water/`, 'h1']);
+  assert.deepEqual([service('Gas Fitting').where, service('Gas Fitting').page], [['heading'], null], 'a service the site names but has no page for');
+  assert.ok(!service('Contact'));
+});
+
+test('small readers', () => {
+  assert.equal(cloudflareEmail('1a727f7676755a7b79777f346e7f696e'), 'hello@acme.test');
+  assert.equal(normalPhone('+61 412 345 678'), '0412 345 678');
+  assert.equal(normalPhone('1300 123 456'), '1300 123 456');
+  assert.equal(normalPhone('12345'), null);
+  assert.equal(bookingSystem('https://bookings.nookal.com/bookings/location/ABC'), 'Nookal');
+  assert.equal(bookingSystem('https://squareup.com/appointments/book/x'), 'Square Appointments');
+  assert.equal(bookingSystem('https://squareup.com/store/x'), null);
+  assert.equal(bookingSystem('https://sandselectrical.com.au/'), null, '"cal.com" must be a whole part of the host');
+});
+
+test("an address WordPress's Email Encoder hid is read, in both its forms", () => {
+  const written = `<h1>Contact us</h1><p><a href="javascript:;" class="mail-link"><span id="eeb-1-2"></span><script type="text/javascript">document.getElementById("eeb-1-2").innerHTML = decodeURIComponent("%68%65%6c%6c%6f%40%61%63%6d%65%2e%74%65%73%74");</script><noscript>*protected email*</noscript></a></p>`;
+  const coded = `<h1>Contact us</h1><p><a href="javascript:;" data-enc-email="wbof[at]npzr.grfg">Email us</a></p>`;
+  const emails = (body) => buildInventory([readHtml(frame('Contact', body), `${site}contact/`)], { site }).contact.emails.map((entry) => entry.email);
+  assert.deepEqual(emails(written), ['hello@acme.test']);
+  assert.deepEqual(emails(coded), ['jobs@acme.test']);
+  const markup = `<h1>Contact us</h1><p><span id="x"></span><script>document.getElementById("x").innerHTML = decodeURIComponent("%3Cb%3Ehi%3C%2Fb%3E");</script></p>`;
+  assert.deepEqual(emails(markup), [], 'only an address is written in, never markup');
+});
+
+test('every add-on is listed, named where known, by its host where not, and tracking is not a visitor job', () => {
+  const page = readHtml(`<html><head><title>Shop</title>
+    <script src="https://cdn.shopify.com/storefront/web-components/chat.js"></script>
+    <script src="//cdn.codeblackbelt.com/widgets/shipping-rates-calculator-plus/main.min.js"></script>
+    <script src="https://www.googletagmanager.com/gtag/js?id=G-X"></script>
+    <script src="https://code.jquery.com/jquery.min.js"></script>
+    <script src="/cdn/shop/t/8/assets/theme.js"></script>
+    <script src="https://widgets.unknown-vendor.test/w.js"></script>
+    <script src="https://acme.cliniko.com/embed.js"></script>
+    </head><body><!-- BEGIN app block: shopify://apps/inbox/blocks/chat/841fc607 -->
+    <script id="shopify-chat-app-embed-data" type="application/json">{ "settings": { "greetingMessage": "Hello!\\n\\nAsk us anything.", "buttonLabel": "Chat" } }</script><h1>Shop</h1>
+    <iframe src="https://www.youtube.com/embed/abc"></iframe><p>${filler(3)}</p></body></html>`, site);
+  const { addons, booking } = buildInventory([page], { site });
+  assert.deepEqual(addons.map((entry) => [entry.name, entry.kind, entry.visitor]), [
+    ['Video', 'video', true],
+    ['Shopify Inbox', 'chat', true],
+    ['Shipping cost calculator', 'shipping calculator', true],
+    ['Tracking', 'tracking', false],
+    ['widgets.unknown-vendor.test', 'unknown', true],
+  ]);
+  const inbox = addons.find((entry) => entry.name === 'Shopify Inbox');
+  assert.deepEqual([inbox.how, inbox.label, inbox.greeting], ['script', 'Chat', 'Hello!\n\nAsk us anything.'], 'one entry for the chat, with its own words');
+  assert.deepEqual(booking.map((entry) => entry.system), ['Cliniko'], 'a booking system stays in its own list');
+});

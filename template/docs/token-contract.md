@@ -1,0 +1,122 @@
+# The token contract
+
+Every colour, size, space, radius and shadow a component uses has a name in `src/styles/tokens.css`. Components use
+the names. A site sets the values, in `src/app/theme.css`. That split is what lets one library wear any brand.
+
+## Rules
+
+1. **Components use semantic names.** `bg-surface-muted`, `text-text-primary`, `border-border-default`. The palette
+   ramps (`--slate-*`, `--blue-*`) stay inside the token file. No hex values, no Tailwind greys, no solid black or
+   white in a component.
+2. **Names say which property they are for:** `--surface-*`, `--text-*`, `--border-*`, `--fill-*`. No site invents a
+   second name for a role that has one.
+3. **One interactive colour.** `--action-primary` is what you click. `--accent` is decoration and never a second
+   action colour. Feedback uses `danger`, `warning`, `success` and `info`.
+4. **Focus is two tokens:** `--focus-ring` (an outline, for a button or a link drawn as a box) and `--ring-field` (a
+   box-shadow, for a form field). Neither is written by hand.
+5. **Nine type sizes are the whole vocabulary.** Tailwind's own sizes (`text-sm`, `text-xl`) are not used.
+6. **Pick an existing step before adding one.** No arbitrary values (`p-[23px]`, `rounded-[7px]`,
+   `text-[0.9rem]`) for spacing, type size, weight, radius or shadow.
+7. **A theme changes values, never names.**
+
+`npm run lint` enforces 1, 5 and 6, and catches the common breaks of 3. A value that is truly one of a kind (an
+iframe's ratio, a logo's size) may suppress the rule on its line, with the reason in the comment. Suppress it only
+where lint reports it: a width or a height written as an arbitrary value (`h-[700px]`) is not reported.
+
+## The nine type sizes
+
+Each name is a role. Pick by what the text is for, not by how big it looks. The sizes below body copy are fixed;
+body copy and above grow with the screen, between a 320px and a 1240px viewport.
+
+| class | the text is | size |
+|---|---|---|
+| `text-caption` | dense metadata, fine print | 0.66rem |
+| `text-label` | a badge, pill, table header or kicker: anything uppercase, spaced or heavy | 0.72rem |
+| `text-body-sm` | small running text: helper lines, captions | 0.78rem |
+| `text-body` | body copy, form labels and inputs, links | 0.875rem to 1rem |
+| `text-lead` | an intro paragraph: the one size above body copy | 1.0625rem to 1.25rem |
+| `text-title-sm` | a card heading or sub-heading | 1.375rem to 1.875rem |
+| `text-title` | a section heading | 1.75rem to 2.5rem |
+| `text-display` | a page heading | 2.25rem to 3.75rem |
+| `text-hero` | the one oversized statement a site is allowed | 2.625rem to 4.5rem |
+
+Replacing a Tailwind size: `text-xs` is `label`, `body-sm` or `caption` by role; `text-sm` and `text-base` are
+`body`; `text-lg` and `text-xl` are `lead`; `text-2xl` is `title-sm`; `text-3xl` is `title-sm` or `title` by role;
+`text-4xl` is `display`; `text-5xl` and up are `hero`.
+
+The size names are generated into `src/lib/text-sizes.generated.ts` so `cn()` can tell a size from a colour. After
+changing the sizes in `tokens.css`, run `npm run tokens:text-scale`.
+
+## The other scales
+
+| Family | Classes | Steps |
+|---|---|---|
+| Space | `p-*`, `m-*`, `gap-*` | `4xs` 2px, `3xs` 4px, `2xs` 6px, `xs` 8px, `s` 12px, `m` 16px, `ml` 20px, `l` 24px, then `xl`, `2xl`, `3xl`, which grow with the screen |
+| Section rhythm | `py-section`, `py-section-tall`, `py-section-half` | a page section's own padding |
+| Radius | `rounded-*` | `2xs`, `xs`, `sm`, `md`, `lg`, `pill`, `circle` |
+| Shadow | `shadow-*` | `xs`, `s`, `m`, `l`, `xl` |
+| Weight | `font-*` | `normal`, `medium`, `semibold`, `control`, `strong`, `heavy`, `black` |
+| Page rail | `site-shell` | the gutter and the content width, in one class |
+
+Other fixed values: `--tap-min` (44px, the smallest touch target), `--header-height` and `--header-height-lg`.
+
+## Colour roles
+
+| Family | Roles |
+|---|---|
+| Surfaces | `surface-page`, `surface-muted`, `surface-tint`, `surface-tint-strong`, `surface-dark`, `surface-dark-soft`, `surface-dark-hover`, `surface-inverse` |
+| Text | `text-primary`, `text-secondary`, `text-control`, `text-muted`, `text-subtle`, `text-action`, `text-on-dark`, `text-on-dark-muted`, `text-on-dark-subtle`, `text-on-brand` |
+| Links in prose | `--link`, `--link-hover` |
+| Borders | `border-default`, `border-strong`, `border-focus`, `border-on-dark`, `border-on-dark-strong` |
+| Action and accent | `action-primary`, `accent`, `accent-on-dark`, `--eyebrow-accent` |
+| Feedback | `surface-`, `border-`, `fill-` and `text-` with `success`, `warning`, `danger` or `info` |
+| Focus | `--focus-ring`, `--ring-field` |
+
+As a class, the family comes after the property: `bg-surface-page`, `text-text-primary`, `border-border-default`.
+The doubled word is deliberate.
+
+Two roles with the same value are still two roles. Text on the action button and text on a dark band may both be
+white today and differ tomorrow.
+
+## The theme
+
+`src/app/theme.css` sets the brand under `[data-site]`. Set every role the brand changes directly: a token defined
+from another on `:root` is resolved there and does not follow an override.
+
+Beyond colours, a theme sets:
+
+| Setting | What it does | Default |
+|---|---|---|
+| `--font-body`, `--font-heading` | the two typefaces, loaded with next/font in `layout.tsx` | Arial |
+| `--weight-heavy`, `--weight-black` | heading weight | 800, 900 |
+| `--action-primary`, `--text-on-brand` | the filled button and its text | blue, white |
+| `--site-hero-size`, `--site-title-size` | the home h1 and every other page's h1 | the hero and display sizes |
+| `--site-heading-tracking` | headings' letter spacing | -0.025em |
+| `--site-hero-bg` | behind the home page's opening: a colour or a gradient | the muted surface |
+| `--site-marker-size`, `--site-marker-radius` | the marker before a section's kicker | a 7px dot |
+| `--site-cta-on-dark`, `--site-text-on-cta-on-dark` | the filled button on a dark band | the page colour, the action colour |
+| `--site-cta-image` | a photo set into the closing band | none |
+| `--radius-s`, `--radius-m`, `--radius-l`, `--radius-pill` | corners, and the button's shape | 6px, 8px, 10px, a pill |
+
+A theme may also set tokens for one part of the page, by naming the part:
+
+```css
+/* A dark header, for a logo made for a dark ground. */
+[data-site] header {
+  --surface-page: #1a1a1a;
+  --text-primary: #ffffff;
+  --text-action: #fdd803;
+}
+```
+
+Every pair of text and background a theme makes has to meet 4.5:1 contrast. `npm run check:look` reports the pairs
+that fail.
+
+## What breaks without an error
+
+- A class for a size that does not exist (`text-body-lg`) makes no CSS, so the text takes whatever size it inherits.
+- A class built from pieces (`` `bg-${tone}-500` ``) makes no CSS either: Tailwind only finds class names written
+  out whole. Use a map of whole class names.
+- A `var()` naming a token that does not exist makes the whole declaration invalid.
+
+Lint catches the first two.

@@ -1,0 +1,66 @@
+/* EXAMPLE THEME for the made-up business the template ships with: a deep teal with an amber accent, Archivo headings
+   and Source Sans 3 text. A redesign rewrites this file from the real business's brand.
+
+   Only values change, never names (docs/token-contract.md). Every role the brand changes is set directly, since a
+   token defined from another on :root is resolved there and does not follow an override made here. Each pair of
+   text and background below meets 4.5:1. */
+
+[data-site] {
+  --font-body: var(--font-sans), 'Source Sans 3', Arial, sans-serif;
+  --font-heading: var(--font-head), 'Archivo', Arial, sans-serif;
+  font-family: var(--font-body);
+
+  --weight-heavy: 600;
+  --weight-black: 700;
+
+  --site-hero-size: clamp(2.2rem, 1.5rem + 2.8vw, 3.7rem);
+  --site-title-size: clamp(1.9rem, 1.45rem + 1.9vw, 2.9rem);
+  --site-heading-tracking: -0.015em;
+  --site-hero-bg: #eef4f3;
+  --site-marker-size: 8px;
+  --site-marker-radius: 2px;
+
+  --surface-muted: #f3f6f5;
+  --surface-tint: #f3f6f5;
+  --surface-tint-strong: #e4ebe9;
+  --surface-dark: #0f2a2e;
+  --surface-dark-soft: #173a3f;
+  --surface-dark-hover: #1f4a50;
+  --surface-inverse: #0b1d20;
+
+  --text-primary: #14212b;
+  --text-secondary: #1f2f3a;
+  --text-control: #14212b;
+  --text-muted: #4b5b63;
+  --text-subtle: #5f7078;
+  --text-action: #0b6b63;
+  --text-on-dark-muted: #d3dedd;
+  --text-on-dark-subtle: #a9bab8;
+  --link: #0b6b63;
+  --link-hover: #14212b;
+
+  --border-default: #d5dedc;
+  --border-strong: #b8c6c3;
+  --border-focus: #0b6b63;
+  --border-on-dark: #2a4b50;
+  --border-on-dark-strong: #7f9895;
+
+  --action-primary: #0b6b63;
+  --text-on-brand: #ffffff;
+  --accent: #f5a524;
+  --accent-on-dark: #f5a524;
+  --eyebrow-accent: #0b6b63;
+  --focus-ring: color-mix(in srgb, #0b6b63 55%, transparent);
+  --ring-field: 0 0 0 3px color-mix(in srgb, #0b6b63 18%, transparent);
+
+  --radius-s: 4px;
+  --radius-m: 8px;
+  --radius-l: 12px;
+}
+
+/* Dark bands and panels: the kicker's marker in amber (decoration), and links in a light teal, where the deep teal
+   would not show. The accent is never something to click. */
+[data-site] .bg-surface-dark {
+  --eyebrow-accent: #f5a524;
+  --text-action: #a8e3db;
+}

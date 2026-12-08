@@ -1,0 +1,627 @@
+/* Design tokens: every name a component in this codebase may read. These are the defaults; the site overrides the
+   semantic colours, the fonts and the theme settings in `app/theme.css`, scoped to `[data-site]`, and changes no
+   names. The file is wider than this site uses (it also names roles for dashboards and charts) so a component
+   written against the contract always finds its token. See docs/token-contract.md. */
+
+@theme inline {
+  /* The full navigation needs slightly more measure than Tailwind's lg
+     breakpoint. Naming the content-driven threshold keeps the shared
+     SiteHeader's desktop row and hamburger panel switching together. */
+  --breakpoint-nav: 64rem;
+
+  /* The whole radius ramp, not three of its seven steps. `rounded-[var(--radius-circle)]`
+     appeared thirteen times and `rounded-[var(--radius-xs)]` eleven because those
+     rungs had no utility name - a bracket around a token reads as an escape from
+     the scale when it is the opposite. Like the shadows below, these deliberately
+     shadow Tailwind's stock `rounded-*` values. */
+  --radius-2xs: var(--radius-2xs);
+  --radius-xs: var(--radius-xs);
+  --radius-sm: var(--radius-s);
+  --radius-md: var(--radius-m);
+  --radius-lg: var(--radius-l);
+  --radius-pill: var(--radius-pill);
+  --radius-circle: var(--radius-circle);
+
+  /* Elevation, as `shadow-xs` ... `shadow-block-l`. These deliberately shadow
+     Tailwind's stock shadow scale: there is one elevation vocabulary here and
+     `shadow-md` is not part of it. */
+  --shadow-xs: var(--elevation-xs);
+  --shadow-s: var(--elevation-s);
+  --shadow-m: var(--elevation-m);
+  --shadow-l: var(--elevation-l);
+  --shadow-xl: var(--elevation-xl);
+  --shadow-block-s: var(--elevation-block-s);
+  --shadow-block-m: var(--elevation-block-m);
+  --shadow-block-l: var(--elevation-block-l);
+
+  /* Label tracking, as `tracking-label`, `tracking-label-tight`,
+     `tracking-label-wide`, and the kicker's `tracking-label-eyebrow`. */
+  --tracking-label-tight: var(--label-tracking-tight);
+  --tracking-label: var(--label-tracking);
+  --tracking-label-wide: var(--label-tracking-wide);
+  --tracking-label-eyebrow: var(--label-tracking-eyebrow);
+
+  /* Tints, as `bg-tint-wash`, `border-tint-edge` and so on. --tint-grid has no
+     entry here on purpose: its only consumers draw it into a repeating
+     `linear-gradient`, which no colour utility can express. Same reason the
+     --status-*, --purple-* and --line-strong families are read as var() and
+     have no mirror: a utility nobody can use is vocabulary nobody can find. */
+  --color-tint-wash: var(--tint-wash);
+  --color-tint-edge: var(--tint-edge);
+
+  --color-surface-page: var(--surface-page);
+  --color-surface-muted: var(--surface-muted);
+  --color-surface-tint: var(--surface-tint);
+  --color-surface-tint-strong: var(--surface-tint-strong);
+  --color-surface-dark: var(--surface-dark);
+  --color-surface-dark-soft: var(--surface-dark-soft);
+  --color-surface-dark-hover: var(--surface-dark-hover);
+  --color-surface-inverse: var(--surface-inverse);
+  --color-surface-navy: var(--surface-navy);
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-control: var(--text-control);
+  --color-text-muted: var(--text-muted);
+  --color-text-subtle: var(--text-subtle);
+  --color-text-on-dark: var(--text-on-dark);
+  --color-text-on-dark-muted: var(--text-on-dark-muted);
+  --color-text-on-dark-subtle: var(--text-on-dark-subtle);
+  --color-text-action: var(--text-action);
+  --color-text-chrome: var(--text-chrome);
+  --color-text-on-accent: var(--text-on-accent);
+  /* Text on a filled --action-primary button: white by default, navy on an orange brand. */
+  --color-text-on-brand: var(--text-on-brand);
+  --color-border-default: var(--border-default);
+  --color-border-strong: var(--border-strong);
+  --color-border-strong-hover: var(--border-strong-hover);
+  --color-border-focus: var(--border-focus);
+  --color-border-subtle: var(--border-subtle);
+  --color-border-on-dark: var(--border-on-dark);
+  --color-border-on-dark-strong: var(--border-on-dark-strong);
+  /* A dashboard's side rail. Unused by a marketing site. */
+  --color-surface-sidebar: var(--surface-sidebar);
+  --color-border-sidebar: var(--border-sidebar);
+  --color-accent-sidebar: var(--accent-sidebar);
+  --color-heading-sidebar: var(--heading-sidebar);
+  --color-border-on-accent: var(--border-on-accent);
+  --color-action-primary: var(--action-primary);
+  --color-accent: var(--accent);
+  --color-accent-on-dark: var(--accent-on-dark);
+  --color-accent-on-dark-soft: var(--accent-on-dark-soft);
+  --color-surface-accent-soft: var(--surface-accent-soft);
+  --color-section-number-on-dark: var(--section-number-on-dark);
+  --color-focus-ring: var(--focus-ring);
+  /* The review stars: Google's own star yellow. */
+  --color-rating-star: var(--rating-star);
+  --shadow-focus: var(--ring-field);
+  --shadow-halo: var(--ring-halo);
+
+  --color-surface-success: var(--surface-success);
+  --color-border-success: var(--border-success);
+  --color-fill-success: var(--fill-success);
+  --color-text-success: var(--text-success);
+  --color-surface-warning: var(--surface-warning);
+  --color-border-warning: var(--border-warning);
+  --color-fill-warning: var(--fill-warning);
+  --color-text-warning: var(--text-warning);
+  --color-surface-danger: var(--surface-danger);
+  --color-border-danger: var(--border-danger);
+  --color-fill-danger: var(--fill-danger);
+  --color-text-danger: var(--text-danger);
+  --color-text-danger-on-dark: var(--text-danger-on-dark);
+  --color-text-success-on-dark: var(--text-success-on-dark);
+  --color-text-warning-on-dark: var(--text-warning-on-dark);
+  --color-surface-info: var(--surface-info);
+  --color-border-info: var(--border-info);
+  --color-fill-info: var(--fill-info);
+  --color-text-info: var(--text-info);
+
+  /* Repeated prose rhythm and interface geometry. These are roles rather
+     than call-site literals, so one adjustment moves the whole family. */
+  --container-copy: 35rem;
+  /* Two reading measures for long-form pages: a hero's panel, and the article column. */
+  --container-measure-tight: 36rem;
+  --container-measure-wide: 48rem;
+
+  /* Page-level vertical rhythm, as `py-section` and its siblings. */
+  --spacing-section: var(--space-section);
+  --spacing-section-tall: var(--space-section-tall);
+  --spacing-section-half: var(--space-section-half);
+  --spacing-split: var(--space-split);
+
+  /* Named rungs of the space scale, so `gap-xs` and `p-m` are the same steps as `var(--space-xs)` and
+     `var(--space-m)` in hand-written CSS. */
+  --spacing-4xs: var(--space-4xs);
+  --spacing-3xs: var(--space-3xs);
+  --spacing-2xs: var(--space-2xs);
+  --spacing-xs: var(--space-xs);
+  --spacing-s: var(--space-s);
+  --spacing-m: var(--space-m);
+  --spacing-ml: var(--space-ml);
+  --spacing-l: var(--space-l);
+  --spacing-xl: var(--space-xl);
+  --spacing-xl-half: var(--space-xl-half);
+  --spacing-2xl: var(--space-2xl);
+  --spacing-3xl: var(--space-3xl);
+
+  --font-weight-normal: var(--weight-normal);
+  --font-weight-medium: var(--weight-medium);
+  --font-weight-semibold: var(--weight-semibold);
+  --font-weight-control: var(--weight-control);
+  --font-weight-strong: var(--weight-strong);
+  --font-weight-heavy: var(--weight-heavy);
+  --font-weight-black: var(--weight-black);
+
+  /* Fixed interface sizes. Duplicated as literals (not var()) because the
+     :root declarations below use the same names for direct `var(--text-*)`
+     consumption in hand-written CSS. */
+  --text-caption: 0.66rem;
+  --text-label: 0.72rem;
+  --text-body-sm: 0.78rem;
+  --text-body: var(--step-body);
+  --text-lead: var(--step-lead);
+
+  /* Fluid sizes, on the same naming rule as the fixed ones above: a role
+     (body, lead, title, display, hero), never a bare ordinal. Nine rungs in
+     all; body-sm and label are the rungs for dense interface text. See
+     docs/token-contract.md. */
+  --text-title-sm: var(--step-2);
+  --text-title: var(--step-3);
+  --text-display: var(--display-2);
+  --text-hero: var(--display-hero);
+}
+
+:root {
+  /* The site sets both in its theme.css. */
+  --font-body: Arial, Helvetica, sans-serif;
+  --font-heading: var(--font-body);
+
+  /* ---------------------------------------------------------------
+     THEME SETTINGS. A site wears its business's brand, so beyond colours and fonts its theme.css may set these.
+     The defaults are a plain blue look. docs/token-contract.md lists them.
+     --------------------------------------------------------------- */
+  --text-on-brand: var(--text-on-dark);
+  /* The home page's h1, and every inner page's h1. */
+  --site-hero-size: var(--display-hero);
+  --site-title-size: var(--display-2);
+  /* Headings' letter spacing: tight for a heavy sans, near zero for a light serif. */
+  --site-heading-tracking: -0.025em;
+  /* Behind the home page's opening section: a colour or a gradient. */
+  --site-hero-bg: var(--surface-muted);
+  /* The marker before a section's kicker: its size and corner (0 is a square, as a logo's square might be). */
+  --site-marker-size: 7px;
+  --site-marker-radius: 999px;
+  /* The filled button on a dark band, and its text: the page colour by default, so it shows on any dark. */
+  --site-cta-on-dark: var(--surface-page);
+  --site-text-on-cta-on-dark: var(--text-action);
+  /* A photo behind the closing booking band, faded under its text; none by default. */
+  --site-cta-image: none;
+
+  /* ---------------------------------------------------------------
+     THE PALETTE. Three ramps, one hue family each; everything else is a
+     semantic alias pointing at a ramp step, so a colour is defined once
+     and components reference intent, not a shade.
+
+       slate-*  desaturated blue-grey : text, borders, muted surfaces
+       blue-*   brand blue            : links, accents, dark surfaces
+       sky-*    bright cyan-blue      : accents on the navy sections
+     --------------------------------------------------------------- */
+
+  --slate-50: #f6f7f9;
+  --slate-100: #eaedf1;
+  --slate-200: #d3dbe4;
+  --slate-300: #bac9d8;
+  --slate-400: #97a8ba;
+  --slate-500: #718498;
+  --slate-600: #5c7084;
+  --slate-700: #405164;
+  --slate-800: #2a3d51;
+  --slate-900: #122336;
+  --slate-950: #09121b;
+  --blue-400: #a3cbf5;
+  --blue-500: #3d85d1;
+  --blue-600: #2473c6;
+  --blue-700: #1f69b7;
+  --blue-800: #1a5fa8;
+  --blue-900: #1d528c;
+  --blue-950: #133458;
+  --sky-300: #a3d6f5;
+  --sky-400: #8ecef6;
+  --sky-500: #6fbcec;
+
+  /* ---------------------------------------------------------------
+     SEMANTIC ALIASES - use these in components, not the ramp steps.
+
+     Named property-first (--text-*, --surface-*, --border-*, --fill-*) so
+     the prefix says which CSS property the token is for and the whole
+     family sorts together. The same names carry across every site built on
+     this library; only the values differ. See docs/token-contract.md.
+     --------------------------------------------------------------- */
+  --surface-page: #fff;
+  --surface-muted: var(--slate-50);
+  --surface-tint: var(--slate-50);
+  --surface-tint-strong: var(--slate-100);
+  --surface-dark: var(--blue-950);
+  --surface-dark-soft: var(--blue-900);
+  --surface-dark-hover: var(--blue-900);
+  --surface-inverse: var(--slate-950);
+  --surface-navy: var(--slate-900);
+  --text-primary: #000;
+  --text-secondary: var(--slate-950);
+  --text-control: var(--slate-800);
+  --text-muted: var(--slate-600);
+  --text-subtle: var(--slate-500);
+  --text-on-dark: #fff;
+  --text-on-dark-muted: var(--slate-300);
+  --text-on-dark-subtle: var(--slate-400);
+  --text-action: var(--blue-800);
+  --text-chrome: var(--slate-700);
+  --text-on-accent: var(--blue-950);
+  /* A link inside prose, and its hover step: the prose sheet reads them.
+     `--text-action` is a different role: the interface's action colour, for
+     buttons and controls, not body-copy links. */
+  --link: var(--blue-800);
+  --link-hover: var(--blue-950);
+  --line-strong: #111;
+  --border-default: var(--slate-200);
+  --border-strong: var(--slate-300);
+  /* The hover step for --border-strong, named after the role rather than
+     consumed as a raw ramp value at the call site. */
+  --border-strong-hover: var(--slate-400);
+  /* The border of a focused control. Not a new colour: it is the interactive
+     colour named for the role, so call sites stop reaching for the ramp.
+     Pairs with --focus-ring, which is the outline drawn outside it. */
+  --border-focus: var(--action-primary);
+  --border-subtle: var(--slate-100);
+  --border-on-dark: var(--blue-900);
+  --border-on-dark-strong: var(--slate-600);
+  --border-on-accent: color-mix(in srgb, var(--blue-950) 18%, transparent);
+
+  /* The interactive colour. --accent-* below is decorative only: it is the
+     bright sky used to lift the navy sections, not something to click. */
+  --action-primary: var(--blue-600);
+  --accent: var(--sky-300);
+  --accent-on-dark: var(--sky-500);
+  /* A dashboard's side rail: the dark navy band, with the sky accent. Unused by a marketing site. */
+  --surface-sidebar: var(--surface-dark);
+  --border-sidebar: var(--border-on-dark);
+  --accent-sidebar: var(--accent-on-dark);
+  /* The title block is the brand blue, the horizontal nav's Contact button. */
+  --heading-sidebar: var(--action-primary);
+  --accent-on-dark-soft: var(--sky-400);
+  --surface-accent-soft: var(--blue-400);
+  --section-number-on-dark: var(--accent-on-dark);
+  /* The focus OUTLINE colour, for a control that is a box rather than a border:
+     buttons, button-like links, a table row. The box-shadow ring a form field
+     takes is --ring-field, below. */
+  --focus-ring: color-mix(in srgb, var(--sky-500) 40%, transparent);
+  /* Google's star yellow, for real Google review stars only. */
+  --rating-star: #fbbc05;
+
+  /* A six-step category set used to distinguish service families in drawn
+     diagrams. The ordering has no good/bad axis; it is visual identity, not
+     feedback, so it is deliberately separate from the status colours. */
+  --category-service-1: var(--blue-500);
+  --category-service-2: var(--blue-600);
+  --category-service-3: var(--blue-700);
+  --category-service-4: var(--blue-800);
+  --category-service-5: var(--blue-900);
+  --category-service-6: var(--blue-950);
+
+  /* RINGS
+     The one shadow family that is not elevation: a flat ring drawn tight
+     around something. There were six of these at 2, 3, 4 and 5px and at 12%,
+     13%, 16% and 18%, which is no scale at all — two shapes, two names.
+
+     --ring-field  a marketing form field, focused.
+     --ring-halo   the soft glow around a small status dot.
+
+     Both take their colour from a local property so one definition serves a
+     light surface and a dark one, the same way --elevation-block-colour does. */
+  --ring-field: 0 0 0 3px
+    color-mix(in srgb, var(--ring-field-colour, var(--action-primary)) 13%, transparent);
+  --ring-halo: 0 0 0 4px
+    color-mix(in srgb, var(--ring-halo-colour, var(--action-primary)) 15%, transparent);
+
+  /* One animated gradient for both the moving text and moving borders.
+     Deliberately NOT from the site palette - those colours are muted by
+     design and wash it out. Values are the original brand triad. */
+  --gradient-sky: #38bdf8;
+  --gradient-purple: #a855f7;
+  --gradient-pink: #f472b6;
+  --moving-colour-gradient: linear-gradient(
+    100deg,
+    var(--gradient-sky),
+    var(--gradient-purple) 55%,
+    var(--gradient-pink),
+    var(--gradient-sky)
+  );
+  /* One speed everywhere. Override per-component only with a real reason. */
+  --moving-colour-speed: 16s;
+  --moving-colour-size: 300% 100%;
+
+  /* ---------------------------------------------------------------
+     Feedback colours. Four roles per family, so a banner, its border and
+     its text always come from the same place. The suffix names the family;
+     the prefix names the CSS property it belongs in.
+       --surface-*  pale background      --border-*  border on that surface
+       --fill-*     solid badge or rule  --text-*    text on that surface
+     --------------------------------------------------------------- */
+  --surface-success: #eaf7f0;
+  --border-success: #c3e5d1;
+  --fill-success: #1f9d57;
+  --text-success: #17653f;
+
+  --surface-warning: #fff8e3;
+  --border-warning: #efdea7;
+  --fill-warning: #e3aa24;
+  --text-warning: #6b5212;
+
+  --surface-danger: #fff0f0;
+  --border-danger: #efc8c8;
+  --fill-danger: #d45b5b;
+  --text-danger: #842222;
+  --text-danger-on-dark: #ffb4b4;
+  /* Open now and closed now on a dark band (components/site/OpenNow), as --text-danger-on-dark is for danger. */
+  --text-success-on-dark: #9fe0b4;
+  --text-warning-on-dark: #f3c38a;
+
+  --surface-info: color-mix(in srgb, var(--sky-300) 16%, var(--surface-page));
+  --border-info: color-mix(in srgb, var(--blue-600) 42%, var(--surface-page));
+  --fill-info: var(--blue-600);
+  --text-info: var(--blue-950);
+
+  --purple-surface: #f2edff;
+  --purple-accent: #6558dc;
+
+  /* Enum colours for admin status badges. These MUST stay mutually
+     distinguishable - that is the whole job - so only the ones that
+     genuinely are a feedback state are aliased onto the families above. */
+  --status-new: var(--fill-warning);
+  --status-contacted: var(--blue-500);
+  --status-qualified: var(--purple-accent);
+  --status-won: var(--fill-success);
+  --status-closed: var(--slate-500);
+  --status-spam: var(--fill-danger);
+  --status-suspended: #dd8a2e;
+
+  /* Dashboard charts: eight categorical series, the total in ink, the grid
+     in a hairline. Slots 3-5 sit under 3:1 on white, so a chart using them
+     offers a table view. Unused by a marketing site. */
+  --chart-series-1: #2a78d6;
+  --chart-series-2: #eb6834;
+  --chart-series-3: #1baf7a;
+  --chart-series-4: #eda100;
+  --chart-series-5: #e87ba4;
+  --chart-series-6: #008300;
+  --chart-series-7: #6250d6;
+  --chart-series-8: #e34948;
+  --chart-total: var(--slate-800);
+  --chart-grid: var(--slate-200);
+
+  /* Hero background grid pattern */
+  --hero-grid-color: 17, 70, 126;
+  --hero-grid-opacity: 0.035;
+  --hero-grid-size: 64px;
+
+  /* Vertical rhythm */
+  --space-section: clamp(56px, 9vw, 115px);
+  /* The taller band a hero or an article header wants. Five routes had written
+     this by hand as five different clamps - 78/132, 80/132, 84/138, 88/142 and
+     94/154 - none of which anybody had chosen relative to the others. */
+  --space-section-tall: clamp(84px, 10vw, 140px);
+  /* Two sections that read as one block share a single section's worth of air
+     between them rather than stacking two. */
+  --space-section-half: calc(var(--space-section) / 2);
+  /* The gap between the two halves of a split section. This was seven
+     hand-written clamps between 45/90 and 55/130, which is one decision spelled
+     seven ways. Wider than --space-3xl on purpose: it separates columns, not
+     stacked content. */
+  --space-split: clamp(46px, 7vw, 110px);
+
+  /* ---------------------------------------------------------------
+     RESPONSIVE FOUNDATION
+     ---------------------------------------------------------------
+     THIS CODEBASE IS MOBILE-FIRST. Base rules describe the phone.
+     Every media query is `min-width` and only ever ADDS capability
+     as the screen grows - never undoes a desktop assumption.
+
+     Canonical breakpoints - Tailwind's stock sm/md/lg/xl/2xl scale. Reuse
+     these for any new media query:
+
+       @media (min-width: 640px)    sm - large phone / small tablet
+       @media (min-width: 768px)    md - tablet
+       @media (min-width: 1024px)   lg - small laptop / desktop
+       @media (min-width: 1280px)   xl - desktop
+       @media (min-width: 1536px)   2xl - wide desktop
+
+     Prefer fluid scales for type and spacing. Media queries may still adjust
+     fixed-size illustrations or layout-dependent type when the content needs
+     it; keep those exceptions colocated with their component.
+
+     Two rules that prevent the bugs this replaced:
+       - Never write a bare `1fr` grid track. Use `minmax(0, 1fr)`;
+         a bare 1fr is minmax(auto, 1fr) and cannot shrink below its
+         content, which overflows and gets clipped.
+       - Never hand-roll a clamp(). Pick a step. If no step fits,
+         the scale is wrong - fix it here, not in the component.
+
+     CSS cannot use custom properties inside @media, so breakpoints are
+     written literally. Keep new media queries to the five canonical values.
+     --------------------------------------------------------------- */
+
+  /* Text scale. Fluid between a 320px and a 1240px viewport.
+     Body copy barely moves; only display type travels far. */
+  /* The two reading rungs. --step-lead is the only rung between body copy
+     and the headings. */
+  --step-body: clamp(0.875rem, 0.832rem + 0.217vw, 1rem);
+  /* Long-form prose: one step above interface body copy, and below `lead`,
+     which is a standfirst. The nine rungs have no name for it because it is
+     not an interface size -- only the shared prose sheet reads it. */
+  --step-prose: clamp(1rem, 0.978rem + 0.109vw, 1.0625rem);
+  --step-lead: clamp(1.0625rem, 0.99728rem + 0.32609vw, 1.25rem);
+  --step-2: clamp(1.375rem, 1.201rem + 0.87vw, 1.875rem);
+  --step-3: clamp(1.75rem, 1.489rem + 1.304vw, 2.5rem);
+
+  /* Display scale - modular, 3.5rem base, ratio 1.2, so the steps are
+     3.5 / 4.2 / 5.04 / 6.05 / 7.26 / 8.71rem at full size.
+     Floors are set by a hard typographic constraint: the longest single
+     word in a heading ("automation", 10 characters at ~0.574em each in
+     Arial 800 with -0.085em tracking) must fit 288px, the content box of
+     a 320px screen. That caps the floor at 40px / 2.5rem. */
+  --display-2: clamp(2.25rem, 1.728rem + 2.609vw, 3.75rem);
+  --display-hero: clamp(2.625rem, 12vw, 4.5rem);
+
+  /* Fluid space scale. The fixed steps below --space-xl are the rungs route
+     styles actually reach for; before they existed, every gap and padding under
+     16px was a bare pixel value and the codebase had grown 174 distinct ones. */
+  --space-4xs: 2px;
+  --space-3xs: 4px;
+  --space-2xs: 6px;
+  --size-dot: 6px;
+  --size-control: 2.375rem;
+  --space-xs: 8px;
+  --space-s: 12px;
+  --space-m: 16px;
+  --space-ml: 20px;
+  --space-l: 24px;
+  --space-xl: clamp(28px, 4vw, 40px);
+  /* The hero's title spacing: what its tight leading leaves under an accent
+     word is about this much, so the gaps either side of the title are set
+     from it to read the same. */
+  --space-xl-half: calc(var(--space-xl) / 2);
+  --space-2xl: clamp(36px, 6vw, 64px);
+  --space-3xl: clamp(48px, 8vw, 96px);
+
+  /* Page rail - single source of truth for horizontal edge spacing and the
+     centred content width. Both are consumed by .site-shell in layout.css;
+     pages should not redefine either value. */
+  --gutter: clamp(16px, 5vw, 32px);
+  --content-max: 1240px;
+
+  /* Minimum comfortable touch target. */
+  --tap-min: 44px;
+
+  /* The sticky site header's own height, so anything that sticks below it can
+     clear it without a second copy of the number. Literal because the header's
+     min-height is: it is sized by the wordmark and the logo, not by the
+     spacing scale. */
+  --header-height: 68px;
+  --header-height-lg: 78px;
+
+  /* Corner radii. Small radii are perceptually sensitive - 2px and 4px do not
+     read the same - so the bottom of the ramp is deliberately dense. */
+  --radius-2xs: 2px;
+  --radius-xs: 4px;
+  --radius-s: 6px;
+  --radius-m: 8px;
+  --radius-l: 10px;
+  --radius-pill: 999px;
+  --radius-circle: 50%;
+
+  /* Repeated interface roles. Keep microcopy consistent without making
+     route styles remember a collection of nearly identical rem values.
+
+     Every name in the scale is either a role (caption, label, body, lead,
+     step, display) or a role plus an explicit -xs/-sm step. No name is a bare
+     magnitude word. The scale used to run nano, tiny, label, micro, meta,
+     caption, ui, small, and nothing in that list told you which rung was
+     larger -- nano and micro mean the same thing in ordinary English. Eight
+     rungs also did not survive contact with a screen: label, micro and meta
+     were 9.3px, 9.6px and 9.9px, three names for a difference nobody can pick
+     on purpose. They are one rung now. */
+  --text-caption: 0.66rem;
+  --text-label: 0.72rem;
+  --text-body-sm: 0.78rem;
+  --text-body: var(--step-body);
+  /* The one rung above body copy. It absorbs what were --text-lead (0.92rem),
+     --text-body-lg and --text-body-xl -- four rungs between 13.4px and 19.5px
+     in a band the contract gives two. Fluid so it still reaches the size the
+     old body-lg had at desktop. */
+  --text-lead: var(--step-lead);
+  --weight-normal: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-control: 700;
+  --weight-strong: 700;
+  --weight-heavy: 800;
+  --weight-black: 900;
+
+  /* ---------------------------------------------------------------
+     LABEL TRACKING
+     ---------------------------------------------------------------
+     The small uppercase label - eyebrow, kicker, column heading, status
+     caption - is the most repeated typographic idea on the site, and before
+     this it was spelled with twelve different letter-spacing values that
+     nobody had chosen relative to each other. Three steps, graded the way
+     tracking actually works: the smaller the type, the more air it wants.
+
+     Pick by the size of the label, not by the surface it sits on.
+     --------------------------------------------------------------- */
+  /* From --text-label up: a label large enough to hold together on its own. */
+  --label-tracking-tight: 0.08em;
+  /* --text-caption-sm to --text-caption: the default. Most labels are this one. */
+  --label-tracking: 0.12em;
+  /* --text-caption-xs, and anything set in --weight-black, where the
+     letterforms crowd without extra room. */
+  --label-tracking-wide: 0.15em;
+  /* The kicker and the nav's uppercase labels: wider than the steps above
+     because they are set at --text-label in a heavy weight. */
+  --label-tracking-eyebrow: 0.18em;
+
+  /* ---------------------------------------------------------------
+     TINTS
+     ---------------------------------------------------------------
+     Washes and hairlines drawn as a percentage of --blue-950 over
+     transparent. They were previously written out at the call site at
+     4.5, 5, 5.5, 8, 10 and 12 per cent, which is six answers to four
+     questions. Each of these has a role; if a new surface needs a tint,
+     it takes the closest one rather than inventing a seventh.
+     --------------------------------------------------------------- */
+  /* The 42px graph paper over the transactional surfaces. */
+  --tint-grid: color-mix(in srgb, var(--blue-950) 5.5%, transparent);
+  /* The graph paper's twin on a dark surface, where the line has to be
+     lighter than the background rather than darker. Same role, inverted. */
+  --tint-grid-on-dark: color-mix(in srgb, var(--surface-page) 5.5%, transparent);
+  --tint-grid-on-dark-strong: color-mix(in srgb, var(--surface-page) 10%, transparent);
+  /* The 64px graph paper behind the marketing hero, the footer and the
+     portfolio case studies. A separate value because it is a separate
+     drawing: wider spacing, a bluer and fainter line, and it is meant to
+     read as paper rather than as a transaction grid. */
+  --tint-hero-grid: rgba(var(--hero-grid-color), var(--hero-grid-opacity));
+  /* A hover or selected wash behind an interactive row. */
+  --tint-wash: color-mix(in srgb, var(--blue-950) 8%, transparent);
+  /* The bottom edge of a translucent sticky surface, where a solid border
+     would show its own colour through the blur. */
+  --tint-edge: color-mix(in srgb, var(--blue-950) 10%, transparent);
+
+  /* ---------------------------------------------------------------
+     ELEVATION
+     ---------------------------------------------------------------
+     Two families and no other shadows. The site had roughly fifty
+     hand-written box-shadows before this, all of them one of a few ideas at
+     an arbitrary offset and opacity.
+
+     Block is the flat offset slab every marketing visual uses - illustrations,
+     phones, screenshots, the pop-up and the floating button - which is a
+     drawing style rather than a depth cue and deliberately has no blur. The
+     dark blurred "contrast" family went on 2026-10-14: a visual never gets a
+     soft drop shadow. Ambient is for interface surfaces only: a menu, a card
+     or a form lifted off a light surface, tinted with the near-navy everything
+     else is tinted with.
+
+     Pick by how far the thing is meant to be off the page, not by how much
+     shadow the design looks like it wants.
+     --------------------------------------------------------------- */
+  --elevation-xs: 0 8px 20px color-mix(in srgb, var(--blue-950) 6%, transparent);
+  --elevation-s: 0 12px 30px color-mix(in srgb, var(--blue-950) 10%, transparent);
+  --elevation-m: 0 22px 55px color-mix(in srgb, var(--blue-950) 12%, transparent);
+  --elevation-l: 0 28px 75px color-mix(in srgb, var(--blue-950) 14%, transparent);
+  --elevation-xl: 0 35px 90px color-mix(in srgb, var(--blue-950) 18%, transparent);
+
+  /* The slab's colour is a variable so a section can tint it without restating
+     the offset, the same way --moving-colour-inset works. */
+  --elevation-block-s: 12px 12px 0 var(--elevation-block-colour, var(--slate-100));
+  --elevation-block-m: 22px 22px 0 var(--elevation-block-colour, var(--slate-100));
+  --elevation-block-l: 24px 24px 0 var(--elevation-block-colour, var(--slate-100));
+}

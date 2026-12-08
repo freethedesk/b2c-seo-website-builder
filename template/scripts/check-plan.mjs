@@ -1,0 +1,242 @@
+#!/usr/bin/env node
+/**
+ * Checks plan.json against the capture, so a plan cannot quietly lose a page or a job: every one-off address is a
+ * page or a redirect, every form, booking system, download, login, map and add-on a visitor uses has a place or a stated reason to go,
+ * and every path, check and block the plan names exists.
+ *
+ * A preview's plan (`"preview": true`) builds only the main pages. Each other page is a stub (`"stub": true`, with
+ * a `name`): it keeps its address and its sources, is in no writer batch, and is built as a page that says it is
+ * not built yet.
+ *
+ *   node scripts/check-plan.mjs [--capture <folder>] [--plan <file>]
+ */
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const BLOCKS = ['split', 'picker', 'cards', 'reviews', 'steps', 'photos', 'area', 'faqs', 'contact', 'map', 'custom'];
+const KINDS = ['home', 'page', 'service'];
+const JOB_LISTS = ['forms', 'booking', 'downloads', 'logins', 'maps', 'addons'];
+const HEX = /^#[0-9a-f]{6}$/i;
+
+/** An address as a path to compare: no host, no trailing slash, no anchor. */
+export function pathOf(address) {
+  try {
+    const url = new URL(address, 'https://site.invalid');
+    return (decodeURI(url.pathname).replace(/\/+$/, '') || '/') + url.search;
+  } catch {
+    return address.replace(/\/+$/, '') || '/'; // Compared as written.
+  }
+}
+
+/**
+ * `plan`, `map` (site-map.json), `inventory` (inventory.json) and `checkIds` (the catalogue's ids) as data;
+ * `fileExists` answers for a path inside the project. Returns the problems, and the counts a person is told.
+ */
+/**
+ * From photos.txt, each original page's opening photo: path -> { file, use }. A photo that opens more than three
+ * pages is the site's banner, so it binds none of them.
+ */
+export function openingPhotos(text) {
+  const openers = new Map();
+  for (const line of (text ?? '').split('\n')) {
+    const fields = line.split(' | ').map((field) => field.trim());
+    const opens = fields.find((field) => field.startsWith('opens: '));
+    if (!opens || /^opens: every page/.test(opens) || / more pages$/.test(opens)) continue;
+    const paths = opens.slice('opens: '.length).split(/\s+/).filter((path) => path.startsWith('/'));
+    if (paths.length > 3) continue;
+    for (const path of paths) openers.set(pathOf(path), { file: fields[0], use: fields[3] });
+  }
+  return openers;
+}
+
+export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => true, photosText = null }) {
+  const problems = [];
+  const list = (key) => (Array.isArray(plan[key]) ? plan[key] : (problems.push(`"${key}" is missing or is not a list`), []));
+  const pages = list('pages');
+  const redirects = list('redirects');
+  const jobs = list('jobs');
+  const batches = list('writerBatches');
+  const planGroups = Array.isArray(plan.groups) ? plan.groups : [];
+  const paths = new Set();
+
+  for (const key of ['site', 'industry']) if (typeof plan[key] !== 'string' || !plan[key]) problems.push(`"${key}" is missing`);
+  if (typeof plan.regulatedHealth !== 'boolean') problems.push('"regulatedHealth" must be true or false');
+  const brand = plan.brand ?? {};
+  if (!brand.logo || !fileExists(brand.logo)) problems.push(`brand.logo ${brand.logo ? `names a file that is not there: ${brand.logo}` : 'is missing'}`);
+  for (const key of ['action', 'accent']) if (!HEX.test(brand[key] ?? '')) problems.push(`brand.${key} must be a colour like #1a2b3c`);
+  for (const key of ['headingFont', 'bodyFont', 'why']) if (!brand[key]) problems.push(`brand.${key} is missing`);
+
+  // The pages.
+  const captured = new Map(); // path -> the capture's record
+  for (const record of map.pages) for (const address of [record.url, record.servedAt].filter(Boolean)) captured.set(pathOf(address), record);
+  const usedAsSource = new Set();
+  const photos = new Map(); // an opening photo -> the page it opens
+  for (const page of pages) {
+    const label = `page ${page.path ?? '(no path)'}`;
+    if (typeof page.path !== 'string' || !page.path.startsWith('/')) {
+      problems.push(`${label}: "path" must start with /`);
+      continue;
+    }
+    const path = pathOf(page.path);
+    if (paths.has(path)) problems.push(`${label}: two pages share this path`);
+    paths.add(path);
+    if (!KINDS.includes(page.kind)) problems.push(`${label}: "kind" must be one of ${KINDS.join(', ')}`);
+    if (page.stub && !plan.preview) problems.push(`${label}: a stub belongs to a preview's plan ("preview": true)`);
+    if (page.stub ? !page.name : !page.purpose) problems.push(`${label}: ${page.stub ? '"name" is missing (what a menu would call the page)' : '"purpose" is missing'}`);
+    for (const address of Array.isArray(page.from) ? page.from : (problems.push(`${label}: "from" must be a list (empty where no page of the original has its words)`), [])) {
+      if (!captured.has(pathOf(address))) problems.push(`${label}: "from" names an address the capture does not have: ${address}`);
+      usedAsSource.add(pathOf(address));
+    }
+    for (const id of page.checks ?? []) if (!checkIds.has(id)) problems.push(`${label}: no check is called "${id}"`);
+    for (const block of page.blocks ?? []) if (!BLOCKS.includes(block)) problems.push(`${label}: no block is called "${block}"`);
+    if (page.blocks?.includes('custom') && !plan.custom?.length) problems.push(`${label}: plans a custom block, but "custom" names no component`);
+    if (page.blocks?.includes('reviews') && plan.regulatedHealth) problems.push(`${label}: plans reviews, which a regulated health business may not show`);
+    if (page.photo) {
+      if (!fileExists(`capture/images/${page.photo}`)) problems.push(`${label}: "photo" names a file that is not in capture/images/: ${page.photo}`);
+      else if (photos.has(page.photo)) problems.push(`${label}: "photo" ${page.photo} already opens ${photos.get(page.photo)}`);
+      photos.set(page.photo, page.path);
+    }
+  }
+  const homes = pages.filter((page) => page.kind === 'home');
+  // A page keeps the photo its original opened with, or names the test it fails (agents/plan.md).
+  const openers = openingPhotos(photosText);
+  for (const page of pages) {
+    if (page.stub || typeof page.path !== 'string') continue;
+    const original = captured.has(pathOf(page.path)) ? pathOf(page.path) : (page.from ?? []).map(pathOf).find((path) => openers.has(path));
+    const opener = original && openers.get(original);
+    if (!opener || opener.use !== 'hero' || page.photo === opener.file || page.photoWhy) continue;
+    if (photos.has(opener.file)) continue; // It opens another page of the plan.
+    problems.push(`page ${page.path}: the original opened with ${opener.file}; open with it too, or say in "photoWhy" which test it fails`);
+  }
+  if (homes.length !== 1 || pathOf(homes[0].path ?? '') !== '/') problems.push('there must be one page of kind "home", at /');
+  const stubs = new Set(pages.filter((page) => page.stub && typeof page.path === 'string').map((page) => pathOf(page.path)));
+  if (stubs.has('/')) problems.push('the home page cannot be a stub');
+
+  // The redirects.
+  const redirected = new Set();
+  const inRebuiltGroup = (path) => planGroups.some((group) => group.decision === 'all' && captured.get(path)?.group === group.id);
+  for (const redirect of redirects) {
+    const label = `redirect ${redirect.from ?? '(no from)'}`;
+    if (typeof redirect.from !== 'string' || !redirect.from.startsWith('/') || typeof redirect.to !== 'string') {
+      problems.push(`${label}: needs "from" (a path) and "to"`);
+      continue;
+    }
+    const from = pathOf(redirect.from);
+    if (redirected.has(from)) problems.push(`${label}: listed twice`);
+    redirected.add(from);
+    if (paths.has(from)) problems.push(`${label}: is also a page. It is one or the other`);
+    if (!redirect.why) problems.push(`${label}: "why" is missing`);
+  }
+  for (const redirect of redirects) {
+    if (typeof redirect.to !== 'string' || /^https?:\/\//i.test(redirect.to)) continue;
+    const to = pathOf(redirect.to.split('#')[0] || '/');
+    if (redirected.has(to)) problems.push(`redirect ${redirect.from}: goes to ${redirect.to}, which is itself redirected (a chain)`);
+    else if (!paths.has(to) && !inRebuiltGroup(to)) problems.push(`redirect ${redirect.from}: goes to ${redirect.to}, which is not a page of the plan`);
+  }
+
+  // Nothing disappears: every one-off address is a page, a page's source or a redirect.
+  const notes = [...(plan.risks ?? []), ...(plan.owner ?? [])].join('\n');
+  let merged = 0;
+  for (const record of map.pages.filter((entry) => !entry.group)) {
+    const path = pathOf(record.url);
+    if (record.state === 'listed') {
+      problems.push(`${record.url} is listed but not saved yet: run "npm run capture -- download" first`);
+      continue;
+    }
+    const covered = paths.has(path) || usedAsSource.has(path) || redirected.has(path) || (record.servedAt && (paths.has(pathOf(record.servedAt)) || usedAsSource.has(pathOf(record.servedAt))));
+    if (usedAsSource.has(path) && !paths.has(path)) merged++;
+    if (covered) continue;
+    if (record.state === 'saved') problems.push(`${record.url} is in the capture but not in the plan: make it a page, a source ("from") or a redirect`);
+    else if (!notes.includes(path) && !notes.includes(record.url)) problems.push(`${record.url} (${record.state}${record.why ? `: ${record.why}` : ''}) is not in the plan: redirect it, or name it in "risks" or "owner"`);
+  }
+  for (const path of usedAsSource) {
+    if (!paths.has(path) && !redirected.has(path) && !captured.get(path)?.group) problems.push(`${path} is folded into another page, so it needs a redirect to that page`);
+  }
+
+  // Groups follow the decisions made at the capture.
+  for (const group of map.groups ?? []) {
+    const planned = planGroups.find((entry) => entry.id === group.id);
+    if (!planned) problems.push(`group "${group.id}" (${group.count} pages) is not in "groups"`);
+    else if (planned.decision !== group.decision) problems.push(`group "${group.id}": the capture says "${group.decision}", the plan says "${planned.decision}"`);
+    else if (!planned.plan) problems.push(`group "${group.id}": "plan" is missing`);
+    else if (group.decision === 'none' && !paths.has(pathOf(planned.redirectTo ?? ''))) problems.push(`group "${group.id}" is left out, so "redirectTo" must name the page its addresses go to`);
+  }
+
+  // Every job a visitor can do on the original has a place, or a reason to go.
+  const covers = new Set();
+  for (const job of jobs) {
+    const label = `job "${job.job ?? '(unnamed)'}"`;
+    if (!job.job) problems.push('a job has no "job" description');
+    for (const ref of Array.isArray(job.covers) ? job.covers : (problems.push(`${label}: "covers" must list the inventory entries it is, such as forms[0]`), [])) {
+      const [, key, index] = /^(\w+)\[(\d+)\]$/.exec(ref) ?? [];
+      if (!JOB_LISTS.includes(key) || !inventory[key]?.[Number(index)]) problems.push(`${label}: the inventory has no ${ref}`);
+      covers.add(ref);
+    }
+    if (job.new === null ? !job.dropped : typeof job.new !== 'string' || !job.new) problems.push(`${label}: say where the new site does it ("new"), or set "new" to null and give "dropped" a reason`);
+  }
+  for (const key of JOB_LISTS) {
+    (inventory[key] ?? []).forEach((entry, index) => {
+      // An add-on a visitor never uses (tracking, a cookie banner) needs no place.
+      if (covers.has(`${key}[${index}]`) || (key === 'addons' && entry.visitor === false)) return;
+      const what = entry.name ?? entry.url ?? entry.system ?? `${entry.kind ?? 'form'}: ${(entry.fields ?? []).map((field) => field.label || field.name).join(', ')}`;
+      problems.push(`${key}[${index}] (${what}) is in the inventory but no job covers it`);
+    });
+  }
+
+  // The lists that name pages.
+  const known = (path, label) => typeof path === 'string' && paths.has(pathOf(path)) ? true : (problems.push(`${label} names ${path}, which is not a page of the plan`), false);
+  const built = (path, label) => known(path, label) && stubs.has(pathOf(path)) && problems.push(`${label} names ${path}, which is a stub: a preview builds the pages its menu and its related blocks lead with`);
+  for (const path of plan.pinned ?? []) built(path, '"pinned"');
+  for (const path of plan.navServices ?? []) built(path, '"navServices"');
+  if ((plan.navServices ?? []).length > 5) problems.push('"navServices" lists more than five pages');
+  for (const gap of plan.serviceGap ?? []) if (gap.page) known(gap.page, `serviceGap "${gap.service}"`);
+  const batched = new Map();
+  for (const path of batches.flat()) if (known(path, '"writerBatches"')) batched.set(pathOf(path), (batched.get(pathOf(path)) ?? 0) + 1);
+  for (const path of paths) {
+    if (stubs.has(path)) {
+      if (batched.has(path)) problems.push(`${path} is a stub, so it belongs in no writer batch`);
+      continue;
+    }
+    if (!batched.has(path)) problems.push(`${path} is in no writer batch`);
+    else if (batched.get(path) > 1) problems.push(`${path} is in more than one writer batch`);
+  }
+
+  // Kept: at an address the original has. New: at an address it does not have (a new page, or one that moved).
+  const kept = pages.filter((page) => typeof page.path === 'string' && captured.has(pathOf(page.path))).length;
+  return { problems, counts: { pages: pages.length, kept, new: pages.length - kept, merged, redirected: redirects.length, stubs: stubs.size, preview: plan.preview === true } };
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const option = (name, fallback) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : fallback);
+  const capture = resolve(option('--capture', 'capture'));
+  const planFile = resolve(option('--plan', 'plan.json'));
+  const read = (file, hint) => {
+    if (!existsSync(file)) {
+      console.error(`check-plan: ${file} is missing${hint ? `: ${hint}` : ''}`);
+      process.exit(2);
+    }
+    try {
+      return JSON.parse(readFileSync(file, 'utf8'));
+    } catch (error) {
+      console.error(`check-plan: ${file} is not valid JSON (${error.message})`);
+      process.exit(2);
+    }
+  };
+  const here = dirname(fileURLToPath(import.meta.url));
+  const catalogue = ['../references/catalogue.json', '../../references/catalogue.json'].map((path) => resolve(here, path)).find(existsSync);
+  const { problems, counts } = checkPlan({
+    plan: read(planFile),
+    map: read(resolve(capture, 'site-map.json'), 'run the capture first'),
+    inventory: read(resolve(capture, 'inventory.json'), 'run "npm run inventory" first'),
+    checkIds: new Set(read(catalogue ?? resolve(here, '../references/catalogue.json')).checks.map((check) => check.id)),
+    fileExists: (file) => existsSync(resolve(dirname(planFile), file)),
+    photosText: existsSync(resolve(dirname(planFile), 'photos.txt')) ? readFileSync(resolve(dirname(planFile), 'photos.txt'), 'utf8') : null,
+  });
+  if (problems.length) {
+    console.error(`check-plan: ${problems.length} problem${problems.length === 1 ? '' : 's'}\n${problems.map((problem) => `  - ${problem}`).join('\n')}`);
+    process.exit(1);
+  }
+  const preview = counts.preview ? ` A preview: ${counts.pages - counts.stubs} built, ${counts.stubs ? `${counts.stubs} left as stubs` : 'no stubs (the preview is the whole site)'}.` : '';
+  console.log(`check-plan: ok. ${counts.pages} pages (${counts.kept} at their own address, ${counts.new} at a new one), ${counts.merged} merged into another page, ${counts.redirected} redirects.${preview}`);
+}

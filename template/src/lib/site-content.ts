@@ -1,0 +1,417 @@
+import { z } from 'zod';
+
+import type { NavItem } from '@/components/layout/navigation';
+import type { Business } from '@/lib/business';
+import { loadCollection, type Entry } from '@/lib/content';
+import { MEASUREMENT_ID } from '@/lib/measure';
+import { siteHelpers, splitH2, type SiteOptions } from '@/lib/site-helpers';
+import { firstSentence, relatedFor, type RelatedBlock, type RelatedPage, type RelatedPlan } from '@/lib/related';
+import type { FaqItem } from '@/types/FaqItem';
+
+/**
+ * The content contract: what a site's `src/content/` gives the library, typed and checked at build time, so the
+ * app folder is only thin wrappers (`components/site/SitePages.tsx`). A site provides:
+ *
+ * - `business.ts`: `business` (`Business`, lib/business.ts): every fact, the enquiry form, the reviews.
+ * - `related.ts`: `related` (`RelatedSettings`): each page's related cards and the topic that names it.
+ * - `data.ts`: `settings` (`SiteSettings`: nav, footer, info bar, template labels) and
+ *   `export const site = defineSite({ business, settings, related })`, which the wrappers import.
+ * - `pages/*.md` (`pageSchema`: home and the fixed pages, any number) and `services/*.md` (`serviceSchema`), each at
+ *   its live path (`path`), its frontmatter strict: a key nothing reads fails the build.
+ *
+ * A page is its hero, then its Markdown body (beside the call panel, or plain), then its `blocks` in order, each
+ * band alternating page and muted unless it names its `band`, then the related block and the closing enquiry band. A
+ * block with `after: <h2 id>` sits inside the body instead, under that section.
+ */
+
+/* ------------------------------------------------------------------------------------------------ frontmatter */
+
+const faq = z
+  .object({ q: z.string(), a: z.string() })
+  .strict()
+  .transform((f): FaqItem => ({ question: f.q, answer: f.a }));
+const link = z.object({ label: z.string(), href: z.string() }).strict();
+/** A live path: '/', '/paving.html', '/about-us/', '/contact'. */
+const livePath = z.string().regex(/^\/[A-Za-z0-9_./-]*$/, 'a live path');
+/** A live path, maybe with an id ('/paving.html#pool-surrounds'). */
+const anchored = z.string().regex(/^\/[A-Za-z0-9_./-]*(#[A-Za-z0-9_-]+)?$/, 'a live path, maybe with an id');
+const band = z.enum(['page', 'muted']);
+/** A photo under the body section (h2 id) it illustrates. */
+const sectionPhoto = z.object({ file: z.string(), alt: z.string(), section: z.string() }).strict();
+
+/** A contact line: a written `value` (with `href` to link it: a second number's tel:), or a fact of business.ts by `key`. */
+export const detailSchema = z
+  .object({
+    label: z.string(),
+    key: z.enum(['phone', 'email', 'facebook', 'instagram', 'youtube', 'linkedin', 'x', 'tiktok']).optional(),
+    value: z.string().optional(),
+    href: z.string().optional(),
+  })
+  .strict()
+  .refine((d) => Boolean(d.value) !== Boolean(d.key), 'a detail has a value or a key, not both');
+export type Detail = z.infer<typeof detailSchema>;
+
+/** A photo by file (its alt from the site's `alts`), or with its own alt, a caption and a page it links. */
+const photoRef = z.union([
+  z.string(),
+  z.object({ file: z.string(), alt: z.string().optional(), caption: z.string().optional(), href: anchored.optional() }).strict(),
+]);
+
+const at = { id: z.string().optional(), band: band.optional() };
+
+export const blockSchema = z.discriminatedUnion('type', [
+  /** Words beside a photo: an h2, paragraphs, a link. */
+  z.object({ type: z.literal('split'), ...at, title: z.string(), paragraphs: z.array(z.string()), image: z.string(), imageAlt: z.string(), link: link.optional() }).strict(),
+  /** Needs in the customer's words, each a tile to its page. */
+  z.object({ type: z.literal('picker'), ...at, title: z.string(), lead: z.string().optional(), items: z.array(link), closing: link.optional() }).strict(),
+  /** Cards to pages by path (each card the page's own title, summary and photo). */
+  z
+    .object({
+      type: z.literal('cards'),
+      ...at,
+      after: z.string().optional(),
+      title: z.string().optional(),
+      lead: z.string().optional(),
+      cards: z.array(livePath),
+      columns: z.union([z.literal(2), z.literal(3), z.literal(4)]).optional(),
+      link: link.optional(),
+    })
+    .strict(),
+  /** The Google reviews carousel (lib/reviews.ts rules), its title a label. */
+  z.object({ type: z.literal('reviews'), id: z.string().optional(), label: z.string().optional() }).strict(),
+  /** Numbered steps. */
+  z.object({ type: z.literal('steps'), ...at, title: z.string(), lead: z.string().optional(), steps: z.array(z.object({ title: z.string(), text: z.string() }).strict()) }).strict(),
+  /** A photo grid. */
+  z
+    .object({ type: z.literal('photos'), ...at, after: z.string().optional(), title: z.string().optional(), lead: z.string().optional(), photos: z.array(photoRef), link: link.optional() })
+    .strict(),
+  /** Where the business works: an h2 and text beside contact lines. */
+  z.object({ type: z.literal('area'), ...at, title: z.string(), text: z.string(), lines: z.array(detailSchema) }).strict(),
+  /** Questions. */
+  z.object({ type: z.literal('faqs'), ...at, title: z.string(), kicker: z.string().optional(), items: z.array(faq) }).strict(),
+  /** The contact page's form beside its contact details. */
+  z
+    .object({
+      type: z.literal('contact'),
+      ...at,
+      title: z.string(),
+      text: z.string(),
+      formLabel: z.string(),
+      details: z.object({ id: z.string(), title: z.string(), lines: z.array(detailSchema) }).strict(),
+    })
+    .strict(),
+  /** The business's map (business.ts mapEmbed) beside an h2 and a line. */
+  z.object({ type: z.literal('map'), ...at, title: z.string(), text: z.string() }).strict(),
+  /** A one-off component the page's route names (`custom` in contentRoutes / homeRoute); the exception, with a reason. */
+  z.object({ type: z.literal('custom'), ...at, after: z.string().optional(), name: z.string() }).strict(),
+]);
+export type Block = z.infer<typeof blockSchema>;
+
+/** The closing enquiry band: false for none (the contact page), or what differs from the site's default. */
+const enquiry = z.union([z.literal(false), z.object({ id: z.string().optional(), title: z.string().optional(), text: z.string().optional() }).strict()]);
+
+const common = {
+  title: z.string(),
+  path: livePath,
+  metaTitle: z.string().max(70),
+  metaDescription: z.string().max(170),
+  h1: z.string(),
+  lead: z.string(),
+  /** '' or absent for a page with no photo of its own. */
+  image: z.string().default(''),
+  imageAlt: z.string().default(''),
+  /** The hero's kicker. */
+  kicker: z.string().optional(),
+  /** Body sections (h2 and h3 ids, in order) that links and redirects target; checked against the body. */
+  sections: z.array(z.string()).optional(),
+  photos: z.array(sectionPhoto).default([]),
+  blocks: z.array(blockSchema).default([]),
+  faqsTitle: z.string().optional(),
+  faqs: z.array(faq).default([]),
+  /** Answers the page's enquiry form starts with, by field name (a service's own 'Type of job'). */
+  formDefaults: z.record(z.string(), z.string()).optional(),
+  enquiry: enquiry.optional(),
+};
+
+/** A page under pages/: home ('/') or a fixed page. */
+export const pageSchema = z
+  .object({
+    ...common,
+    /** One line for the page's related card; default the shorter first sentence of its lead and meta description. */
+    summary: z.string().optional(),
+    /** Call and the booking link under the h1. Default true. */
+    buttons: z.boolean().default(true),
+    /** Home: the Google rating under the buttons, linking the reviews (only where lib/reviews.ts shows a rating). */
+    rating: z.boolean().default(false),
+    /** Home: a component the route names in `custom`, drawn in the hero in place of the photo. */
+    heroVisual: z.string().optional(),
+    /** The body beside the call panel (true) or across the page (false). Default true. */
+    panel: z.boolean().default(true),
+    /** The site's one alt per photo (a gallery's): every alt any page gives a file must be this one. */
+    alts: z.record(z.string(), z.string()).optional(),
+  })
+  .strict();
+
+/** A service page under services/. */
+export const serviceSchema = z
+  .object({
+    ...common,
+    /** Its name in menus and in 'Ask us about <menuLabel>'. */
+    menuLabel: z.string(),
+    order: z.number(),
+    /** One line for its cards. */
+    summary: z.string(),
+  })
+  .strict();
+
+export type PageData = z.infer<typeof pageSchema>;
+export type ServiceData = z.infer<typeof serviceSchema>;
+export type ContentEntry = ({ kind: 'page' } & Entry<PageData>) | ({ kind: 'service' } & Entry<ServiceData>);
+
+/* ------------------------------------------------------------------------------------------------ settings */
+
+/** The site-wide parts and template labels, in data.ts. Every word is the business's own or a plain label. */
+/** The footer's sign-up box (FooterSignup). Every word is the original's own. */
+export interface FooterSignupSettings {
+  /** The original's heading ("Subscribe to our newsletter"). */
+  title: string;
+  /** Its line under the heading. */
+  text?: string;
+  /** The email field's label, shown above it. Default "Email address". */
+  label?: string;
+  /** The button. Default "Subscribe". */
+  button?: string;
+  /**
+   * Where the original's form posts, kept for going live and used by nothing until then: the address in full, the
+   * service's name for the email field, and its hidden fields. A preview never posts.
+   */
+  send?: { action: string; emailName: string; fields?: Record<string, string> };
+}
+
+export interface SiteSettings {
+  nav: NavItem[];
+  /** False: no strip above the header. Default: on a desktop, a strip with the hours and the address (InfoBar). */
+  infoBar?: boolean;
+  header?: { logoSize?: 'default' | 'tall' };
+  footer: {
+    blurb: string;
+    columns: { label: string; links: { href: string; label: string }[] }[];
+    addressLabel?: string;
+    /** A footer-only logo (the logo on a plate for a dark footer). Default: business.logo. */
+    logo?: { src: string; width: number; height: number };
+    /** The business's social pages (business.social) under the blurb. Default false. */
+    social?: boolean;
+    /** A newsletter sign-up box at the top of the footer, where the original has a sign-up. */
+    signup?: FooterSignupSettings;
+  };
+  /** Default: /favicon.png when the file exists. */
+  favicon?: string;
+  /** The business markup's extras: logo and image at their live paths, the areas it serves. */
+  schema?: { logo?: string; image?: string; areaServed?: string[] };
+  services: {
+    /** The hero kicker on every service page ('Landscaping services'). */
+    kicker: string;
+    /** The trail's middle step on a service page (the services hub). */
+    crumb?: { name: string; path: string };
+    /** The Service markup's areaServed city. */
+    area?: string;
+  };
+  /** The call panel beside an article: its label and one line. */
+  panel: { title: string; line?: string };
+  enquiry: {
+    /** The band's anchor on every page. Default 'enquiry'. */
+    id?: string;
+    /** The band's invitation on a fixed page; a service page's is 'Ask us about <menu label>'. */
+    title: string;
+    /** The line under the invitation: what the form asks for, no promise the live site does not make. */
+    text: string;
+    /** The line under the form; false for none. Default: that the preview sends and stores nothing. */
+    note?: string | false;
+  };
+  paths?: SiteOptions;
+}
+
+/** related.ts: which pages each page's related block shows, and the topic that names each in the block's title. */
+export interface RelatedSettings {
+  kicker?: string;
+  /** Every page a block may show, by path, with its topic: one noun phrase, no ' and '. */
+  topics: Record<string, string>;
+  /** Each page's own cards, in order; a page with none and no pinned/fill has no block. */
+  by?: Record<string, string[]>;
+  pinned?: string[];
+  fill?: string[];
+  /** Cards per block; default 3 for a list of three, else 4. */
+  count?: 3 | 4;
+  /** A card's photo where the page has none of its own (or another is wanted): path to file, its alt from `alts`. */
+  images?: Record<string, string>;
+}
+
+/* ------------------------------------------------------------------------------------------------ the site */
+
+/** A path as a lookup key: no id, no trailing slash ('/about-us/' and '/about-us' are one page). */
+export function pathKey(p: string): string {
+  return p.split('#')[0].replace(/(.)\/$/, '$1');
+}
+
+// No line under the form by default: a submit says it sent nothing, at the moment that matters.
+const DEFAULT_NOTE: string | undefined = undefined;
+
+/** A site, from its content contract. Content is read once, on first use, and every check runs then. */
+export function defineSite({ business, settings, related }: { business: Business; settings: SiteSettings; related: RelatedSettings }) {
+  const S = business.slug;
+  const helpers = siteHelpers(business, settings.paths);
+  let cache: { entries: ContentEntry[]; byKey: Map<string, ContentEntry>; alts: Record<string, string> } | undefined;
+
+  function load() {
+    if (cache) return cache;
+    const pages: ContentEntry[] = loadCollection(S, 'pages', pageSchema).map((e) => ({ kind: 'page' as const, ...e }));
+    const services: ContentEntry[] = loadCollection(S, 'services', serviceSchema)
+      .sort((a, b) => a.data.order - b.data.order)
+      .map((e) => ({ kind: 'service' as const, ...e }));
+    const entries = [...pages, ...services];
+    const byKey = new Map<string, ContentEntry>();
+    for (const e of entries) {
+      const k = pathKey(e.data.path);
+      if (byKey.has(k)) throw new Error(`${S}: two pages at ${e.data.path}`);
+      byKey.set(k, e);
+    }
+    if (!byKey.has('/')) throw new Error(`${S}: no page at '/' (pages/home.md)`);
+    const alts: Record<string, string> = {};
+    for (const e of pages) if (e.kind === 'page') Object.assign(alts, e.data.alts ?? {});
+    cache = { entries, byKey, alts };
+    check(cache);
+    return cache;
+  }
+
+  function where(e: ContentEntry) {
+    return `${S}${e.data.path}`;
+  }
+
+  /** Every check on the content, run once when it is first read. */
+  function check({ entries, byKey, alts }: NonNullable<typeof cache>) {
+    const known = (to: string, from: string) => {
+      if (/^(https?:|mailto:|tel:|sms:|#)/.test(to)) return;
+      if (!byKey.has(pathKey(to))) throw new Error(`${from}: links ${to}, no page of the site`);
+    };
+    const analyticsId = business.live?.analyticsId;
+    if (analyticsId !== undefined && !MEASUREMENT_ID.test(analyticsId)) {
+      throw new Error(`${S}: live.analyticsId is '${analyticsId}', not a GA4 measurement ID ("G-" then capitals and digits)`);
+    }
+    // A review is about pages of this site: a path that is none of them would match nothing, and say nothing.
+    for (const review of business.reviews?.fiveStar ?? []) {
+      for (const page of review.about ?? []) {
+        if (pathKey(page) === '/') throw new Error(`${S}: the review by ${review.author} is about '/': a general review has no \`about\``);
+        if (!byKey.has(pathKey(page))) throw new Error(`${S}: the review by ${review.author} is about ${page}, no page of the site`);
+      }
+    }
+    const used: [string, string, string][] = [];
+    for (const e of entries) {
+      const d = e.data;
+      const from = where(e);
+      const ids = [...e.html.matchAll(/<h([23])[^>]*\sid="([^"]+)"/g)].map((m) => ({ level: m[1], id: m[2] }));
+      const h2 = new Set(splitH2(e.html).map((p) => p.id).filter(Boolean));
+      if (d.sections) {
+        for (const h of ids) if (h.level === '2' && !d.sections.includes(h.id)) throw new Error(`${from}: h2 #${h.id} is not in sections`);
+        const order = ids.map((h) => h.id).filter((id) => d.sections!.includes(id));
+        if (order.join() !== d.sections.join()) throw new Error(`${from}: body ids ${order.join(', ')}, frontmatter sections ${d.sections.join(', ')}`);
+      }
+      for (const ph of d.photos) if (!h2.has(ph.section)) throw new Error(`${from}: photo ${ph.file} names no section '${ph.section}'`);
+      if (d.image) used.push([from, d.image, d.imageAlt]);
+      for (const ph of d.photos) used.push([from, ph.file, ph.alt]);
+      for (const b of d.blocks) {
+        if ('after' in b && b.after && !h2.has(b.after)) throw new Error(`${from}: no section '${b.after}' to put a ${b.type} block after`);
+        if (b.type === 'cards') b.cards.forEach((c) => known(c, from));
+        if (b.type === 'picker') [...b.items, ...(b.closing ? [b.closing] : [])].forEach((i) => known(i.href, from));
+        if ('link' in b && b.link) known(b.link.href, from);
+        if (b.type === 'split') used.push([from, b.image, b.imageAlt]);
+        if (b.type === 'photos') {
+          for (const ph of b.photos) {
+            if (typeof ph === 'string') {
+              if (!alts[ph]) throw new Error(`${from}: photo ${ph} has no alt here or in any page's alts`);
+            } else {
+              if (ph.alt) used.push([from, ph.file, ph.alt]);
+              else if (!alts[ph.file]) throw new Error(`${from}: photo ${ph.file} has no alt`);
+              if (ph.href) known(ph.href, from);
+            }
+          }
+        }
+      }
+      if (d.formDefaults) {
+        const fields = business.enquiryForm?.fields ?? [];
+        for (const [name, value] of Object.entries(d.formDefaults)) {
+          const field = fields.find((f) => f.name === name);
+          if (!field) throw new Error(`${from}: formDefaults names no form field '${name}'`);
+          if (field.options && !field.options.includes(value)) throw new Error(`${from}: '${value}' is not a choice of the form's '${name}'`);
+        }
+      }
+      // A page that keeps the site's alts places every one of its photos in exactly one of its photo blocks.
+      if (e.kind === 'page' && e.data.alts) {
+        const placed = e.data.blocks.flatMap((b) => (b.type === 'photos' ? b.photos.map((p) => (typeof p === 'string' ? p : p.file)) : []));
+        for (const file of Object.keys(e.data.alts)) if (!placed.includes(file)) throw new Error(`${from}: ${file} has an alt but no photo block`);
+        if (new Set(placed).size !== placed.length) throw new Error(`${from}: a photo in two blocks`);
+      }
+    }
+    // One photo, one alt across the site, where the site keeps its alts in one place.
+    if (Object.keys(alts).length) {
+      for (const [from, file, alt] of used) {
+        if (alts[file] === undefined) throw new Error(`${from}: ${file} is not in the site's alts`);
+        if (alts[file] !== alt) throw new Error(`${from}: ${file} alt '${alt}' differs from the site's '${alts[file]}'`);
+      }
+    }
+    for (const [p, list] of Object.entries(related.by ?? {})) [p, ...list].forEach((to) => known(to, `${S} related.ts`));
+    for (const [p, t] of Object.entries(related.topics)) {
+      known(p, `${S} related.ts`);
+      if (/ and /.test(t)) throw new Error(`${S} related.ts: topic '${t}' holds ' and '`);
+    }
+  }
+
+  /** The shorter of two first sentences, so a card's line stays short. */
+  function shortest(...texts: string[]): string {
+    return texts.map(firstSentence).sort((a, b) => a.length - b.length)[0];
+  }
+
+  function relatedPages(): RelatedPage[] {
+    const { byKey, alts } = load();
+    return Object.entries(related.topics).map(([p, topic]) => {
+      const e = byKey.get(pathKey(p))!;
+      const d = e.data;
+      const line = e.kind === 'service' ? e.data.summary : (e.data.summary ?? shortest(d.lead, d.metaDescription));
+      const file = related.images?.[p];
+      const alt = file ? alts[file] : d.imageAlt;
+      if (file && !alt) throw new Error(`${S} related.ts: no alt for ${file}`);
+      const src = file ?? d.image;
+      return { path: d.path, title: d.title, line, topic, ...(src ? { image: { src: helpers.asset(src), alt } } : {}) };
+    });
+  }
+
+  return {
+    slug: S,
+    business,
+    settings,
+    helpers,
+    /** Every page and service, pages first, services in their order. */
+    entries: () => load().entries,
+    services: () => load().entries.filter((e) => e.kind === 'service'),
+    /** The page at a live path, or undefined. */
+    at: (p: string) => load().byKey.get(pathKey(p)),
+    /** The site's one alt for a file, where it keeps them. */
+    alt: (file: string) => load().alts[file],
+    /** The related block for the page at `path`, or null where the page has none. */
+    relatedBlock(p: string): RelatedBlock | null {
+      const own = Object.entries(related.by ?? {}).find(([k]) => pathKey(k) === pathKey(p))?.[1];
+      if (!own && !related.pinned?.length && !related.fill?.length) return null;
+      const plan: RelatedPlan = {
+        pages: relatedPages(),
+        pinned: related.pinned ?? [],
+        fill: related.fill ?? [],
+        by: own ? { [p]: own } : undefined,
+        count: related.count ?? (own?.length === 3 ? 3 : 4),
+        kicker: related.kicker,
+      };
+      return relatedFor(plan, p);
+    },
+    enquiryNote: settings.enquiry.note === false ? undefined : (settings.enquiry.note ?? DEFAULT_NOTE),
+  };
+}
+
+export type Site = ReturnType<typeof defineSite>;

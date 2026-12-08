@@ -1,0 +1,18 @@
+{
+  "name": "seo-website-redesign",
+  "version": "0.1.0",
+  "description": "Redesign any website from its URL. Rebuilds it in React, with every SEO and UX change backed by a cited study. Not a cloner: it rebuilds the site better and cites the evidence for every change.",
+  "license": "MIT",
+  "author": {
+    "name": "FreeTheDesk",
+    "url": "https://freethedesk.com.au"
+  },
+  "keywords": [
+    "seo",
+    "website-redesign",
+    "local-seo",
+    "react",
+    "nextjs",
+    "website-cloner"
+  ]
+}

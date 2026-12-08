@@ -1,0 +1,696 @@
+#!/usr/bin/env node
+/**
+ * The mechanical half of the look step: loads every page of the built site in headless Chrome, on a phone and a
+ * desktop, and checks what a screenshot pass would otherwise have to catch by eye. Whoever built the site still looks
+ * at the pages afterwards; this finds the mechanical failures first, in one run.
+ *
+ *   node scripts/check-look.mjs [--root <build>] [--json <out.json>]
+ *
+ * `--root` is the build to check (default out/, from `npm run build`). The script serves it with scripts/serve.mjs on
+ * a free port and stops the server at the end. Devices are the ones scripts/shoot.mjs uses: a 390x844 phone (iPhone UA,
+ * touch) and a 1440x900 desktop. Each page is scrolled slowly to the bottom (lazy images) and left to go network-idle,
+ * then checked:
+ *
+ *   overflow  the document scrolls sideways, or a visible element's box passes the viewport's right edge (unless an
+ *             ancestor clips it, or it is a fixed drawer parked off-screen). The outermost such element is reported.
+ *   images    an <img> that finished loading with no picture; any same-origin request answered 4xx/5xx or failed
+ *             (CSS background images included).
+ *   phone     a visible tel: link in the site header/nav, on every page and device. Skipped (and said once) when the
+ *             site has no tel: link anywhere.
+ *   contrast  axe-core's color-contrast rule alone: each failing element, its text and its ratio.
+ *   headings  exactly one h1; no empty h1-h3; no h2/h3 whose text is on every page of the site, or on every page of a
+ *             template (3+ pages under one path prefix): a template label, not a heading.
+ *
+ * Stdout is short (a summary line per check, the top failures, the path of the details); the full results, with every
+ * page's h1-h3, go to --json (default .look/look.json). Exit 0 when all pass, 1 when any check fails, 2 on a usage
+ * or setup error. Chrome is found at CHROME, else the standard macOS install. No dependencies: Node's own WebSocket.
+ */
+import { spawn } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import { dirname, join, relative, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const FRONTEND = resolve(fileURLToPath(new URL('..', import.meta.url)));
+const DEVICES = {
+  phone: { width: 390, height: 844, deviceScaleFactor: 2, mobile: true },
+  desktop: { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false },
+};
+const PHONE_UA =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CONCURRENCY = 6;
+const TOP_LINES = 25;
+const CHECKS = ['overflow', 'images', 'phone', 'contrast', 'headings'];
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function usage(message) {
+  if (message) console.error(`check-look: ${message}`);
+  console.error('usage: node scripts/check-look.mjs [--root <build>] [--json <out.json>]');
+  process.exit(2);
+}
+
+function arg(name) {
+  const at = process.argv.indexOf(`--${name}`);
+  if (at === -1) return undefined;
+  const value = process.argv[at + 1];
+  if (!value || value.startsWith('--')) usage(`--${name} needs a value`);
+  return value;
+}
+
+// ---------------------------------------------------------------- arguments and pages
+
+if (process.argv.includes('--help') || process.argv.includes('-h')) usage();
+const rootArg = arg('root') ?? join(FRONTEND, 'out');
+const ROOT = resolve(rootArg);
+const JSON_OUT = resolve(arg('json') ?? join(FRONTEND, '.look', 'look.json'));
+if (!existsSync(ROOT) || !statSync(ROOT).isDirectory()) usage(`no build at ${rootArg} (run: npm run build)`);
+
+/** Every page of the site as a URL path: `x/index.html` is `/x/`, a kept `x.html` file is `/x.html`. */
+function findPages(dir, prefix) {
+  const pages = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name.startsWith('_') || entry.name.startsWith('.')) continue;
+    // Next's own not-found page (out/404/), which no page of the site links.
+    if (entry.isDirectory() && entry.name === '404' && prefix === '/') continue;
+    if (entry.isDirectory()) pages.push(...findPages(join(dir, entry.name), `${prefix}${entry.name}/`));
+    else if (entry.name === 'index.html') pages.push(prefix);
+    else if (entry.name.endsWith('.html') && entry.name !== '404.html') pages.push(`${prefix}${entry.name}`);
+  }
+  return pages;
+}
+const PAGES = findPages(ROOT, '/').sort((a, b) => a.length - b.length || a.localeCompare(b));
+if (!PAGES.length) usage(`no pages under ${rootArg}`);
+/** A page's path as the site's content writes it. */
+const short = (page) => page;
+
+const AXE = join(FRONTEND, 'node_modules', 'axe-core', 'axe.min.js');
+if (!existsSync(AXE)) usage(`axe-core is missing (${relative(process.cwd(), AXE)}): run npm install`);
+const AXE_SOURCE = readFileSync(AXE, 'utf8');
+if (!existsSync(CHROME)) usage(`Chrome not found at ${CHROME} (set CHROME)`);
+
+// ---------------------------------------------------------------- server and Chrome
+
+function freePort() {
+  return new Promise((resolvePort, reject) => {
+    const server = createServer();
+    server.unref();
+    server.on('error', reject);
+    server.listen(0, () => {
+      const { port } = server.address();
+      server.close(() => resolvePort(port));
+    });
+  });
+}
+
+async function startServer() {
+  let port = await freePort();
+  while (port === 4400) port = await freePort();
+  const server = spawn(process.execPath, [join(FRONTEND, 'scripts', 'serve.mjs'), '--root', ROOT, '--port', String(port)], {
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  await new Promise((ready, reject) => {
+    let output = '';
+    const timer = setTimeout(() => reject(new Error('the static server did not start in 10s')), 10_000);
+    const read = (chunk) => {
+      output += chunk;
+      if (output.includes('site:')) {
+        clearTimeout(timer);
+        ready();
+      }
+    };
+    server.stdout.on('data', read);
+    server.stderr.on('data', read);
+    server.on('exit', () => {
+      clearTimeout(timer);
+      reject(new Error(`the static server exited: ${output.slice(0, 400)}`));
+    });
+  });
+  return { server, origin: `http://localhost:${port}` };
+}
+
+async function launch() {
+  const profile = mkdtempSync(join(tmpdir(), 'check-look-'));
+  const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', '--hide-scrollbars', '--no-first-run', `--user-data-dir=${profile}`, 'about:blank'], {
+    stdio: ['ignore', 'ignore', 'pipe'],
+  });
+  const wsUrl = await new Promise((resolveUrl, reject) => {
+    let buffer = '';
+    const timer = setTimeout(() => reject(new Error('Chrome did not start in 20s')), 20_000);
+    chrome.stderr.on('data', (chunk) => {
+      buffer += chunk;
+      const found = buffer.match(/DevTools listening on (ws:\/\/\S+)/);
+      if (found) {
+        clearTimeout(timer);
+        resolveUrl(found[1]);
+      }
+    });
+    chrome.on('exit', () => reject(new Error(`Chrome exited before DevTools was ready: ${buffer.slice(0, 400)}`)));
+  });
+  return { chrome, profile, wsUrl };
+}
+
+function connect(wsUrl) {
+  const ws = new WebSocket(wsUrl);
+  let id = 0;
+  const pending = new Map();
+  const listeners = new Set();
+  ws.addEventListener('message', (event) => {
+    const msg = JSON.parse(event.data);
+    if (msg.id && pending.has(msg.id)) {
+      const { resolveCall, rejectCall } = pending.get(msg.id);
+      pending.delete(msg.id);
+      if (msg.error) rejectCall(new Error(msg.error.message));
+      else resolveCall(msg.result);
+    } else {
+      for (const listener of listeners) listener(msg);
+    }
+  });
+  const send = (method, params = {}, sessionId) =>
+    new Promise((resolveCall, rejectCall) => {
+      id += 1;
+      pending.set(id, { resolveCall, rejectCall });
+      ws.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
+    });
+  const on = (listener) => {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  };
+  const once = (method, sessionId, timeout = 30_000) =>
+    new Promise((resolveEvent) => {
+      const timer = setTimeout(() => {
+        off();
+        resolveEvent(null);
+      }, timeout);
+      const off = on((msg) => {
+        if (msg.method === method && msg.sessionId === sessionId) {
+          clearTimeout(timer);
+          off();
+          resolveEvent(msg.params);
+        }
+      });
+    });
+  return new Promise((resolveConn, reject) => {
+    ws.addEventListener('open', () => resolveConn({ ws, send, on, once }));
+    ws.addEventListener('error', () => reject(new Error('could not connect to Chrome')));
+  });
+}
+
+// ---------------------------------------------------------------- in-page code
+
+/** Scrolls to the bottom a screen at a time, so lazy images and reveal-on-scroll sections fire. */
+const SCROLL = `(async () => {
+  const step = Math.round(innerHeight * 0.6);
+  for (let y = 0, n = 0; y < Math.min(document.documentElement.scrollHeight, 30000) && n < 80; y += step, n += 1) {
+    scrollTo(0, y); await new Promise((r) => setTimeout(r, 140));
+  }
+  scrollTo(0, document.documentElement.scrollHeight); await new Promise((r) => setTimeout(r, 300));
+  document.querySelectorAll('img[loading=lazy]').forEach((img) => { if (!img.complete) img.loading = 'eager'; });
+  const pending = [...document.images].filter((img) => !img.complete);
+  await Promise.race([
+    Promise.all(pending.map((img) => new Promise((r) => { img.addEventListener('load', r); img.addEventListener('error', r); }))),
+    new Promise((r) => setTimeout(r, 6000)),
+  ]);
+  await document.fonts.ready;
+})()`;
+
+/** Runs in the page, scrolled back to the top: overflow, images, tel: links and headings. */
+async function probe() {
+  const html = document.documentElement;
+  const vw = html.clientWidth;
+  const clean = (text) => (text ?? '').replace(/\s+/g, ' ').trim();
+  const snippet = (el, n = 60) => {
+    const text = clean(el.innerText ?? el.textContent);
+    return text.length > n ? `${text.slice(0, n - 1)}…` : text;
+  };
+  const path = (el) => {
+    const parts = [];
+    for (let e = el; e && e !== document.body && e !== html && parts.length < 4; e = e.parentElement) {
+      let part = e.tagName.toLowerCase();
+      if (e.id) {
+        parts.unshift(`${part}#${CSS.escape(e.id)}`);
+        break;
+      }
+      const classes = [...e.classList].filter((c) => /^[a-z][\w-]*$/i.test(c)).slice(0, 2);
+      if (classes.length) part += `.${classes.join('.')}`;
+      parts.unshift(part);
+    }
+    return parts.join(' > ');
+  };
+  window.__lookPath = path; // for the contrast step, which runs next in this page
+  /** Hidden from a visitor: not displayed, invisible, transparent, inert or aria-hidden, on itself or an ancestor. */
+  const hidden = (el) => {
+    for (let e = el; e && e.nodeType === 1; e = e.parentElement) {
+      const cs = getComputedStyle(e);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || cs.visibility === 'collapse' || Number(cs.opacity) === 0) return true;
+      if (e.hasAttribute('inert') || e.getAttribute('aria-hidden') === 'true') return true;
+      if (e.tagName === 'DETAILS' && !e.open && e !== el && !el.closest('summary')) return true;
+      if (e.tagName === 'DIALOG' && !e.open) return true;
+    }
+    return false;
+  };
+  const fixedWithin = (el) => {
+    for (let e = el; e && e.nodeType === 1; e = e.parentElement) if (getComputedStyle(e).position === 'fixed') return true;
+    return false;
+  };
+  /** A box that clips its children and itself ends inside the viewport hides whatever pokes out of it. */
+  const clipped = (el) => {
+    for (let e = el.parentElement; e && e !== document.body && e !== html; e = e.parentElement) {
+      const cs = getComputedStyle(e);
+      const clips = cs.overflowX !== 'visible' || /paint|strict|content/.test(cs.contain) || cs.clipPath !== 'none';
+      if (clips && e.getBoundingClientRect().right <= vw + 1) return true;
+    }
+    return false;
+  };
+
+  // 1. Overflow. The real test of sideways scrolling is to try it.
+  // A phone may zoom out rather than scroll, so the scroll width counts too, unless html/body clip it.
+  scrollTo(9999, 0);
+  const clipsX = [html, document.body].some((e) => /hidden|clip/.test(getComputedStyle(e).overflowX));
+  const scrollsBy = Math.max(Math.round(scrollX), clipsX ? 0 : html.scrollWidth - vw);
+  scrollTo(0, 0);
+  const overflow = [];
+  const reported = new Map();
+  for (const el of document.body.querySelectorAll('*')) {
+    if (el.closest('svg') && el.tagName.toLowerCase() !== 'svg') continue;
+    if (['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'BR'].includes(el.tagName)) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1 || r.right <= vw + 1) continue;
+    let parent = el.parentElement;
+    while (parent && !reported.has(parent)) parent = parent.parentElement;
+    if (parent) {
+      reported.get(parent).inside += 1;
+      continue;
+    }
+    if (hidden(el) || clipped(el)) continue;
+    // A drawer or menu parked off-screen, waiting to slide in.
+    if (r.left >= vw - 1 && fixedWithin(el)) continue;
+    const record = { selector: path(el), text: snippet(el, 40), right: Math.round(r.right), width: Math.round(r.width), by: Math.round(r.right - vw), inside: 0 };
+    reported.set(el, record);
+    overflow.push(record);
+  }
+
+  // 2. Images that finished loading with nothing to show. decode() rejects only for a really broken one (an SVG with
+  // no intrinsic size can report naturalWidth 0 and still draw).
+  const brokenImages = [];
+  let notLoaded = 0;
+  for (const img of document.images) {
+    const src = img.currentSrc || img.getAttribute('src');
+    if (!src) continue;
+    if (!img.complete) {
+      notLoaded += 1;
+      continue;
+    }
+    if (img.naturalWidth > 0) continue;
+    const broken = await img.decode().then(() => false, () => true);
+    if (broken) brokenImages.push({ selector: path(img), src, alt: img.getAttribute('alt') ?? '' });
+  }
+
+  // 3. tel: links: any on the page, and a visible one in the header or nav.
+  const tels = [...document.querySelectorAll('a[href^="tel:"]')];
+  const inHeader = tels.filter((a) => a.closest('header, nav, [role=banner]'));
+  const visibleTel = inHeader.find((a) => {
+    const r = a.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && r.right > 0 && r.left < vw && !hidden(a);
+  });
+  const tel = { any: tels.length, inHeader: inHeader.length, visible: visibleTel ? visibleTel.getAttribute('href') : null };
+
+  // 5. Headings, as a screen reader meets them (sr-only ones count; display:none ones do not).
+  const headings = [...document.querySelectorAll('h1, h2, h3')]
+    .filter((h) => {
+      for (let e = h; e && e.nodeType === 1; e = e.parentElement) {
+        const cs = getComputedStyle(e);
+        if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+      }
+      return true;
+    })
+    .map((h) => {
+      const alts = [...h.querySelectorAll('img[alt], [aria-label]')].map((e) => e.getAttribute('alt') || e.getAttribute('aria-label'));
+      return { level: Number(h.tagName[1]), text: clean(h.textContent) || clean(h.getAttribute('aria-label')) || clean(alts.join(' ')), selector: path(h) };
+    });
+
+  return { vw, scrollsBy, overflow, brokenImages, notLoaded, tel, headings };
+}
+
+/** Runs axe's color-contrast rule alone, with the failing element's text and numbers. */
+const CONTRAST = `(async () => {
+  const r = await axe.run(document, { runOnly: { type: 'rule', values: ['color-contrast'] }, resultTypes: ['violations'] });
+  const incomplete = r.incomplete.reduce((n, rule) => n + rule.nodes.length, 0);
+  const failures = r.violations.flatMap((rule) => rule.nodes.map((node) => {
+    const target = node.target.flat().join(' ');
+    let el = null; try { el = document.querySelector(node.target[node.target.length - 1]); } catch {}
+    const text = ((el && (el.innerText || el.textContent)) || '').replace(/\\s+/g, ' ').trim();
+    const data = (node.any[0] && node.any[0].data) || {};
+    return { selector: target, path: el && window.__lookPath ? window.__lookPath(el) : target, text: text.length > 60 ? text.slice(0, 59) + '…' : text, ratio: data.contrastRatio,
+      needs: Number(String(data.expectedContrastRatio || '').replace(':1', '')) || null, fg: data.fgColor, bg: data.bgColor,
+      fontSize: data.fontSize, fontWeight: data.fontWeight };
+  }));
+  return { failures, incomplete };
+})()`;
+
+// ---------------------------------------------------------------- one page on one device
+
+async function evaluate(send, sessionId, expression) {
+  const { result, exceptionDetails } = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, sessionId);
+  if (exceptionDetails) throw new Error(exceptionDetails.exception?.description?.split('\n')[0] ?? exceptionDetails.text);
+  return result.value;
+}
+
+async function checkPage(conn, origin, page, deviceName) {
+  const { send, on, once } = conn;
+  const device = DEVICES[deviceName];
+  const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
+  const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
+  const inFlight = new Set();
+  let lastActivity = Date.now();
+  const requests = [];
+  const failed = new Map();
+  const off = on((msg) => {
+    if (msg.sessionId !== sessionId) return;
+    const p = msg.params;
+    if (msg.method === 'Network.requestWillBeSent') {
+      inFlight.add(p.requestId);
+      requests[p.requestId] = p.request.url;
+      lastActivity = Date.now();
+    } else if (msg.method === 'Network.responseReceived') {
+      if (p.response.status >= 400) failed.set(p.requestId, { url: p.response.url, status: p.response.status, type: p.type });
+    } else if (msg.method === 'Network.loadingFinished' || msg.method === 'Network.loadingFailed') {
+      inFlight.delete(p.requestId);
+      lastActivity = Date.now();
+      if (msg.method === 'Network.loadingFailed' && !p.canceled && !failed.has(p.requestId)) {
+        failed.set(p.requestId, { url: requests[p.requestId], status: p.errorText, type: p.type });
+      }
+    }
+  });
+  const networkIdle = async (quiet = 500, max = 8000) => {
+    const start = Date.now();
+    while (Date.now() - start < max) {
+      if (inFlight.size === 0 && Date.now() - lastActivity >= quiet) return true;
+      await sleep(100);
+    }
+    return false;
+  };
+  try {
+    await send('Page.enable', {}, sessionId);
+    await send('Network.enable', {}, sessionId);
+    await send('Emulation.setDeviceMetricsOverride', device, sessionId);
+    if (device.mobile) {
+      await send('Emulation.setUserAgentOverride', { userAgent: PHONE_UA }, sessionId);
+      await send('Emulation.setTouchEmulationEnabled', { enabled: true }, sessionId);
+    }
+    // Several tabs run at once; keep each one's timers and observers at full speed.
+    await send('Emulation.setFocusEmulationEnabled', { enabled: true }, sessionId).catch(() => {});
+    const loaded = once('Page.loadEventFired', sessionId);
+    const nav = await send('Page.navigate', { url: origin + page }, sessionId);
+    if (nav.errorText) throw new Error(`navigation failed: ${nav.errorText}`);
+    if (!(await loaded)) throw new Error('the page did not finish loading in 30s');
+    await networkIdle(300, 4000);
+    await evaluate(send, sessionId, SCROLL);
+    await networkIdle();
+    await evaluate(send, sessionId, 'scrollTo(0, 0)');
+    await sleep(700); // reveal transitions and the sticky header settle
+    const found = await evaluate(send, sessionId, `(${probe.toString()})()`);
+    await evaluate(send, sessionId, AXE_SOURCE);
+    found.contrast = await evaluate(send, sessionId, CONTRAST);
+    found.network = [...failed.values()];
+    return found;
+  } finally {
+    off();
+    await send('Target.closeTarget', { targetId }).catch(() => {});
+  }
+}
+
+// ---------------------------------------------------------------- the run
+
+const started = Date.now();
+let server;
+let browser;
+let conn;
+const cleanup = () => {
+  conn?.ws.close();
+  browser?.chrome.kill();
+  server?.server.kill();
+};
+process.on('SIGINT', () => {
+  cleanup();
+  process.exit(2);
+});
+
+const results = {}; // page -> device -> probe result | { error }
+let origin;
+try {
+  try {
+    server = await startServer();
+    origin = server.origin;
+    browser = await launch();
+    conn = await connect(browser.wsUrl);
+  } catch (error) {
+    cleanup();
+    console.error(`check-look: setup failed: ${error.message}`);
+    process.exit(2);
+  }
+  const jobs = PAGES.flatMap((page) => Object.keys(DEVICES).map((device) => ({ page, device })));
+  let next = 0;
+  const worker = async () => {
+    while (next < jobs.length) {
+      const { page, device } = jobs[next++];
+      results[page] ??= {};
+      try {
+        results[page][device] = await Promise.race([
+          checkPage(conn, origin, page, device),
+          sleep(90_000).then(() => Promise.reject(new Error('timed out after 90s'))),
+        ]);
+      } catch (error) {
+        results[page][device] = { error: error.message };
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+} finally {
+  cleanup();
+  await sleep(300);
+  try {
+    rmSync(browser?.profile ?? '', { recursive: true, force: true });
+  } catch {
+    /* Chrome may still hold a file for a moment; the temp dir is the OS's to clear. */
+  }
+}
+
+// ---------------------------------------------------------------- findings
+
+/** Each failure: the check, the page and device, a key that is the same for the same problem on other pages, a line. */
+const failures = [];
+const fail = (check, page, device, key, line, detail) => failures.push({ check, page, device, key, line, ...detail });
+const runErrors = [];
+const each = (fn) => {
+  for (const page of PAGES) for (const device of Object.keys(DEVICES)) {
+    const found = results[page]?.[device];
+    if (!found || found.error) continue;
+    fn(page, device, found);
+  }
+};
+for (const page of PAGES) for (const device of Object.keys(DEVICES)) {
+  const found = results[page]?.[device];
+  if (!found || found.error) runErrors.push({ page, device, error: found?.error ?? 'not run' });
+}
+
+// 1. Overflow
+each((page, device, found) => {
+  if (found.scrollsBy > 0) fail('overflow', page, device, `document|${found.scrollsBy}`, `the page scrolls sideways by ${found.scrollsBy}px`, { by: found.scrollsBy });
+  for (const o of found.overflow) {
+    const text = o.text ? ` "${o.text}"` : '';
+    fail('overflow', page, device, `${o.selector}|${o.by}`, `${o.selector}${text} ends at ${o.right}px, ${o.by}px past the ${found.vw}px viewport`, { element: o });
+  }
+});
+
+// 2. Images and same-origin requests
+const crossOrigin = [];
+const prefetchMisses = new Set();
+each((page, device, found) => {
+  for (const img of found.brokenImages) {
+    fail('images', page, device, `img|${img.src}`, `broken <img> ${img.src.replace(origin, '')} (${img.selector})`, { image: img });
+  }
+  for (const req of found.network) {
+    if (!req.url) continue;
+    if (!req.url.startsWith(origin)) {
+      crossOrigin.push({ page, device, ...req });
+      continue;
+    }
+    const url = req.url.replace(origin, '');
+    // Next's link prefetches (RSC payloads) miss for a page flattened to a .html file (scripts/html-pages.mjs), and
+    // the router then just loads the page: not a visitor-facing failure. check:links covers links to missing pages.
+    // /favicon.ico is Chrome's own guess for a page that names no icon.
+    if (url === '/favicon.ico' || /[?&]_rsc=/.test(url) || /\/(__next\.[^/]*|index)\.txt(\?|$)/.test(url)) {
+      prefetchMisses.add(url.replace(/\?.*/, ''));
+      continue;
+    }
+    fail('images', page, device, `net|${url}|${req.status}`, `${req.status} ${req.type ?? ''} ${url}`.replace(/\s+/g, ' '), { request: req });
+  }
+});
+
+// 3. Phone
+let phoneSkipped = null;
+{
+  let anyTel = false;
+  each((_p, _d, found) => {
+    if (found.tel.any) anyTel = true;
+  });
+  if (!anyTel) phoneSkipped = 'the site has no tel: link anywhere';
+  else
+    each((page, device, found) => {
+      if (found.tel.visible) return;
+      const why = found.tel.inHeader ? 'its header tel: link is hidden' : 'no tel: link in the header/nav';
+      fail('phone', page, device, why, why);
+    });
+}
+
+// 4. Contrast
+each((page, device, found) => {
+  for (const c of found.contrast.failures) {
+    const colours = c.fg && c.bg ? ` ${c.fg} on ${c.bg}` : '';
+    // Keyed by colours, not text: one style failing on nine cards is one finding.
+    fail('contrast', page, device, `${c.fg}|${c.bg}|${c.ratio}|${c.needs}`, `${c.ratio}:1 < ${c.needs ?? '?'}${colours}: "${c.text}" (${c.path})`, { element: c, text: c.text });
+  }
+});
+
+// 5. Headings
+each((page, device, found) => {
+  const h1s = found.headings.filter((h) => h.level === 1);
+  if (h1s.length !== 1) {
+    const which = h1s.map((h) => `"${h.text.slice(0, 40)}"`).join(', ');
+    fail('headings', page, device, `h1x${h1s.length}`, h1s.length ? `${h1s.length} h1s: ${which}` : 'no h1');
+  }
+  for (const h of found.headings) if (!h.text) fail('headings', page, device, `empty|${h.selector}`, `empty h${h.level} (${h.selector})`);
+});
+/** h2/h3 text on every page of a group: the whole site (3+ pages) and each template (3+ pages under one prefix). */
+const groups = [];
+if (PAGES.length >= 3) groups.push({ name: 'every page', pages: PAGES });
+const byPrefix = new Map();
+for (const page of PAGES) {
+  const rest = page.slice(1).replace(/\/$/, '');
+  const segments = rest.split('/');
+  if (segments.length < 2) continue;
+  const prefix = `/${segments.slice(0, -1).join('/')}/`;
+  byPrefix.set(prefix, [...(byPrefix.get(prefix) ?? []), page]);
+}
+for (const [prefix, pages] of byPrefix) if (pages.length >= 3 && pages.length < PAGES.length) groups.push({ name: `every ${short(prefix)}* page`, pages });
+const templateLabels = new Set();
+for (const group of groups) {
+  for (const device of Object.keys(DEVICES)) {
+    const sets = group.pages.map((page) => results[page]?.[device]).filter((f) => f && !f.error)
+      .map((f) => new Set(f.headings.filter((h) => h.level > 1 && h.text).map((h) => `h${h.level}|${h.text.toLowerCase()}`)));
+    if (sets.length < 3) continue;
+    for (const label of sets[0]) {
+      if (!sets.every((s) => s.has(label)) || templateLabels.has(`${label}|${device}`)) continue;
+      templateLabels.add(`${label}|${device}`);
+      const [level, text] = label.split('|');
+      for (const page of group.pages) fail('headings', page, device, `label|${label}`, `${level} "${text.slice(0, 50)}" is on ${group.name}: a template label, not a heading`);
+    }
+  }
+}
+
+// ---------------------------------------------------------------- report
+
+/** The same problem on several pages and devices is one finding. */
+const grouped = new Map();
+for (const f of failures) {
+  const id = `${f.check}|${f.key}`;
+  if (!grouped.has(id)) grouped.set(id, { check: f.check, line: f.line, pages: new Set(), devices: new Set(), texts: new Set(), count: 0 });
+  const g = grouped.get(id);
+  if (f.text !== undefined) g.texts.add(f.text);
+  g.pages.add(f.page);
+  g.devices.add(f.device);
+  g.count += 1;
+}
+const findings = [...grouped.values()].sort((a, b) => b.pages.size - a.pages.size);
+const where = (g) => {
+  const devices = g.devices.size === 2 ? 'both' : [...g.devices][0];
+  const pages = g.pages.size === PAGES.length && PAGES.length > 1 ? 'all pages' : [...g.pages].map(short).slice(0, 3).join(' ') + (g.pages.size > 3 ? ` +${g.pages.size - 3}` : '');
+  return `[${devices}; ${pages}]`;
+};
+
+const pagesWith = (check) => new Set(failures.filter((f) => f.check === check).map((f) => f.page)).size;
+const distinct = (check) => findings.filter((g) => g.check === check).length;
+const ok = (check) => !failures.some((f) => f.check === check);
+const totalOf = (check) => failures.filter((f) => f.check === check).length;
+const n = PAGES.length;
+let unclear = 0;
+each((_p, _d, found) => {
+  unclear += found.contrast.incomplete;
+});
+const summary = {
+  overflow: ok('overflow') ? 'no sideways overflow' : `${distinct('overflow')} distinct (${totalOf('overflow')} page-device hits) on ${pagesWith('overflow')}/${n} pages`,
+  images: ok('images')
+    ? `no broken images or failed same-origin requests${crossOrigin.length ? ` (${new Set(crossOrigin.map((c) => c.url)).size} cross-origin failures in the json)` : ''}`
+    : `${distinct('images')} distinct broken images/failed requests on ${pagesWith('images')}/${n} pages`,
+  phone: phoneSkipped ? `skipped: ${phoneSkipped}` : ok('phone') ? 'header tel: link visible on every page and device'
+    : `${pagesWith('phone')}/${n} pages lack a visible header tel: link (phone ${failures.filter((f) => f.check === 'phone' && f.device === 'phone').length}, desktop ${failures.filter((f) => f.check === 'phone' && f.device === 'desktop').length})`,
+  contrast: (ok('contrast') ? 'no color-contrast failures'
+    : `${totalOf('contrast')} failing elements (page-device hits) in ${distinct('contrast')} colour pairs, on ${pagesWith('contrast')}/${n} pages`)
+    + (unclear ? `; ${unclear} elements axe could not judge (text over an image or gradient: check by eye)` : ''),
+  headings: ok('headings') ? 'one h1 per page, no empty or template-label headings' : `${distinct('headings')} distinct problems on ${pagesWith('headings')}/${n} pages`,
+};
+if (phoneSkipped) failures.push({ check: 'phone-note', line: phoneSkipped });
+
+const seconds = Math.round((Date.now() - started) / 1000);
+const details = {
+  root: ROOT,
+  ranAt: new Date().toISOString(),
+  seconds,
+  devices: DEVICES,
+  summary,
+  runErrors,
+  findings: findings.map((g) => ({ check: g.check, line: g.line, ...(g.texts.size > 1 ? { texts: [...g.texts] } : {}), devices: [...g.devices], pages: [...g.pages].map(short) })),
+  failures: failures.filter((f) => f.check !== 'phone-note').map(({ key, ...f }) => ({ ...f, page: short(f.page) })),
+  crossOriginFailures: crossOrigin.map((c) => ({ ...c, page: short(c.page) })),
+  ignoredPrefetchMisses: [...prefetchMisses].sort(),
+  pages: Object.fromEntries(
+    PAGES.map((page) => {
+      const r = results[page] ?? {};
+      const entry = {};
+      for (const device of Object.keys(DEVICES)) {
+        const f = r[device];
+        if (!f || f.error) {
+          entry[device] = { error: f?.error ?? 'not run' };
+          continue;
+        }
+        entry[device] = {
+          headings: f.headings.map((h) => `h${h.level} ${h.text}`),
+          scrollsSideways: f.scrollsBy,
+          overflow: f.overflow,
+          brokenImages: f.brokenImages,
+          imagesNotLoaded: f.notLoaded,
+          tel: f.tel,
+          contrastIncomplete: f.contrast.incomplete,
+        };
+      }
+      // The headings are usually the same on both devices; keep one list then.
+      if (JSON.stringify(entry.phone?.headings) === JSON.stringify(entry.desktop?.headings) && entry.phone) delete entry.phone.headings;
+      return [short(page), entry];
+    }),
+  ),
+};
+mkdirSync(dirname(JSON_OUT), { recursive: true });
+writeFileSync(JSON_OUT, `${JSON.stringify(details, null, 2)}\n`);
+
+const out = [`check-look: ${n} pages x ${Object.keys(DEVICES).length} devices in ${seconds}s`];
+for (const check of CHECKS) out.push(`${check.padEnd(9)} ${ok(check) ? 'ok  ' : 'FAIL'} ${summary[check]}`);
+if (runErrors.length) out.push(`errors    ${runErrors.length} page loads failed: ${runErrors.slice(0, 3).map((e) => `${short(e.page)} ${e.device}: ${e.error}`).join('; ')}`);
+// The top failures, taken from each failing check in turn so one noisy check does not hide the others.
+const queues = CHECKS.map((check) => findings.filter((g) => g.check === check)).filter((q) => q.length);
+const top = [];
+for (let i = 0; top.length < TOP_LINES && queues.some((q) => q.length > i); i += 1) {
+  for (const q of queues) if (q[i] && top.length < TOP_LINES) top.push(q[i]);
+}
+if (top.length) {
+  out.push('top failures:');
+  top.sort((a, b) => CHECKS.indexOf(a.check) - CHECKS.indexOf(b.check));
+  for (const g of top) out.push(`  ${g.check}: ${g.line}${g.texts.size > 1 ? ` +${g.texts.size - 1} more elements` : ''} ${where(g)}`);
+  if (findings.length > top.length) out.push(`  … ${findings.length - top.length} more`);
+}
+const shown = relative(process.cwd(), JSON_OUT);
+out.push(`full details: ${shown.startsWith('..') ? JSON_OUT : shown}`);
+console.log(out.join('\n'));
+process.exit(failures.some((f) => f.check !== 'phone-note') || runErrors.length ? 1 : 0);

@@ -1,0 +1,16 @@
+/* Shared page rails and vertical rhythm. Components decide their internal
+   layout; pages should not redefine gutters and content widths.
+
+   Declares its own `components` layer rather than being wrapped at the import,
+   because the layer is part of what this file means: it is the one definition
+   of the rail, so a Tailwind utility on the same element is meant to win.
+   Vertical rhythm is tokens, not classes - sections space themselves with
+   py-section / my-section from --space-section. */
+@layer components {
+  .site-shell {
+    margin-inline: auto;
+    max-width: var(--content-max);
+    padding-inline: var(--gutter);
+    width: 100%;
+  }
+}

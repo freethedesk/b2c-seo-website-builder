@@ -1,0 +1,1498 @@
+{
+ "about": "The checks a redesign is built against. Each lists its sources and the strength of the evidence behind it.",
+ "licence": "CC BY 4.0: https://creativecommons.org/licenses/by/4.0/ (credit: FreeTheDesk, https://freethedesk.com.au)",
+ "fields": {
+  "should": "What a site that passes looks like.",
+  "why": "Why it matters, in one line.",
+  "measure": "How to tell it worked, where there is a way.",
+  "strength": "high, medium or low: how strong the evidence is.",
+  "where": "site: decided by how the site is planned, written and built. live: holds only once the site is on its own domain (hosting, indexing, analytics). outside: about the business's listings, reviews and reputation, not its website.",
+  "sources": "The studies and documentation the check rests on."
+ },
+ "checks": [
+  {
+   "id": "h1-matches-title",
+   "name": "One H1 that says what the page is, close to the title",
+   "should": "Each page has one visible, non-empty H1 naming what the page is, in mostly the same words as its title tag (the headline Google shows in results).",
+   "why": "Google rewrites a third or more of titles and often builds them from the H1; when the two agree, it keeps yours.",
+   "measure": "Search Console CTR on the changed pages; +4–12% clicks in split tests",
+   "strength": "high",
+   "where": "site",
+   "sources": [
+    "https://www.semrush.com/blog/seo-split-test-result-matching-the-h1-with-the-title-tag/",
+    "https://ahrefs.com/blog/title-tags-study/",
+    "https://zyppy.com/seo/google-title-rewrite-study/",
+    "https://developers.google.com/search/docs/appearance/title-link"
+   ]
+  },
+  {
+   "id": "headings-real-sections",
+   "name": "Headings mark real content sections only",
+   "should": "H2s and H3s name real subtopics of the page's main content; sidebar, footer and widget titles are not headings.",
+   "why": "Headings tell Google what the main content covers, and template headings repeated on every page blur it.",
+   "measure": "Search Console clicks across the template's pages; +4–8% in split tests",
+   "strength": "medium",
+   "where": "site",
+   "sources": [
+    "https://www.semrush.com/blog/seo-split-test-result-how-boilerplate-content-can-impact-seo-performance/",
+    "https://www.semrush.com/blog/seo-split-test-result-how-to-use-headings-ffectively/",
+    "https://www.searchpilot.com/resources/case-studies/pulling-specifications-into-standalone-section-improve-seo",
+    "https://www.searchpilot.com/resources/case-studies/should-product-names-be-h4s-why-the-answer-depends-on-page-type"
+   ]
+  },
+  {
+   "id": "facts-in-raw-html",
+   "name": "Key facts are in the HTML the server sends",
+   "should": "The phone, address or service area, hours, services and a price or quote path are in the page's HTML before any JavaScript runs.",
+   "why": "AI assistants read the raw HTML and don't run JavaScript, so a fact rendered later doesn't exist for them.",
+   "measure": null,
+   "strength": "medium",
+   "where": "site",
+   "sources": [
+    "https://www.advancedwebranking.com/blog/what-ai-search-crawlers-read",
+    "https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics",
+    "https://developers.google.com/search/docs/appearance/ai-features",
+    "https://developers.google.com/search/docs/appearance/structured-data/merchant-listing",
+    "https://www.onely.com/blog/javascript-more-popular-than-you-think/"
+   ]
+  },
+  {
+   "id": "facts-visible-on-load",
+   "name": "Key facts are visible on load, not behind tabs or in images",
+   "should": "The facts a customer decides on are readable as soon as the page opens, not inside tabs, accordions, images or PDFs.",
+   "why": "Google weighs hidden content less, and customers leave a local site that hides its phone or prices.",
+   "measure": "Search Console clicks to the pages; +12–14% in split tests. Also the enquiry rate",
+   "strength": "medium",
+   "where": "site",
+   "sources": [
+    "https://www.searchpilot.com/resources/case-studies/seo-split-test-lessons-bringing-content-out-of-tabs",
+    "https://www.searchpilot.com/resources/case-studies/adding-product-descriptions-above-the-fold",
+    "https://www.brightlocal.com/research/what-local-consumers-want-most-from-local-business-websites/",
+    "https://www.searchpilot.com/resources/case-studies/product-information-out-of-tabs",
+    "https://baymard.com/research-articles/product-images-descriptive-text"
+   ]
+  },
+  {
+   "id": "listing-intro-above-grid",
+   "name": "Listing pages open with a short intro, shown on mobile",
+   "should": "Category and listing pages open with a few sentences saying what's listed, above the grid and not hidden on mobile, and short enough that the first row of products still shows on a phone's first screen.",
+   "why": "Text at the top tells Google what the page is about; a grid of product cards alone says little.",
+   "measure": "Search Console clicks to the listing pages; +5–7% in split tests",
+   "strength": "medium",
+   "where": "site",
+   "sources": [
+    "https://www.searchpilot.com/resources/case-studies/seo-split-test-lessons-introductory-contect-on-mobile-view",
+    "https://www.semrush.com/blog/seo-split-testing-case-study-moving-description-on-category-pages/",
+    "https://www.seroundtable.com/google-content-for-category-pages-32040.html",
+    "https://www.seoclarity.net/resources/seo-testing-playbook/category-specific-top-of-page-copy-to-increase-clicks",
+    "https://www.seoclarity.net/resources/seo-testing-playbook/removing-top-of-page-copy-plp-test/"
+   ]
+  },
+  {
+   "id": "related-links-block",
+   "name": "Pages end with a block of related links, under a heading that names them",
+   "should": "Service, product and article pages carry a few links to closely related pages, under a heading that says what they are (\"Other models in this range\", not \"Related\").",
+   "why": "Most small sites have pages with only one link pointing in; a block of related links gives Google a route to them and tells it how pages relate.",
+   "measure": "Search Console clicks to the pages carrying the block; +16–27% in split tests",
+   "strength": "medium",
+   "where": "site",
+   "sources": [
+    "https://www.searchpilot.com/resources/case-studies/seo-split-test-lessons-increasing-related-article-links",
+    "https://www.semrush.com/blog/seo-split-test-result-h3-header-tag/",
+    "https://ahrefs.com/blog/related-posts-seo/"
+   ]
+  },
+  {
+   "id": "body-links-in",
+   "name": "Every important page is linked from another page's content, not only the menu",
+   "should": "Each page that should rank gets at least one link from the main content of another page: category to subcategory, product to brand, location to its nearest locations.",
+   "why": "Google finds and weighs pages by the links pointing at them, and a link in the content says more than one in the menu.",
+   "measure": "Search Console impressions and clicks to the pages linked to; +7–25% in split tests",
+   "strength": "low",
+   "where": "site",
+   "sources": [
+    "https://www.searchpilot.com/resources/case-studies/seo-split-test-lessons-increasing-internal-linking",
+    "https://www.searchpilot.com/resources/case-studies/how-we-increased-organic-pdp-traffic-by-18-percent",
+    "https://www.searchpilot.com/resources/case-studies/seo-split-test-lessons-nearby-location-links",
+    "https://developers.google.com/search/docs/crawling-indexing/links-crawlable",
+    "https://developers.google.com/search/docs/specialty/ecommerce/pagination-and-incremental-page-loading",
+    "https://developers.google.com/search/docs/specialty/ecommerce/help-google-understand-your-ecommerce-site-structure",
+    "https://www.seoclarity.net/resources/seo-testing-playbook/internal-links-lift-location-pages"
+   ]
+  },
+  {
+   "id": "breadcrumbs-match",
+   "name": "Inner pages show a breadcrumb trail, and its markup matches it",
+   "should": "Service, product, location and article pages show a breadcrumb trail, and any breadcrumb markup matches the trail people see.",
+   "why": "Google uses the trail to understand where a page sits on the site and shows it in desktop results; markup that disagrees with the page leads Google to show a vague trail.",
+   "measure": "Search Console clicks to the inner pages; about +5% in a split test, and −6% to −12% when the trail broke",
+   "strength": "low",
+   "where": "site",
+   "sources": [
+    "https://www.searchpilot.com/resources/case-studies/mobile-breadcrumbs-and-server-side-schema",
+    "https://www.searchpilot.com/resources/case-studies/seo-split-test-lessons-fixing-breadcrumb-markup-errors",
+    "https://developers.google.com/search/docs/appearance/structured-data/breadcrumb"
+   ]
+  },
+  {
+   "id": "question-headings",
+   "name": "Questions people search are headings, answered straight underneath",
+   "should": "Where a page answers a question people search, a heading asks it in the searcher's words and the first sentence or two under it answers it.",
+   "why": "Google and AI answers lift a short, direct answer under a matching question; a page that buries the answer gives them nothing to quote.",
+   "measure": "Search Console impressions and clicks for question queries on those pages; +9–12% in split tests",
+   "strength": "medium",
+   "where": "site",
+   "sources": [
+    "https://www.searchpilot.com/resources/case-studies/rephrasing-h2s-into-questions",
+    "https://www.searchpilot.com/resources/case-studies/top-brands-faqs",
+    "https://www.semrush.com/blog/featured-snippet/",
+    "https://www.sistrix.com/blog/the-path-to-ai-citations-what-the-top-100-most-cited-websites-are-doing-right/"
+   ]
+  },
+  {
+   "id": "real-photos",
+   "name": "Real photos of the owner, staff and premises, not stock",
+   "should": "The home, about and service pages show real photos of the business's own people, premises and work, not stock images.",
+   "why": "People trust a business they can see, and sites built on stock images tended to lose in Google's updates.",
+   "measure": "The enquiry rate on those pages; no tested size",
+   "strength": "low",
+   "where": "site",
+   "sources": [
+    "https://www.brightlocal.com/research/images-inspire-trust-local-business-website/",
+    "https://zyppy.com/seo/google-update-case-study/"
+   ]
+  },
+  {
+   "id": "contact-every-page",
+   "name": "The phone and address on every page, and an enquiry button in the header",
+   "should": "Every page shows a clear logo, the phone number and the address or service area, in the header or footer, matching the Business Profile, and the header carries a link or button that names the step to take: a quote, a booking, an enquiry, or a visit to a shop customers walk into.",
+   "why": "Customers leave a local site that hides how to reach it, and making the way to get in touch easier to find is the kind of change that wins most often in tests.",
+   "measure": "The enquiry rate across the site; a 'Get a Quote' button in the top navigation lifted quote starts 10.8% in one test",
+   "strength": "high",
+   "where": "site",
+   "sources": [
+    "https://zyppy.com/seo/google-update-case-study/",
+    "https://www.brightlocal.com/research/what-local-consumers-want-most-from-local-business-websites/",
+    "https://www.optimizely.com/field-notes/guides/127000-experiments/",
+    "https://www.nngroup.com/articles/contact-us-pages/",
+    "https://www.nngroup.com/articles/customer-service-omnichannel-ux/",
+    "https://wingify.com/success-stories/westfund/",
+    "https://marketingexperiments.com/a-b-testing/nonprofit-testing-how-one-small-change-led-to-190-increase-in-clickthrough",
+    "https://baymard.com/research-articles/travel-accommodations-booking-search"
+   ]
+  },
+  {
+   "id": "trust-points",
+   "name": "Key pages answer \"why trust this business?\"",
+   "should": "The home and service pages state the points a buyer checks before calling, such as licensed or insured, registrations, years trading, the named owner, warranty or no hidden fees.",
+   "why": "A buyer comparing businesses looks for a reason to trust one, and a page that names it wins the click and the call.",
+   "measure": "Search Console clicks and the enquiry rate on those pages; +7–13% in a split test of a trust banner",
+   "strength": "medium",
+   "where": "site",
+   "sources": [
+    "https://www.searchpilot.com/resources/case-studies/seo-split-test-lessons-confidence-messaging",
+    "https://ahrefs.com/blog/examine-seo-case-study/"
+   ]
+  },
+  {
+   "id": "page-per-service",
+   "name": "Each main service has its own page",
+   "should": "Each main service or product line has its own page about that service, linked from the main menu, rather than sharing one Services page or living only in blog posts.",
+   "why": "A page for each service ranks better for it than one big services page, since Google can't rank a page that doesn't exist; local SEO experts rank a page per service as the top local ranking factor.",
+   "measure": "Search Console clicks and enquiries from the new service pages; no tested size",
+   "strength": "high",
+   "where": "site",
+   "sources": [
+    "https://whitespark.ca/local-search-ranking-factors/",
+    "https://www.sistrix.com/blog/holistic-content-hype-or-seo-magic-bullet/",
+    "https://www.yext.com/research/articles/ai-page-citations-specific-intents-need-specific-pages",
+    "https://ahrefs.com/blog/ai-overview-triggers/",
+    "https://www.advancedwebranking.com/blog/ai-overview-study",
+    "https://www.brightlocal.com/research/business-listings-visibility-study/",
+    "https://www.sistrix.com/blog/ai-overviews-in-germany/",
+    "https://www.sterlingsky.ca/should-a-small-business-have-a-blog-in-2021-2/"
+   ]
+  },
+  {
+   "id": "title-says-what",
+   "name": "The title says what the page is",
+   "should": "Each title names what the page is and offers, and a page for one place adds the place without dropping that; no vague labels (\"Home\", \"Services\", \"Page 2\") and no \"near me\".",
+   "why": "Searchers pick the result that plainly matches what they want, and Google rewrites titles that don't describe the page.",
+   "measure": "Search Console CTR on the changed pages; +4–12% in split tests",
+   "strength": "medium",
+   "where": "site",
+   "sources": [
+    "https://www.semrush.com/blog/adding-keywords-to-one-or-two-word-title-tags/",
+    "https://www.semrush.com/blog/seo-split-test-result-title-tag-test-cannabis-directory-site/",
+    "https://www.searchpilot.com/resources/case-studies/adding-location-to-start-of-title-tags-ctr",
+    "https://developers.google.com/search/docs/appearance/title-link"
+   ]
+  },
+  {
+   "id": "customer-words",
+   "name": "Titles and H1s use the words customers actually search",
+   "should": "Each key page's title and H1 use the words people search for it, as its Search Console queries and the Business Profile's search terms show, in the customers' own usage; no trade terms, internal codes or overseas variants nobody types.",
+   "why": "Google matches a page to the words in the search, and a page named in terms customers don't use is never matched.",
+   "measure": "Search Console impressions, then clicks, for the target query; +18–24% in split tests",
+   "strength": "high",
+   "where": "site",
+   "sources": [
+    "https://www.semrush.com/blog/seo-split-test-result-optimizing-for-search-behavior/",
+    "https://www.searchpilot.com/resources/case-studies/seo-split-test-lessons-localising-product-content-for-us-site",
+    "https://www.searchpilot.com/resources/case-studies/adding-destination-city-or-airport-iata-codes-to-title-and-h1",
+    "https://developers.google.com/search/docs/fundamentals/seo-starter-guide"
+   ]
+  },
+  {
+   "id": "title-brand",
+   "name": "The title keeps the brand name, at the start or the end",
+   "should": "Every title carries the business's name, at the start or the end and set apart from the rest, without repeating words the title already has.",
+   "why": "Searchers click names they recognise, and Google adds the brand back to many titles that drop it.",
+   "measure": "Search Console CTR on the changed pages; dropping the brand cost about 6% in a split test",
+   "strength": "low",
+   "where": "site",
+   "sources": [
+    "https://www.semrush.com/blog/the-result-of-anseo-split-test-does-adding-your-brand-or-target-terms-to-titles-matter-more-/",
+    "https://zyppy.com/title-tags/beat-google-title-rewrites/",
+    "https://developers.google.com/search/docs/appearance/title-link"
+   ]
+  },
+  {
+   "id": "dates-true",
+   "name": "Dates appear only where they're true",
+   "should": "A year or month is in a title only where the page really changes on that cycle, and a visible \"updated\" date changes only when the content does.",
+   "why": "A stale year makes a result look abandoned, and Google names date-bumping as a sign of content made for search engines.",
+   "measure": "Search Console CTR on timely pages; +5–14% in split tests, elsewhere avoiding a loss",
+   "strength": "medium",
+   "where": "site",
+   "sources": [
+    "https://www.semrush.com/blog/seo-split-testing-result-adding-dates-to-titles-helps-seo/",
+    "https://www.searchpilot.com/resources/case-studies/adding-last-modified-dates-on-page",
+    "https://zyppy.com/seo/google-updates-punish-good-seo/",
+    "https://developers.google.com/search/docs/fundamentals/creating-helpful-content"
+   ]
+  },
+  {
+   "id": "title-no-emoji",
+   "name": "No emoji or decorative symbols in titles",
+   "should": "Titles carry no emoji or \"fancy\" Unicode text, and descriptions at most one relevant symbol and no number emoji.",
+   "why": "Google strips emoji it finds spammy, and sometimes takes the words beside them with it.",
+   "measure": "Search Console CTR on the pages; emoji cost 5–6% in split tests",
+   "strength": "medium",
+   "where": "site",
+   "sources": [
+    "https://www.searchpilot.com/resources/case-studies/seo-testing-lessons-emoji-title-tags",
+    "https://www.searchpilot.com/resources/case-studies/seo-split-test-lessons-emoji-meta-descriptions",
+    "https://www.semrush.com/blog/seo-split-test-result-should-you-add-a-star-emoji-and-reviews-to-the-title/"
+   ]
+  },
+  {
+   "id": "money-page-descriptions",
+   "name": "Key pages have their own specific meta description",
+   "should": "The home page and the pages that sell, such as services, locations and key products, each have a hand-written description specific to that page, with concrete facts and no figure that would put people off.",
+   "why": "Google ignores generic descriptions and writes its own; a specific one on a page that sells lets the business choose what the searcher reads.",
+   "measure": "Search Console CTR on those pages; +2–7% in split tests",
+   "strength": "medium",
+   "where": "site",
+   "sources": [
+    "https://www.semrush.com/blog/seo-split-test-result-the-importance-of-writing-effective-meta-descriptions/",
+    "https://www.searchpilot.com/resources/case-studies/seo-split-test-lessons-removing-meta-descriptions",
+    "https://ahrefs.com/blog/meta-description-study/",
+    "https://developers.google.com/search/docs/appearance/snippet"
+   ]
+  },
+  {
+   "id": "title-no-clutter",
+   "name": "No category names, codes or lists of selling points in titles",
+   "should": "Product, model and service titles carry no repeated category name, internal code, static or out-of-date price, label like \"(video)\" or list of selling points; the words that matter come first.",
+   "why": "Clutter pushes the words people search past where the result is cut off, and Google often strips repeated text as boilerplate.",
+   "measure": "Search Console CTR and clicks on the changed pages; +6–28% in split tests",
+   "strength": "high",
+   "where": "site",
+   "sources": [
+    "https://www.semrush.com/blog/seo-split-test-result-adding-the-category-name-to-product-page-title/",
+    "https://www.semrush.com/blog/seo-split-test-result-shortening-title-tags-on-product-pages/",
+    "https://www.searchpilot.com/resources/case-studies/aligning-keywords-with-search-queries",
+    "https://www.searchpilot.com/resources/case-studies/seo-split-test-lessons-adding-price-to-title",
+    "https://www.searchpilot.com/resources/case-studies/seo-split-test-lessons-adding-with-video-to-title-tag",
+    "https://support.google.com/merchants/answer/7052112?hl=en"
+   ]
+  },
+  {
+   "id": "no-unflattering-rich-result",
+   "name": "No rich result shows an unflattering fact",
+   "should": "No page's markup puts a rating under about 4 stars, or a price that looks worse than the results beside it, into Google's results.",
+   "why": "Searchers skip a result showing poor stars more readily than one showing none.",
+   "measure": "Search Console CTR on the affected pages; +21% in a split test from removing low ratings",
+   "strength": "medium",
+   "where": "site",
+   "sources": [
+    "https://www.semrush.com/blog/seo-split-test-result-how-negative-review-snippets-can-impact-seo-performance/",
+    "https://www.brightlocal.com/research/review-search-click-through-study/",
+    "https://www.searchpilot.com/resources/case-studies/seo-split-test-lessons-adding-price-review-schema-product-pages"
+   ]
+  },
+  {
+   "id": "old-urls-redirect",
+   "name": "Every old URL with links or traffic redirects permanently to its closest match",
+   "should": "Every URL that once had search traffic, links or a place in the sitemap returns its page, or one permanent (301) redirect to the closest matching page: no 404s, temporary redirects, chains or blanket redirects to the home page.",
+   "why": "Links and rankings belong to the old URL, and a missing or sloppy redirect throws them away.",
+   "measure": "Search Console impressions and clicks held through a move; migrations without proper redirects lost 60–97% in case studies",
+   "strength": "high",
+   "where": "site",
+   "sources": [
+    "https://developers.google.com/search/docs/crawling-indexing/site-move-with-url-changes",
+    "https://ahrefs.com/blog/link-rot-study/",
+    "https://www.sistrix.com/blog/fitflop-migration-flops/",
+    "https://www.sistrix.com/blog/clarks-international-seo-migration-to-run-in-head-first-or-to-land-on-your-feet/"
+   ]
+  },
+  {
+   "id": "nothing-blocked",
+   "name": "Nothing that should rank is blocked by robots.txt or noindex",
+   "should": "robots.txt returns 200 or 404, never a server error, and blocks no page meant to rank; no such page carries a noindex tag or header.",
+   "why": "A blocked page drops out of Google's results, and blocks left over from a staging site often survive into launch.",
+   "measure": "Indexed pages, then impressions; no tested size",
+   "strength": "high",
+   "where": "live",
+   "sources": [
+    "https://developers.google.com/search/docs/essentials/technical",
+    "https://ahrefs.com/blog/blocked-robots-test/",
+    "https://almanac.httparchive.org/en/2025/seo"
+   ]
+  },
+  {
+   "id": "no-intrusive-popups",
+   "name": "No pop-ups covering the content, no sticky ad units",
+   "should": "On mobile, nothing covers the content on arrival or on scroll: no newsletter or offer pop-ups, chat takeovers, fixed ad or video units, or push-notification prompts. A small banner, or a legally required notice such as cookie consent, is fine.",
+   "why": "Google says intrusive pop-ups can hurt search performance, and visitors who can't reach the content leave.",
+   "measure": "The enquiry rate; no tested size",
+   "strength": "medium",
+   "where": "site",
+   "sources": [
+    "https://developers.google.com/search/docs/appearance/avoid-intrusive-interstitials",
+    "https://zyppy.com/seo/google-update-case-study/",
+    "https://www.sistrix.com/blog/googles-fred-update-what-do-all-losers-have-in-common/",
+    "https://www.gwern.net/doc/economics/advertising/2017-browne.pdf",
+    "https://goodui.org/insights/",
+    "https://goodui.org/blog/a-58782-more-annoying-modal-popup/",
+    "https://www.nngroup.com/articles/most-hated-advertising-techniques-2004/",
+    "https://www.nngroup.com/articles/most-hated-advertising-techniques/",
+    "https://media.nngroup.com/media/reports/free/Presenting_Company_Information_on_Corporate_Websites_3rd_Edition.pdf",
+    "https://marketingexperiments.com/conversion-marketing/discount-revelations",
+    "https://marketingexperiments.com/copywriting/5-traits-ctas-share"
+   ]
+  },
+  {
+   "id": "location-pages-real",
+   "name": "Location and suburb pages carry real local detail, not bulk template text",
+   "should": "Where the site has location or suburb pages, each carries facts specific to that place, such as the area served, staff, photos or reviews from there, prices and the nearest other locations; pages made in bulk with only the place name swapped fail.",
+   "why": "A page for each place a business serves can win that place's searches, but Google's spam rules treat bulk near-identical place pages as doorways, and at scale they go unindexed or draw a penalty.",
+   "measure": "The share of location pages indexed, and clicks per location page; +7–8% per real data element in split tests",
+   "strength": "high",
+   "where": "site",
+   "sources": [
+    "https://developers.google.com/search/docs/essentials/spam-policies",
+    "https://www.searchpilot.com/resources/case-studies/how-valuable-is-unique-content-seo",
+    "https://www.sterlingsky.ca/service-area-pages-duplicate-content/",
+    "https://www.sterlingsky.ca/danger-of-ai-generated-service-area-pages/",
+    "https://ahrefs.com/blog/nerdwallet-seo-case-study/",
+    "https://www.seoclarity.net/resources/seo-testing-playbook/store-descriptions-location-pages-increase-clicks",
+    "https://developers.google.com/search/blog/2024/03/core-update-spam-policies",
+    "https://developers.google.com/search/blog/2015/03/an-update-on-doorway-pages",
+    "https://www.seroundtable.com/google-city-landing-pages-doorway-pages-28670.html",
+    "https://www.sterlingsky.ca/dangers-thin-scaled-ai-content/"
+   ]
+  },
+  {
+   "id": "location-map-and-facilities",
+   "name": "Each location page has a map and lists what's there",
+   "should": "Each location page embeds a map of the location and lists what it offers: services, facilities such as parking or a waiting area, accessibility, and payment or funding accepted.",
+   "why": "A map and a plain list of what's there tell Google and the visitor what this location is, and people choose the business whose information is complete.",
+   "measure": "Search Console clicks to the location pages; +8% for a facilities list and −7% from removing a map, in split tests",
+   "strength": "low",
+   "where": "site",
+   "sources": [
+    "https://www.searchpilot.com/resources/case-studies/local-seo-embedded-map-component",
+    "https://www.searchpilot.com/resources/case-studies/adding-amenities-to-store-location-pages",
+    "https://www.brightlocal.com/research/61-of-mobile-users-more-likely-to-contact-a-local-business-with-a-mobile-site/",
+    "https://www.brightlocal.com/research/business-listings-trust-report/"
+   ]
+  },
+  {
+   "id": "profile-hours",
+   "name": "Business Profile hours and holiday hours are set and true",
+   "should": "The Business Profile shows regular hours, upcoming public holidays are set or confirmed, and the hours, phone and services match the website; never \"open 24 hours\" unless it's true.",
+   "why": "Google ranks a listing higher while it's open, and a business shown as open when it's shut collects bad reviews.",
+   "measure": "Map-pack rank during open hours, on a grid check; listings ranked about 2 places higher while open in a 50-listing comparison",
+   "strength": "high",
+   "where": "outside",
+   "sources": [
+    "https://www.brightlocal.com/research/study-business-opening-hours-and-local-rankings/",
+    "https://www.sterlingsky.ca/is-listing-business-hours-crucial-for-rankings/",
+    "https://support.google.com/business/answer/6303076"
+   ]
+  },
+  {
+   "id": "profile-category",
+   "name": "The primary Business Profile category is the most specific one for the main service",
+   "should": "The primary category is the most specific one for the thing the business most wants to be found for, and the secondaries cover its other real services.",
+   "why": "The primary category decides which searches the listing can show for, more than anything else on the profile.",
+   "measure": "Map-pack rank for the category's searches on a grid check, and discovery views in Business Profile Performance; no tested size",
+   "strength": "medium",
+   "where": "outside",
+   "sources": [
+    "https://www.brightlocal.com/research/study-do-additional-gbp-categories-boost-local-rankings/",
+    "https://www.sterlingsky.ca/category-google-business-profile/",
+    "https://www.sterlingsky.ca/99-problems-but-gmb-category-dilution-aint-one/",
+    "https://support.google.com/business/answer/3038177"
+   ]
+  },
+  {
+   "id": "reviews-recent",
+   "name": "New Google reviews keep arriving",
+   "should": "The newest Google review is under a month old, and reviews arrive at about the pace of the map-pack competitors'.",
+   "why": "Google weighs recent reviews more than the lifetime total, and buyers read a listing with stale reviews as a business that's slipping.",
+   "measure": "Map-pack rank on a grid check, and the profile's calls and website clicks; no tested size",
+   "strength": "medium",
+   "where": "outside",
+   "sources": [
+    "https://www.sterlingsky.ca/what-gets-you-ranking-for-near-me-2025/",
+    "https://www.brightlocal.com/research/local-consumer-review-survey/"
+   ]
+  },
+  {
+   "id": "core-listings",
+   "name": "Listed on the core platforms and the industry's own directories, not bulk directories",
+   "should": "The business has accurate listings on Apple Business Connect, Bing Places, Yelp and Facebook, and on its own industry's directories; its citations don't come from a bulk directory package.",
+   "why": "Apple Maps, Siri, Alexa and AI answers read these platforms rather than Google, while bulk directory listings mostly drop out of Google's index.",
+   "measure": "Referral traffic and calls from those platforms, and mentions in local AI answers; no tested size",
+   "strength": "low",
+   "where": "outside",
+   "sources": [
+    "https://www.semrush.com/blog/voice-search-local-seo/",
+    "https://www.brightlocal.com/research/business-listings-trust-report/",
+    "https://www.brightlocal.com/research/are-businesses-using-apple-business-connect/",
+    "https://www.brightlocal.com/research/seo-citations-study/"
+   ]
+  },
+  {
+   "id": "first-link-text",
+   "name": "The first link to each key page has descriptive text",
+   "should": "The first link to each key page in the HTML, usually in the main menu, names the page in words; not an icon, an image without alt text, \"Click here\" or \"Learn more\".",
+   "why": "Link text tells Google what the page linked to is about, and tests found Google reads only the first link's.",
+   "measure": null,
+   "strength": "low",
+   "where": "site",
+   "sources": [
+    "https://zyppy.com/seo/selective-link-priority/",
+    "https://www.sistrix.com/blog/revisited-google-assesses-only-the-first-linktext/"
+   ]
+  },
+  {
+   "id": "bing-indexed",
+   "name": "The site's key pages are indexed in Bing",
+   "should": "The site's key pages show in Bing's index.",
+   "why": "ChatGPT's search results overlap more with Bing's than with Google's, so a page Bing doesn't have is harder for ChatGPT to find.",
+   "measure": "ChatGPT referral sessions in GA4; no tested size",
+   "strength": "low",
+   "where": "live",
+   "sources": [
+    "https://www.semrush.com/blog/searchgpt-vs-google-bing/",
+    "https://www.sterlingsky.ca/is-chatgpt-search-the-future-or-just-overhyped/"
+   ]
+  },
+  {
+   "id": "profile-link-tagged",
+   "name": "The Business Profile's website link carries UTM tags",
+   "should": "The Business Profile's website link carries UTM tags (utm_source, utm_medium, utm_campaign), so its visits show as the profile's.",
+   "why": "Untagged profile visits land in Analytics as direct traffic, so the map listing's work can't be seen or credited.",
+   "measure": null,
+   "strength": "high",
+   "where": "outside",
+   "sources": [
+    "https://www.brightlocal.com/research/google-analytics-for-local-businesses-study/",
+    "https://www.sterlingsky.ca/search-console-vs-google-my-business/",
+    "https://support.google.com/analytics/answer/10917952"
+   ]
+  },
+  {
+   "id": "enquiries-tracked",
+   "name": "Calls, forms and bookings are tracked as Analytics key events",
+   "should": "Calls, form submissions and bookings are Analytics key events, and they are recording.",
+   "why": "Without them a report can say how many people came but never how many became customers.",
+   "measure": null,
+   "strength": "high",
+   "where": "live",
+   "sources": [
+    "https://www.brightlocal.com/research/google-analytics-for-local-businesses-study/"
+   ]
+  },
+  {
+   "id": "mobile-same-content",
+   "name": "The mobile page carries the same content as desktop",
+   "should": "Nothing important on the desktop page is missing or hidden on mobile: text, headings, links or structured data.",
+   "why": "Google ranks the mobile version, so content the phone doesn't show doesn't exist for ranking.",
+   "measure": "Mobile impressions and clicks in Search Console, where content was missing; no tested size",
+   "strength": "high",
+   "where": "site",
+   "sources": [
+    "https://developers.google.com/search/docs/crawling-indexing/mobile/mobile-sites-mobile-first-indexing"
+   ]
+  },
+  {
+   "id": "internal-links-followed",
+   "name": "Internal links are never nofollowed",
+   "should": "No link from the site to its own pages carries rel=\"nofollow\".",
+   "why": "Nofollow tells Google not to trust the page linked to, which on the site's own pages throws away what the link would pass.",
+   "measure": null,
+   "strength": "high",
+   "where": "site",
+   "sources": [
+    "https://developers.google.com/search/docs/crawling-indexing/qualify-outbound-links",
+    "https://ahrefs.com/blog/nofollow-ugc-sponsored/"
+   ]
+  },
+  {
+   "id": "paid-links-marked",
+   "name": "Paid and referral-partner links are marked sponsored",
+   "should": "Outbound links that are paid for, including flat-fee referral partners, carry rel=\"sponsored\".",
+   "why": "Google's spam policies count paid links that pass ranking credit as link spam.",
+   "measure": null,
+   "strength": "high",
+   "where": "site",
+   "sources": [
+    "https://developers.google.com/search/docs/crawling-indexing/qualify-outbound-links",
+    "https://developers.google.com/search/docs/essentials/spam-policies"
+   ]
+  },
+  {
+   "id": "profile-real",
+   "name": "One Business Profile, at the real address, with the real name",
+   "should": "The business has one Business Profile, with no duplicates or per-practitioner extras that don't qualify. It shows its address where customers visit, that address is a staffed place with signage rather than a virtual office or mailbox, and the name is the real trading name with no added keywords or suburbs.",
+   "why": "Google hides duplicate profiles, ranks a hidden storefront address lower and suspends keyword-stuffed names.",
+   "measure": "Map-pack rank where a duplicate or hidden address was holding the listing back; otherwise, avoiding suspension",
+   "strength": "high",
+   "where": "outside",
+   "sources": [
+    "https://support.google.com/business/answer/12756178",
+    "https://support.google.com/business/answer/3038177",
+    "https://www.brightlocal.com/research/vicinity-gbp-spam-impact/",
+    "https://www.sterlingsky.ca/hiding-address-google-business-ranking/",
+    "https://www.sterlingsky.ca/extra-google-listings-hurting-your-rankings/"
+   ]
+  },
+  {
+   "id": "reviews-clean",
+   "name": "The reviews show no sign of asks Google bans",
+   "should": "The listing's reviews show no sign of a banned ask: no bursts of many in a day, no mention of a reward, and no run of reviews repeating the same keyword or staff name.",
+   "why": "Google deletes reviews and blocks new ones when it spots these patterns.",
+   "measure": "The review count holds, with no deletions or blocks; no tested size",
+   "strength": "high",
+   "where": "outside",
+   "sources": [
+    "https://support.google.com/business/answer/7400114",
+    "https://www.sterlingsky.ca/review-posting-blocks-are-surging-heres-the-data-plus-the-patterns-behind-them/",
+    "https://www.sterlingsky.ca/does-the-text-of-a-google-review-affect-map-pack-rankings/"
+   ]
+  },
+  {
+   "id": "readable-urls",
+   "name": "URLs are readable words, not codes",
+   "should": "Page URLs use readable words that say what the page is, not ID numbers, codes or query strings.",
+   "why": "AI assistants cite pages with natural-language URLs more often, and a readable URL tells a searcher what they'll get.",
+   "measure": null,
+   "strength": "low",
+   "where": "site",
+   "sources": [
+    "https://ahrefs.com/blog/why-chatgpt-cites-pages/",
+    "https://developers.google.com/search/docs/crawling-indexing/url-structure",
+    "https://developers.google.com/search/docs/specialty/ecommerce/designing-a-url-structure-for-ecommerce-sites"
+   ]
+  },
+  {
+   "id": "first-hand-detail",
+   "name": "Pages carry first-hand detail, not just the common answer",
+   "should": "Key pages carry detail only this business could give: its own numbers, cases, prices, photos or experience, not only what every rival page says.",
+   "why": "AI answers name the passages that add a hard number or a new claim, and Google treats pages that only restate others as adding no value.",
+   "measure": null,
+   "strength": "low",
+   "where": "site",
+   "sources": [
+    "https://www.advancedwebranking.com/blog/passages-quoted-vs-passages-absorbed-in-ai-answers",
+    "https://developers.google.com/search/docs/fundamentals/using-gen-ai-content",
+    "https://ahrefs.com/blog/google-doesnt-punish-ai-content/"
+   ]
+  },
+  {
+   "id": "image-alt-text",
+   "name": "Main images have descriptive alt text",
+   "should": "The main images on key pages have alt text describing what they show, not an empty alt, a filename or the same keyword on every image.",
+   "why": "Alt text is how Google reads an image, and Google calls it the most important attribute an image has.",
+   "measure": "Image search and Search Console clicks to the pages; +6.6% in a small split test",
+   "strength": "low",
+   "where": "site",
+   "sources": [
+    "https://developers.google.com/search/docs/appearance/google-images",
+    "https://www.semrush.com/blog/would-adding-h1-text-to-the-image-alt-tag-increase-ctr/",
+    "https://www.searchpilot.com/resources/case-studies/does-adding-descriptive-alt-text-to-listing-images-improve-seo"
+   ]
+  },
+  {
+   "id": "pros-cons-table",
+   "name": "Comparison and offer pages show pros and cons",
+   "should": "Pages that compare products or offers show a visible table of each one's pros and cons.",
+   "why": "Buyers comparing options want the trade-offs spelled out, and a page that gives them answers the search better.",
+   "measure": "Search Console clicks to those pages; +50% in a split test",
+   "strength": "low",
+   "where": "site",
+   "sources": [
+    "https://www.searchpilot.com/resources/case-studies/adding-pros-cons-content-to-offer-pages"
+   ]
+  },
+  {
+   "id": "spec-table-markup",
+   "name": "Spec tables use real header cells and plain text",
+   "should": "Specification tables mark their headers with <th> cells and keep cells as plain text, not icons.",
+   "why": "Google can lift a properly built table into its result as a rich table snippet.",
+   "measure": "Search Console CTR on those pages; +3–7% in a split test",
+   "strength": "low",
+   "where": "site",
+   "sources": [
+    "https://www.searchpilot.com/resources/case-studies/rich-table-snippets"
+   ]
+  },
+  {
+   "id": "menu-labels",
+   "name": "The main menu is labelled with what customers look for",
+   "should": "Main-menu items name what the business sells in customers' words, not its internal structure (\"Business Areas\", \"Our Philosophy\").",
+   "why": "Menu links are the strongest links on the site, and their words tell Google and visitors what the business offers.",
+   "measure": null,
+   "strength": "low",
+   "where": "site",
+   "sources": [
+    "https://www.sistrix.com/blog/user-focus-many-company-websites-not-successful-google/"
+   ]
+  },
+  {
+   "id": "title-capital-word",
+   "name": "Titles capitalise one key word",
+   "should": "Key titles write one key word in capitals (\"BEST\", the main service word).",
+   "why": "A capitalised word catches the eye in a list of results.",
+   "measure": "Search Console CTR on the changed pages; +7–17% in split tests",
+   "strength": "medium",
+   "where": "site",
+   "sources": [
+    "https://www.searchpilot.com/resources/case-studies/capitalizing-keywords-in-title-tags",
+    "https://www.semrush.com/blog/seo-split-test-result-power-of-caps-lock-in-the-title-tag/",
+    "https://www.sterlingsky.ca/using-all-caps-in-title-tags/"
+   ]
+  },
+  {
+   "id": "title-price-live",
+   "name": "A price in a title is live and competitive",
+   "should": "Where a title carries a price, it is fed live from the real price and holds up against the competitors' results; no static or out-of-date prices.",
+   "why": "A searcher clicks a good price and skips a stale or high one.",
+   "measure": "Search Console CTR on those pages; a live price gained 10–12% and a static one lost 7–15% in split tests",
+   "strength": "medium",
+   "where": "site",
+   "sources": [
+    "https://www.searchpilot.com/resources/case-studies/seo-split-test-lessons-adding-dynamic-prices-to-titles-versus-static-prices",
+    "https://www.searchpilot.com/resources/case-studies/adding-pricing-information-client-side-improve-seo",
+    "https://www.searchpilot.com/resources/case-studies/seo-split-test-lessons-adding-price-to-title"
+   ]
+  },
+  {
+   "id": "title-numbers",
+   "name": "Counts in titles suit the page",
+   "should": "List articles keep their count in the title and the H1; category and listing pages don't lead with a product count.",
+   "why": "A count promises a list where readers expect one, and reads as clutter on a page of products.",
+   "measure": "Search Console CTR on the changed pages; removing a listicle's count lost 16%, and removing a category's count gained 7%, in split tests",
+   "strength": "low",
+   "where": "site",
+   "sources": [
+    "https://www.searchpilot.com/resources/case-studies/seo-split-test-lessons-removing-numbers-from-article-titles",
+    "https://www.semrush.com/blog/seo-split-test-result-do-numbers-in-title-tags-affect-ctrs/",
+    "https://zyppy.com/seo/google-title-rewrite-study/"
+   ]
+  },
+  {
+   "id": "title-no-hype",
+   "name": "No hype adjectives in titles",
+   "should": "Titles don't use exaggerating words like \"Incredibly Affordable\" or \"Breathtaking\".",
+   "why": "Google's own checklist asks whether a title avoids exaggerating, and hype-laden titles went with losing in its updates.",
+   "measure": null,
+   "strength": "low",
+   "where": "site",
+   "sources": [
+    "https://zyppy.com/seo/google-updates-punish-good-seo/",
+    "https://developers.google.com/search/docs/fundamentals/creating-helpful-content"
+   ]
+  },
+  {
+   "id": "site-name-markup",
+   "name": "The home page declares the site name",
+   "should": "The home page carries WebSite structured data with the business's name, matching the name used in its title, headings and og:site_name.",
+   "why": "Google picks the site name it shows above every result from the home page, and a missing or inconsistent one leaves it guessing.",
+   "measure": null,
+   "strength": "high",
+   "where": "site",
+   "sources": [
+    "https://developers.google.com/search/docs/appearance/site-names"
+   ]
+  },
+  {
+   "id": "single-title-tag",
+   "name": "Each page has one title tag",
+   "should": "Each page has exactly one <title> element in its head.",
+   "why": "A CMS plus an SEO plugin often writes two, leaving Google to choose between them.",
+   "measure": "Search Console clicks on the affected pages; +6.8% in a split test",
+   "strength": "low",
+   "where": "site",
+   "sources": [
+    "https://www.semrush.com/blog/split-test-removing-duplicate-title-tags/"
+   ]
+  },
+  {
+   "id": "ai-crawlers-allowed",
+   "name": "ChatGPT's crawlers are not blocked",
+   "should": "robots.txt and the host (such as Cloudflare's \"block AI bots\" setting) let OAI-SearchBot and GPTBot in.",
+   "why": "A site ChatGPT's crawler can't read can't be found or cited in ChatGPT search.",
+   "measure": "ChatGPT referral sessions in GA4; no tested size",
+   "strength": "low",
+   "where": "live",
+   "sources": [
+    "https://ahrefs.com/blog/ai-bot-block-rates/",
+    "https://almanac.httparchive.org/en/2025/generative-ai"
+   ]
+  },
+  {
+   "id": "ai-404s-redirected",
+   "name": "Missing URLs that AI assistants send visitors to are redirected",
+   "should": "A URL that doesn't exist but keeps getting visits from ChatGPT or another assistant redirects to its closest real page.",
+   "why": "Assistants invent plausible URLs, and every visit to a 404 is a visitor lost at the door.",
+   "measure": "AI referral sessions landing on real pages, in GA4; no tested size",
+   "strength": "low",
+   "where": "live",
+   "sources": [
+    "https://ahrefs.com/blog/how-often-do-ai-assistants-hallucinate-links/",
+    "https://ahrefs.com/blog/ai-search-traffic-by-page-type-ahrefs/"
+   ]
+  },
+  {
+   "id": "accessibility-basics",
+   "name": "Pages pass the basic accessibility checks",
+   "should": "Text has enough colour contrast, pinch-zoom works on mobile, and form fields have real labels, not only placeholder text.",
+   "why": "Visitors who can't read the text, zoom in or tell what a field is for can't enquire.",
+   "measure": null,
+   "strength": "low",
+   "where": "site",
+   "sources": [
+    "https://almanac.httparchive.org/en/2025/accessibility"
+   ]
+  },
+  {
+   "id": "image-loading",
+   "name": "The top image loads first, and every image has a width and height",
+   "should": "The main image at the top isn't lazy-loaded, and every image declares its width and height.",
+   "why": "A lazy-loaded top image slows the first view, and images without sizes make the page jump as it loads.",
+   "measure": null,
+   "strength": "low",
+   "where": "site",
+   "sources": [
+    "https://almanac.httparchive.org/en/2025/performance"
+   ]
+  },
+  {
+   "id": "review-count",
+   "name": "The review count isn't far behind the map-pack leaders",
+   "should": "The Google review count is close to the top three map-pack competitors' counts.",
+   "why": "Google says the number of reviews feeds local prominence, and the listings ranking highest carry the most reviews.",
+   "measure": "Map-pack rank on a grid check; no tested size",
+   "strength": "medium",
+   "where": "outside",
+   "sources": [
+    "https://www.brightlocal.com/research/google-reviews-study/",
+    "https://www.semrush.com/blog/local-seo-rankings/",
+    "https://www.sterlingsky.ca/number-of-reviews-impact-ranking/",
+    "https://support.google.com/business/answer/7091"
+   ]
+  },
+  {
+   "id": "rating-threshold",
+   "name": "The listing holds 4+ stars and a review count in line with its trade",
+   "should": "The Google rating is 4 stars or more, and the review count is at least the median of the map-pack businesses in the same trade and area.",
+   "why": "Searchers choose between listings on rating and review count, and what counts as enough reviews runs from about 20 in some trades to several hundred in others.",
+   "measure": "Business Profile calls and website clicks; in a simulated test 4★ listings got 59% of clicks and 3★ 44%",
+   "strength": "medium",
+   "where": "outside",
+   "sources": [
+    "https://www.brightlocal.com/research/review-search-click-through-study/",
+    "https://www.brightlocal.com/research/local-consumer-review-survey/",
+    "https://www.localfalcon.com/research/whitepaper-google-reviews-ratings--location-what-50-million-search-results-reveal-about-ranking-in-the-local-3pack",
+    "https://www.yext.com/research/articles/profiles-performance-good-profiles-are-graded-on-a-curve"
+   ]
+  },
+  {
+   "id": "street-address-on-site",
+   "name": "The full street address is on the website",
+   "should": "The site shows the business's full street address, in the footer and on the contact and about pages, even when it serves customers at their own location.",
+   "why": "The address on the site ties the business to its place for Google; service-area businesses without it struggled to rank for their own city.",
+   "measure": "Map-pack and organic rank for \"[service] [city]\" searches; no tested size",
+   "strength": "low",
+   "where": "site",
+   "sources": [
+    "https://www.sterlingsky.ca/address-on-website-impact-google-ranking/",
+    "https://www.sterlingsky.ca/seo-tip-that-boosts-rankings/"
+   ]
+  },
+  {
+   "id": "no-listing-filter",
+   "name": "No other listing shares the address or sits beside it in the same category",
+   "should": "No other Business Profile shares the business's address, phone or website, and no same-category rival sits within about 60 metres.",
+   "why": "Google filters listings at one address, or close same-category neighbours, so one of them disappears for some searches.",
+   "measure": "Map-pack rank on a grid check, which shows as gaps where the listing is filtered; no tested size",
+   "strength": "low",
+   "where": "outside",
+   "sources": [
+    "https://www.sterlingsky.ca/google-local-filter/",
+    "https://www.sterlingsky.ca/physical-vs-mailing-address/",
+    "https://www.sterlingsky.ca/geogrid-tips-supercharge-gbp-efforts/",
+    "https://support.google.com/business/answer/12756178"
+   ]
+  },
+  {
+   "id": "profile-services-attributes",
+   "name": "The Business Profile's services and attributes are filled in",
+   "should": "The profile lists its services using Google's preset names where they fit, and every attribute that genuinely applies, such as accessibility or women-led.",
+   "why": "Google shows listings with matching attributes for searches that ask for them, and highlights matching services on the profile.",
+   "measure": "Map-pack rank for the service and attribute searches; no tested size",
+   "strength": "medium",
+   "where": "outside",
+   "sources": [
+    "https://www.sterlingsky.ca/services-in-google-business-profile-impact-ranking/",
+    "https://www.sterlingsky.ca/do-google-my-business-identity-attributes-impact-ranking/",
+    "https://support.google.com/business/answer/9049526"
+   ]
+  },
+  {
+   "id": "phone-tap-to-call",
+   "name": "The phone number is tap-to-call and written in the local format",
+   "should": "The phone number is a tel: link that dials on a tap, written in the standard Australian format, e.g. (08) 9123 4567.",
+   "why": "A phone visitors can't tap loses calls, and one case showed Google mixing up a business's number written in an unusual format.",
+   "measure": "Calls from the site, as a key event; no tested size",
+   "strength": "low",
+   "where": "site",
+   "sources": [
+    "https://www.sterlingsky.ca/how-changing-format-fixed-a-google-ai-overview/",
+    "https://almanac.httparchive.org/en/2022/mobile-web"
+   ]
+  },
+  {
+   "id": "service-area-set",
+   "name": "The service area is set by suburb or postcode, within about 2 hours' drive",
+   "should": "A business that serves customers at their location sets its Business Profile service area by suburb, city or postcode, up to 20 areas, all within about 2 hours' drive of its base.",
+   "why": "Google's rules cap the service area at about 2 hours' drive, and an area set wrongly can get the profile flagged.",
+   "measure": null,
+   "strength": "medium",
+   "where": "outside",
+   "sources": [
+    "https://support.google.com/business/answer/9157481"
+   ]
+  },
+  {
+   "id": "no-bought-links",
+   "name": "The site's links aren't bought packages or cheap guest posts",
+   "should": "The site's linking domains show no sign of bought links: guest-post networks, link packages or low-quality directory runs.",
+   "why": "Google's spam policies count bought links as link spam, and sites built on them lost their gains or drew a manual penalty.",
+   "measure": null,
+   "strength": "high",
+   "where": "outside",
+   "sources": [
+    "https://developers.google.com/search/docs/essentials/spam-policies",
+    "https://www.sterlingsky.ca/business-got-penalized-for-buying-links/",
+    "https://www.sterlingsky.ca/guest-posting-link-building-strategy/"
+   ]
+  },
+  {
+   "id": "brand-search-clean",
+   "name": "No forum thread or complaint page ranks for the brand name",
+   "should": "A search for the business's name shows no forum thread, complaint page or scam claim on the first page.",
+   "why": "Google has pushed forums up its results since late 2023, and a thread calling a business a scam can sit on its brand search where every customer sees it.",
+   "measure": null,
+   "strength": "low",
+   "where": "outside",
+   "sources": [
+    "https://www.sterlingsky.ca/site-getting-144-more-traffic-2024/",
+    "https://blog.google/products-and-platforms/products/search/google-search-november-2023-update/",
+    "https://www.sistrix.com/blog/reddit-domain-analysis/"
+   ]
+  },
+  {
+   "id": "socials-match",
+   "name": "Every social profile carries the same, accurate details",
+   "should": "Each social profile the business runs (Facebook, Instagram, LinkedIn, YouTube and any other) carries the same name, phone, address, hours and website as the site and Business Profile, and describes what the business does accurately.",
+   "why": "AI answers about a brand draw on these profiles, so they describe the business before its own site does.",
+   "measure": null,
+   "strength": "low",
+   "where": "outside",
+   "sources": [
+    "https://ahrefs.com/blog/ai-overviews-on-branded-searches/",
+    "https://www.semrush.com/blog/linkedin-ai-visibility-study/",
+    "https://www.brightlocal.com/research/local-ai-visibility-study/"
+   ]
+  },
+  {
+   "id": "details-match-everywhere",
+   "name": "The hours, phone and address agree on the site and every listing",
+   "should": "The trading hours, phone number and street address read the same on the website, the Business Profile and every listing and social profile the business holds; one number, one address, one set of hours.",
+   "why": "Google's guidance asks that a profile's details match the website, and a buyer who meets two phone numbers or two sets of hours rings neither.",
+   "measure": "Calls and direction requests from the profile; no tested size",
+   "strength": "medium",
+   "where": "outside",
+   "sources": [
+    "https://support.google.com/business/answer/3038177",
+    "https://www.brightlocal.com/research/seo-citations-study/",
+    "https://www.brightlocal.com/research/business-listings-trust-report/"
+   ]
+  },
+  {
+   "id": "one-host",
+   "name": "Every form of the address ends at one host",
+   "should": "http and https, with and without www, all redirect permanently to one host, and only that host serves pages.",
+   "why": "Two hosts serving the same pages split Google's signals between duplicates.",
+   "measure": null,
+   "strength": "medium",
+   "where": "live",
+   "sources": [
+    "https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls"
+   ]
+  },
+  {
+   "id": "sitemap-works",
+   "name": "A sitemap exists, is listed in robots.txt, and every URL in it works",
+   "should": "The site has an XML sitemap, listed in robots.txt, that parses and lists only pages that return 200 and are meant to rank, every page the menu links to among them.",
+   "why": "The sitemap is the list of pages the site hands Google, and broken or redirected entries waste it.",
+   "measure": null,
+   "strength": "medium",
+   "where": "live",
+   "sources": [
+    "https://developers.google.com/search/docs/crawling-indexing/sitemaps/overview"
+   ]
+  },
+  {
+   "id": "pages-indexed",
+   "name": "Google has indexed the key pages under their own address",
+   "should": "A sample of key pages, read with URL Inspection, are indexed, with Google's chosen canonical being the page itself.",
+   "why": "A page Google hasn't indexed, or has filed under another address, can't rank however good it is.",
+   "measure": "Impressions to the affected pages once indexed; no tested size",
+   "strength": "high",
+   "where": "live",
+   "sources": [
+    "https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls"
+   ]
+  },
+  {
+   "id": "canonicals-sane",
+   "name": "No canonical tag points a page at an unrelated page",
+   "should": "Each page's canonical tag, where it has one, points at itself or at its true duplicate, never at an unrelated page such as the home page.",
+   "why": "A canonical pointing elsewhere tells Google to drop the page in favour of the other one.",
+   "measure": null,
+   "strength": "medium",
+   "where": "site",
+   "sources": [
+    "https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls",
+    "https://almanac.httparchive.org/en/2025/seo",
+    "https://developers.google.com/search/docs/specialty/ecommerce/pagination-and-incremental-page-loading"
+   ]
+  },
+  {
+   "id": "titles-unique",
+   "name": "No two pages share a title",
+   "should": "Every page's title is its own; no two pages carry the same one.",
+   "why": "Google asks for a unique title per page, and duplicates leave it unable to tell the pages apart in results.",
+   "measure": null,
+   "strength": "medium",
+   "where": "site",
+   "sources": [
+    "https://developers.google.com/search/docs/appearance/title-link"
+   ]
+  },
+  {
+   "id": "business-markup",
+   "name": "The site describes the business in LocalBusiness or Organization markup",
+   "should": "The home page carries valid LocalBusiness markup (Organization for a business customers don't visit) with a name, address, phone, hours and website that match the page.",
+   "why": "It hands Google the business's details in the form it reads directly, rather than leaving it to piece them together from the page.",
+   "measure": null,
+   "strength": "low",
+   "where": "site",
+   "sources": [
+    "https://developers.google.com/search/docs/appearance/structured-data/local-business"
+   ]
+  },
+  {
+   "id": "product-markup",
+   "name": "Each product carries Product markup with a complete Offer",
+   "should": "Each product page carries Product structured data with a price, currency and availability that match the page.",
+   "why": "Complete product markup makes the listing eligible for Google's product results, which show the price and stock beside it.",
+   "measure": "Search Console CTR on product pages; no tested size",
+   "strength": "medium",
+   "where": "site",
+   "sources": [
+    "https://developers.google.com/search/docs/appearance/structured-data/product-snippet",
+    "https://www.searchpilot.com/resources/case-studies/seo-split-test-lessons-adding-price-review-schema-product-pages",
+    "https://developers.google.com/search/docs/appearance/structured-data/product",
+    "https://www.searchpilot.com/resources/case-studies/seo-split-test-lessons-adding-faq-schema"
+   ]
+  },
+  {
+   "id": "one-business-markup",
+   "name": "The site never describes the business twice in two different ways",
+   "should": "The site carries one description of the business in structured data; no second LocalBusiness or Organization block, from a theme or plugin, gives a different name, address or phone.",
+   "why": "Two contradicting blocks leave Google to guess which details are true.",
+   "measure": null,
+   "strength": "low",
+   "where": "site",
+   "sources": [
+    "https://developers.google.com/search/docs/appearance/structured-data/local-business"
+   ]
+  },
+  {
+   "id": "core-web-vitals",
+   "name": "Pages pass Core Web Vitals on real visitors' devices",
+   "should": "Each customer-facing template passes LCP, INP and CLS in Chrome's field data (CrUX), on mobile first.",
+   "why": "Google counts speed and stability as a small ranking signal, and a slow page that jumps as it loads is a worse experience: visitors, and the AI agents that browse for them, wait longer and can tap the wrong thing.",
+   "measure": "The enquiry rate on the fixed templates; no ranking effect has been shown in tests",
+   "strength": "low",
+   "where": "live",
+   "sources": [
+    "https://developers.google.com/search/docs/appearance/page-experience",
+    "https://ahrefs.com/blog/core-web-vitals-study/",
+    "https://developer.chrome.com/docs/crux/methodology"
+   ]
+  },
+  {
+   "id": "fits-phone",
+   "name": "Pages fit a phone screen",
+   "should": "Every page declares a mobile viewport and fits a phone's width with no sideways scrolling.",
+   "why": "Google ranks the mobile version, and a page that doesn't fit the screen loses the visitor.",
+   "measure": null,
+   "strength": "medium",
+   "where": "site",
+   "sources": [
+    "https://developers.google.com/search/docs/crawling-indexing/mobile/mobile-sites-mobile-first-indexing"
+   ]
+  },
+  {
+   "id": "https-clean",
+   "name": "The padlock holds on every page",
+   "should": "The certificate is valid, and no page loads any image, script or form over plain http.",
+   "why": "Browsers warn visitors off insecure pages, and HTTPS is part of Google's page experience.",
+   "measure": null,
+   "strength": "high",
+   "where": "live",
+   "sources": [
+    "https://developers.google.com/search/docs/appearance/page-experience",
+    "https://web.dev/articles/what-is-mixed-content"
+   ]
+  },
+  {
+   "id": "real-404s",
+   "name": "A URL that doesn't exist returns 404",
+   "should": "A made-up URL on the site returns a 404 or 410 status, not a 200 page or a redirect to the home page.",
+   "why": "Google treats an error page served as 200 as a soft 404 and wastes its crawling on pages that aren't there.",
+   "measure": null,
+   "strength": "medium",
+   "where": "live",
+   "sources": [
+    "https://developers.google.com/search/docs/crawling-indexing/http-network-errors",
+    "https://developers.google.com/crawling/docs/faceted-navigation"
+   ]
+  },
+  {
+   "id": "analytics-recording",
+   "name": "Google Analytics is installed and recording on every page",
+   "should": "A GA4 tag is on every page and the property is receiving data.",
+   "why": "Without it, nothing the site does can be measured, and no fix can be shown to have worked.",
+   "measure": null,
+   "strength": "high",
+   "where": "live",
+   "sources": [
+    "https://www.brightlocal.com/research/google-analytics-for-local-businesses-study/"
+   ]
+  },
+  {
+   "id": "search-console-set-up",
+   "name": "Search Console is verified for the site and has its sitemap",
+   "should": "The site's canonical host is verified in Search Console, and its sitemap is submitted there.",
+   "why": "Search Console is Google's only report of how the site is searched and indexed, and a submitted sitemap is how Google is told which pages exist.",
+   "measure": null,
+   "strength": "high",
+   "where": "live",
+   "sources": [
+    "https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap"
+   ]
+  },
+  {
+   "id": "ai-facts-correct",
+   "name": "AI answers state the business's facts correctly",
+   "should": "Asked about the business by name, Google's AI Overview or AI Mode, and ChatGPT where it can be asked, give its services, location, hours and phone correctly and say nothing out of date.",
+   "why": "AI tools describe a business from stale listings and misread pages, and a buyer who reads a wrong fact there never reaches the site to correct it.",
+   "measure": null,
+   "strength": "medium",
+   "where": "outside",
+   "sources": [
+    "https://www.seerinteractive.com/insights/ai-brand-accuracy-study",
+    "https://arxiv.org/abs/2605.14021",
+    "https://arxiv.org/abs/2608.07069"
+   ]
+  },
+  {
+   "id": "key-pages-fresh",
+   "name": "Guides and articles have had a real update in the past year",
+   "should": "The site's guides, articles and other informational pages have had a real change to their content within the past twelve months.",
+   "why": "AI answers mostly cite pages updated in the past year, and newer-dated passages win when AI tools rank what to quote.",
+   "measure": null,
+   "strength": "medium",
+   "where": "site",
+   "sources": [
+    "https://www.seerinteractive.com/insights/study-content-recencys-impact-on-ai-visibility-in-2026",
+    "https://arxiv.org/abs/2509.11353"
+   ]
+  },
+  {
+   "id": "review-site-profiles",
+   "name": "The business has a profile on the review sites AI tools cite for its trade",
+   "should": "The business has a profile, with at least a few reviews, on the review and booking sites that AI answers cite for its trade (for example TripAdvisor for hospitality, Healthgrades-style directories for health, Trustpilot or ProductReview for online sellers).",
+   "why": "AI answers lean on each trade's review sites, and a business with no profile there is almost never cited from them.",
+   "measure": null,
+   "strength": "medium",
+   "where": "outside",
+   "sources": [
+    "https://www.seerinteractive.com/insights/study-of-800k-ai-responses-how-reviews-shape-brand-presence-in-ai-search",
+    "https://www.localfalcon.com/research/the-hotel-ai-visibility-index",
+    "https://www.yext.com/research/articles/four-ais-four-different-answers"
+   ]
+  },
+  {
+   "id": "first-phone-screen",
+   "name": "The first phone screen says what, where and how to contact",
+   "should": "On a phone, the first screen of the home page and of each service page, before any scrolling, says what the business does and where, and shows a tappable phone number or enquiry button.",
+   "why": "On a phone most attention stays on the top half of the screen, and many local searchers decide from what they see first, without scrolling.",
+   "measure": "The enquiry rate from mobile visitors to those pages; no tested size",
+   "strength": "medium",
+   "where": "site",
+   "sources": [
+    "https://research.google.com/pubs/archive/43224.pdf",
+    "https://research.google.com/pubs/archive/35486.pdf",
+    "https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/Whatareyoulookingfor-cutrell-chi07.pdf"
+   ]
+  },
+  {
+   "id": "prices-shown",
+   "name": "Service pages show a price or a range before the call to action, when the prices are competitive",
+   "should": "Where the business's prices hold up against what the competitors' pages show, each main service page states a price, a from-price or a typical range and what moves it, before its call to action; where they do not, the page says what a quote covers instead, and the choice is the owner's.",
+   "why": "Buyers choose better and sooner with a price on the page, and the usual reason for hiding one, that every job differs, is what a range answers.",
+   "measure": "The enquiry rate on those pages; 62% chose well with prices on the page against 57% behind a form, in a regulator's experiment, and a low 'starting at' price lifted lead submissions 15% in one test",
+   "strength": "high",
+   "where": "site",
+   "sources": [
+    "https://www.sra.org.uk/sra/research-publications/price-transparency-legal-services-market/",
+    "https://www.searchpilot.com/resources/case-studies/adding-pricing-information-client-side-improve-seo",
+    "https://www.nngroup.com/articles/b2b-usability/",
+    "https://www.convert.com/case-studies/iprospect/",
+    "https://baymard.com/research-articles/show-shipping-costs-on-product-pages",
+    "https://exp-platform.com/Documents/2014%20experimentersRulesOfThumb.pdf",
+    "https://www.nngroup.com/articles/show-price/",
+    "https://marketingexperiments.com/value-proposition/site-headlines-tested",
+    "https://baymard.com/research-articles/product-page-price-discounts",
+    "https://www.nngroup.com/articles/list-entries/"
+   ]
+  },
+  {
+   "id": "spelling-clean",
+   "name": "No misspelt words on the pages",
+   "should": "The pages' text carries no misspelt word: one the Australian English dictionary lacks with a dictionary word a slip or two away from it. Names, trade words and words only ever capitalised are not judged.",
+   "why": "A visible spelling error lowers how good the site looks, which lowers trust, which lowers the intent to buy.",
+   "measure": "The enquiry rate; five misspellings cut rated trust by 9 points of 100 in an experiment",
+   "strength": "medium",
+   "where": "site",
+   "sources": [
+    "https://www.jmir.org/2020/6/e15171/",
+    "https://doi.org/10.2753/MIS0742-1222220303"
+   ]
+  },
+  {
+   "id": "negative-reviews-answered",
+   "name": "Every recent negative review has a specific reply from the owner",
+   "should": "Each Google review of three stars or fewer from the past year has an owner reply, within days of the review, that answers the specific complaint in the owner's own words. Replies to positive reviews are not expected: nothing shows they help, and templated thanks read as advertising.",
+   "why": "Owners who reply to complaints gain a better rating and more reviews, and an unanswered complaint beside answered ones does extra harm.",
+   "measure": "The Google rating and the review arrival rate; hotels that began replying gained 0.12 stars and 12% more reviews",
+   "strength": "high",
+   "where": "outside",
+   "sources": [
+    "https://doi.org/10.1287/mksc.2017.1043",
+    "https://doi.org/10.1509/jmr.15.0511",
+    "https://doi.org/10.1111/poms.12043",
+    "https://doi.org/10.1287/mksc.2018.1090",
+    "https://support.google.com/business/answer/3474122"
+   ]
+  },
+  {
+   "id": "profile-photos-own",
+   "name": "The Business Profile shows the business's own recent photos, not a logo",
+   "should": "The Business Profile carries the business's own photos from the past year: the outside and inside of the premises, the work or the products, and the people; not a logo alone and not stock.",
+   "why": "Better photos measurably lift demand on listing platforms, and a logo or no photo gives the buyer nothing to choose on.",
+   "measure": "The profile's calls, direction requests and website clicks; professionally photographed listings had 9% higher occupancy on Airbnb",
+   "strength": "medium",
+   "where": "outside",
+   "sources": [
+    "https://doi.org/10.1287/mnsc.2021.4175",
+    "https://www.sterlingsky.ca/photos-ranking-google-my-business/",
+    "https://www.yext.com/research/articles/best-practices-will-only-take-you-so-far",
+    "https://support.google.com/business/answer/7091"
+   ]
+  },
+  {
+   "id": "brand-ads-defensive",
+   "name": "No rival's ad on the business's name, and no own-brand ad where none is",
+   "should": "A search for the business's name shows no competitor's ad above its result. Where one does, the business runs its own brand ad as defence; where none does and the business already holds the first free result, it runs none.",
+   "why": "With no rival on the page an own-brand ad buys clicks the free result would get anyway; with a rival on the page it stops a large share of them leaking.",
+   "measure": "Brand-search clicks in Search Console against brand-ad spend; own ads added 1–4% of traffic with no rival, and rivals took 18–42% when the brand stopped",
+   "strength": "medium",
+   "where": "outside",
+   "sources": [
+    "https://ideas.repec.org/a/inm/ormksc/v37y2018i2p200-215.html",
+    "https://ideas.repec.org/a/inm/ormksc/v40y2021i5p923-945.html",
+    "https://www.nber.org/system/files/working_papers/w20171/w20171.pdf"
+   ]
+  },
+  {
+   "id": "enquiry-form-short",
+   "name": "The enquiry form asks for little and says what went wrong",
+   "should": "The main enquiry form asks for a name, one way to reach the person and the message, plus only the few fields the trade needs to quote (a suburb, a vehicle, a preferred date); an error shows beside the field it is about and says what is wrong. An optional field the business has a reason for is fine.",
+   "why": "A long or confusing form is among the commonest reasons people give up at the last step, and it is the cheapest thing on a site to fix.",
+   "measure": "Form completions against form starts in Analytics; no tested size for enquiry forms",
+   "strength": "medium",
+   "where": "site",
+   "sources": [
+    "https://baymard.com/lists/cart-abandonment-rate",
+    "https://www.convert.com/case-studies/insight-whale/",
+    "https://wingify.com/success-stories/blivakker-form-submissions/",
+    "https://marketingexperiments.com/conversion-marketing/optimizing-web-forms-2",
+    "https://marketingexperiments.com/lead-generation/lead-generation-testing-form-field-length-reduces-cost-per-lead-by-10-66"
+   ]
+  },
+  {
+   "id": "real-prose",
+   "name": "Key pages carry real prose of their own, not template or keyword lists",
+   "should": "Each page that sells (not a guide, a form or a policy) has at least 80 words that are its own, not sentences the template repeats on other pages, and that text reads as prose rather than a list of search terms.",
+   "why": "Engines rank natural writing over keyword lists and fold near-identical pages into one, so a suburb page that is mostly template competes with its siblings instead of adding reach.",
+   "measure": "Pages indexed and clicks per page in Search Console; +7–8% per real data element in split tests of location pages",
+   "strength": "medium",
+   "where": "site",
+   "sources": [
+    "https://doi.org/10.1145/1935826.1935849",
+    "https://doi.org/10.1016/S0169-7552(97)00031-7",
+    "https://doi.org/10.1109/LAWEB.2003.1250280",
+    "https://doi.org/10.1145/1242572.1242592",
+    "https://www.searchpilot.com/resources/case-studies/how-valuable-is-unique-content-seo",
+    "https://baymard.com/research-articles/structure-descriptions-by-highlights"
+   ]
+  },
+  {
+   "id": "url-variants-canonical",
+   "name": "Variants of a page's address end at the page",
+   "should": "A page's address with a tracking parameter, a trailing slash added or removed, upper-case letters or index.html added either redirects permanently to the page, answers 404, or carries the page as its canonical.",
+   "why": "A copy of a page at a second address splits its crawl and link signals between two URLs.",
+   "measure": null,
+   "strength": "medium",
+   "where": "live",
+   "sources": [
+    "https://doi.org/10.1145/1135777.1135992",
+    "https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls"
+   ]
+  },
+  {
+   "id": "assurance-near-form",
+   "name": "Licences and assurance marks sit beside the enquiry step",
+   "should": "The licence number, insurance, association logos or payment-security marks appear next to the enquiry form, the quote button or the checkout, not only in the footer.",
+   "why": "A visible third-party assurance at the moment of commitment lifts conversion.",
+   "measure": "Form completions; a seal raised purchase conversion in one retailer's field experiment",
+   "strength": "low",
+   "where": "site",
+   "sources": [
+    "https://doi.org/10.1287/isre.2013.0489"
+   ]
+  },
+  {
+   "id": "form-labels-and-required",
+   "name": "Form fields have visible labels, and required and optional are told apart",
+   "should": "Every field on the enquiry and booking forms has a label outside the field that stays while the visitor types, and the form shows which fields are required and which are optional.",
+   "why": "A label that vanishes on typing, or a required field nobody marked, sends a visitor who has decided to enquire into an error they could not see coming.",
+   "measure": "Form completions against form starts in Analytics; 32% of users hit an error from a required field that was not marked, in usability tests",
+   "strength": "medium",
+   "where": "site",
+   "sources": [
+    "https://www.nngroup.com/articles/form-design-placeholders/",
+    "https://baymard.com/research-articles/mobile-forms-avoid-inline-labels",
+    "https://baymard.com/research-articles/required-optional-form-fields",
+    "https://baymard.com/research-articles/current-state-of-checkout-ux"
+   ]
+  },
+  {
+   "id": "phone-field-forgiving",
+   "name": "The phone field takes a number however it is typed",
+   "should": "The enquiry form accepts a phone number typed with spaces, brackets or +61, and on a phone the field opens the number keypad.",
+   "why": "The error lands at the last step, on someone who was about to enquire; the walks have met it on client sites.",
+   "measure": "Form completions against form starts in Analytics; no tested size for phone fields",
+   "strength": "medium",
+   "where": "site",
+   "sources": [
+    "https://baymard.com/research-articles/input-masking-form-field",
+    "https://zuko.io/benchmarking/form-performance",
+    "https://design-system.service.gov.uk/components/date-input/",
+    "https://baymard.com/research-articles/mobile-touch-keyboards"
+   ]
+  },
+  {
+   "id": "no-account-to-enquire",
+   "name": "Enquiring or booking never needs an account or a sign-in",
+   "should": "A visitor can finish an enquiry, a booking or an order without creating an account or signing in, and where a booking tool offers sign-in, the guest route is the obvious one.",
+   "why": "A sign-in screen is a step that collects nothing the business needs, and a guest route laid out below it is easy to miss.",
+   "measure": "Bookings against booking starts; 60% of mobile shoppers overlooked a guest option laid out below the sign-in, in usability tests",
+   "strength": "medium",
+   "where": "site",
+   "sources": [
+    "https://media.nngroup.com/media/reports/free/Presenting_Company_Information_on_Corporate_Websites_3rd_Edition.pdf",
+    "https://www.nngroup.com/articles/login-walls/",
+    "https://baymard.com/research-articles/password-requirements-and-password-reset",
+    "https://baymard.com/research-articles/mobile-ecommerce-checkout-forms"
+   ]
+  },
+  {
+   "id": "enquiry-step-on-page",
+   "name": "Every page search lands on has its own way to enquire",
+   "should": "Every page search lands on has, in its body and not only in its header, menu or footer, a call link, an enquiry form or a button that opens one, or a booking tool. A link to the Contact page alone is not enough.",
+   "why": "The page where interest peaks is the page that should take the enquiry; a link to Contact is one more place to lose the visitor.",
+   "measure": "Enquiries from those pages; a short form on each page instead of links to a form page lifted completed forms 40.5% in one test",
+   "strength": "medium",
+   "where": "site",
+   "sources": [
+    "https://marketingexperiments.com/conversion-marketing/short-form-increases-leads",
+    "https://www.nsw.gov.au/sites/default/files/2021-05/BIU_Increasing-form-or-survey-completion.pdf",
+    "https://wingify.com/success-stories/ezlandlord/",
+    "https://marketingexperiments.com/a-b-testing/ab-testing-content-choices",
+    "https://marketingexperiments.com/lead-generation/2-simple-changes-lead-rate"
+   ]
+  },
+  {
+   "id": "service-page-specifics",
+   "name": "Service pages say where, what is included and how soon, before the enquiry step",
+   "should": "Each main service page says where the service is offered, what is and is not included and how soon the work can be done, before its enquiry step. A detail that would make the business look uncompetitive may be left out, and the choice is the owner's.",
+   "why": "An unanswered question sends the visitor back to Google; missing information was the commonest reason people had to contact a business, in one diary study.",
+   "measure": "The enquiry rate on those pages; no tested size",
+   "strength": "medium",
+   "where": "site",
+   "sources": [
+    "https://www.nngroup.com/articles/product-descriptions/",
+    "https://www.nngroup.com/articles/10-high-profit-redesign-priorities/",
+    "https://www.nngroup.com/articles/customer-service-omnichannel-ux/",
+    "https://www.nngroup.com/articles/ecommerce-expectations/",
+    "https://gds.blog.gov.uk/2015/07/21/fail-them-faster/"
+   ]
+  },
+  {
+   "id": "no-auto-slider",
+   "name": "The first screen's headline, offer and contact are not in an auto-rotating slider",
+   "should": "The first screen of the home page and of each service page carries its headline, offer and contact as content that stays put, not in a slider that turns by itself.",
+   "why": "A slider hides all but its first message, and visitors skip what looks like an ad.",
+   "measure": "The enquiry rate on those pages; no tested size",
+   "strength": "medium",
+   "where": "site",
+   "sources": [
+    "https://www.nngroup.com/articles/designing-effective-carousels/",
+    "https://www.nngroup.com/articles/auto-forwarding/",
+    "https://www.nngroup.com/articles/fancy-formatting-looks-like-an-ad/",
+    "https://www.gwern.net/doc/economics/advertising/2017-browne.pdf"
+   ]
+  },
+  {
+   "id": "desktop-menu-shows-key-pages",
+   "name": "On desktop the main navigation shows the pages that matter most",
+   "should": "At desktop width the main navigation shows the pages that matter most, the main services among them; the rest may sit behind a menu icon.",
+   "why": "On a wide screen, pages behind a menu icon are found less: hidden menus were used in 27% of cases against 48% for visible ones.",
+   "measure": "Visits to the service pages; content not linked from the home page was found over 20% less often behind hidden navigation",
+   "strength": "low",
+   "where": "site",
+   "sources": [
+    "https://www.nngroup.com/articles/hamburger-menus/",
+    "https://www.nngroup.com/articles/hamburger-menu-icon-recognizability/"
+   ]
+  },
+  {
+   "id": "buttons-clear",
+   "name": "Buttons look clickable and say what happens",
+   "should": "The main button on each page that sells looks like a button, filled rather than a plain text link or an outline, and its label says what happens next ('Get my quote', 'Book a service'), not 'Learn more' or 'Submit'.",
+   "why": "A button that does not look like one, or does not say where it goes, makes the visitor guess.",
+   "measure": "Enquiries from the page; a specific button label beat 'Get Started Now' by 60%, and a three-word label change lifted funded accounts 43%, in two tests",
+   "strength": "medium",
+   "where": "site",
+   "sources": [
+    "https://www.nngroup.com/articles/flat-ui-less-attention-cause-uncertainty/",
+    "https://www.nngroup.com/articles/first-2-words-a-signal-for-scanning/",
+    "https://marketingexperiments.com/copywriting/website-redesign-wondering-what-to-test-just-ask-your-customers",
+    "https://marketingexperiments.com/a-b-testing/increase-conversion-3-word-change",
+    "https://marketingexperiments.com/copywriting/5-traits-ctas-share"
+   ]
+  },
+  {
+   "id": "reviews-real-and-linked",
+   "name": "Reviews on the site are real Google reviews, shown as such and linked",
+   "should": "Where the site shows reviews, they are real Google reviews wherever possible: marked as Google's with the Google logo or similar, and linked directly to the reviews on Google.",
+   "why": "Visitors trust reviews from outside the business over testimonials it picked itself, and go looking for them.",
+   "measure": "The enquiry rate; no tested size",
+   "strength": "low",
+   "where": "site",
+   "sources": [
+    "https://www.nngroup.com/articles/trustworthy-design/",
+    "https://www.nngroup.com/articles/about-us-information-on-websites/",
+    "https://www.nngroup.com/articles/b2b-trust-from-b2c/",
+    "https://cxl.com/research-study/social-proof/",
+    "https://baymard.com/research-articles/user-ratings-distribution-summary",
+    "https://baymard.com/research-articles/tours-and-experiences-reviews",
+    "https://baymard.com/research-articles/user-reviews-dtc"
+   ]
+  },
+  {
+   "id": "no-empty-step",
+   "name": "No step on the way to an enquiry or a booking is there for nothing",
+   "should": "Every page or screen between a visitor's entry and a sent enquiry, booking or order either tells the visitor something they need or collects something the business needs. A step that explains or reassures is fine; one that only confirms, repeats or passes the visitor on is not.",
+   "why": "Each step that does nothing is one more place to lose the visitor.",
+   "measure": "Completions against starts on that path; removing one page from a registration path lifted free trials 117%, in one test",
+   "strength": "low",
+   "where": "site",
+   "sources": [
+    "https://marketingexperiments.com/a-b-testing/simple-tests-significant-gains",
+    "https://marketingexperiments.com/value-proposition/landing-page-conversion-gains",
+    "https://marketingexperiments.com/lead-generation/small-change-in-email-capture-increased-leads",
+    "https://wingify.com/success-stories/ezlandlord/",
+    "https://www.conversion.com/blog/the-conversion-methodology/"
+   ]
+  },
+  {
+   "id": "selling-points-on-the-page",
+   "name": "The strongest selling points are on the page they sell, not only in a strip across the top",
+   "should": "The selling points a buyer weighs most (free quotes, no call-out fee, a guarantee, same-day service, free delivery) are stated plainly on each page that sells, beside its enquiry step, not only in a site-wide banner or top strip.",
+   "why": "Visitors skip strips and banners: 27% missed or struggled to find a free-shipping offer shown only in one.",
+   "measure": "The enquiry rate on those pages; no tested size",
+   "strength": "low",
+   "where": "site",
+   "sources": [
+    "https://baymard.com/research-articles/avoid-banners-only-free-shipping",
+    "https://www.nngroup.com/articles/banner-blindness-old-and-new-findings/",
+    "https://www.nngroup.com/articles/fancy-formatting-looks-like-an-ad/"
+   ]
+  }
+ ]
+}

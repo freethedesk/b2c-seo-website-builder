@@ -1,0 +1,122 @@
+import Image from 'next/image';
+import { Fragment, type ReactNode } from 'react';
+
+import { SiteFooter, type FooterColumn } from '@/components/layout/SiteFooter';
+import { phoneLines, type Business } from '@/lib/business';
+import { siteHref } from '@/lib/paths';
+
+interface FooterLinks {
+  label: string;
+  links: { href: string; label: string }[];
+}
+
+/**
+ * The shell's SiteFooter, composed for a business: brand blurb, link columns, then a visit column built from the
+ * facts. `extra` sits under the blurb: accreditation logos, licence numbers.
+ */
+export function BusinessFooter({
+  business,
+  blurb,
+  columns,
+  extra,
+  lead,
+  addressLabel,
+}: {
+  business: Business;
+  blurb: string;
+  columns: FooterLinks[];
+  extra?: ReactNode;
+  /** A band across the top of the footer: the sign-up box. */
+  lead?: ReactNode;
+  /** The address column's heading: "Visit" by default, which a business with no shop or showroom overrides. */
+  addressLabel?: string;
+}) {
+  const linkColumns: FooterColumn[] = columns.map((col) => ({
+    label: col.label,
+    links: col.links.map((l) => ({ href: siteHref(business.slug, l.href), label: l.label })),
+  }));
+  const { street, suburb, state, postcode } = business.address;
+  // A business with no published street (a service-area business) gives its locality alone, under "Contact".
+  const visit: FooterColumn = {
+    label: addressLabel ?? (street ? 'Visit' : 'Contact'),
+    children: (
+      <div className="grid gap-s text-text-muted">
+        <p className="m-0">
+          {street ? (
+            <>
+              {street}
+              <br />
+              {suburb} {state} {postcode}
+            </>
+          ) : (
+            <>
+              {suburb} {state}
+              {/* A locality with its postcode ("Baldivis 6171") keeps it; with none, nothing is added. */}
+              {postcode && ` ${postcode}`}
+            </>
+          )}
+        </p>
+        {business.hours.length > 0 && (
+          <p className="m-0">
+            {business.hours.map((h) => (
+              <span key={h.days} className="block">
+                {h.days}: {h.label}
+              </span>
+            ))}
+          </p>
+        )}
+        <p className="m-0">
+          {/* Every labelled line when the business has more than one ("Sales", "Service"); else its one number. */}
+          {phoneLines(business).map((line, i) => (
+            <span key={line.href}>
+              {i > 0 && <br />}
+              {line.label && `${line.label}: `}
+              <a href={line.href} className="font-strong text-text-primary hover:text-text-action">
+                {line.number}
+              </a>
+            </span>
+          ))}
+          {business.email && (
+            <>
+              <br />
+              <a href={`mailto:${business.email}`} className="[overflow-wrap:anywhere] hover:text-text-action">
+                {/* A long address wraps after the @ or before a dot, before it is cut mid-word ("…com.a" / "u"). */}
+                {business.email.split(/(?<=@)|(?=\.)/).map((part, i) => (
+                  <Fragment key={i}>
+                    {i > 0 && <wbr />}
+                    {part}
+                  </Fragment>
+                ))}
+              </a>
+            </>
+          )}
+        </p>
+      </div>
+    ),
+  };
+
+  return (
+    <SiteFooter
+      brand={
+        <div className="grid gap-m">
+          <Image
+            src={business.logo.src}
+            alt={business.name}
+            width={business.logo.width}
+            height={business.logo.height}
+            className="h-12 w-auto"
+          />
+          <p className="m-0 max-w-copy text-body text-text-muted">{blurb}</p>
+          {extra}
+        </div>
+      }
+      columns={[...linkColumns, visit]}
+      lead={lead}
+      legal={
+        <>
+          © {new Date().getFullYear()} {business.name.replace(/\.$/, '')}.
+        </>
+      }
+    />
+  );
+}

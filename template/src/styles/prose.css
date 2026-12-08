@@ -1,0 +1,153 @@
+/* The prose surface for rendered Markdown (a page's body), set through dangerouslySetInnerHTML, so it must use
+   element selectors: the one stylesheet where hand-written element CSS is the rule, which does not exempt it from
+   the token contract (docs/token-contract.md). Sizes come from the nine-rung ladder; the body rung is
+   `--step-prose`, one step above interface body copy, which no rung names. */
+
+.prose-article {
+  color: var(--text-primary);
+  font-size: var(--step-prose);
+  line-height: 1.75;
+  /* A long table or a `pre` must not widen the grid column it sits in. */
+  min-width: 0;
+}
+
+/* The prose block sets its own top spacing; its first child must not add more. */
+.prose-article > :first-child {
+  margin-top: 0;
+}
+
+.prose-article h1 {
+  color: var(--text-primary);
+  font-size: var(--text-title);
+  font-weight: var(--weight-heavy);
+  line-height: 1.25;
+  margin-bottom: var(--space-l);
+}
+
+.prose-article h2 {
+  border-bottom: 1px solid var(--border-default);
+  color: var(--text-primary);
+  font-size: var(--text-title-sm);
+  font-weight: var(--weight-semibold);
+  line-height: 1.35;
+  margin-bottom: var(--space-s);
+  margin-top: var(--space-xl);
+  padding-bottom: var(--space-xs);
+}
+
+.prose-article h3 {
+  color: var(--text-primary);
+  font-size: var(--text-lead);
+  font-weight: var(--weight-semibold);
+  line-height: 1.4;
+  margin-bottom: var(--space-xs);
+  margin-top: var(--space-xl);
+}
+
+.prose-article p {
+  margin-bottom: var(--space-ml);
+}
+
+.prose-article ul,
+.prose-article ol {
+  margin-bottom: var(--space-ml);
+  padding-left: var(--space-l);
+}
+
+.prose-article ul {
+  list-style-type: disc;
+}
+
+.prose-article ol {
+  list-style-type: decimal;
+}
+
+.prose-article li {
+  margin-bottom: var(--space-2xs);
+}
+
+.prose-article a {
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.prose-article a:hover {
+  color: var(--link-hover);
+}
+
+.prose-article strong {
+  color: var(--text-primary);
+  font-weight: var(--weight-semibold);
+}
+
+/* A customer's words: a rule beside the quote and space around it, so one quote does not run into the next. */
+.prose-article blockquote {
+  border-left: 3px solid var(--border-strong);
+  margin: var(--space-l) 0;
+  padding: var(--space-2xs) 0 var(--space-2xs) var(--space-l);
+}
+
+.prose-article blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+.prose-article hr {
+  border: 0;
+  border-top: 1px solid var(--border-default);
+  margin: var(--space-xl) 0;
+}
+
+/* `display: block` plus the scroll stops a wide table widening the page on a phone. */
+.prose-article table {
+  border-collapse: collapse;
+  display: block;
+  font-size: var(--text-body-sm);
+  margin-bottom: var(--space-l);
+  overflow-x: auto;
+  width: 100%;
+}
+
+.prose-article th {
+  background: var(--surface-tint);
+  border-bottom: 1px solid var(--border-default);
+  color: var(--text-primary);
+  font-weight: var(--weight-semibold);
+  padding: var(--space-xs) var(--space-s);
+  text-align: left;
+}
+
+.prose-article td {
+  border-bottom: 1px solid var(--border-default);
+  padding: var(--space-xs) var(--space-s);
+}
+
+.prose-article tr:last-child td {
+  border-bottom: none;
+}
+
+.prose-article code {
+  background: var(--surface-tint);
+  border-radius: var(--radius-xs);
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value --
+     a ratio to the parent's fluid font-size; no absolute token can express it. */
+  font-size: 0.875em;
+  padding: var(--space-4xs) var(--space-2xs);
+}
+
+.prose-article pre {
+  background: var(--surface-dark);
+  color: var(--text-on-dark);
+  overflow-x: auto;
+  padding: var(--space-ml);
+}
+
+.prose-article pre code {
+  background: transparent;
+  padding: 0;
+}
+
+.prose-article img {
+  height: auto;
+  max-width: 100%;
+}

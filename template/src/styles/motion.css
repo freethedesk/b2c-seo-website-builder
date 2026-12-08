@@ -1,0 +1,20 @@
+/* The review carousel's marquee (components/site/ReviewCarousel): off for reduced motion,
+   paused under the pointer or keyboard focus. */
+@keyframes review-carousel-scroll {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .review-carousel-track {
+    animation: review-carousel-scroll 64s linear infinite;
+    will-change: transform;
+  }
+  .review-carousel:hover .review-carousel-track,
+  .review-carousel:focus-within .review-carousel-track {
+    animation-play-state: paused;
+  }
+}

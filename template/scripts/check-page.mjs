@@ -1,0 +1,117 @@
+#!/usr/bin/env node
+/**
+ * Checks page files on their own, without building the site, so a writer can check a page while others are still
+ * writing theirs. The build checks the whole site afterwards (docs/components.md, "What fails the build").
+ *
+ *   node scripts/check-page.mjs <file.md> [<file.md> ...]
+ *
+ * For each file:
+ *   - its frontmatter passes the content contract (src/lib/site-content.ts);
+ *   - `sections` matches the body's headings, and every photo and `after` names a body section;
+ *   - every photo and document it names is in public/ or in the capture;
+ *   - every link to a page goes to a page of the plan, not to an address the plan redirects;
+ *   - its path is the plan's, in the right folder, and its title and description fit a search result.
+ */
+import { existsSync, readFileSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import matter from 'gray-matter';
+import { marked } from 'marked';
+
+export const WRITE_TO = { metaTitle: 60, metaDescription: 155 };
+const key = (path) => path.split('#')[0].split('?')[0].replace(/(.)\/$/, '$1');
+const FILE = /^\/(images|resources)\//;
+
+/** What is wrong with one page file. `schemas` are the contract's; `plan` may be null; `fileExists` answers for a /images or /resources name. */
+export function checkPage({ file, raw, schemas, plan, fileExists }) {
+  const problems = [];
+  const service = basename(dirname(file)) === 'services';
+  const { data, content } = matter(raw);
+  // The folder first: a service checked as a fixed page would only report keys that are right.
+  const pages = new Map((plan?.pages ?? []).map((page) => [key(page.path), page]));
+  const planned = typeof data.path === 'string' ? pages.get(key(data.path)) : undefined;
+  // A preview's stub is a plain page wherever its real page will live.
+  if (planned && !planned.stub && (planned.kind === 'service') !== service) {
+    return [`a page of kind "${planned.kind}" belongs in src/content/${planned.kind === 'service' ? 'services' : 'pages'}/`];
+  }
+  const parsed = (service ? schemas.serviceSchema : schemas.pageSchema).safeParse(data);
+  if (!parsed.success) {
+    for (const issue of parsed.error.issues) {
+      const at = issue.path.join('.');
+      const keys = issue.keys?.length ? `: ${issue.keys.join(', ')}` : '';
+      problems.push(`frontmatter${at ? ` "${at}"` : ''}: ${issue.message}${keys}`);
+    }
+    return problems;
+  }
+  const d = parsed.data;
+  const html = marked.parse(content, { async: false });
+
+  // Sections, as the library checks them.
+  const ids = [...html.matchAll(/<h([23])[^>]*\sid="([^"]+)"/g)].map((match) => ({ level: match[1], id: match[2] }));
+  const h2 = new Set(ids.filter((heading) => heading.level === '2').map((heading) => heading.id));
+  const bare = [...html.matchAll(/<h2(?![^>]*\sid=)[^>]*>(.*?)<\/h2>/g)].map((match) => match[1].replace(/<[^>]+>/g, ''));
+  for (const heading of bare) problems.push(`body: the heading "${heading}" has no id: write it as <h2 id="...">`);
+  if (d.sections) {
+    for (const heading of ids) if (heading.level === '2' && !d.sections.includes(heading.id)) problems.push(`sections: the body's h2 #${heading.id} is not listed`);
+    const order = ids.map((heading) => heading.id).filter((id) => d.sections.includes(id));
+    if (order.join() !== d.sections.join()) problems.push(`sections: the body has ${order.join(', ') || 'none of them'}; the frontmatter lists ${d.sections.join(', ')}`);
+  } else if (h2.size) {
+    problems.push(`sections: list the body's section ids in order (${[...h2].join(', ')})`);
+  }
+  for (const photo of d.photos) if (!h2.has(photo.section)) problems.push(`photos: ${photo.file} names no body section "${photo.section}"`);
+  for (const block of d.blocks) if (block.after && !h2.has(block.after)) problems.push(`blocks: no body section "${block.after}" to put the ${block.type} block after`);
+
+  // Files and alts.
+  const photos = [];
+  if (d.image) photos.push([d.image, d.imageAlt]);
+  for (const photo of d.photos) photos.push([photo.file, photo.alt]);
+  for (const block of d.blocks) {
+    if (block.type === 'split') photos.push([block.image, block.imageAlt]);
+    if (block.type === 'photos') for (const photo of block.photos) photos.push(typeof photo === 'string' ? [photo, d.alts?.[photo]] : [photo.file, photo.alt ?? d.alts?.[photo.file]]);
+  }
+  const named = new Set(photos.map(([name]) => name));
+  for (const [, , name] of raw.matchAll(/(\]\(|src="|href=")(\/(?:images|resources)\/[^)"\s]+)/g)) named.add(name);
+  for (const [name, alt] of photos) if (!alt?.trim()) problems.push(`${name}: no alt text`);
+  for (const name of named) {
+    if (!FILE.test(name)) problems.push(`${name}: a photo is named as /images/<file>`);
+    else if (!fileExists(decodeURIComponent(name))) problems.push(`${name}: no such file in public/ or the capture`);
+  }
+
+  // Links, against the plan.
+  if (plan) {
+    const moved = new Map((plan.redirects ?? []).map((redirect) => [key(redirect.from), redirect.to]));
+    const links = [...raw.matchAll(/\]\((\/[^)\s]*)\)/g), ...raw.matchAll(/href="(\/[^"]*)"/g), ...raw.matchAll(/^\s*(?:-\s+|href:\s*|link:\s*)["']?(\/[^\s"']*)["']?\s*$/gm)].map((match) => match[1]);
+    for (const link of new Set(links)) {
+      if (FILE.test(link)) continue;
+      if (pages.has(key(link))) continue;
+      problems.push(moved.has(key(link)) ? `link ${link}: the plan redirects that address: link to ${moved.get(key(link))}` : `link ${link}: not a page of the plan`);
+    }
+    if (!planned) problems.push(`path ${d.path}: not a page of the plan`);
+  }
+
+  for (const [field, limit] of Object.entries(WRITE_TO)) if (d[field].length > limit) problems.push(`${field}: ${d[field].length} characters; write to ${limit}`);
+  if (!d.h1.trim()) problems.push('h1: empty');
+  return problems;
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const project = resolve(fileURLToPath(new URL('..', import.meta.url)));
+  const files = process.argv.slice(2).filter((arg) => !arg.startsWith('--'));
+  if (!files.length) {
+    console.error('usage: node scripts/check-page.mjs <file.md> [<file.md> ...]');
+    process.exit(2);
+  }
+  // The contract is TypeScript with the site's "@/" paths: jiti loads it as the build would.
+  const { createJiti } = await import('jiti');
+  const schemas = await createJiti(import.meta.url, { alias: { '@': join(project, 'src') } }).import(join(project, 'src/lib/site-content.ts'));
+  const plan = existsSync(join(project, 'plan.json')) ? JSON.parse(readFileSync(join(project, 'plan.json'), 'utf8')) : null;
+  const fileExists = (name) => existsSync(join(project, 'public', name)) || existsSync(join(project, 'capture', name));
+  let failed = 0;
+  for (const file of files) {
+    const problems = existsSync(file) ? checkPage({ file: resolve(file), raw: readFileSync(file, 'utf8'), schemas, plan, fileExists }) : ['no such file'];
+    if (problems.length) failed += 1;
+    console.log(`${problems.length ? 'FAIL' : 'ok  '} ${file}${problems.map((line) => `\n       - ${line}`).join('')}`);
+  }
+  process.exit(failed ? 1 : 0);
+}

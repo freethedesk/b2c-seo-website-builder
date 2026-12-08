@@ -1,0 +1,45 @@
+/* Document defaults. The cross-browser reset is Tailwind's Preflight (globals.css). */
+
+html {
+  scroll-behavior: smooth;
+  /* In-page jumps land below the sticky header. */
+  scroll-padding-top: calc(var(--header-height) + var(--space-s));
+}
+@media (min-width: 64rem) {
+  html {
+    scroll-padding-top: calc(var(--header-height-lg) + var(--space-s));
+  }
+}
+body {
+  margin: 0;
+  background: var(--surface-page);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-heading);
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+button {
+  color: inherit;
+}
+[tabindex='-1']:focus {
+  outline: none;
+}
+main {
+  min-height: 70vh;
+  overflow-x: clip;
+}
