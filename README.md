@@ -8,7 +8,7 @@ Redesign any website from its URL. A Claude Code plugin that rebuilds the site i
 
 You give it the address of an existing website. It reads that site, then builds a new version on your machine:
 
-- **Same business, same facts.** Every claim on the new site has to appear on the old one. Nothing is invented, and a fact-check pass enforces it.
+- **Same business, same facts.** Every claim about the business has to appear on the old site. Thin pages are filled with general explanation of the subject, which promises nothing about the business, and a fact-check pass enforces the line.
 - **Better structure.** Pages, headings, titles, internal links and calls to action are rebuilt against a catalogue of checks.
 - **Choices you can trace.** The plan names the checks each page follows, and each check lists the studies behind it and how strong the evidence is.
 - **A real codebase.** The output is a Next.js, React, Tailwind and TypeScript project you can run locally, edit and host anywhere.
@@ -59,6 +59,7 @@ Either makes a project folder and works through these stages in it:
 | Build and look | Builds the site, runs the checks, then looks at the pages on a phone and a desktop and fixes what it sees |
 | Fact check | Ties every claim on the new site to the original's words. A check fails any quote it cannot find |
 | Hand-over | Tells you what the business must confirm, the decisions the plan made, what is not done, and the redirects for the host |
+| Legal pass (optional) | Offered at the end of a full build, and skipped unless you say yes. Works out which laws in the business's country reach its site, reads them that day from official sources, and lists concerns by number: the rule's exact words, a suggested change and the source. You pick which to apply. Not legal advice: it never says a site complies |
 
 Nothing is published or put live: the result is a folder on your machine. The command name may change before release.
 
@@ -89,10 +90,10 @@ Not published yet.
 |---|---|
 | `.claude-plugin/` | The plugin manifest |
 | `commands/` | The slash commands: the instructions Claude follows. `redesign` for a whole site, `preview` for its main pages (start here), `new-site` for a business with no site |
-| `agents/` | The specialist agents: `photos`, `plan`, `foundation`, `write`, `build`, `fact-check` |
+| `agents/` | The specialist agents: `photos`, `plan`, `foundation`, `write`, `build`, `fact-check`, and the optional `legal` pass |
 | `hooks/` | The hook that records each agent's token counts and times, for the estimate |
 | `scripts/` | `new-project.mjs`, which starts a project from the template (`--update <folder>` brings an older project's tools up to date), and the hook's script. Every other tool lives in `template/scripts/`, so it shares the site's one install |
-| `references/` | What the agents read during a run: the catalogue of checks, the advertising rules by industry (Australia) and the style rules. Licensed CC BY 4.0 |
+| `references/` | What the agents read during a run: the catalogue of checks, what a business's site may say in its country (`legal/`: Australia, the USA, the UK and the EU) and the style rules. Licensed CC BY 4.0 |
 | `template/` | The starter project every redesigned site is built from: the component library, the capture tool, the checks and the docs (`template/docs/`) |
 
 ## The template

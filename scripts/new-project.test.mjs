@@ -18,7 +18,7 @@ test('a new project has the library, the references and the example set aside', 
   assert.match(stdout, /npm run capture -- map https:\/\/www\.example\.com/);
 
   assert.equal(JSON.parse(readFileSync(join(project, 'package.json'), 'utf8')).name, 'example-com');
-  for (const kept of ['src/components/site/SitePages.tsx', 'scripts/capture.mjs', 'scripts/capture/read.mjs', 'scripts/check-plan.mjs', 'docs/components.md', 'public/robots.txt', 'references/catalogue.json', 'references/industries.md', 'references/style.md']) {
+  for (const kept of ['src/components/site/SitePages.tsx', 'scripts/capture.mjs', 'scripts/capture/read.mjs', 'scripts/check-plan.mjs', 'docs/components.md', 'public/robots.txt', 'references/catalogue.json', 'references/legal/au.md', 'references/style.md']) {
     assert.ok(existsSync(join(project, kept)), kept);
   }
   // None of the example business is left where the site is built from.
@@ -62,6 +62,7 @@ test("an update brings a project's tools up to the plugin's and leaves its conte
   writeFileSync(at('scripts/check-plan.mjs'), '// an older check');
   writeFileSync(at('src/components/site/SitePages.tsx'), '// an older library');
   writeFileSync(at('references/style.md'), 'older rules');
+  writeFileSync(at('references/industries.md'), 'a file the plugin has retired');
   rmSync(at('src/app/not-found.tsx'));
   mkdirSync(at('capture'), { recursive: true });
   const content = {
@@ -80,6 +81,7 @@ test("an update brings a project's tools up to the plugin's and leaves its conte
   assert.match(stdout, /updated .*added src\/app\/not-found\.tsx\. Its content is as it was\./);
   for (const file of ['scripts/check-plan.mjs', 'src/components/site/SitePages.tsx', 'src/app/not-found.tsx']) assert.equal(readFileSync(at(file), 'utf8'), template(file), file);
   assert.equal(readFileSync(at('references/style.md'), 'utf8'), readFileSync(join(dirname(script), '../references/style.md'), 'utf8'));
+  assert.ok(existsSync(at('references/legal/au.md')) && !existsSync(at('references/industries.md')), 'the references are the plugin\'s, retired files gone');
   for (const [file, body] of Object.entries(content)) assert.equal(readFileSync(at(file), 'utf8'), body, file);
   const scripts = JSON.parse(readFileSync(at('package.json'), 'utf8')).scripts;
   assert.deepEqual([scripts.lint, scripts.mine, scripts.estimate], ['eslint src', 'its own', 'node scripts/estimate.mjs']);

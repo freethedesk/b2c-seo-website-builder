@@ -42,20 +42,90 @@ export function absolute(href, base) {
   }
 }
 
-/** An image's real address: lazy loaders keep it in a data attribute and leave a placeholder in src. */
+/* An attribute's value that can be an image's address: one address, not a colour, a word or a placeholder. */
+const ADDRESS_LIKE = /^(?:https?:)?\/\/\S+$|^\/\S*$|^[\w.~%-]+\/\S*$|^[\w.~%-]+\.(?:jpe?g|png|webp|gif|avif|svg)(?:\?\S*)?$/i;
+const usable = (src) => typeof src === 'string' && Boolean(src.trim()) && !/^(data:|#|about:)/i.test(src.trim());
+
+/** The largest picture a srcset offers (by its width or density), else its first. */
+export function largestOf(set) {
+  let best = null;
+  let most = -1;
+  // Entries are split at a comma and a space; an address may hold a comma of its own (w_300,h_200).
+  const text = String(set ?? '').trim();
+  for (const entry of /,\s/.test(text) ? text.split(/,\s+/) : text.split(',')) {
+    const [src, size = ''] = entry.trim().split(/\s+/);
+    if (!usable(src)) continue;
+    const value = Number.parseFloat(size) || (best ? 0 : 1);
+    if (value > most) [best, most] = [src, value];
+  }
+  return best;
+}
+
+/**
+ * An image's real address: lazy loaders keep it in a data attribute and leave a placeholder in src. A slider of its
+ * own naming (`data-depicter-src`, `data-flickity-lazyload-src`, `data-depicter-srcset`) is read too.
+ */
 export function imageSource(attribs) {
   const first = (set) => set?.split(',')[0]?.trim().split(/\s+/)[0];
-  return (
-    [attribs['data-src'], attribs['data-lazy-src'], attribs['data-original'], attribs['data-lazy'], attribs.src,
-      first(attribs['data-srcset']), first(attribs.srcset)].find((src) => src && !src.startsWith('data:')) ?? null
-  );
+  const known = [attribs['data-src'], attribs['data-lazy-src'], attribs['data-original'], attribs['data-lazy'], attribs['data-lazyload'], attribs.src,
+    first(attribs['data-srcset']), first(attribs.srcset)].find(usable);
+  if (known) return known;
+  const named = Object.entries(attribs);
+  const single = named.find(([name, value]) => /^data-[\w-]*src$/i.test(name) && usable(value) && ADDRESS_LIKE.test(value.trim()));
+  if (single) return single[1].trim();
+  for (const [name, value] of named) if (/^data-[\w-]*srcset$/i.test(name) && largestOf(value)) return largestOf(value);
+  return null;
 }
 
 /* A box's own background photo: in its style, or where a slider or lazy loader keeps it. Many heroes are one. */
 const BACKGROUND_ATTRIBUTES = ['data-background', 'data-bg', 'data-background-image', 'data-bg-image', 'data-bg-src'];
 export function backgroundSource(attribs) {
   const styled = /background(?:-image)?\s*:[^;]*url\(\s*['"]?([^'")]+)/i.exec(attribs.style ?? '')?.[1];
-  return [...BACKGROUND_ATTRIBUTES.map((name) => attribs[name]), styled].find((src) => src && !/^(data:|#)/.test(src.trim()))?.trim() ?? null;
+  const found = [...BACKGROUND_ATTRIBUTES.map((name) => attribs[name]), styled].find((src) => src && !/^(data:|#)/.test(src.trim()))?.trim();
+  if (found) return found;
+  // A loader of its own naming: data-bgset, data-background-url, data-depicter-bg.
+  const other = Object.entries(attribs).find(([name, value]) => /^data-[\w-]*(bg|background)[\w-]*$/i.test(name) && usable(value) && ADDRESS_LIKE.test(value.trim().split(/[\s,]/)[0]));
+  return other ? other[1].trim().split(/[\s,]/)[0] : null;
+}
+
+/* Pseudo-classes and pseudo-elements a page's own rules add to a selector: the box they style is the one before them. */
+const PSEUDO = /::?(?:before|after|first-line|first-letter|placeholder|selection|marker|hover|focus|focus-within|focus-visible|active|visited|link|not\([^)]*\))/gi;
+/* A rule that styles more boxes than this sets an icon or a texture, not a picture. */
+const MOST_BOXES = 3;
+/* A builder's own interface pictures (Wix's frames, Squarespace's and Duda's controls), never the business's. */
+const PLATFORM_ASSET = /^https?:\/\/(static\.parastorage\.com|assets\.squarespace\.com|static\.cdn-website\.com)\//i;
+
+/**
+ * The background pictures a page's own <style> blocks set, each tied to the box its rule styles where the rule names
+ * one to three boxes: a theme's banner (`.et_pb_slide_0 { background-image: url(...) }`) is that box's picture. A
+ * rule that names no box on the page, or many, still makes the picture one of the page's own (`loose`).
+ */
+export function styledBackgrounds($, base) {
+  const placed = new Map();
+  const loose = [];
+  $('style').each((_, style) => {
+    const css = ($(style).html() ?? '').replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const [, selectors, rule] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      const src = /background(?:-image)?\s*:[^;]*?url\(\s*(['"]?)([^'")]+)\1\s*\)/i.exec(rule)?.[2]?.trim();
+      if (!src || /^(data:|#)/i.test(src)) continue;
+      const address = absolute(src.replace(/&quot;|&#0?39;|&apos;/g, ''), base);
+      if (!address || PLATFORM_ASSET.test(address)) continue;
+      const boxes = new Set();
+      for (const selector of selectors.split(',')) {
+        const plain = selector.replace(PSEUDO, '').trim();
+        if (!plain || /^[@%\d]|^(from|to)$/i.test(plain)) continue;
+        try {
+          for (const box of $(plain).toArray()) boxes.add(box);
+        } catch {
+          /* A selector the reader does not know: the picture is still the page's. */
+        }
+      }
+      const own = [...boxes].filter((box) => box.name !== 'body' && box.name !== 'html');
+      if (own.length && own.length <= MOST_BOXES) for (const box of own) placed.has(box) || placed.set(box, address);
+      else if (!loose.includes(address)) loose.push(address);
+    }
+  });
+  return { placed, loose };
 }
 
 /** An element's text with a space wherever one element ends and the next begins. */
@@ -71,7 +141,7 @@ function roleOf(roles) {
   return last ?? 'text';
 }
 
-function readFlow($, base) {
+function readFlow($, base, styled = new Map()) {
   const pieces = [];
   let buffer = '';
   let start = null; // The role and region where the buffered text began.
@@ -169,7 +239,7 @@ function readFlow($, base) {
         hidden,
       };
 
-      const background = backgroundSource(child.attribs);
+      const background = backgroundSource(child.attribs) ?? styled.get(child);
       const backgroundUrl = background && absolute(background.replace(/&quot;|&#0?39;|&apos;/g, ''), base);
       if (backgroundUrl) (start ? waiting : pieces).push({ role: 'img', region, src: backgroundUrl, alt: '', background: true, ...(hidden ? { hidden } : {}) });
 
@@ -192,8 +262,12 @@ function readFlow($, base) {
   return pieces;
 }
 
-/** Everything one page says: `{ title, description, pieces, imageAlts, links, embeds, form, words, $ }`. */
-export function readPage(html, url) {
+/**
+ * Everything one page says: `{ title, description, pieces, imageAlts, links, embeds, form, words, $ }`.
+ * `drawn` is what the page showed once its scripts ran (drawn.mjs): its notices become pieces of their own
+ * (`notice`) where the page as served lacks their words, and its background pictures are tied to the boxes they sit on.
+ */
+export function readPage(html, url, drawn = null) {
   const $ = cheerio.load(html);
   const title = squash($('head > title').first().text() || $('title').not('svg title').first().text());
   const description = $('meta[name="description" i]').attr('content') ?? '';
@@ -228,7 +302,24 @@ export function readPage(html, url) {
     }
   });
 
-  const pieces = readFlow($, url);
+  const { placed, loose } = styledBackgrounds($, url);
+  for (const { url: address, selector } of drawn?.backgrounds ?? []) {
+    if (PLATFORM_ASSET.test(address)) continue;
+    let boxes = [];
+    try {
+      boxes = selector ? $(selector).toArray() : [];
+    } catch {
+      /* A selector the reader does not know. */
+    }
+    if (boxes.length === 1 && !placed.has(boxes[0]) && !backgroundSource(boxes[0].attribs) && boxes[0].name !== 'body') placed.set(boxes[0], address);
+    else if (!loose.includes(address)) loose.push(address);
+  }
+  const pieces = readFlow($, url, placed);
+  const pictured = new Set(pieces.filter((piece) => piece.role === 'img').map((piece) => piece.src));
+  for (const address of loose) if (!pictured.has(address)) pieces.push({ role: 'img', region: 'main', src: address, alt: '', background: true });
+  const said = pieces.filter((piece) => piece.text).map((piece) => piece.text.toLowerCase());
+  const notices = (drawn?.notices ?? []).filter((text) => !said.some((line) => line.includes(text.toLowerCase())));
+  pieces.unshift(...notices.map((text) => ({ role: 'notice', region: 'header', text })));
   const words = pieces
     .filter((piece) => piece.region === 'main' && piece.role !== 'img')
     .reduce((sum, piece) => sum + piece.text.split(' ').length, 0);
@@ -249,31 +340,81 @@ function lineOf(piece, url) {
   return `[${role}] ${piece.text}${href ? ` -> ${href}` : ''}`;
 }
 
-/** Every line of a page with a key that tells its part: a piece, or an item of one of the closing sections. */
-function* linesOf(page, url) {
-  for (const piece of page.pieces) yield { key: lineOf(piece, url), line: lineOf(piece, url), region: piece.region, role: piece.role };
-  for (const [heading, field] of SECTIONS) {
-    for (const item of page[field] ?? []) yield { key: `${heading}\n${samePage(item, url)}`, line: samePage(item, url), section: heading };
+/**
+ * A page's lines in units, each with a key that tells its part: a piece, or an item of one of the closing sections.
+ * A term and the descriptions after it (`dt`, `dd`) are one unit, so "Sunday" and its "Closed" are shared or kept
+ * together, and "Closed" after Monday is not the same line as "Closed" after Sunday.
+ */
+function unitsOf(page, url) {
+  const units = [];
+  let term = null;
+  for (const piece of page.pieces) {
+    const entry = { line: lineOf(piece, url), region: piece.region, role: piece.role };
+    if (piece.role === 'dd' && term && term.region === piece.region) {
+      term.entries.push(entry);
+      term.key += `\n${entry.line}`;
+      continue;
+    }
+    const unit = { key: entry.line, entries: [entry], region: piece.region, role: piece.role };
+    units.push(unit);
+    term = piece.role === 'dt' ? unit : null;
   }
+  for (const [heading, field] of SECTIONS) {
+    for (const item of page[field] ?? []) {
+      const line = samePage(item, url);
+      units.push({ key: `${heading}\n${line}`, entries: [{ line, section: heading }], section: heading });
+    }
+  }
+  return units;
 }
+
+const countKeys = (units) => {
+  const counts = new Map();
+  for (const unit of units) counts.set(unit.key, (counts.get(unit.key) ?? 0) + 1);
+  return counts;
+};
 
 /**
  * The lines at least half of a site's pages carry: its menus, footer and repeated forms. `pages` are
  * `{ url, pieces, embeds, form, imageAlts, links }`. Under four pages nothing counts as shared, and a page's H1
- * never does.
+ * never does. Returns a Map of each shared line to how many times the pages that share it carry it: a footer whose
+ * table says "Closed" for Monday and for Sunday shares both, and a page's own repeat of a line stays on the page.
  */
 export function sharedLines(pages) {
-  const shared = new Set();
+  const shared = new Map();
   if (pages.length < 4) return shared;
-  const counts = new Map();
+  const carried = new Map(); // key -> how many times each page that has it carries it
   for (const page of pages) {
-    const seen = new Set();
-    for (const { key, role } of linesOf(page, page.url)) if (role !== 'h1') seen.add(key);
-    for (const key of seen) counts.set(key, (counts.get(key) ?? 0) + 1);
+    for (const [key, n] of countKeys(unitsOf(page, page.url).filter((unit) => unit.role !== 'h1'))) {
+      if (!carried.has(key)) carried.set(key, []);
+      carried.get(key).push(n);
+    }
   }
   const limit = Math.max(3, Math.ceil(pages.length / 2));
-  for (const [key, count] of counts) if (count >= limit) shared.add(key);
+  for (const [key, counts] of carried) if (counts.length >= limit) shared.set(key, counts.sort((a, b) => b - a)[limit - 1]);
   return shared;
+}
+
+/**
+ * Which of a page's units are the shared copies, to leave out of its own file: of a line the page carries more often
+ * than the site shares it, the copies in its header and footer go first, then the last ones (a footer's), so the
+ * page's own copy stays.
+ */
+function sharedCopies(units, shared) {
+  const out = new Set();
+  const at = new Map();
+  units.forEach((unit, index) => {
+    if (!shared.has(unit.key)) return;
+    if (!at.has(unit.key)) at.set(unit.key, []);
+    at.get(unit.key).push(index);
+  });
+  for (const [key, indices] of at) {
+    const times = shared.get(key);
+    const frame = (index) => (['header', 'footer'].includes(units[index].region) ? 0 : 1);
+    const order = indices.length <= times ? indices : [...indices].sort((a, b) => frame(a) - frame(b) || b - a);
+    for (const index of order.slice(0, times)) out.add(index);
+  }
+  return out;
 }
 
 function body(lines) {
@@ -290,22 +431,32 @@ function body(lines) {
   return out;
 }
 
-/** A page's text file. With `shared`, the lines most pages carry are left out: they are in the shared file. */
-export function renderText(page, url, shared = new Set()) {
+/** A page's text file. With `shared` (sharedLines), the lines most pages carry are left out: they are in the shared file. */
+export function renderText(page, url, shared = new Map()) {
   const out = [`# ${page.title}`, `description: ${page.description}`, `url: ${url}`, `Captured from the address above. ${DATA_LINE}`];
   if (shared.size) out.push('The lines most of the site\'s pages share (menus, footer, repeated forms) are left out: read them once in ../shared.txt.');
-  return `${[...out, ...body([...linesOf(page, url)].filter((entry) => !shared.has(entry.key)))].join('\n')}\n`;
+  const units = unitsOf(page, url);
+  const left = sharedCopies(units, shared);
+  return `${[...out, ...body(units.filter((_, index) => !left.has(index)).flatMap((unit) => unit.entries))].join('\n')}\n`;
 }
 
-/** The shared file: each shared line once, in the order the pages give them. */
+/**
+ * The shared file: each shared line as many times as it is shared, in the order the pages give them. A line is
+ * written where the first page that carries it as often as it is shared has it, so repeats stay in their places.
+ */
 export function renderShared(pages, shared, site) {
-  const seen = new Set();
+  const written = new Map();
   const lines = [];
-  for (const page of pages) {
-    for (const entry of linesOf(page, page.url)) {
-      if (!shared.has(entry.key) || seen.has(entry.key)) continue;
-      seen.add(entry.key);
-      lines.push(entry);
+  for (const full of [true, false]) {
+    for (const page of pages) {
+      const units = unitsOf(page, page.url);
+      const counts = countKeys(units);
+      for (const unit of units) {
+        const times = shared.get(unit.key);
+        if (!times || (written.get(unit.key) ?? 0) >= times || (full && counts.get(unit.key) < times)) continue;
+        written.set(unit.key, (written.get(unit.key) ?? 0) + 1);
+        lines.push(...unit.entries);
+      }
     }
   }
   const out = [

@@ -9,7 +9,8 @@
  * The logo is the file `--logo` names, or the one whose name says "logo". It is checked: an SVG, or a PNG at least
  * 1000px wide on a transparent background. Anything less is said exactly, and the file is still used: it is
  * advice, not a gate. It is kept as it is (an SVG cleaned of scripts, anything else as a PNG) and becomes
- * capture/logo.json's `best`, with its colours, ahead of any logo a captured site had.
+ * capture/logo.json's `best`, with its colours, ahead of any logo a captured site had; named with --logo, it is also
+ * its `chosen`, the logo every tool uses.
  *
  * Every other image becomes a WebP no wider than 2400px in capture/images/, turned upright, and is recorded in
  * capture/images.json under `own:<its path in the folder>`. Run again, a file already brought in is skipped.
@@ -114,12 +115,14 @@ export async function bringIn(folder, capture, { logo: named = null } = {}) {
   writeFileSync(recordsFile, `${JSON.stringify(records, null, 1)}\n`);
 
   if (logo) {
-    // The owner's logo goes first. A logo a captured site had stays, as a candidate.
+    // The owner's logo goes first. A logo a captured site had stays, as a candidate. A logo named with --logo is the
+    // one a person chose (`chosen`); one picked by its name still wants a look, so an earlier choice is dropped.
     const logoJson = join(capture, 'logo.json');
     const before = existsSync(logoJson) ? JSON.parse(readFileSync(logoJson, 'utf8')) : {};
     const others = [before.best, ...(before.candidates ?? [])].filter((entry) => entry && entry.kind !== 'own');
     const best = { kind: 'own', file: logo.file, from: logo.from, width: logo.width, height: logo.height, problems: logo.problems, ...logo.look };
-    writeFileSync(logoJson, `${JSON.stringify({ note: "The business's own logo, from its own files.", best, candidates: others }, null, 1)}\n`);
+    const chosen = named ? { kind: 'own', file: logo.file, from: 'named with --logo', confirmed: new Date().toISOString().slice(0, 10) } : undefined;
+    writeFileSync(logoJson, `${JSON.stringify({ note: "The business's own logo, from its own files. Where `chosen` is set, it is the logo.", best, candidates: others, ...(chosen ? { chosen } : {}) }, null, 1)}\n`);
   }
   return { logo, saved, unread, files: files.length };
 }

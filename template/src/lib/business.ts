@@ -55,7 +55,9 @@ export interface Business {
   phoneHref: string;
   /**
    * A business with more than one line, each labelled as its site labels it ("Sales", "Service"): the footer and the
-   * enquiry band list them all. `phone` stays the one number the single call buttons use (nav bar, bottom bar, hero).
+   * enquiry band list them all. `phone` stays the one number the single call buttons use (hero, call panel). A line
+   * with `header: true` is one the original shows in its header: with two or more, the header shows each with its
+   * label on a desktop, and on a phone Call (in the header and the bottom bar) opens a list of them (`CallMenu`).
    * Absent: `phone` alone, unlabelled.
    */
   phones?: PhoneLine[];
@@ -75,7 +77,13 @@ export interface Business {
    * "Consultation" fits); absent, the bar says `label`.
    */
   bookingAction?: { label: string; icon: 'calendar' | 'quote' | 'pin'; callFirst?: boolean; barLabel?: string };
-  address: { street: string; suburb: string; state: string; postcode: string; note?: string };
+  /** The main location's address: the info bar, the footer and the map block show it. */
+  address: Address;
+  /**
+   * Every location, the main one included, where the business has more than one (`Location`): the contact block
+   * lists them all, and the business markup gives one entry for each. Absent: the one `address`.
+   */
+  locations?: Location[];
   geo?: { lat: number; lng: number };
   mapEmbed?: string;
   mapLink?: string;
@@ -119,11 +127,34 @@ export interface Business {
   };
 }
 
+export interface Address {
+  street: string;
+  suburb: string;
+  state: string;
+  postcode: string;
+  note?: string;
+}
+
+/** One of a business's locations, as its site gives it. Its phone and hours, where absent, are the business's own. */
+export interface Location {
+  /** What the business calls it: "Fremantle", "Head office". */
+  name: string;
+  address: Address;
+  phone?: string;
+  phoneHref?: string;
+  hours?: OpeningHours[];
+  geo?: { lat: number; lng: number };
+  mapLink?: string;
+}
+
 /** One of a business's labelled numbers: "Sales", "0491 570 157", "tel:+61491570157". */
 export interface PhoneLine {
+  /** Short, as the original labels it: "Office", "Mobile", a person's name. */
   label: string;
   number: string;
   href: string;
+  /** The original shows this number in its header. */
+  header?: boolean;
   /**
    * What the line is for, where a business has a call line and a text-only line (an `sms:` href): the enquiry band
    * then says "Call 0491 570 158" and "Text 0491 570 159" rather than "Call <label> <number>". Absent: a call line
@@ -135,6 +166,12 @@ export interface PhoneLine {
 /** Every number to list where there is room: the labelled lines when the business has them, else its one phone. */
 export function phoneLines(business: Business): { label?: string; number: string; href: string }[] {
   return business.phones?.length ? business.phones : [{ number: business.phone, href: business.phoneHref }];
+}
+
+/** The numbers the header shows, each labelled, where the original shows two or more there; else none (Call alone). */
+export function headerLines(business: Business): PhoneLine[] {
+  const lines = business.phones?.filter((line) => line.header) ?? [];
+  return lines.length > 1 ? lines : [];
 }
 
 /**

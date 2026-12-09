@@ -13,6 +13,10 @@
  *   <folder>/sheet-1.jpg, ...   twenty images a sheet (default .look/photo-sheets/)
  *   <folder>/list.txt           each number's file, its size, the original pages it is on and the alt it had there
  *
+ * Every size of one picture is one entry, under its largest file: a WordPress `-1024x768`, a Duda `-1920w`, a Webflow
+ * `-p-500`, a resize query, a Wix transform. The logo (capture/logo.json's `chosen`, else its `best`) never opens a
+ * page, at whatever size a page shows it.
+ *
  * An image under 100px on its longer side (an icon, a bullet) is listed and not drawn. Nor is one that is only on
  * pages `--skip <pattern>` matches (a shop's product pages: `--skip "/products/|/collections/"`), which a catalogue
  * of thousands needs. `--placed` leaves out an image that is on no saved page. `--except photos.txt` leaves out the
@@ -24,6 +28,9 @@ import { fileURLToPath } from 'node:url';
 
 import { load } from 'cheerio';
 import sharp from 'sharp';
+
+import { fileKey, pictureKey } from './capture/images.mjs';
+import { logoOf } from './capture/logo.mjs';
 
 const COLUMNS = 4;
 const ROWS = 3;
@@ -60,23 +67,28 @@ export function listOf(photos) {
 
 const escape = (text) => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
-/** A CMS's resized copy of a picture: `fence-1024x768.webp` is a copy of `fence.webp` (also `-scaled`). */
-const SIZED = /-(?:\d{2,4}x\d{2,4}|scaled)(?=\.\w+$)/;
-
 /** A page's opening photo is at least this wide: smaller is a tile or a portrait, not a page's opening. */
 export const OPENING_WIDTH = 900;
 
 /**
  * The original's images from the capture: each picture once, with its size, the pages it is on and its alts
- * there. A picture saved at several sizes is one entry, under its largest file, on every page any size is on.
+ * there. A picture saved at several sizes is one entry, under its largest file, on every page any size is on: sizes
+ * are known by their address (pictureKey: any host, query or Wix transform) or by their file's name (fileKey: a
+ * WordPress `-1024x768`, a Duda `-1920w`, a Webflow `-p-500`).
  * `opens` is the pages it opened: the first photo at least OPENING_WIDTH wide (its largest size) that comes before
  * the page's second main heading, not hidden, not in the footer, and not the logo. A slider's is its first slide.
+ * `logo` is logo.json's logo (logoOf), or its file name: every size of it is the logo.
  */
 export function capturedPhotos(images, pages, { logo = null } = {}) {
   const files = new Map();
-  for (const image of Object.values(images)) {
-    if (!image?.file || files.has(image.file)) continue;
-    files.set(image.file, { src: `/${image.file}`, file: image.file, width: image.width ?? 0, height: image.height ?? 0, alts: new Set(), pages: new Set(), opens: new Set() });
+  const keys = new Map(); // a picture's key -> the files saved for it
+  for (const [address, image] of Object.entries(images)) {
+    if (!image?.file) continue;
+    if (!files.has(image.file)) files.set(image.file, { src: `/${image.file}`, file: image.file, width: image.width ?? 0, height: image.height ?? 0, alts: new Set(), pages: new Set(), opens: new Set() });
+    for (const key of [`a ${pictureKey(address)}`, `f ${fileKey(image.file)}`]) {
+      if (!keys.has(key)) keys.set(key, new Set());
+      keys.get(key).add(image.file);
+    }
   }
   for (const page of pages) {
     for (const piece of page.pieces ?? []) {
@@ -86,33 +98,46 @@ export function capturedPhotos(images, pages, { logo = null } = {}) {
       if (piece.alt?.trim()) photo.alts.add(piece.alt.trim());
     }
   }
-  const pictures = new Map(); // the name without its size -> the largest file of it
-  for (const photo of files.values()) {
-    const name = photo.file.replace(SIZED, '').replace(SIZED, '');
-    const best = pictures.get(name);
-    if (!best) {
-      pictures.set(name, photo);
-      continue;
-    }
-    const [large, other] = photo.width * photo.height > best.width * best.height ? [photo, best] : [best, photo];
-    for (const page of other.pages) large.pages.add(page);
-    for (const alt of other.alts) large.alts.add(alt);
-    large.copies = [...(large.copies ?? []), ...(other.copies ?? []), other.file];
-    pictures.set(name, large);
+  // Files that share a key are one picture, and so is everything joined through them.
+  const root = new Map([...files.keys()].map((file) => [file, file]));
+  const find = (file) => (root.get(file) === file ? file : find(root.get(file)));
+  for (const group of keys.values()) {
+    const [first, ...rest] = [...group].map(find);
+    for (const other of rest) if (other !== first) root.set(other, first);
   }
+  const groups = new Map();
+  for (const file of files.keys()) {
+    if (!groups.has(find(file))) groups.set(find(file), []);
+    groups.get(find(file)).push(files.get(file));
+  }
+  const pictures = [];
   const pictureOf = new Map(); // any saved size -> its picture
-  for (const picture of pictures.values()) for (const file of [picture.file, ...(picture.copies ?? [])]) pictureOf.set(file, picture);
+  for (const sizes of groups.values()) {
+    const large = sizes.reduce((best, photo) => (photo.width * photo.height > best.width * best.height ? photo : best));
+    for (const other of sizes) {
+      if (other === large) continue;
+      for (const page of other.pages) large.pages.add(page);
+      for (const alt of other.alts) large.alts.add(alt);
+      large.copies = [...(large.copies ?? []), other.file];
+    }
+    pictures.push(large);
+    for (const photo of sizes) pictureOf.set(photo.file, large);
+  }
+  const mark = typeof logo === 'string' ? { file: logo } : logo;
+  const logoKey = mark?.src ? `a ${pictureKey(mark.src)}` : null;
+  const logoFiles = new Set([mark?.file, ...(keys.get(logoKey) ?? [])].filter(Boolean));
+  const logoPicture = new Set([...logoFiles].map((file) => pictureOf.get(file)).filter(Boolean));
   for (const page of pages) {
     let headings = 0;
     for (const piece of page.pieces ?? []) {
       if (/^h[12]$/.test(piece.role) && piece.region !== 'footer' && !piece.hidden && ++headings === 2) break;
       const picture = piece.role === 'img' && piece.file ? pictureOf.get(piece.file) : null;
-      if (!picture || piece.hidden || piece.region === 'footer' || piece.file === logo || picture.file === logo || picture.width < OPENING_WIDTH) continue;
+      if (!picture || piece.hidden || piece.region === 'footer' || logoFiles.has(piece.file) || logoPicture.has(picture) || picture.width < OPENING_WIDTH) continue;
       picture.opens.add(page.url);
       break;
     }
   }
-  return [...pictures.values()];
+  return pictures;
 }
 
 /** The files a photos.txt already describes: the first field of each line. */
@@ -210,8 +235,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     const pagesDir = join(capture, 'pages');
     const pages = readdirSync(pagesDir).filter((name) => name.endsWith('.json')).map((name) => JSON.parse(readFileSync(join(pagesDir, name), 'utf8')));
     const images = JSON.parse(readFileSync(join(capture, 'images.json'), 'utf8'));
-    const logoSrc = existsSync(join(capture, 'logo.json')) ? JSON.parse(readFileSync(join(capture, 'logo.json'), 'utf8')).best?.src : null;
-    const all = capturedPhotos(images, pages, { logo: images[logoSrc]?.file ?? null }).filter((photo) => existsSync(join(capture, 'images', photo.file)));
+    // The logo someone confirmed (logo.json's `chosen`), else the capture's guess: never a page's opening photo.
+    const logo = logoOf(existsSync(join(capture, 'logo.json')) ? JSON.parse(readFileSync(join(capture, 'logo.json'), 'utf8')) : null);
+    const all = capturedPhotos(images, pages, { logo }).filter((photo) => existsSync(join(capture, 'images', photo.file)));
     const exceptFile = arg('except', '') ? resolve(project, arg('except', '')) : null;
     const { small, skipped, done, drawn } = toDraw(all, {
       skip: arg('skip', '') ? new RegExp(arg('skip', '')) : null,

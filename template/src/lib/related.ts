@@ -1,3 +1,5 @@
+import type { Focus } from '@/lib/photo-shape';
+
 /**
  * The related-pages block a site's content pages end on. It interlinks the site: four of the business's own
  * pages, the main money pages pinned on every page but their own, the most relevant others filling the rest. A
@@ -14,8 +16,8 @@ export interface RelatedPage {
   title: string;
   /** One line of the page's own copy: its summary, or the first sentence of its lead. */
   line: string;
-  /** The page's own photo, ready to draw (the site resolves it); none, and the card has no picture. */
-  image?: { src: string; alt: string };
+  /** The page's own photo, ready to draw (the site resolves it), and the part its frame keeps; none, and the card has no picture. */
+  image?: { src: string; alt: string; focus?: Focus };
   /** What the page is, for the block's heading: "hot water systems". */
   topic: string;
 }

@@ -1,0 +1,62 @@
+// The local server: the build as a static host serves it, the old addresses redirected as the host will, and a busy
+// port said plainly.
+import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+
+import { redirectFor, serve } from './serve.mjs';
+
+const run = promisify(execFile);
+const here = dirname(fileURLToPath(import.meta.url));
+
+const REDIRECTS = [
+  { from: '/home', to: '/' },
+  { from: '/new-page-1/', to: '/services/#landscaping' },
+  { from: '/?quote=c', to: '/quotes/' },
+  { from: '/book', to: 'https://bookings.example.com/example-plumbing' },
+];
+
+test('an old address matches with or without its last slash, and one with a query only that query', () => {
+  assert.equal(redirectFor('/home', REDIRECTS), '/');
+  assert.equal(redirectFor('/home/', REDIRECTS), '/');
+  assert.equal(redirectFor('/new-page-1?utm_source=x', REDIRECTS), '/services/#landscaping');
+  assert.equal(redirectFor('/?quote=c', REDIRECTS), '/quotes/');
+  assert.equal(redirectFor('/', REDIRECTS), null);
+  assert.equal(redirectFor('/?quote=d', REDIRECTS), null);
+  assert.equal(redirectFor('/homes/', REDIRECTS), null);
+});
+
+test('the server redirects old addresses, serves pages and files, and says plainly when its port is busy', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'serve-'));
+  for (const [path, body] of Object.entries({ 'index.html': '<h1>Home</h1>', 'services/index.html': '<h1>Services</h1>', 'old.html': '<h1>Old</h1>', '404.html': '<h1>Not here</h1>' })) {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), body);
+  }
+  const server = await serve({ root, port: 0, redirects: REDIRECTS });
+  const { port } = server.address();
+  try {
+    const get = (path) => fetch(`http://localhost:${port}${path}`, { redirect: 'manual' });
+    const moved = await get('/new-page-1/');
+    assert.deepEqual([moved.status, moved.headers.get('location')], [301, '/services/#landscaping']);
+    assert.equal((await get('/book')).headers.get('location'), 'https://bookings.example.com/example-plumbing');
+    assert.equal(await (await get('/services/')).text(), '<h1>Services</h1>');
+    assert.equal(await (await get('/old')).text(), '<h1>Old</h1>');
+    const missing = await get('/nowhere/');
+    assert.deepEqual([missing.status, await missing.text()], [404, '<h1>Not here</h1>']);
+    await assert.rejects(serve({ root, port }), { message: `port ${port} is in use: another server is running there. Stop it, or pick another port with --port <n>` });
+    // From the command line: the same words, no stack trace, and --help answers without starting a server.
+    const busy = await run(process.execPath, [join(here, 'serve.mjs'), '--root', root, '--port', String(port)]).catch((error) => error);
+    assert.equal(busy.code, 1);
+    assert.equal(busy.stderr, `serve: port ${port} is in use: another server is running there. Stop it, or pick another port with --port <n>\n`);
+    const help = await run(process.execPath, [join(here, 'serve.mjs'), '--help'], { timeout: 5000 });
+    assert.match(help.stdout, /^usage: node scripts\/serve.mjs/);
+  } finally {
+    server.close();
+    rmSync(root, { recursive: true, force: true });
+  }
+});

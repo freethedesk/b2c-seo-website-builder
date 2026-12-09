@@ -14,18 +14,23 @@
  *
  * A page's `from` may name a source with no address: `capture/<name>.txt` by its name (`answers`, `gbp`).
  *
+ * `region` is the business's country, as a two-letter code in lower case (`au`, `us`, `uk`, `nz`), or `eu` for a
+ * member state of the European Union. The agents read `references/legal/<region>.md`; where there is none yet, the
+ * check says so, and the run holds to inventing no claims.
+ *
  *   node scripts/check-plan.mjs [--capture <folder>] [--plan <file>]
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { namedSources, sourceName } from './capture/sources.mjs';
 
-export const BLOCKS = ['split', 'picker', 'cards', 'reviews', 'steps', 'photos', 'area', 'faqs', 'contact', 'map', 'cart', 'wishlist', 'account', 'custom'];
+export const BLOCKS = ['split', 'picker', 'cards', 'reviews', 'steps', 'photos', 'area', 'faqs', 'contact', 'map', 'cart', 'wishlist', 'account', 'people', 'badges', 'service-area', 'custom'];
 const KINDS = ['home', 'page', 'service'];
 const JOB_LISTS = ['forms', 'booking', 'downloads', 'logins', 'maps', 'addons'];
 const HEX = /^#[0-9a-f]{6}$/i;
+const REGION = /^[a-z]{2}$/;
 /** The tests that let a page give up its original's opening photo (agents/plan.md); a small one binds nothing. */
 const LETS_GO = /^\s*(words|not theirs|off subject|poor)\b/i;
 
@@ -60,7 +65,7 @@ export function openingPhotos(text) {
   return openers;
 }
 
-export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => true, photosText = null, previewPlan = null, named = new Set() }) {
+export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => true, photosText = null, previewPlan = null, named = new Set(), regions = null }) {
   const problems = [];
   const list = (key) => (Array.isArray(plan[key]) ? plan[key] : (problems.push(`"${key}" is missing or is not a list`), []));
   const pages = list('pages');
@@ -72,6 +77,7 @@ export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => t
 
   for (const key of ['site', 'industry']) if (typeof plan[key] !== 'string' || !plan[key]) problems.push(`"${key}" is missing`);
   if (typeof plan.regulatedHealth !== 'boolean') problems.push('"regulatedHealth" must be true or false');
+  if (!REGION.test(plan.region ?? '')) problems.push('"region" is the business\'s country as two letters in lower case: au, us, uk (the United Kingdom, not gb), eu (a member state of the EU), or another (nz, ca)');
   const brand = plan.brand ?? {};
   if (!brand.logo || !fileExists(brand.logo)) problems.push(`brand.logo ${brand.logo ? `names a file that is not there: ${brand.logo}` : 'is missing'}`);
   for (const key of ['action', 'accent']) if (!HEX.test(brand[key] ?? '')) problems.push(`brand.${key} must be a colour like #1a2b3c`);
@@ -240,7 +246,7 @@ export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => t
   const kept = pages.filter((page) => typeof page.path === 'string' && captured.has(pathOf(page.path))).length;
   return {
     problems,
-    counts: { pages: pages.length, kept, new: pages.length - kept, merged, redirected: redirects.length, stubs: stubs.size, preview: plan.preview === true, carried: carried.size, revised: revised.size },
+    counts: { pages: pages.length, kept, new: pages.length - kept, merged, redirected: redirects.length, stubs: stubs.size, preview: plan.preview === true, carried: carried.size, revised: revised.size, reference: regions && REGION.test(plan.region ?? '') ? regions.has(plan.region) : null },
   };
 }
 
@@ -266,8 +272,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   };
   const here = dirname(fileURLToPath(import.meta.url));
   const catalogue = ['../references/catalogue.json', '../../references/catalogue.json'].map((path) => resolve(here, path)).find(existsSync);
+  const legal = ['../references/legal', '../../references/legal'].map((path) => resolve(here, path)).find(existsSync);
+  const plan = read(planFile);
   const { problems, counts } = checkPlan({
-    plan: read(planFile),
+    plan,
     map: read(resolve(capture, 'site-map.json'), 'run the capture first'),
     inventory: read(resolve(capture, 'inventory.json'), 'run "npm run inventory" first'),
     checkIds: new Set(read(catalogue ?? resolve(here, '../references/catalogue.json')).checks.map((check) => check.id)),
@@ -275,6 +283,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     photosText: existsSync(resolve(dirname(planFile), 'photos.txt')) ? readFileSync(resolve(dirname(planFile), 'photos.txt'), 'utf8') : null,
     previewPlan: existsSync(resolve(dirname(planFile), 'plan-preview.json')) ? read(resolve(dirname(planFile), 'plan-preview.json')) : null,
     named: new Set(namedSources(capture).keys()),
+    regions: new Set(legal ? readdirSync(legal).filter((name) => name.endsWith('.md')).map((name) => name.slice(0, -3)) : []),
   });
   if (problems.length) {
     console.error(`check-plan: ${problems.length} problem${problems.length === 1 ? '' : 's'}\n${problems.map((problem) => `  - ${problem}`).join('\n')}`);
@@ -282,5 +291,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   }
   const preview = counts.preview ? ` A preview: ${counts.pages - counts.stubs} built, ${counts.stubs ? `${counts.stubs} left as stubs` : 'no stubs (the preview is the whole site)'}.` : '';
   const after = counts.carried ? ` Carried from the preview: ${counts.carried} (${counts.revised} to revise); ${counts.pages - counts.carried} new; ${counts.pages - counts.carried + counts.revised} to write.` : '';
-  console.log(`check-plan: ok. ${counts.pages} pages (${counts.kept} at their own address, ${counts.new} at a new one), ${counts.merged} merged into another page, ${counts.redirected} redirects.${preview}${after}`);
+  const reference = counts.reference === false ? ` No reference file for region "${plan.region}" yet (references/legal/${plan.region}.md): the agents hold to inventing no claims, and the finish says so.` : '';
+  console.log(`check-plan: ok. ${counts.pages} pages (${counts.kept} at their own address, ${counts.new} at a new one), ${counts.merged} merged into another page, ${counts.redirected} redirects.${preview}${after}${reference}`);
 }

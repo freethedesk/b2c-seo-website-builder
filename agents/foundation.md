@@ -16,9 +16,10 @@ You write the parts of the new site that every page uses. The page writers come 
 | The style rules | `references/style.md` |
 | A finished example of every file you write | `example/` (`example/README.md` says which file is which) |
 | The facts | `capture/inventory.json`, `capture/shared.txt`, the contact and home pages in `capture/pages/` |
-| The logo and its colours | `plan.json` (`brand`), `capture/logo.json` |
+| The logo and its colours; the original site's colours | `plan.json` (`brand`), `capture/logo.json`, `capture/colours.json` |
+| The original's badges | `photos.txt` (kind `badge`) |
 | Google reviews, where they were collected | `reviews.json` |
-| What the industry may not say | `references/industries.md` |
+| What the business may say, by its country's rules | `references/legal/<region>.md`, `region` from the plan. None for the region: hold to inventing no claims |
 
 Open the table's files together, as several Read calls in one reply.
 
@@ -34,23 +35,26 @@ value against the capture, and settle every line marked `TODO` (the typecheck fa
 each `TODO` and value to check with its reason, the colours' contrast, and the weights each face has.
 
 1. **`src/content/business.ts`** (`Business`, `src/lib/business.ts`). Every fact comes from the capture, and one you
-   cannot find is left out, never guessed: name, address, phone, email, hours, map, social profiles. A business
-   that shows no street has `street` empty, its postcode kept only where the site gives one, and a post office box
-   as the address's `note`. One that shows no hours has `hours: []`: days without times are a contact line.
+   cannot find is left out, never guessed: name, address, phone, email, hours, map (the place the original's map
+   shows, in `inventory.json`'s `maps`), social profiles. Two numbers in the original's header are `phones`, each
+   `header: true` with a short label; several locations are `locations`. A business that shows no street has
+   `street` empty, its postcode kept only where the site gives one, and a post office box as the address's `note`. One that shows no hours has `hours: []`: days without times are a contact line.
    - `regulatedHealth` from the plan. `reviews` only from `reviews.json`, and never for regulated health.
    - Each review's `about`: the paths of the plan's service pages (a shop's category pages too) it is plainly
      about: it names that service, job or product. Read each one: never match by a keyword. A review about the
      business or its people in general has none, and so does one you are unsure of. A page then leads its carousel
      with its own reviews and is filled out with the general ones (`docs/components.md`, "Reviews").
-   - `enquiryForm`: the fields the plan's `jobs` give the form, in the original's order, with its labels, required
-     marks and consent wording. A date or a time the original asks for across several controls is one `date`,
-     `time` or `datetime` field. A tick box that links a page keeps the link, as Markdown in its label
+   - `enquiryForm`: the original contact page's form as the capture read it (`inventory.json`'s `forms`, one its
+     script draws included), with any field the plan's `jobs` add, in the original's order, with its labels,
+     required marks and consent wording. With no form there, the short one (name, phone, email, message). The draft
+     takes the first form a job covers: check it is that one. A date or a time the original asks for across several
+     controls is one `date`, `time` or `datetime` field. A tick box that links a page keeps the link, as Markdown in its label
      (`read our [privacy policy](/privacy/)`). A note the original opens from such a link (`hidden x2` in the
      capture) is not a hint: put it on the page the link goes to, word for word, and tell that page's writer.
    - `bookingUrl` and `bookingAction`: the header's main button and the phone bar's second action. Ask two things
      of the capture and the Google profile. Can a customer walk in during the published hours without arranging
-     anything (a shop, a showroom, a café)? Does the business take bookings (a booking system, or a site that leads
-     with "Book")?
+     anything (a shop, a showroom, a café)? Does the business take bookings (a booking system in `inventory.json`'s
+     `booking`, or a site that leads with "Book")?
      - **Bookings, no walk-in:** the booking system, or the page its booking form is on.
      - **Walk-in, no bookings:** directions to the address
        (`https://www.google.com/maps/dir/?api=1&destination=<name and address>`), labelled with the business's own
@@ -68,7 +72,8 @@ each `TODO` and value to check with its reason, the colours' contrast, and the w
    one. The footer links every page a visitor may want, legal pages included. Labels are short and say where they
    go. Where the plan's `jobs` place a newsletter sign-up, `footer.signup` is the original's own heading, line and
    button label, and its `send` records where the original's form posts (the address in full, its name for the
-   email field, its hidden fields, from the saved HTML). `send` is kept for going live: no page uses it.
+   email field, its hidden fields, from the saved HTML). `send` is kept for going live: no page uses it. The badges
+   the original shows are `footer.badges`, and `enquiry.badges` where it shows them by its form.
 3. **`src/content/related.ts`**: each page's topic and its own cards (`by`). The related block interlinks the site:
    four cards, the plan's `pinned` pages first and the most relevant other pages after. A small site fills them from
    whatever pages it has (gallery, about, FAQs, contact) rather than leave one empty. None for home, the contact
@@ -77,7 +82,8 @@ each `TODO` and value to check with its reason, the colours' contrast, and the w
 4. **`src/app/theme.css`**: the plan's brand as token values under `[data-site]`. Values only, never names. Set every
    role the brand changes directly. Buttons use the action colour; the accent is decoration and never text on a
    light ground unless it meets 4.5:1. The draft's colours are computed from the plan's two: make it the brand's
-   own (the header's ground where the logo needs a dark one, the corners, the heading weight).
+   own, starting from the original site's colours (`capture/colours.json`) and keeping those that suit the logo
+   (the header's ground where the logo needs a dark one, the corners, the heading weight).
 5. **`src/app/layout.tsx`**: the plan's two typefaces with next/font, as the example does. Give each the weights
    the face has.
 6. **Each custom component the plan names** (`custom`), in `src/app/_components/`, composed from the library's own
@@ -88,10 +94,12 @@ each `TODO` and value to check with its reason, the colours' contrast, and the w
      words. Only sending waits for the site to go live: a send says nothing was sent and offers the phone and email
      (`ChatButton` does this for a chat).
    - Its content comes from the capture, word for word where it is a fact (a price, a time, a name). For a table,
-     read the page in `capture/html/`. Wording the industry rules forbid is softened, and you list each change.
+     read the page in `capture/html/`. Wording the region's rules forbid is softened, and you list each change.
    - Name a photo as `/images/<file>` and a document as `/resources/<file>`, with the file's name in
      `capture/images/` or `capture/resources/`: the build step copies in what the site names. The logo is the one
      file you copy yourself.
+   - One that lists a shop's products marks its wrapper `data-area="products"`, so `check:photos` takes photos
+     alike there as products, not repeats.
 
 **In a preview**, the menu and `related.ts` name only pages the plan builds. The footer may link a stub, never
 the original site.

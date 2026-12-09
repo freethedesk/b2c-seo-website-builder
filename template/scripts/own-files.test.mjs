@@ -49,6 +49,9 @@ test('the photos become WebP files in the capture and the logo its best guess, a
   assert.equal(done.logo.problems.length, 2);
   const logo = JSON.parse(readFileSync(join(capture, 'logo.json'), 'utf8'));
   assert.deepEqual([logo.best.kind, logo.best.file, logo.candidates[0].file], ['own', 'logo.png', 'old-logo.webp']);
+  assert.equal(logo.chosen, undefined, 'a logo picked by its name still wants a look');
+  await bringIn(folder, capture, { logo: 'logo.png' });
+  assert.deepEqual(JSON.parse(readFileSync(join(capture, 'logo.json'), 'utf8')).chosen.file, 'logo.png', 'one named with --logo is the logo');
   assert.ok(existsSync(join(capture, 'images', 'kitchen-job-2.webp')));
   // Run again, nothing is brought in twice.
   assert.deepEqual((await bringIn(folder, capture)).saved, []);

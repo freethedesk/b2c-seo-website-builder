@@ -124,3 +124,63 @@ test('read again over more pages, every entry keeps its position, so the plan\'s
   const gone = keepPositions({ maps: [{ url: 'https://maps.example/old' }] }, buildInventory(pages(), { site }));
   assert.deepEqual(gone.maps.map((entry) => [entry.url.slice(0, 30), entry.gone ?? false]), [['https://maps.example/old', true], ['https://www.google.com/maps/em', false]]);
 });
+
+test("a form, map or chat button a page's scripts drew is listed where the page as served lacks one", () => {
+  const drawnForm = { fields: [{ label: 'Name', name: 'fname', type: 'text', required: true }, { label: 'Email', name: 'email', type: 'email', required: true }, { label: 'Message', name: 'msg', type: 'textarea', required: false }, { label: '', name: 'website_hp', type: 'text', required: false }], submit: 'Send', action_host: '(sent by script)', role: '' };
+  const contact = {
+    ...readHtml(frame('Contact', `<h1>Contact</h1><div class="sqs-block-form"><script type="application/json">{"form":"data"}</script></div><p>${filler(4)}</p>`), `${site}contact/`),
+    drawn: {
+      forms: [drawnForm, { fields: [{ label: 'Search', name: 'q', type: 'search', required: false }], submit: '', action_host: 'acme.test', role: 'search' }],
+      maps: [{ how: 'drawn by script', place: 'Acme, 12 Smith St, Mandurah WA 6210', lat: -32.5, lng: 115.7 }],
+      launchers: [{ label: 'Chat with us' }], frames: ['https://acme.cliniko.com/bookings?embedded=true'], scripts: [],
+    },
+  };
+  // The quote page already has its form and its map: what Chrome drew of them adds nothing.
+  const quote = {
+    ...readHtml(frame('Quote', `<h1>Quote</h1><form action="/q"><input name="fname" aria-label="Name"><input name="email" aria-label="Email"><textarea name="msg" aria-label="Message"></textarea></form><iframe src="https://www.google.com/maps/embed?pb=1"></iframe>`), `${site}quote/`),
+    drawn: { forms: [drawnForm], maps: [{ how: 'embed', url: 'https://www.google.com/maps/embed?pb=1&x=2', place: '' }], launchers: [], frames: [], scripts: [] },
+  };
+  const inventory = buildInventory([contact, quote], { site });
+  assert.deepEqual(inventory.forms.map((form) => [form.kind, form.action_host, form.drawn ?? false, form.fields.map((field) => field.name), form.pages]), [
+    ['enquiry', '(sent by script)', true, ['fname', 'email', 'msg'], [`${site}contact/`]],
+    ['enquiry', 'acme.test', false, ['fname', 'email', 'msg'], [`${site}quote/`]],
+  ], 'a spam trap and a site search are left out');
+  assert.deepEqual(inventory.maps.map((entry) => [entry.how, entry.place ?? null, entry.pages]), [
+    ['drawn by script', 'Acme, 12 Smith St, Mandurah WA 6210', [`${site}contact/`]],
+    ['embed', null, [`${site}quote/`]],
+  ]);
+  assert.match(inventory.maps[0].url, /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=Acme%2C%2012%20Smith/);
+  assert.deepEqual(inventory.addons.filter((entry) => entry.kind === 'chat').map((entry) => [entry.name, entry.label, entry.pages]), [['Chat button', 'Chat with us', [`${site}contact/`]]]);
+  assert.deepEqual(inventory.booking.map((entry) => [entry.system, entry.how]), [['Cliniko', 'iframe']], 'a booking widget the script drew');
+});
+
+test('a form a builder draws on several pages, naming its fields afresh on each, is one form', () => {
+  const drawnOn = (path, id) => ({
+    ...readHtml(frame('Page', `<h1>Page</h1><p>${filler(3)}</p>`), `${site}${path}`),
+    drawn: {
+      forms: [{ fields: [{ label: 'Name', name: 'fname', type: 'text', required: true }, { label: 'Email', name: `email-yui_3_17_2_1_${id}-field`, type: 'email', required: true }], submit: 'Send', action_host: '(sent by script)', role: '' }],
+      maps: [], launchers: [], frames: [], scripts: [],
+    },
+  });
+  const about = readHtml(frame('About', `<h1>About</h1><p>${filler(5)}</p>`), `${site}about/`);
+  const { forms } = buildInventory([drawnOn('', '1528239739924_60668'), drawnOn('contact/', '1528244910225_1902'), about], { site });
+  assert.deepEqual(forms.map((form) => [form.fields.map((field) => field.name), form.pages]), [[['fname', ''], [site, `${site}contact/`]]]);
+});
+
+test("a builder's map is read from the place the page names, without drawing it", () => {
+  const duda = readHtml(frame('Visit', `<h1>Visit</h1><div class="inlineMap" data-type="inlineMap" data-lat="-31.9" data-lng="115.9" data-address="7 Test Lane, Northam WA 6401"></div>`), `${site}visit/`);
+  const squarespace = readHtml(frame('Find us', `<h1>Find us</h1><div class="sqs-block sqs-block-map map-block"><div class="sqs-block-content"><div data-context='{"location":{"addressTitle":"Acme","addressLine1":"1 Test St","addressLine2":"Perth, WA, 6000","markerLat":-31.99,"markerLng":115.92}}'></div></div></div>`), `${site}find-us/`);
+  const { maps } = buildInventory([duda, squarespace], { site });
+  assert.deepEqual(maps.map((entry) => [entry.place, entry.lat, entry.pages[0]]), [
+    ['7 Test Lane, Northam WA 6401', -31.9, `${site}visit/`],
+    ['Acme, 1 Test St, Perth, WA, 6000', -31.99, `${site}find-us/`],
+  ]);
+});
+
+test("a page's own repeat of a line most pages share still counts as its words", () => {
+  const hours = '<dl><dt>Monday</dt><dd>Closed</dd><dt>Sunday</dt><dd>Closed</dd></dl>';
+  const page = (path, own) => readHtml(`<html><head><title>${path}</title></head><body><main><h1>${path}</h1>${own}</main><div class="hours">${hours}</div></body></html>`, `${site}${path}`);
+  const pages = [page('a/', '<p>One</p>'), page('b/', '<p>Two</p>'), page('c/', '<p>Three</p>'), page('d/', '<p>Closed</p><p>Closed</p>')];
+  buildInventory(pages, { site });
+  assert.equal(pages[3].body, 'd/ Closed Closed', "the shared hours are left out once each, the page's own lines stay");
+});

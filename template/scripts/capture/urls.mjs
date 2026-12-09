@@ -26,6 +26,17 @@ export function ownDocuments(documents, imageAddresses) {
 const IMAGES = /\.(png|jpe?g|webp|gif|svg)(\?|$)/i;
 /* Not pages: feeds, the CMS's own endpoints, and Cloudflare's email-protection links. */
 const NOT_PAGE = /^\/(cdn-cgi|wp-admin|wp-json|wp-login\.php|xmlrpc\.php)(\/|$)|\/feed\/?$/i;
+/* Not pages but actions: putting a product in the cart, the wish list or a comparison, and a comment's reply link. A
+   shop links one from every product tile, and each answers with the page it was asked from. */
+const ACTION =
+  /[?&](add[-_]to[-_](cart|wishlist|compare|quote)|add_to_wishlist|remove[-_](item|from[-_](cart|wishlist|compare))|removed[-_]item|undo[-_]item|wishlist[-_]action|yith[-_]wcwl[-_]\w+|replytocom|_wpnonce|wc-ajax)=|[?&]action=[^&#]*(cart|wishlist|compare)/i;
+export const isAction = (url) => {
+  try {
+    return ACTION.test(new URL(url, 'https://x.invalid').search);
+  } catch {
+    return false;
+  }
+};
 
 export const bare = (hostname) => hostname.toLowerCase().replace(/^www\./, '');
 
@@ -74,7 +85,7 @@ export function createSite(origin) {
       parsed.hash = '';
       parsed.protocol = root.protocol;
       parsed.host = root.host;
-      if (DOCS.test(parsed.pathname) || IMAGES.test(parsed.pathname + parsed.search) || NOT_PAGE.test(parsed.pathname)) return null;
+      if (DOCS.test(parsed.pathname) || IMAGES.test(parsed.pathname + parsed.search) || NOT_PAGE.test(parsed.pathname) || ACTION.test(parsed.search)) return null;
       return parsed.href;
     },
     /** One key per page: /about and /about/ are the same page. */

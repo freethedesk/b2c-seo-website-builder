@@ -111,6 +111,12 @@ function textBefore(node) {
   }
 }
 
+/** A site search, not a form a visitor writes to the business with. */
+function isSearch(fields, action, role) {
+  if (role === 'search' || /search|[?&]s=/i.test(action)) return true;
+  return fields.some((f) => f.type === 'search') || (fields.length <= 2 && fields.some((f) => ['s', 'q', 'search'].includes(f.name)));
+}
+
 export function readHtml(html, url) {
   const $ = cheerio.load(html);
   const title = squash($('title').first().text());
@@ -146,6 +152,28 @@ export function readHtml(html, url) {
       if (target.length && !squash(target.text()) && new RegExp(`^${EMAIL.source}$`).test(address)) target.text(address);
     }
   });
+  /* A map a site builder draws by script from the place it names in the page: Duda's inline map (data-address),
+     Squarespace's map block (its data-context location). */
+  const places = [];
+  $('[data-address], [addresstodisplay], [data-lat][data-lng]').each((_, el) => {
+    const named = `${el.attribs.class ?? ''} ${el.attribs.id ?? ''} ${el.attribs['data-type'] ?? ''} ${el.attribs['data-element-type'] ?? ''}`;
+    if (!/map/i.test(named)) return;
+    const place = squash(el.attribs['data-address'] || el.attribs.addresstodisplay || '');
+    const [lat, lng] = [Number(el.attribs['data-lat']), Number(el.attribs['data-lng'])];
+    if (place || (lat && lng)) places.push({ place, ...(lat && lng ? { lat, lng } : {}) });
+  });
+  $('[data-context]').each((_, el) => {
+    if (!/location/.test(el.attribs['data-context']) || !$(el).closest('.sqs-block-map, .map-block, [data-definition-name*="map"]').length) return;
+    try {
+      const where = JSON.parse(el.attribs['data-context']).location ?? {};
+      const place = [where.addressTitle, where.addressLine1, where.addressLine2, where.addressCountry].filter((part) => typeof part === 'string' && part.trim()).join(', ');
+      const [lat, lng] = [Number(where.markerLat ?? where.mapLat), Number(where.markerLng ?? where.mapLng)];
+      if (place || (lat && lng)) places.push({ place: squash(place), ...(lat && lng ? { lat, lng } : {}) });
+    } catch {
+      /* Not JSON: nothing to read. */
+    }
+  });
+
   $('script, style, noscript, template, svg').remove();
   $('[data-cfemail]').each((_, el) => {
     $(el).replaceWith(cloudflareEmail(el.attribs['data-cfemail']).replace(/[&<>]/g, ''));
@@ -237,11 +265,6 @@ export function readHtml(html, url) {
     return { fields, submit };
   };
 
-  const isSearch = (fields, action, role) => {
-    if (role === 'search' || /search|[?&]s=/i.test(action)) return true;
-    return fields.some((f) => f.type === 'search') || (fields.length <= 2 && fields.some((f) => ['s', 'q', 'search'].includes(f.name)));
-  };
-
   const forms = [];
   $('form').each((_, form) => {
     const { fields, submit } = readFields($(form).find('input, select, textarea, button').toArray());
@@ -277,19 +300,39 @@ export function readHtml(html, url) {
   const bodyLines = linesOf(body);
   return {
     url, title, h1: headings.filter((h) => h.level === 'h1' && /[A-Za-z]/.test(h.text)).map((h) => h.text),
-    headings, items, bodyLines, allLines, links, frames, scripts, apps, chat, forms, ldAddresses,
+    headings, items, bodyLines, allLines, links, frames, scripts, apps, chat, forms, ldAddresses, places,
   };
 }
 
 /* ------------------------------------------------------------------------------------------ what the pages hold */
 
-/** Each page's own words: its body without the lines that repeat across most of the site. */
+/**
+ * Each page's own words: its body without the lines that repeat across most of the site. A line is left out only as
+ * many times as most pages carry it, from the page's end: a page's own repeat of a shared line ("Closed" in its own
+ * hours) stays.
+ */
 function stripBoilerplate(pages) {
-  const counts = new Map();
-  for (const page of pages) for (const line of new Set(page.bodyLines)) counts.set(line, (counts.get(line) ?? 0) + 1);
-  const limit = pages.length >= 4 ? Math.max(3, Math.floor(pages.length / 2)) : pages.length + 1;
+  const carried = new Map();
   for (const page of pages) {
-    page.body = page.bodyLines.filter((line) => counts.get(line) < limit).join(' ');
+    const counts = new Map();
+    for (const line of page.bodyLines) counts.set(line, (counts.get(line) ?? 0) + 1);
+    for (const [line, n] of counts) {
+      if (!carried.has(line)) carried.set(line, []);
+      carried.get(line).push(n);
+    }
+  }
+  const limit = pages.length >= 4 ? Math.max(3, Math.floor(pages.length / 2)) : pages.length + 1;
+  const shared = new Map();
+  for (const [line, counts] of carried) if (counts.length >= limit) shared.set(line, counts.sort((a, b) => b - a)[limit - 1]);
+  for (const page of pages) {
+    const left = new Map(shared);
+    const own = [];
+    for (let at = page.bodyLines.length - 1; at >= 0; at--) {
+      const line = page.bodyLines[at];
+      if (left.get(line) > 0) left.set(line, left.get(line) - 1);
+      else own.push(line);
+    }
+    page.body = own.reverse().join(' ');
     page.words = (page.body.match(/[A-Za-z0-9][\p{L}\p{N}_'’-]*/gu) ?? []).length;
   }
 }
@@ -380,8 +423,11 @@ function outsideLinks(pages, siteHost, savedDocuments) {
         else if (credit) entry.note = "the web designer's credit, not the business's";
       }
     }
-    for (const src of page.frames) addon(src, 'iframe', url);
-    for (const src of page.scripts) addon(src, 'script', url);
+    // What a page's own scripts drew (drawn.mjs): its frames and scripts are read like the page's own.
+    const frames = [...new Set([...page.frames, ...(page.drawn?.frames ?? [])])];
+    const scripts = [...new Set([...page.scripts, ...(page.drawn?.scripts ?? [])])];
+    for (const src of frames) addon(src, 'iframe', url);
+    for (const src of scripts) addon(src, 'script', url);
     for (const app of page.apps ?? []) {
       const [handle] = app.split('/');
       const [name, kind] = SHOPIFY_APPS[handle] ?? [`Shopify app: ${handle}`, 'app'];
@@ -389,7 +435,8 @@ function outsideLinks(pages, siteHost, savedDocuments) {
     }
     const inbox = addons.get('Shopify Inbox');
     if (inbox && page.chat && !inbox.greeting) Object.assign(inbox, page.chat);
-    for (const src of page.frames) {
+    const mapsBefore = [...maps.values()].filter((entry) => entry.pages.includes(url)).length;
+    for (const src of frames) {
       const system = bookingSystem(src);
       if (system) {
         add(booking, short(src), url, { system, how: 'iframe', url: short(src) });
@@ -397,13 +444,34 @@ function outsideLinks(pages, siteHost, savedDocuments) {
       }
       if (MAP_HOSTS.test(src)) add(maps, src.slice(0, 300), url, { how: 'embed', url: src.slice(0, 300) });
     }
-    for (const src of page.scripts) {
+    for (const src of scripts) {
       const system = bookingSystem(src);
       if (system) {
         add(booking, short(src), url, { system, how: 'script', url: short(src) });
         if (FORM_HOSTS.has(system)) add(forms, short(src), url, { embedded: true, host: hostOf(src), system, url: short(src) });
       }
-      if (src.includes('maps.googleapis.com') || src.includes('api.mapbox.com')) add(maps, short(src), url, { how: 'script (a map drawn by script)', url: short(src) });
+    }
+    // A map a builder draws from the place it names: the place is what a rebuild needs.
+    const placeMap = (spot, how) => {
+      const query = spot.place || `${spot.lat},${spot.lng}`;
+      add(maps, `place:${query.toLowerCase()}`, url, { how, url: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`, place: spot.place || null, ...(spot.lat && spot.lng ? { lat: spot.lat, lng: spot.lng } : {}) });
+    };
+    for (const spot of page.places ?? []) placeMap(spot, 'drawn by script from the place in the page');
+    // What Chrome drew counts only where the page as served showed no map.
+    if (!page.places?.length && [...maps.values()].filter((entry) => entry.pages.includes(url)).length === mapsBefore) {
+      for (const spot of page.drawn?.maps ?? []) {
+        if (spot.how === 'embed' && spot.url) add(maps, spot.url.slice(0, 300), url, { how: 'embed, drawn by script', url: spot.url.slice(0, 300), ...(spot.place ? { place: spot.place } : {}) });
+        else if (spot.place || (spot.lat && spot.lng)) placeMap(spot, 'drawn by script');
+      }
+    }
+    // The map library alone, where nothing says what it shows.
+    if ([...maps.values()].filter((entry) => entry.pages.includes(url)).length === mapsBefore) {
+      for (const src of scripts) if (src.includes('maps.googleapis.com') || src.includes('api.mapbox.com')) add(maps, short(src), url, { how: 'script (a map drawn by script)', url: short(src) });
+    }
+    // A chat button a script drew, from a service the lists do not know.
+    for (const { label } of page.drawn?.launchers ?? []) {
+      if ([...addons.values()].some((entry) => entry.kind === 'chat' && entry.pages.includes(url))) continue;
+      add(addons, 'Chat button', url, { name: 'Chat button', kind: 'chat', visitor: true, how: 'drawn by script', ...(label ? { label } : {}) });
     }
   }
   const list = (bucket) => [...bucket.values()].map(({ texts, ...entry }) => (texts.length ? { ...entry, texts } : entry));
@@ -590,8 +658,32 @@ function everyPage(node, total) {
  * `pages` are `readHtml` results (each may carry `group`); `savedDocuments` the file names the capture kept.
  * Returns the inventory as written to inventory.json.
  */
+/**
+ * The forms a page's scripts drew (drawn.mjs), where the page as served lacks them: a builder's form is data in the
+ * page until its script draws the fields. A drawn form that matches one the page already has is that form.
+ */
+export function drawnForms(page) {
+  const said = (form) => new Set(form.fields.map((field) => (field.name || field.label).toLowerCase()).filter(Boolean));
+  const known = page.forms.map(said);
+  const out = [];
+  for (const form of page.drawn?.forms ?? []) {
+    // A builder names a field afresh on each page (email-yui_3_17_2_1_1528..., a uuid): such a name says nothing.
+    const fields = form.fields
+      .filter((field) => !SPAM_TRAP.test(field.name) && !TRAP_LABEL.test(field.label))
+      .map((field) => (/yui_|[0-9a-f]{8}-[0-9a-f]{4}-|\d{6,}/i.test(field.name) && field.label ? { ...field, name: '' } : field));
+    if (!fields.length || isSearch(fields, form.action_host === '(sent by script)' ? '' : form.action_host, form.role)) continue;
+    const names = said({ fields });
+    const overlap = (set) => [...names].filter((name) => set.has(name)).length;
+    if (known.some((set) => overlap(set) * 2 >= Math.max(1, Math.min(set.size, names.size)))) continue;
+    known.push(names);
+    out.push({ fields, submit: form.submit, action_host: form.action_host || '(sent by script)', embedded: false, drawn: true });
+  }
+  return out;
+}
+
 export function buildInventory(pages, { site, savedDocuments = new Set() }) {
   const siteHost = hostOf(site);
+  for (const page of pages) page.forms = [...page.forms, ...drawnForms(page)];
   stripBoilerplate(pages);
   const { embeddedForms, ...links } = outsideLinks(pages, siteHost, savedDocuments);
   // A placeholder line on a short page only: "wall under construction" is a caption on a long one.

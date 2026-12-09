@@ -82,10 +82,10 @@ white today and differ tomorrow.
 
 `src/app/theme.css` sets the brand under `[data-site]`, with `font-family: var(--font-body)` there too, or body text
 stays Arial. `--header-height` and `--header-height-lg` go on `:root` instead: the page's scroll padding reads them
-outside `[data-site]`. Set every role the brand changes directly: a token defined from another on `:root` is resolved
-there and does not follow an override. Those are `--font-heading` (from `--font-body`), `--text-on-brand`
-(`--text-on-dark`), `--border-focus` and `--ring-field` (`--action-primary`), `--site-cta-on-dark` (`--surface-page`)
-and `--site-text-on-cta-on-dark` (`--text-action`).
+outside `[data-site]`. A role defined from another follows the theme: `--font-heading` (from `--font-body`),
+`--text-on-brand` (`--text-on-dark`), `--border-focus`, `--ring-field` and `--ring-halo` (`--action-primary`),
+`--site-cta-on-dark` (`--surface-page`) and `--site-text-on-cta-on-dark` (`--text-action`) are declared again on
+`[data-site]`, so they take the theme's values. A theme sets any of them outright where the brand wants another.
 
 Beyond colours, a theme sets:
 
@@ -96,7 +96,7 @@ Beyond colours, a theme sets:
 | `--action-primary`, `--text-on-brand` | the filled button and its text | blue, white |
 | `--site-hero-size`, `--site-title-size` | the home h1 and every other page's h1 | the hero and display sizes |
 | `--site-heading-tracking` | headings' letter spacing | -0.025em |
-| `--site-hero-bg` | a background image over the home hero's muted surface: a gradient (ending in that surface's colour) or a `url()`. A plain colour draws nothing | none |
+| `--site-hero-bg` | the heroes' ground, over their muted surface: a plain colour, a gradient (ending in that surface's colour) or a `url()` | none |
 | `--site-marker-size`, `--site-marker-radius` | the marker before a section's kicker | a 7px dot |
 | `--site-cta-on-dark`, `--site-text-on-cta-on-dark` | the filled button on a dark band (the call panel, the enquiry band) | white, the library's blue |
 | `--site-cta-image` | a photo set into `CtaBand`, a part for a custom component; the pages' enquiry band has none | none |
@@ -123,5 +123,8 @@ that fail.
 - A class built from pieces (`` `bg-${tone}-500` ``) makes no CSS either: Tailwind only finds class names written
   out whole. Use a map of whole class names.
 - A `var()` naming a token that does not exist makes the whole declaration invalid.
+- `max-w-` takes a space step's name before a width's: `max-w-s` is 12px, not a small width. The widths are
+  `max-w-3xs` to `max-w-xs` (16 to 20rem), `max-w-sm` to `max-w-lg`, `max-w-xl` to `max-w-3xl` (36 to 48rem),
+  `max-w-copy` and `max-w-measure-tight`/`-wide`.
 
-Lint catches the first two.
+Lint catches the first two and the last.

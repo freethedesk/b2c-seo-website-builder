@@ -30,6 +30,15 @@ test('a page that keeps to the contract and the plan passes', () => {
   assert.deepEqual(check('/x/src/content/services/drains.md', service()), []);
 });
 
+test('a block may sit straight under the hero, and a person or a logo names a file that is there', () => {
+  const blocks = [
+    { type: 'contact', after: 'hero', title: 'Ask', text: 'Send it.', formLabel: 'A message', details: { id: 'details', title: 'Details', lines: [{ label: 'Call', key: 'phone' }] } },
+    { type: 'people', after: 'what', people: [{ name: 'Sam', image: '/images/drain.webp', imageAlt: 'Sam at work' }, { name: 'Alex', image: '/images/alex.webp', imageAlt: 'Alex' }] },
+    { type: 'badges', items: [{ file: '/images/badge.png', alt: 'A member' }] },
+  ];
+  assert.deepEqual(check('/x/src/content/services/drains.md', service({ blocks })), ['/images/alex.webp: no such file in public/ or the capture', '/images/badge.png: no such file in public/ or the capture']);
+});
+
 test('each kind of slip is named', () => {
   assert.deepEqual(check('/x/src/content/services/drains.md', service({ colour: 'blue', order: 'first' })), [
     'frontmatter "order": Invalid input: expected number, received string',

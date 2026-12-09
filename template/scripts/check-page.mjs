@@ -60,7 +60,8 @@ export function checkPage({ file, raw, schemas, plan, fileExists }) {
     problems.push(`sections: list the body's section ids in order (${[...h2].join(', ')})`);
   }
   for (const photo of d.photos) if (!h2.has(photo.section)) problems.push(`photos: ${photo.file} names no body section "${photo.section}"`);
-  for (const block of d.blocks) if (block.after && !h2.has(block.after)) problems.push(`blocks: no body section "${block.after}" to put the ${block.type} block after`);
+  // `after: hero` is the place straight under the hero, before the body.
+  for (const block of d.blocks) if (block.after && block.after !== 'hero' && !h2.has(block.after)) problems.push(`blocks: no body section "${block.after}" to put the ${block.type} block after`);
 
   // Files and alts.
   const photos = [];
@@ -68,6 +69,8 @@ export function checkPage({ file, raw, schemas, plan, fileExists }) {
   for (const photo of d.photos) photos.push([photo.file, photo.alt]);
   for (const block of d.blocks) {
     if (block.type === 'split') photos.push([block.image, block.imageAlt]);
+    if (block.type === 'people') for (const person of block.people) if (person.image) photos.push([person.image, person.imageAlt]);
+    if (block.type === 'badges') for (const badge of block.items) photos.push([badge.file, badge.alt]);
     if (block.type === 'photos') for (const photo of block.photos) photos.push(typeof photo === 'string' ? [photo, d.alts?.[photo]] : [photo.file, photo.alt ?? d.alts?.[photo.file]]);
   }
   const named = new Set(photos.map(([name]) => name));

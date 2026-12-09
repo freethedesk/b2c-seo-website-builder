@@ -42,6 +42,13 @@ const settings: SiteSettings = {
       },
     ],
     social: true,
+    // Small logos under the blurb, each at its own size. Made up, as everything here is.
+    badges: {
+      items: [
+        { file: '/images/badge-member.png', alt: 'Example Trade Group member', href: 'https://www.example.com/trade-group' },
+        { file: '/images/badge-award.png', alt: 'Example Safety Award' },
+      ],
+    },
   },
   schema: { areaServed: ['Perth'] },
   services: {
@@ -57,6 +64,8 @@ const settings: SiteSettings = {
   enquiry: {
     title: 'Ask us about your plumbing job',
     text: 'Tell us what you need done and how to reach you.',
+    // Beside the form on every page but one with a badges block of its own (About).
+    badges: { label: 'Member of', items: [{ file: '/images/badge-member.png', alt: 'Example Trade Group member', href: 'https://www.example.com/trade-group' }] },
   },
 };
 

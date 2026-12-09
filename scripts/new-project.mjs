@@ -10,8 +10,8 @@
  * and the business's own words and files are added to it as the run gathers them.
  *
  * `--update` brings a project's tools up to this plugin's: its scripts, docs, lint rules, component library
- * (src/components, src/lib, src/styles), references and package.json scripts, and any file of the template's src/app
- * it lacks. It never touches the content: the capture, the plan, src/content, the theme, the fonts, the custom
+ * (src/components, src/lib, src/styles), references (replaced whole, so a file the plugin has retired goes) and
+ * package.json scripts, and any file of the template's src/app it lacks. It never touches the content: the capture, the plan, src/content, the theme, the fonts, the custom
  * components and the built pages stay as they are. A preview made by an older plugin is updated before it carries on.
  *
  * The folder defaults to the site's host (www.example.com becomes ./example-com). An existing folder is never
@@ -19,11 +19,11 @@
  *
  *   src/          the component library, with no content yet
  *   example/      the template's made-up business, as a worked example. Nothing in it is built
- *   references/   the catalogue of checks, the industry rules and the style rules
+ *   references/   the catalogue of checks, the legal rules by region (legal/<region>.md) and the style rules
  *   docs/         how the library, the theme and the capture work
  */
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -61,7 +61,8 @@ if (args.includes('--update')) {
   if (`${target}${sep}`.startsWith(`${root}${sep}`)) fail(`${target} is inside the plugin's own folder`);
   const LIBRARY = ['scripts', 'docs', 'lint', 'src/components', 'src/lib', 'src/styles'];
   for (const part of LIBRARY) cpSync(join(template, part), join(target, part), { recursive: true, force: true });
-  cpSync(join(root, 'references'), join(target, 'references'), { recursive: true, force: true });
+  rmSync(join(target, 'references'), { recursive: true, force: true });
+  cpSync(join(root, 'references'), join(target, 'references'), { recursive: true });
   // A route the library needs that the project has not got yet. The project's own files are left as they are.
   const added = [];
   cpSync(join(template, 'src/app'), join(target, 'src/app'), {

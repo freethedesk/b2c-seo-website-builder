@@ -15,6 +15,14 @@
  * look at and do not fail the run. A crop of a photo is not found, and nor is a flat image such as a colour swatch.
  * Two products shot the same way (two guitars, each upright on white) share a fingerprint, so two pictures of 100
  * pixels or more are also compared in detail, and are listed to look at where the detail differs.
+ *
+ * In a shop's product grid, two photos that look the same are listed to look at and do not fail the run: makers shoot
+ * their products alike (one jar in four strengths), and product shots are often too small to compare in detail. A
+ * product grid is a box marked `data-area="products"`, or a grid of cards where most sell: an Add to cart or wish-list
+ * button, or a price with a link to the product's page. One file shown twice there still fails.
+ *
+ * Alts are compared across the site's pages, to look at, never failing the run: one alt on different photos (often a
+ * placeholder copied from card to card), and one photo given different alts on different pages.
  */
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
@@ -88,9 +96,44 @@ const within = (distance, limit) => distance !== null && distance.bits <= limit.
 const DETAIL = { side: 100, most: 30 };
 const sameDetail = (distance) => distance.detail === null || distance.detail === undefined || distance.detail <= DETAIL.most;
 
+const SELLS = /add to (cart|bag|basket)|wish ?list/i;
+const PRICE = /[$£€]\s?\d/;
+
+/** Whether a card sells: an Add to cart or wish-list button, or a price and a link to the product's page. */
+function sells($, card) {
+  const controls = card.find('button, a').map((_, node) => `${$(node).text()} ${$(node).attr('aria-label') ?? ''}`).get().join(' ');
+  return SELLS.test(controls) || (PRICE.test(card.text()) && card.find('a[href*="/product"]').length > 0);
+}
+
+const grids = new WeakMap();
+
 /**
- * The repeats on one page: `{ twice: [src], same: [[src, src]], alike: [[src, src]] }`. `looks` maps a src to its
- * `look()`: without it only names are compared.
+ * Whether a photo is a product's, in a shop's grid: inside a box marked `data-area="products"`, or on a card (the
+ * nearest box with sibling boxes that hold photos too) in a grid where at least half the cards sell. An out-of-stock
+ * card, with no button, is still in its grid.
+ */
+export function inProductGrid($, el) {
+  if ($(el).closest('[data-area="products"]').length) return true;
+  let card = $(el);
+  for (let depth = 0; depth < 8; depth += 1) {
+    const parent = card.parent();
+    if (!parent.length || parent.is('main, body')) return false;
+    const cards = parent.children().filter((_, child) => $(child).is('img') || $(child).find('img').length > 0);
+    if (cards.length > 1) {
+      // A product's own page, with its title, is not a card in a grid.
+      if (card.find('h1').length) return false;
+      if (!grids.has(parent[0])) grids.set(parent[0], cards.filter((_, child) => sells($, $(child))).length * 2 >= cards.length);
+      return grids.get(parent[0]);
+    }
+    card = parent;
+  }
+  return false;
+}
+
+/**
+ * The repeats on one page: `{ twice: [src], same: [[src, src]], alike: [[src, src]], products: [[src, src]] }`.
+ * `products` are two photos in a product grid that look the same: to look at, not a failure. `looks` maps a src to
+ * its `look()`: without it only names are compared.
  */
 export function repeatedPhotos(html, looks = new Map()) {
   const $ = load(html);
@@ -101,12 +144,13 @@ export function repeatedPhotos(html, looks = new Map()) {
     const src = ($(el).attr('src') ?? '').split('?')[0];
     if (!src || src.startsWith('data:') || marks.has(src)) return;
     const { phone, wide } = shows($, el);
-    const count = seen.get(src) ?? { phone: 0, wide: 0 };
-    seen.set(src, { phone: count.phone + (phone ? 1 : 0), wide: count.wide + (wide ? 1 : 0) });
+    const count = seen.get(src) ?? { phone: 0, wide: 0, product: true };
+    seen.set(src, { phone: count.phone + (phone ? 1 : 0), wide: count.wide + (wide ? 1 : 0), product: count.product && inProductGrid($, el) });
   });
   const twice = [...seen].filter(([, count]) => count.phone > 1 || count.wide > 1).map(([src]) => src);
   const same = [];
   const alike = [];
+  const products = [];
   const srcs = [...seen.keys()];
   for (let i = 0; i < srcs.length; i++) {
     for (let j = i + 1; j < srcs.length; j++) {
@@ -115,16 +159,74 @@ export function repeatedPhotos(html, looks = new Map()) {
       const distance = apart(looks.get(srcs[i]), looks.get(srcs[j]));
       // Names are compared only where a file's look is not known: numbered files ("1-11", "1-14") are alike by name alone.
       const unseen = !looks.get(srcs[i]) || !looks.get(srcs[j]);
-      if (within(distance, SAME) && sameDetail(distance)) same.push([srcs[i], srcs[j]]);
+      if (within(distance, SAME) && sameDetail(distance)) (a.product && b.product ? products : same).push([srcs[i], srcs[j]]);
       else if (within(distance, CLOSE) || (unseen && stem(srcs[i]) === stem(srcs[j]))) alike.push([srcs[i], srcs[j]]);
     }
   }
-  return { twice, same, alike };
+  return { twice, same, alike, products };
+}
+
+const tidy = (alt) => alt.replace(/\s+/g, ' ').trim();
+/** A file's name as a copy keeps it: lower case, words joined by "-", without a copy's number or a size at the end. */
+const nameKey = (src) => stem(src).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').replace(/(-\d+(x\d*)?)+$/, '');
+
+/**
+ * Alts across the site, to look at: `{ shared: [{ alt, photos: [{ src, pages }] }], split: [{ src, alts: [{ alt,
+ * pages }] }] }`. `shared` is one alt on two or more different photos (copies of one photo, by name or by look, are
+ * one photo); `split` is one file given different alts. `pages` is a list of `{ path, html }`; only the page's own
+ * content counts (`main`), and the business's mark from the header and footer is left out. Empty alts are left out.
+ */
+export function altsAcrossPages(pages, looks = new Map()) {
+  const photosOf = new Map(); // alt (lower case) -> { alt, srcs: Map(src -> Set(page)) }
+  const altsOf = new Map(); // src -> Map(alt -> Set(page))
+  for (const { path, html } of pages) {
+    const $ = load(html);
+    const marks = new Set($('header img, footer img').map((_, el) => ($(el).attr('src') ?? '').split('?')[0]).get());
+    $('main img').each((_, el) => {
+      const src = ($(el).attr('src') ?? '').split('?')[0];
+      const alt = tidy($(el).attr('alt') ?? '');
+      if (!src || src.startsWith('data:') || marks.has(src) || !alt) return;
+      const key = alt.toLowerCase();
+      if (!photosOf.has(key)) photosOf.set(key, { alt, srcs: new Map() });
+      const srcs = photosOf.get(key).srcs;
+      srcs.set(src, (srcs.get(src) ?? new Set()).add(path));
+      if (!altsOf.has(src)) altsOf.set(src, new Map());
+      const alts = altsOf.get(src);
+      alts.set(alt, (alts.get(alt) ?? new Set()).add(path));
+    });
+  }
+  // Copies of one photo (two sizes, or one saved twice) count as one photo: by look, else by name where a file's look
+  // is not known (a picture still on the original's servers beside its copy in /images/).
+  const onePhoto = (a, b) => {
+    if (looks.get(a) && looks.get(b)) {
+      const distance = apart(looks.get(a), looks.get(b));
+      return within(distance, SAME) && sameDetail(distance);
+    }
+    const [x, y] = [nameKey(a), nameKey(b)].sort((p, q) => p.length - q.length);
+    return x === y || y.startsWith(`${x}-`);
+  };
+  const shared = [];
+  for (const { alt, srcs } of photosOf.values()) {
+    const photos = [];
+    for (const [src, on] of srcs) {
+      const copy = photos.find((photo) => photo.copies.some((other) => onePhoto(src, other)));
+      if (copy) {
+        copy.copies.push(src);
+        for (const page of on) copy.pages.add(page);
+      } else photos.push({ src, copies: [src], pages: new Set(on) });
+    }
+    if (photos.length > 1) shared.push({ alt, photos: photos.map(({ src, pages }) => ({ src, pages: [...pages] })) });
+  }
+  const split = [];
+  for (const [src, alts] of altsOf) {
+    if (alts.size > 1) split.push({ src, alts: [...alts].map(([alt, on]) => ({ alt, pages: [...on] })) });
+  }
+  return { shared, split };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (process.argv.includes('--help')) {
-    console.log('usage: node scripts/check-photos.mjs [--root <build>]   fails a page of the build (default out/) that shows one photo twice');
+    console.log('usage: node scripts/check-photos.mjs [--root <build>]   fails a page of the build (default out/) that shows one photo twice; lists photos and alts to look at');
     process.exit(0);
   }
   const flag = process.argv.indexOf('--root');
@@ -150,15 +252,26 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   }
   let failed = 0;
   let alike = 0;
+  const pathOf = (file) => `/${relative(root, file)}`.replace(/index\.html$/, '');
   for (const file of pages) {
-    const path = `/${relative(root, file)}`.replace(/index\.html$/, '');
+    const path = pathOf(file);
     const found = repeatedPhotos(html.get(file), looks);
     for (const src of found.twice) console.error(`repeated: ${path} shows ${src} twice`);
     for (const pair of found.same) console.error(`repeated: ${path} shows ${pair.join(' and ')}, which look like one photo under two names`);
     for (const group of found.alike) console.log(`alike:    ${path} shows ${group.join(' and ')}: look whether they are one photo`);
+    for (const pair of found.products) console.log(`products: ${path} shows ${pair.join(' and ')} in a product grid, which look alike: look whether two products show one photo`);
     failed += found.twice.length + found.same.length;
-    alike += found.alike.length;
+    alike += found.alike.length + found.products.length;
   }
+  const short = (on) => `${on.slice(0, 3).join(' ')}${on.length > 3 ? ` +${on.length - 3}` : ''}`;
+  const alts = altsAcrossPages(pages.map((file) => ({ path: pathOf(file), html: html.get(file) })), looks);
+  for (const { alt, photos } of alts.shared) {
+    console.log(`alt:      "${alt}" is the alt of ${photos.length} different photos: ${photos.map((photo) => `${photo.src} (${short(photo.pages)})`).join(', ')}: look whether it was copied`);
+  }
+  for (const { src, alts: given } of alts.split) {
+    console.log(`alts:     ${src} has ${given.length} alts: ${given.map((entry) => `"${entry.alt}" (${short(entry.pages)})`).join(', ')}: look whether one alt fits it everywhere`);
+  }
+  alike += alts.shared.length + alts.split.length;
   console.log(`photos: ${pages.length} pages, ${failed} repeated, ${alike} to look at`);
   process.exit(failed ? 1 : 0);
 }

@@ -33,6 +33,17 @@ test("a page's own review shows however old it is, and the home page keeps to th
 test('too few reviews is no carousel on any page, and regulated health shows none', () => {
   const few = { regulatedHealth: false, reviews: { rating: 5, count: 2, url: 'https://www.example.com/reviews', fiveStar: [review('a', ['/service/']), review('b')] } };
   assert.equal(reviewDisplay(few, '/service/'), null);
+  // Five five-star reviews with words make a carousel; four do not, and nor does a review with no words.
+  const four = { regulatedHealth: false, reviews: { rating: 4.9, count: 40, url: 'https://www.example.com/reviews', fiveStar: [...POOL.slice(0, 4), { ...review('x'), text: ' ' }] } };
+  assert.equal(reviewDisplay(four, '/'), null);
+  const five = { ...four, reviews: { ...four.reviews, fiveStar: POOL.slice(0, 5) } };
+  assert.equal(reviewDisplay(five, '/').reviews.length, 5);
   const health = { regulatedHealth: true, reviews: { rating: 5, count: 40, url: 'https://www.example.com/reviews', fiveStar: POOL } };
   assert.equal(reviewDisplay(health, '/service/'), null);
+});
+
+test('the rating shows at 4.7 or more and the count at 30 or more', () => {
+  const at = (rating, count) => reviewDisplay({ regulatedHealth: false, reviews: { rating, count, url: 'https://www.example.com/reviews', fiveStar: POOL } }, '/');
+  assert.deepEqual([at(4.7, 30).rating, at(4.7, 30).count], [4.7, 30]);
+  assert.deepEqual([at(4.6, 29).rating, at(4.6, 29).count], [null, null]);
 });

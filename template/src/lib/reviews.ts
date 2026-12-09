@@ -6,8 +6,8 @@ export const REVIEW_RULES = {
   minRatingShown: 4.7,
   /** The review count is shown only at or above this. */
   minCountShown: 30,
-  /** Fewer usable five-star reviews than this and there is no carousel. */
-  minReviews: 3,
+  /** Fewer usable five-star reviews than this and there is no carousel: a carousel of two or three reads as thin. */
+  minReviews: 5,
   /** Most reviews a carousel carries. */
   maxReviews: 12,
 } as const;

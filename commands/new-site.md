@@ -16,9 +16,10 @@ The folder: `$ARGUMENTS`, else one named for the business.
 
 - The redesign command's "Throughout" holds, and so does the preview's rule on links. Tell each agent the run is a
   new site.
-- **Nothing goes on the site that the business didn't say.** Its sources are its own: its answers, its Google
-  profile, its social pages, any old site. Where it says nothing, the site stays plainly factual: a part with nothing
-  to fill is left out.
+- **Nothing about the business goes on the site that it didn't say.** Its sources are its own: its answers, its
+  Google profile, its social pages, any old site. A part about the business with nothing to fill it is left out.
+  What a page says about its subject (what a service is, how it goes, what customers ask) is written freely, in
+  general terms, as in any redesign.
 - **Competitors give structure, never content:** the pages they have, what each covers, the questions their
   customers ask. None of their words, claims or photos. Their captures sit in `competitors/`, outside `capture/`, so
   nothing on the site can cite them.
@@ -68,7 +69,8 @@ The folder: `$ARGUMENTS`, else one named for the business.
      `npm run own-files -- <their folder>` again, so their own logo stays first.
    - Their Google profile and social pages, in the browser: what each says, word for word. Their reviews as the
      redesign command's step 9 says, except for regulated health.
-   - Photos: `npm run sheet -- --capture`, and hand the `photos` agent the project.
+   - Photos: with a logo, record it as the redesign command's step 5 says; then `npm run sheet -- --capture`, and
+     hand the `photos` agent the project.
 
 5. **Plan** (`npm run -s log -- plan`). Name the industry, as the redesign command's step 7 says. Hand the `plan`
    agent the industry, the logo (or none), the photos step's hand-back, the competitors' folders and any sites the
@@ -94,10 +96,11 @@ The folder: `$ARGUMENTS`, else one named for the business.
    see it (`npm run serve`), which pages are built, what the business has to confirm, and how long the full build
    should take. Ask them to approve it or say what to change. What they say goes in `capture/answers.txt`.
 
-9. **Full build.** The redesign command's "Carry on from a preview". The plan takes in the person's changes: a page
-   they named gets a `revise` saying what to change, and a change to the look or the shared parts goes to the
-   `foundation` agent.
+9. **Full build.** The redesign command's "Carry on from a preview", up to its finish (step 10 here). The plan takes
+   in the person's changes: a page they named gets a `revise` saying what to change, and a change to the look or the
+   shared parts goes to the `foundation` agent.
 
 10. **Finish**, as the redesign command's step 14, with one change: there is no old site to compare with, so the
     report says why the site is built the way it is, from the plan's `learned`, each pointing at what the ranking
-    competitors do. A site with no domain yet says so.
+    competitors do. A site with no domain yet says so. Then offer the legal pass, as the redesign command's step 15
+    says.

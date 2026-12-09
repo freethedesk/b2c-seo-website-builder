@@ -4,6 +4,7 @@ import type { NavItem } from '@/components/layout/navigation';
 import type { Business } from '@/lib/business';
 import { loadCollection, type Entry } from '@/lib/content';
 import { MEASUREMENT_ID } from '@/lib/measure';
+import { focusSchema, shapeSchema } from '@/lib/photo-shape';
 import { imageFile, siteHelpers, splitH2, type SiteOptions } from '@/lib/site-helpers';
 import { firstSentence, relatedFor, type RelatedBlock, type RelatedPage, type RelatedPlan } from '@/lib/related';
 import type { FaqItem } from '@/types/FaqItem';
@@ -19,9 +20,11 @@ import type { FaqItem } from '@/types/FaqItem';
  * - `pages/*.md` (`pageSchema`: home and the fixed pages, any number) and `services/*.md` (`serviceSchema`), each at
  *   its live path (`path`), its frontmatter strict: a key nothing reads fails the build.
  *
- * A page is its hero, then its Markdown body (beside the call panel, or plain), then its `blocks` in order, each
- * band alternating page and muted unless it names its `band`, then the related block and the closing enquiry band. A
- * block with `after: <h2 id>` sits inside the body instead, under that section.
+ * A page is drawn in the order its frontmatter gives, which is the plan's: its hero, its Markdown body (beside the call
+ * panel, or plain), then its `blocks` in order, each band alternating page and muted unless it names its `band`, then
+ * its questions, the related block and the closing enquiry band. Any block may name a place instead: `after: <h2 id>`
+ * puts it under that body section (inside the body's column where it fits there, else the body breaks around it), and
+ * `after: hero` straight under the hero. A `faqs` block with no `items` is where the page's own questions go.
  */
 
 /* ------------------------------------------------------------------------------------------------ frontmatter */
@@ -36,8 +39,8 @@ const livePath = z.string().regex(/^\/[A-Za-z0-9_./-]*$/, 'a live path');
 /** A live path, maybe with an id ('/paving.html#pool-surrounds'). */
 const anchored = z.string().regex(/^\/[A-Za-z0-9_./-]*(#[A-Za-z0-9_-]+)?$/, 'a live path, maybe with an id');
 const band = z.enum(['page', 'muted']);
-/** A photo under the body section (h2 id) it illustrates. */
-const sectionPhoto = z.object({ file: z.string(), alt: z.string(), section: z.string() }).strict();
+/** A photo under the body section (h2 id) it illustrates; `focus`, the part its tile keeps. */
+const sectionPhoto = z.object({ file: z.string(), alt: z.string(), section: z.string(), focus: focusSchema.optional() }).strict();
 
 /** A contact line: a written `value` (with `href` to link it: a second number's tel:), or a fact of business.ts by `key`. */
 export const detailSchema = z
@@ -51,17 +54,52 @@ export const detailSchema = z
   .refine((d) => Boolean(d.value) !== Boolean(d.key), 'a detail has a value or a key, not both');
 export type Detail = z.infer<typeof detailSchema>;
 
-/** A photo by file (its alt from the site's `alts`), or with its own alt, a caption and a page it links. */
+/** A photo by file (its alt from the site's `alts`), or with its own alt, a caption, a page it links and its focus. */
 const photoRef = z.union([
   z.string(),
-  z.object({ file: z.string(), alt: z.string().optional(), caption: z.string().optional(), href: anchored.optional() }).strict(),
+  z.object({ file: z.string(), alt: z.string().optional(), caption: z.string().optional(), href: anchored.optional(), focus: focusSchema.optional() }).strict(),
 ]);
 
-const at = { id: z.string().optional(), band: band.optional() };
+/** Every block: an id for #links, its band, and its place (`after` a body section's h2 id, or `hero`). */
+const at = { id: z.string().optional(), band: band.optional(), after: z.string().optional() };
+
+/** A person: their name, role, photo and bio (Markdown, so the checks read it as the page's words). */
+const person = z
+  .object({
+    name: z.string(),
+    role: z.string().optional(),
+    image: z.string().optional(),
+    imageAlt: z.string().optional(),
+    focus: focusSchema.optional(),
+    bio: z.string().optional(),
+  })
+  .strict()
+  .refine((p) => !p.image || Boolean(p.imageAlt?.trim()), 'a person with a photo has an imageAlt');
+
+/** A small logo (a membership, a health fund, an award): its file, its alt, and the issuer's page it may link. */
+export const badgeSchema = z
+  .object({ file: z.string(), alt: z.string().min(1), href: z.string().regex(/^https?:\/\//, 'an address outside the site').optional() })
+  .strict();
+export type BadgeItem = z.infer<typeof badgeSchema>;
+
+/** A place a business serves: its name, or its name and a page of the site about it. */
+const place = z.union([z.string(), z.object({ name: z.string(), href: anchored }).strict()]);
 
 export const blockSchema = z.discriminatedUnion('type', [
-  /** Words beside a photo: an h2, paragraphs, a link. */
-  z.object({ type: z.literal('split'), ...at, title: z.string(), paragraphs: z.array(z.string()), image: z.string(), imageAlt: z.string(), link: link.optional() }).strict(),
+  /** Words beside a photo: an h2, paragraphs, a link; the photo's frame (`shape`) and the part it keeps (`focus`). */
+  z
+    .object({
+      type: z.literal('split'),
+      ...at,
+      title: z.string(),
+      paragraphs: z.array(z.string()),
+      image: z.string(),
+      imageAlt: z.string(),
+      shape: shapeSchema.optional(),
+      focus: focusSchema.optional(),
+      link: link.optional(),
+    })
+    .strict(),
   /** Needs in the customer's words, each a tile to its page. */
   z.object({ type: z.literal('picker'), ...at, title: z.string(), lead: z.string().optional(), items: z.array(link), closing: link.optional() }).strict(),
   /** Cards to pages by path (each card the page's own title, summary and photo). */
@@ -69,26 +107,34 @@ export const blockSchema = z.discriminatedUnion('type', [
     .object({
       type: z.literal('cards'),
       ...at,
-      after: z.string().optional(),
       title: z.string().optional(),
       lead: z.string().optional(),
       cards: z.array(livePath),
       columns: z.union([z.literal(2), z.literal(3), z.literal(4)]).optional(),
+      shape: shapeSchema.optional(),
       link: link.optional(),
     })
     .strict(),
   /** The Google reviews carousel (lib/reviews.ts rules), its title a label. */
-  z.object({ type: z.literal('reviews'), id: z.string().optional(), label: z.string().optional() }).strict(),
+  z.object({ type: z.literal('reviews'), id: z.string().optional(), after: z.string().optional(), label: z.string().optional() }).strict(),
   /** Numbered steps. */
   z.object({ type: z.literal('steps'), ...at, title: z.string(), lead: z.string().optional(), steps: z.array(z.object({ title: z.string(), text: z.string() }).strict()) }).strict(),
   /** A photo grid. */
   z
-    .object({ type: z.literal('photos'), ...at, after: z.string().optional(), title: z.string().optional(), lead: z.string().optional(), photos: z.array(photoRef), link: link.optional() })
+    .object({
+      type: z.literal('photos'),
+      ...at,
+      title: z.string().optional(),
+      lead: z.string().optional(),
+      photos: z.array(photoRef),
+      shape: shapeSchema.optional(),
+      link: link.optional(),
+    })
     .strict(),
   /** Where the business works: an h2 and text beside contact lines. */
   z.object({ type: z.literal('area'), ...at, title: z.string(), text: z.string(), lines: z.array(detailSchema) }).strict(),
-  /** Questions. */
-  z.object({ type: z.literal('faqs'), ...at, title: z.string(), kicker: z.string().optional(), items: z.array(faq) }).strict(),
+  /** Questions: its own `items` (with a `title`), or none, for the page's own `faqs` (and `faqsTitle`) in this place. */
+  z.object({ type: z.literal('faqs'), ...at, title: z.string().optional(), kicker: z.string().optional(), items: z.array(faq).optional() }).strict(),
   /** The contact page's form beside its contact details. */
   z
     .object({
@@ -158,8 +204,35 @@ export const blockSchema = z.discriminatedUnion('type', [
       link: link.optional(),
     })
     .strict(),
-  /** A one-off component the page's route names (`custom` in contentRoutes / homeRoute); the exception, with a reason. */
-  z.object({ type: z.literal('custom'), ...at, after: z.string().optional(), name: z.string() }).strict(),
+  /** People: each photo beside their name, role and bio (a team, or the owner). `shape` frames every photo. */
+  z
+    .object({ type: z.literal('people'), ...at, title: z.string().optional(), lead: z.string().optional(), people: z.array(person).min(1), shape: shapeSchema.optional() })
+    .strict(),
+  /** Small logos in a row, each at its own size: memberships, health funds accepted, suppliers' marks, awards. */
+  z
+    .object({ type: z.literal('badges'), ...at, title: z.string().optional(), lead: z.string().optional(), label: z.string().optional(), items: z.array(badgeSchema).min(1) })
+    .strict(),
+  /**
+   * The suburbs or areas the business serves: `areas`, or `groups` of them under a title each; `map` true for the
+   * business's map (business.ts mapEmbed) beside them, or the address of an embed of the area itself; `note` a line under.
+   */
+  z
+    .object({
+      type: z.literal('service-area'),
+      ...at,
+      title: z.string().optional(),
+      lead: z.string().optional(),
+      areas: z.array(place).optional(),
+      groups: z.array(z.object({ title: z.string(), areas: z.array(place).min(1) }).strict()).optional(),
+      map: z.union([z.boolean(), z.string().regex(/^https:\/\//, 'an embed address')]).optional(),
+      note: z.string().optional(),
+    })
+    .strict(),
+  /**
+   * A one-off component the page's route names (`custom` in contentRoutes / homeRoute); the exception, with a reason.
+   * It is given its band and id as a library block is, its `title`, and its `settings` as written.
+   */
+  z.object({ type: z.literal('custom'), ...at, name: z.string(), title: z.string().optional(), settings: z.record(z.string(), z.unknown()).optional() }).strict(),
 ]);
 export type Block = z.infer<typeof blockSchema>;
 
@@ -176,6 +249,9 @@ const common = {
   /** '' or absent for a page with no photo of its own. */
   image: z.string().default(''),
   imageAlt: z.string().default(''),
+  /** The hero photo's frame (`own` keeps its shape) and the part it keeps; its cards' photos keep the same part. */
+  imageShape: shapeSchema.optional(),
+  imageFocus: focusSchema.optional(),
   /** The hero's kicker. */
   kicker: z.string().optional(),
   /** Body sections (h2 and h3 ids, in order) that links and redirects target; checked against the body. */
@@ -244,6 +320,13 @@ export interface FooterSignupSettings {
   send?: { action: string; emailName: string; fields?: Record<string, string> };
 }
 
+/** A row of small logos (BadgeRow): a line above them, and each logo's file, alt and the issuer's page it may link. */
+export interface BadgeSettings {
+  /** A short line above the logos: "Members of", "Health funds we accept". */
+  label?: string;
+  items: BadgeItem[];
+}
+
 export interface SiteSettings {
   nav: NavItem[];
   /** False: no strip above the header. Default: on a desktop, a strip with the hours and the address (InfoBar). */
@@ -259,6 +342,8 @@ export interface SiteSettings {
     social?: boolean;
     /** A newsletter sign-up box at the top of the footer, where the original has a sign-up. */
     signup?: FooterSignupSettings;
+    /** Small logos under the blurb: a membership, an award. */
+    badges?: BadgeSettings;
   };
   /** Default: /favicon.png when the file exists. */
   favicon?: string;
@@ -283,6 +368,11 @@ export interface SiteSettings {
     text: string;
     /** The line under the form; false for none. Default: that the preview sends and stores nothing. */
     note?: string | false;
+    /**
+     * Small logos beside the form, under the call and email lines (and in the contact block's details): health funds
+     * accepted, a membership. Left out on a page with a `badges` block of its own.
+     */
+    badges?: BadgeSettings;
   };
   paths?: SiteOptions;
 }
@@ -364,12 +454,21 @@ export function defineSite({ business, settings, related }: { business: Business
         if (!byKey.has(pathKey(page))) throw new Error(`${S}: the review by ${review.author} is about ${page}, no page of the site`);
       }
     }
+    for (const [part, row] of [['footer', settings.footer.badges], ['enquiry', settings.enquiry.badges]] as const) {
+      for (const badge of row?.items ?? []) {
+        helpers.size(badge.file);
+        if (!badge.alt.trim()) throw new Error(`${S} data.ts: the ${part} badge ${badge.file} has no alt`);
+      }
+    }
     const used: [string, string, string][] = [];
     for (const e of entries) {
       const d = e.data;
       const from = where(e);
       const ids = [...e.html.matchAll(/<h([23])[^>]*\sid="([^"]+)"/g)].map((m) => ({ level: m[1], id: m[2] }));
       const h2 = new Set(splitH2(e.html).map((p) => p.id).filter(Boolean));
+      const faqsHere = d.blocks.filter((b) => b.type === 'faqs' && !b.items);
+      if (faqsHere.length > 1) throw new Error(`${from}: two faqs blocks without items: the page's questions go in one place`);
+      if (faqsHere.length && !d.faqs.length) throw new Error(`${from}: a faqs block without items, and the page has no faqs`);
       if (d.sections) {
         for (const h of ids) if (h.level === '2' && !d.sections.includes(h.id)) throw new Error(`${from}: h2 #${h.id} is not in sections`);
         const order = ids.map((h) => h.id).filter((id) => d.sections!.includes(id));
@@ -379,7 +478,15 @@ export function defineSite({ business, settings, related }: { business: Business
       if (d.image) used.push([from, d.image, d.imageAlt]);
       for (const ph of d.photos) used.push([from, ph.file, ph.alt]);
       for (const b of d.blocks) {
-        if ('after' in b && b.after && !h2.has(b.after)) throw new Error(`${from}: no section '${b.after}' to put a ${b.type} block after`);
+        if (b.after && !h2.has(b.after) && b.after !== 'hero') throw new Error(`${from}: no section '${b.after}' to put a ${b.type} block after`);
+        if (b.type === 'faqs' && b.items && !b.title) throw new Error(`${from}: a faqs block with items has a title`);
+        if (b.type === 'people') for (const p of b.people) if (p.image) used.push([from, p.image, p.imageAlt!]);
+        if (b.type === 'badges') b.items.forEach((badge) => helpers.size(badge.file));
+        if (b.type === 'service-area') {
+          if (Boolean(b.areas?.length) === Boolean(b.groups?.length)) throw new Error(`${from}: a service-area block has areas or groups, one of the two`);
+          for (const a of [...(b.areas ?? []), ...(b.groups ?? []).flatMap((g) => g.areas)]) if (typeof a !== 'string') known(a.href, from);
+          if (b.map === true && !business.mapEmbed) throw new Error(`${from}: a service-area block wants the map, but business.ts has no mapEmbed`);
+        }
         if (b.type === 'cards') b.cards.forEach((c) => known(c, from));
         if (b.type === 'picker') [...b.items, ...(b.closing ? [b.closing] : [])].forEach((i) => known(i.href, from));
         if ('link' in b && b.link) known(b.link.href, from);
@@ -448,6 +555,7 @@ export function defineSite({ business, settings, related }: { business: Business
     const files = [e.data.image, ...e.data.photos.map((ph) => ph.file)];
     for (const b of e.data.blocks) {
       if (b.type === 'split') files.push(b.image);
+      if (b.type === 'people') files.push(...b.people.map((p) => p.image ?? ''));
       if (b.type === 'photos') files.push(...b.photos.map((ph) => (typeof ph === 'string' ? ph : ph.file)));
       if (b.type === 'cards') files.push(...b.cards.map((c) => byKey.get(pathKey(c))?.data.image ?? ''));
     }
@@ -468,7 +576,8 @@ export function defineSite({ business, settings, related }: { business: Business
       const alt = file ? alts[file] : d.imageAlt;
       if (file && !alt) throw new Error(`${S} related.ts: no alt for ${file}`);
       const src = file ?? d.image;
-      return { path: d.path, title: d.title, line, topic, ...(src && !shown.has(imageFile(src)) ? { image: { src: helpers.asset(src), alt } } : {}) };
+      const focus = file ? undefined : d.imageFocus;
+      return { path: d.path, title: d.title, line, topic, ...(src && !shown.has(imageFile(src)) ? { image: { src: helpers.asset(src), alt, ...(focus ? { focus } : {}) } } : {}) };
     });
   }
 

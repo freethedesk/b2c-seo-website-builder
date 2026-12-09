@@ -68,13 +68,16 @@ export function PageHero({
   );
 }
 
-/** A content page: the Markdown body (or other content) beside a sticky aside of panels. */
-export function ArticleLayout({ children, aside }: { children: ReactNode; aside: ReactNode }) {
+/**
+ * A content page: the Markdown body (or other content) beside a sticky aside of panels. With no `aside` the body keeps
+ * the same column, for the rest of a body that a band broke (a form placed after one of its sections).
+ */
+export function ArticleLayout({ children, aside, band = 'page' }: { children: ReactNode; aside?: ReactNode; band?: 'page' | 'muted' }) {
   return (
-    <section className="bg-surface-page py-section">
+    <section className={cn('py-section', band === 'muted' ? 'bg-surface-muted' : 'bg-surface-page')}>
       <div className="site-shell grid items-start gap-2xl lg:grid-cols-[minmax(0,1fr)_minmax(0,0.42fr)]">
         <div className="min-w-0">{children}</div>
-        <aside className="grid gap-l lg:sticky lg:top-[calc(var(--header-height-lg)+var(--space-l))]">{aside}</aside>
+        {aside && <aside className="grid gap-l lg:sticky lg:top-[calc(var(--header-height-lg)+var(--space-l))]">{aside}</aside>}
       </div>
     </section>
   );
@@ -299,7 +302,7 @@ export function Timetable({ days }: { days: { day: string; classes: { time: stri
 /** Products the business stocks, each with its photo and a line. */
 export function ProductGrid({ products }: { products: { name: string; image: string; text: string }[] }) {
   return (
-    <div className="grid gap-m sm:grid-cols-2 lg:grid-cols-3">
+    <div data-area="products" className="grid gap-m sm:grid-cols-2 lg:grid-cols-3">
       {products.map((p) => (
         <div key={p.name} className="grid grid-cols-[88px_minmax(0,1fr)] gap-m rounded-md border border-border-default bg-surface-page p-m">
           <Image src={p.image} alt={p.name} width={88} height={88} className="size-22 rounded-sm object-contain" />

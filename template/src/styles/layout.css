@@ -42,3 +42,21 @@
     @apply flex min-h-[var(--tap-min)] items-center text-text-muted transition-colors hover:text-text-action lg:inline lg:min-h-0;
   }
 }
+
+/* The home hero's --site-hero-bg: a colour, a gradient or a url(), over the muted surface the section carries. The
+   value is tried as a colour and as an image on a layer under the content: whichever it is not, is invalid there and
+   draws nothing. Unset, neither draws, and the muted surface shows. */
+@layer components {
+  .hero-bg {
+    position: relative;
+    isolation: isolate;
+  }
+  .hero-bg::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-color: var(--site-hero-bg);
+    background-image: var(--site-hero-bg);
+  }
+}

@@ -21,6 +21,8 @@
  *   --new          only the new and changed pages: a page carried from a preview (`carried`) with nothing to change
  *                  (no `revise`) and the same words as at the last check (.built/pages/) was checked then, so it leaves
  *                  the index, the copies and figures.txt. One whose words changed since is read again
+ *   --changed      only the pages whose words changed since the last check (.built/pages/): after a change to a site
+ *                  already checked, such as the legal pass's
  *   --parts <n>    more than n pages to check: split them into parts of n at most, each read by its own fact check.
  *                  .built/pairs/part-<k>.txt lists a part's pairs, its copies' sentences and its pages' figures
  *   --project <folder>   the project (default: the folder this script is in)
@@ -37,11 +39,12 @@ import { namedSources, sourceName } from './capture/sources.mjs';
 const option = (name) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : null);
 const project = resolve(option('--project') ?? fileURLToPath(new URL('..', import.meta.url)));
 if (process.argv.includes('--help')) {
-  console.log('usage: node scripts/built-text.mjs [--root <build>] [--new] [--parts <n>]   writes .built/ from the built site (default out/)');
+  console.log('usage: node scripts/built-text.mjs [--root <build>] [--new | --changed] [--parts <n>]   writes .built/ from the built site (default out/)');
   process.exit(0);
 }
 const root = resolve(project, option('--root') ?? 'out');
 const onlyNew = process.argv.includes('--new');
+const onlyChanged = process.argv.includes('--changed');
 const partSize = Number(option('--parts')) || 0;
 if (!existsSync(root)) {
   console.error(`built-text: no build at ${root} (run: npm run build)`);
@@ -71,7 +74,7 @@ const pages = files.map((file) => {
 const out = join(project, '.built');
 // Each page's words at the last check, before they are written again.
 const before = new Map();
-if (onlyNew && existsSync(join(out, 'index.json'))) {
+if ((onlyNew || onlyChanged) && existsSync(join(out, 'index.json'))) {
   for (const [path, file] of Object.entries(JSON.parse(readFileSync(join(out, 'index.json'), 'utf8')))) {
     if (existsSync(join(out, file))) before.set(key(path), readFileSync(join(out, file), 'utf8'));
   }
@@ -90,9 +93,11 @@ for (const page of pages) {
   index[page.path] = `pages/${name}.txt`;
   texts.set(key(page.path), { name, text });
 }
-// The plan's pages the fact check reads: not a stub, and with --new not a carried page left as it was.
-const unchanged = (page) => page.carried && !page.revise && before.get(key(page.path)) === texts.get(key(page.path))?.text;
-const checked = (plan?.pages ?? []).filter((page) => !page.stub && !(onlyNew && unchanged(page)));
+// The plan's pages the fact check reads: not a stub; with --new not a carried page left as it was; with --changed
+// not a page whose words are as they were at the last check.
+const same = (page) => before.get(key(page.path)) === texts.get(key(page.path))?.text;
+const unchanged = (page) => page.carried && !page.revise && same(page);
+const checked = (plan?.pages ?? []).filter((page) => !page.stub && !(onlyNew && unchanged(page)) && !(onlyChanged && same(page)));
 const changed = onlyNew ? checked.filter((page) => page.carried && !page.revise && texts.has(key(page.path))).length : 0;
 if (shared.size) writeFileSync(join(out, 'shared.txt'), tidy(renderShared(pages, shared, 'the built site')));
 writeFileSync(join(out, 'index.json'), `${JSON.stringify(index, null, 1)}\n`);
@@ -141,6 +146,7 @@ console.log(
   `built-text: ${pages.length} pages -> .built/${shared.size ? ' (shared lines in .built/shared.txt)' : ''}${pairs ? `, ${pairs.text}` : ''}` +
     `${figures === null ? '' : `, ${figures.length} figures not in the capture (.built/figures.txt)`}` +
     `${onlyNew ? `, ${(plan?.pages ?? []).filter((page) => !page.stub).length - checked.length} carried pages left out (--new)${changed ? `, ${changed} carried pages read again: their words changed` : ''}` : ''}` +
+    `${onlyChanged ? `, ${checked.length} pages changed since the last check (--changed)` : ''}` +
     `${partSize ? (partCount > 1 ? `. ${partCount} parts: .built/pairs/part-1.txt to part-${partCount}.txt` : '. One part: no split') : ''}`,
 );
 

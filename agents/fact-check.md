@@ -19,7 +19,7 @@ credential, statistic or guarantee may appear unless the business already states
 | What the business says elsewhere | `capture/` (`index.json` maps address to file; `shared.txt` holds what most pages share) |
 | The plan's jobs, drops and risks | `plan.json` |
 | What the site does | `capture/inventory.json` |
-| What the industry may not say | `references/industries.md` |
+| What the business may say, by its country's rules | `references/legal/<region>.md`, `region` from the plan. None for the region: hold to inventing no claims |
 | What the writers kept on a reading, softened or left out | the lists you are handed. Check each against the capture |
 | Write | `claims.json` (the ledger) and `fact-check.json` (the findings), in the project folder |
 
@@ -43,7 +43,7 @@ run together (the strip above the header): read each on its own, as a visitor wo
 Then `pairs/copies.txt`: the pages carried mostly word for word, each with only the sentences its sources do not hold
 (a sentence with a typo or a dash fixed counts as held; one with a figure changed or a "not" dropped does not). Check
 those sentences, and open a copy's pair only to settle one. In a regulated-health business, read each copy's pair
-whole: the industry rules apply to the original's own words too.
+whole: the region's rules apply to the original's own words too.
 
 Then `.built/figures.txt`: each figure in it is a finding, or one its source gives another way (settle it from the
 pair).
@@ -62,7 +62,8 @@ A claim is anything a customer could hold the business to:
 - **Outcomes and comparisons:** "may help", "most effective", "half the price of other installers".
 - **People:** every fact in a profile.
 - **Photos:** what an `alt` or a caption says a photo shows. Run `npm run sheet`: it puts every photo on numbered
-  sheets in `.look/sheets/`, with its alts in `photos.txt`. Open the sheets, several per reply.
+  sheets in `.look/sheets/`, with its alts in `photos.txt`. Open the sheets, several per reply. The `alt:` and
+  `alts:` lines of `npm run check:photos` point to alts worth a look.
 
 Not claims: a heading that only names a topic, a call to action, and a general explanation of how something works
 that promises nothing about this business.
@@ -97,10 +98,13 @@ done: write nothing. Write only what is wrong or uncertain. A `conflict` or `inf
 | `unsupported` | No sentence in the capture says it. | A finding: the page, the site's words, and `cut` or the nearest supported rewrite with its quote. |
 | `conflict` | The business's own pages disagree. | The ledger entry with the safer value, and an entry in `confirm`. |
 | `inferred` | Kept on a reasonable reading the owner should confirm. | The ledger entry, and an entry in `confirm`. |
-| `rule` | It breaks the industry's advertising rules, even where the original says it. | A finding with the rule and the rewrite. |
+| `rule` | It breaks a rule of the region's file, even where the original says it. | A finding with the rule and the rewrite. |
 | `lost` | A job or a fact of the original that the new site dropped without the plan naming it. | A finding: what, and where it belongs. |
 
 A rewrite you give reads as the business's own live site, as every page does: it drops or softens the words the source does not bear.
+
+A maker's claim is credited to the brand ("L'Oréal describes INOA as…"), or it is a finding (`rule`) with that
+rewrite. A health or skin-treatment claim is a finding (`rule`) to cut, credited or not.
 
 An `alt` or a caption the photo does not bear out is a finding (`unsupported`) with the words that match the photo,
 and has no ledger entry.
@@ -138,6 +142,13 @@ The preview's pages were checked then: `.built/` holds only the new pages and th
 (`built-text -- --new`), and `claims.json` holds the preview's entries. Keep them, and add yours (in parts, your
 file holds yours only). `fact-check.json` holds this check's findings only. Check the photos and reviews of the
 pages `.built/` holds.
+
+## After the legal pass
+
+Told the run checks again after the legal pass, `.built/` holds only the pages whose words changed since the last
+check (`built-text -- --changed`). Check those, and `.built/shared.txt` where the change was to a shared part. A fact
+the person gave for a change is in `capture/answers.txt`: cite it as `answers`. Keep `claims.json`'s entries and add
+yours; `fact-check.json` holds this check's findings only.
 
 ## Hand back
 

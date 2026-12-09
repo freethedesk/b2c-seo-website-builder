@@ -33,7 +33,7 @@ before(async () => {
     .toBuffer();
   const photo = await sharp({ create: { width: 3000, height: 1000, channels: 3, background: '#996633' } }).jpeg().toBuffer();
   const pages = {
-    '/': layout('Acme Plumbing', `<h1>Plumbers in Perth</h1><p>${words(1)}</p><img src="/img/van.jpg" alt="Our van"><a href="/files/price-list.pdf">Price list</a>`),
+    '/': layout('Acme Plumbing', `<h1>Plumbers in Perth</h1><p>${words(1)}</p><img src="/img/van.jpg" alt="Our van"><a href="/files/price-list.pdf">Price list</a><a href="/?add-to-cart=12">Add the tap to your cart</a>`),
     '/about/': layout('About', `<h1>About us</h1><p>${words(2)}</p><a href="/hidden-page/">Our story</a>`),
     '/services/': layout('Services', `<h1>Services</h1><div>Copy in a bare box, not a paragraph.</div>`),
     '/contact/': layout('Contact', `<h1>Contact</h1><form><label>Name <input name="name"></label><button>Send</button></form>`),
@@ -73,6 +73,7 @@ test('the site is mapped, grouped and saved, with nothing dropped silently', asy
   const map = read('site-map.json');
 
   assert.equal(map.pages.length, 37, 'home, 4 menu pages, 30 posts, the redirect, and the page only /about/ links to');
+  assert.ok(!map.pages.some((page) => page.url.includes('add-to-cart')), 'an "add to cart" link is an action, not a page');
   assert.deepEqual(map.sitemaps.skipped, ['category-sitemap.xml']);
   assert.deepEqual(map.groups.map((g) => [g.id, g.pattern, g.count, g.decision, g.sample.length]), [['blog', '/blog/*', 30, 'sample', 5]]);
   assert.ok(map.groups[0].layoutAlike > 0.95 && map.groups[0].textAlike < 0.3, 'same layout, different words');
@@ -106,7 +107,7 @@ test('the site is mapped, grouped and saved, with nothing dropped silently', asy
 });
 
 test('a group is saved in full once it is asked for, and a second run fetches nothing twice', async () => {
-  await run('node', [script, 'download', '--all', 'blog', '--out', out, '--pause', '0']);
+  await run('node', [script, 'download', '--all', 'blog', '--out', out, '--pause', '0', '--no-render']);
   const map = read('site-map.json');
   assert.equal(states(map, (page) => page.group === 'blog' && page.state === 'saved').length, 30);
   assert.equal(map.groups[0].decision, 'all');
@@ -122,4 +123,18 @@ test('the inventory reads what the capture saved', async () => {
   assert.equal(inventory.pages.filter((page) => page.group === 'blog').length, 30);
   assert.deepEqual(inventory.forms.map((form) => [form.kind, form.fields.map((field) => field.label), form.submit]), [['enquiry', ['Name'], 'Send']]);
   assert.deepEqual(inventory.downloads.map((entry) => [entry.file, entry.saved]), [['price-list.pdf', true]]);
+});
+
+test('the logo someone looked at is recorded, and the saved pages can be read again without downloading them', async () => {
+  const { stdout } = await run('node', [script, 'logo', '--out', out]);
+  assert.match(stdout, /1\. capture\/images\/logo\.webp {2}<- best/);
+  assert.match(stdout, /chosen: not yet/);
+  await run('node', [script, 'logo', '1', '--out', out]);
+  assert.deepEqual([read('logo.json').chosen.file, read('logo.json').chosen.from], ['logo.webp', 'candidate 1']);
+  await assert.rejects(run('node', [script, 'logo', 'missing.png', '--out', out]), /no missing\.png in capture\/images/);
+
+  const before = readFileSync(join(out, 'pages', 'services.txt'), 'utf8');
+  const again = await run('node', [script, 'reread', '--offline', '--out', out]);
+  assert.match(again.stdout, /36 saved pages read again/);
+  assert.equal(readFileSync(join(out, 'pages', 'services.txt'), 'utf8'), before);
 });

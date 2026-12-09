@@ -35,6 +35,55 @@ export function originalOf(url) {
   }
 }
 
+/*
+ * A copy of a picture made at another size is named for its size: WordPress `-1024x768` and `-scaled`, Duda and
+ * GoDaddy `-1920w`, Webflow `-p-500`. Cut off, the names of every size of a picture are one.
+ */
+const SIZE_SUFFIX = /(?:-(?:\d{2,4}x\d{2,4}|scaled|\d{2,4}w|p-\d{3,4}))+$/i;
+export const unsized = (stem) => String(stem).replace(SIZE_SUFFIX, '');
+
+/* Hosts that serve another host's files, or one builder's files under several names. */
+const MIRRORS = [
+  [/^i\d\.wp\.com$/, (path) => {
+    const [, host, rest] = /^\/([^/]+)(\/.*)$/.exec(path) ?? [];
+    return host ? [host.replace(/^www\./, ''), rest] : null;
+  }],
+  [/(^|\.)(l?irp\.cdn-website\.com|irp-cdn\.multiscreensite\.com|cdn-website\.com|multiscreensite\.com)$/, (path) => ['cdn-website', path]],
+];
+
+/**
+ * One key for every copy of one picture: its address without the size it was cut to, whatever host, folder or query
+ * serves it. A Wix address with its transform (/v1/fill/w_600,h_230/...) is its media file; a query on an image
+ * file (?fit=410,460, ?format=1500w) is a resize; the size in the name is cut off. A query on an address that is not
+ * an image file names the picture, so it stays.
+ */
+export function pictureKey(address) {
+  let url;
+  try {
+    url = new URL(originalOf(address));
+  } catch {
+    return String(address);
+  }
+  let host = url.hostname.toLowerCase().replace(/^www\./, '');
+  let path = url.pathname.replace(/\/{2,}/g, '/');
+  for (const [pattern, move] of MIRRORS) {
+    const moved = pattern.test(host) && move(path);
+    if (moved) [host, path] = moved;
+  }
+  let name = path.slice(path.lastIndexOf('/') + 1);
+  try {
+    name = decodeURIComponent(name);
+  } catch {
+    /* Keep the name as written. */
+  }
+  const ext = extname(name);
+  const image = /^\.(jpe?g|png|webp|gif|avif|svg|tiff?|bmp|heic)$/i.test(ext) || /\/media\/[^/]+$/.test(path);
+  return `${host}${path.slice(0, path.lastIndexOf('/') + 1)}${unsized(basename(name, ext)).toLowerCase()}${image ? '' : url.search}`;
+}
+
+/** One key for every saved size of a picture, by the saved file's name: `van-1024x576.webp` is a size of `van.webp`. */
+export const fileKey = (file) => unsized(String(file).replace(/\.[^.]+$/, '')).toLowerCase();
+
 function nameParts(url) {
   let path = new URL(url).pathname;
   try {

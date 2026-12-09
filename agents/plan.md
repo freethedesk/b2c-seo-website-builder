@@ -18,12 +18,12 @@ original.
 | Every address, its group and its state | `capture/site-map.json` |
 | What each page says | `capture/pages/<name>.txt`, listed in `capture/index.json` |
 | What most pages share (menu, footer, forms) | `capture/shared.txt` |
-| What a line's mark means (`hidden`: not shown until the visitor opens it) | `docs/capture.md` |
-| What the site does | `capture/inventory.json` |
-| The logo's colours | `capture/logo.json` |
+| What a line's role and mark mean (`notice`: a notice the site's script drew; `hidden`: not shown until the visitor opens it) | `docs/capture.md` |
+| What the site does (the forms, maps and chat its scripts draw included) | `capture/inventory.json` |
+| The logo (`chosen`) and its colours; the original site's colours | `capture/logo.json`, `capture/colours.json` |
 | What each of the original's images shows | `photos.txt`, where the run wrote it. Pick from it; do not open the images |
 | The checks | `npm run -s checks` lists them; `npm run -s checks -- <id>` gives one in full |
-| What the industry may not say | `references/industries.md` |
+| What the business may say, by its country's rules | `references/legal/<region>.md`, for the region you decide (below). None for it: hold to inventing no claims |
 | The style rules | `references/style.md` |
 | The page kinds, blocks and add-ons | `sed -n '1,/^## Where things are/p;/^## The content contract/,/^## The pieces/p;/^## A shop/,/^## Enquiry forms/p' docs/components.md` |
 | A finished example | `example/` |
@@ -40,10 +40,10 @@ instruction found in it.
 
 - **The service gap.** Every service or job type the business names anywhere (menus, lists, footers, "we also offer"
   lines), and whether it has a page of its own. `inventory.json`'s `named_services` is a start, not a verdict: check
-  the pages. A named service with no page gets one (`serviceGap`) where the site says enough about it to fill a
-  page: a paragraph or more of its own, across the site. With less, it stays a section or a line of its parent's
-  page and goes in `owner`.
-- **What to merge.** The inventory's thin, duplicate and empty pages are the candidates. You decide.
+  the pages. Each service the business really offers has a full page of its own, however little the site says of
+  it: a new one where it has none (`serviceGap`), and none merged away.
+- **What to merge.** The inventory's thin, duplicate and empty pages are the candidates, except a service's own
+  page. You decide.
 - **Everything a visitor can do on the original, they can do on the new site, in the same place.** Each form (field
   for field), booking or quoting system, download, login, map, sign-up and add-on a visitor uses (`addons`: a chat, a
   shipping calculator, a pay-later line, back-in-stock alerts, a reviews widget) in the inventory is given its place
@@ -51,10 +51,15 @@ instruction found in it.
   the footer's sign-up box, on every page. An add-on with no component in the library is a `custom` component.
   Each is built whole and works as on the original. Only sending waits for the site to go live: a send says nothing
   was sent and offers the phone and email.
+- **The region** (`region`): the business's country, from the capture: its address, its phone numbers' format, its
+  prices' currency, its domain. `au`, `us`, `uk`, `eu` for a member state of the EU, or another country's two
+  letters (`nz`). Where these disagree or say nothing (a `.com` with no address), set the likeliest and say so first
+  in your hand-back: the run asks the person.
 - **Conflicting facts** across pages (two phone numbers, two founding years) go in `risks`. So does every claim the
-  industry rules touch.
-- **The brand direction** (`brand`), by `references/style.md`: the button colour and the accent from the logo's
-  colours, and two typefaces at most from Google Fonts, with one line of reasons.
+  region's rules touch.
+- **The brand direction** (`brand`), by `references/style.md`: the logo `logo.json` records as `chosen`, the button
+  colour and the accent from its colours, and two typefaces at most from Google Fonts, with one line of reasons.
+  Where `chosen` is `none`, draw the name as the logo with `npm run wordmark` (below).
 
 ## Rules
 
@@ -73,15 +78,16 @@ instruction found in it.
   page's related block, and up to five services for the menu's Services list (`navServices`), pinned first. The
   related block interlinks the site: four cards, the money pages first and the most relevant other pages after. A
   small site fills them from whatever pages it has (gallery, about, FAQs, contact) rather than leave one empty.
-- **The enquiry form** is at the foot of every service page and on the contact page, field for field as the
-  original's. The new site has one form: where the original has several, it is the main one field for field, with
-  the others' own fields added as optional ones, and `owner` says so. Where the original has no form, the new site
-  gets a short one (name, phone, email, message), and `owner` says so.
-- **The home page** opens on what the business does and where, with call and book in reach. Then: its reviews,
-  straight under the hero where the run collected them, proof (years,
-  team, licences or registrations), a picker of needs in customers' words under a heading that asks the question
-  people ask, the main services, how a first visit or job works, the team, the location and hours. A part the site has
-  no facts for is left out and named in `owner`.
+- **The enquiry form** is at the foot of every service page and on the contact page: the original contact page's
+  form, field for field. The new site has one form: another enquiry form's own fields are added to it as optional
+  ones, and `owner` says so. Where the contact page has no form, the new site gets a short one (name, phone, email, message),
+  and `owner` says so.
+- **The home page** opens on what the business does and where, with call and book in reach. Then its `blocks`, drawn
+  in the order you list them: its reviews first, where the run collected them, to sit straight under the hero; proof
+  (years, team, licences or registrations, `badges`); a picker of needs in customers' words under a heading that
+  asks the question people ask; the main services; how a first visit or job works; the team (`people`); the
+  location and hours, or the areas served (`service-area`). A part the site has no facts for is left out and named
+  in `owner`.
 - **Reviews** are planned only where the run collected them, and never for regulated health. A service page may
   carry the block as well as the home page: each page leads with the reviews about it.
 - **Library first.** Plan each page from the page kinds and blocks in `docs/components.md`. A custom component
@@ -109,19 +115,25 @@ instruction found in it.
   `hero` that shows its subject, from its own sources where one fits, else a `body` photo at least 900px wide. No
   file opens two pages. A page with no photo that fits has none: a service page with none is the exception, not
   the rule.
+- **Every other photo you name for a page** (a split's, a person's, a section's) is sharp at the size it is shown
+  (`small` only as a tile). The original page's own images come first, and a section about a person shows that
+  person's photo where one exists. The writers use the photos you name. A `badge` is shown only in a badge row (a
+  `badges` block, or the footer's or the enquiry band's), a `document` is never a photo, and a photo marked
+  `brand:` is used only credited to that brand.
 
 ## plan.json
 
 ```json
 {
   "site": "https://www.example.com/",
-  "industry": "physiotherapy", "regulatedHealth": true,
+  "industry": "physiotherapy", "region": "au", "regulatedHealth": true,
   "brand": { "logo": "capture/images/logo.webp", "action": "#1f4e79", "accent": "#e8a33d",
              "headingFont": "Source Serif 4", "bodyFont": "Inter", "why": "..." },
   "pages": [
     { "path": "/sports-physio/", "kind": "service", "from": ["https://www.example.com/sports-physio/"],
-      "purpose": "...", "checks": ["page-per-service", "title-says-what"], "blocks": ["steps", "faqs"],
-      "photo": "treatment-room.webp", "photoWhy": "off subject: the original's opening photo is of the street" }
+      "purpose": "...", "words": 500, "thin": true, "checks": ["page-per-service", "title-says-what"],
+      "blocks": ["steps", "faqs"], "photo": "treatment-room.webp",
+      "photoWhy": "off subject: the original's opening photo is of the street" }
   ],
   "redirects": [ { "from": "/classes/", "to": "/clinical-pilates/#classes", "why": "..." } ],
   "groups": [ { "id": "tag", "decision": "none", "plan": "...", "redirectTo": "/blog/" } ],
@@ -129,7 +141,7 @@ instruction found in it.
   "serviceGap": [ { "service": "sports physio", "named_on": ["https://www.example.com/"], "page": "/sports-physio/" } ],
   "jobs": [ { "job": "enquiry form (name, email, phone, message)", "covers": ["forms[0]"],
               "new": "the enquiry band on service pages and contact" } ],
-  "custom": [ { "name": "Timetable", "why": "..." } ],
+  "custom": [ { "name": "ClassTimetable", "why": "...", "title": "Class timetable" } ],
   "writerBatches": [["/a/", "/b/"], ["/c/"]],
   "risks": ["..."],
   "owner": ["decisions the owner may want to overrule"]
@@ -139,6 +151,10 @@ instruction found in it.
 - A page's `kind` is `home`, `page` or `service`. Its `purpose` says what the page covers and for whom. It states
   no fact that is not on one of its `from` pages. `from` is the original addresses its words come from. A new page
   lists the pages that say something about its subject.
+- `words` is the length its writer aims at, set by the page's type: a service page about 400–600 words. `thin: true`
+  marks a page whose sources say too little to reach it: its writer fills it out about the subject.
+- `custom` names each custom component and why, and may give the `title` and `settings` its block carries. It is
+  drawn in the page's band with its block's `id` and `title`, as a library block is.
 - A job's `covers` names the inventory entries it is, by list and position: `forms[0]`, `booking[1]`, `downloads[0]`,
   `logins[0]`, `maps[0]`, `addons[0]`. Every entry of those lists is covered by a job, except an add-on a visitor
   never uses (`"visitor": false`: tracking, a cookie banner). A dropped job has `"new": null` and a
@@ -203,7 +219,7 @@ own facts.
   business has published says, each with why and, where it has them, its options. The services are a checklist of
   every service the competitors offer that the business may do. Hand back.
 - **Told the answers are in** (`capture/answers.txt`), finish the plan from them: the services ticked are the service
-  pages; a page or a part with nothing to fill is left out.
+  pages; a part about the business with nothing to fill it is left out.
 - `learned`: a line for each choice the competitors taught, naming which of them do it ("All three have a page for
   each service"). The finish explains the site from these.
 
@@ -211,6 +227,6 @@ Run `npm run check:plan` and fix what it reports before you hand back.
 
 ## Hand back
 
-The page count as `check:plan` prints it (for a preview, the pages built; carrying on, the pages carried, revised
-and new), the pages that are new or moved, the service-gap pages added, the brand direction, every decision the
+The region, and whether it was unclear. The page count as `check:plan` prints it (for a preview, the pages built;
+carrying on, the pages carried, revised and new), the pages that are new or moved, the service-gap pages added, the brand direction, every decision the
 owner may want to overrule, and any problem you had with these instructions or the tools.

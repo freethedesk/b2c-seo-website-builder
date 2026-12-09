@@ -153,7 +153,7 @@ export function Hero({
   badge?: ReactNode;
 }) {
   return (
-    <section className="bg-(image:--site-hero-bg) bg-surface-muted pt-section-half pb-section-tall">
+    <section className="hero-bg bg-surface-muted pt-section-half pb-section-tall">
       <div className="site-shell grid items-center gap-2xl lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
         <div className="order-2 lg:order-1">
           <div className="mb-m">

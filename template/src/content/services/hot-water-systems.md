@@ -1,6 +1,7 @@
 ---
 # EXAMPLE CONTENT. A service page: InnerHero, the body beside the call panel (a photo under one section), its
-# questions, the related block and the closing enquiry band.
+# questions where its blocks place them (a faqs block with no items), the steps after them, the related block and the
+# closing enquiry band.
 title: Hot water systems
 menuLabel: hot water systems
 path: /services/hot-water-systems/
@@ -21,6 +22,18 @@ photos:
     section: what-we-do
 formDefaults:
   job: Hot water
+blocks:
+  - type: faqs
+  - type: steps
+    id: how-it-works
+    title: How a hot water job works
+    steps:
+      - title: Tell us what is wrong
+        text: "Call or send the form with the make of the system, if you know it."
+      - title: We look and quote
+        text: "A plumber says whether it can be repaired or needs replacing, and what each costs."
+      - title: The work is done
+        text: "The system is fitted, tested and the old one taken away."
 faqsTitle: Questions about hot water repairs and replacements
 faqs:
   - q: How soon can you come out?

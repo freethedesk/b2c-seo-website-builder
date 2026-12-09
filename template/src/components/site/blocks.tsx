@@ -4,9 +4,10 @@ import type { ReactNode } from 'react';
 
 import { Glyph } from '@/components/site/Glyph';
 import { Icon, SocialIcon } from '@/components/site/icons';
-import { Panel } from '@/components/site/pages';
+import { Panel, Prose } from '@/components/site/pages';
 import { ButtonRow, HEADING_FACE, type ButtonLink } from '@/components/site/sections';
 import type { PhotoTile, Picture } from '@/lib/site-helpers';
+import { ASPECT, focusStyle, isLandscape, phoneShape, ratioOf, type CutShape, type Focus, type Shape } from '@/lib/photo-shape';
 import { focusRingClassName } from '@/lib/controlState';
 import { cn } from '@/lib/utils';
 
@@ -60,15 +61,39 @@ const COLS: Record<'base' | 'sm' | 'lg', Record<number, string>> = {
   sm: { 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-3', 4: 'sm:grid-cols-4' },
   lg: { 2: 'lg:grid-cols-2', 3: 'lg:grid-cols-3', 4: 'lg:grid-cols-4', 5: 'lg:grid-cols-5', 6: 'lg:grid-cols-6' },
 };
-/* The wide first tile at 8:3, as tall as the 4:3 tiles beside it (two columns wide, one row high). */
-const WIDE: Record<'base' | 'sm' | 'lg', [string, string]> = {
-  base: ['col-span-2 [&_img]:aspect-[8/3]', 'col-span-1 [&_img]:aspect-[4/3]'],
-  sm: ['sm:col-span-2 sm:[&_img]:aspect-[8/3]', 'sm:col-span-1 sm:[&_img]:aspect-[4/3]'],
-  lg: ['lg:col-span-2 lg:[&_img]:aspect-[8/3]', 'lg:col-span-1 lg:[&_img]:aspect-[4/3]'],
+/*
+ * A tile's frame, and the wide first tile's: two columns wide and one row high, so twice the frame's width over the
+ * same height (8:3 beside 4:3 tiles). Whole class names per breakpoint, so Tailwind sees each one.
+ */
+const TILE: Record<'base' | 'sm' | 'lg', Record<CutShape, [wide: string, one: string]>> = {
+  base: {
+    '4/3': ['col-span-2 [&_img]:aspect-[8/3]', 'col-span-1 [&_img]:aspect-[4/3]'],
+    '3/2': ['col-span-2 [&_img]:aspect-[3/1]', 'col-span-1 [&_img]:aspect-[3/2]'],
+    '16/9': ['col-span-2 [&_img]:aspect-[32/9]', 'col-span-1 [&_img]:aspect-[16/9]'],
+    '1/1': ['col-span-2 [&_img]:aspect-[2/1]', 'col-span-1 [&_img]:aspect-square'],
+    '4/5': ['col-span-2 [&_img]:aspect-[8/5]', 'col-span-1 [&_img]:aspect-[4/5]'],
+    '3/4': ['col-span-2 [&_img]:aspect-[3/2]', 'col-span-1 [&_img]:aspect-[3/4]'],
+  },
+  sm: {
+    '4/3': ['sm:col-span-2 sm:[&_img]:aspect-[8/3]', 'sm:col-span-1 sm:[&_img]:aspect-[4/3]'],
+    '3/2': ['sm:col-span-2 sm:[&_img]:aspect-[3/1]', 'sm:col-span-1 sm:[&_img]:aspect-[3/2]'],
+    '16/9': ['sm:col-span-2 sm:[&_img]:aspect-[32/9]', 'sm:col-span-1 sm:[&_img]:aspect-[16/9]'],
+    '1/1': ['sm:col-span-2 sm:[&_img]:aspect-[2/1]', 'sm:col-span-1 sm:[&_img]:aspect-square'],
+    '4/5': ['sm:col-span-2 sm:[&_img]:aspect-[8/5]', 'sm:col-span-1 sm:[&_img]:aspect-[4/5]'],
+    '3/4': ['sm:col-span-2 sm:[&_img]:aspect-[3/2]', 'sm:col-span-1 sm:[&_img]:aspect-[3/4]'],
+  },
+  lg: {
+    '4/3': ['lg:col-span-2 lg:[&_img]:aspect-[8/3]', 'lg:col-span-1 lg:[&_img]:aspect-[4/3]'],
+    '3/2': ['lg:col-span-2 lg:[&_img]:aspect-[3/1]', 'lg:col-span-1 lg:[&_img]:aspect-[3/2]'],
+    '16/9': ['lg:col-span-2 lg:[&_img]:aspect-[32/9]', 'lg:col-span-1 lg:[&_img]:aspect-[16/9]'],
+    '1/1': ['lg:col-span-2 lg:[&_img]:aspect-[2/1]', 'lg:col-span-1 lg:[&_img]:aspect-square'],
+    '4/5': ['lg:col-span-2 lg:[&_img]:aspect-[8/5]', 'lg:col-span-1 lg:[&_img]:aspect-[4/5]'],
+    '3/4': ['lg:col-span-2 lg:[&_img]:aspect-[3/2]', 'lg:col-span-1 lg:[&_img]:aspect-[3/4]'],
+  },
 };
 
 /** Columns at each width that leave no hole in the last row: an exact fit, else the first tile two columns wide. */
-function gridFor(n: number, options: Record<'base' | 'sm' | 'lg', number[]>): { cols: string; first: string } {
+function gridFor(n: number, options: Record<'base' | 'sm' | 'lg', number[]>, shape: CutShape): { cols: string; first: string; rest: string } {
   const cols: string[] = [];
   const first: string[] = [];
   for (const bp of ['base', 'sm', 'lg'] as const) {
@@ -77,17 +102,19 @@ function gridFor(n: number, options: Record<'base' | 'sm' | 'lg', number[]>): { 
     const wide = fits.find((c) => (n + 1) % c === 0);
     const c = exact ?? wide ?? fits[0] ?? 2;
     cols.push(COLS[bp][c]);
-    first.push(WIDE[bp][exact === undefined && wide !== undefined ? 0 : 1]);
+    first.push(TILE[bp][shape][exact === undefined && wide !== undefined ? 0 : 1]);
   }
-  return { cols: cols.join(' '), first: first.join(' ') };
+  return { cols: cols.join(' '), first: first.join(' '), rest: TILE.base[shape][1] };
 }
 
 /**
- * The business's own photos as 4:3 tiles, two across on a phone, the count per row picked so the last row has no hole.
- * A tile opens its full file in a new tab, or a page of the site when it has `href` (a captioned tile: home's project
- * preview). One photo alone is drawn whole at a fixed width. `narrow` for a grid inside an article column.
+ * The business's own photos as tiles, two across on a phone, the count per row picked so the last row has no hole.
+ * Tiles are 4:3 unless `shape` sets another frame; `own` keeps each photo's shape, in columns that pack them (a
+ * gallery of mixed shapes). A tile's `focus` is the part its frame keeps. A tile opens its full file in a new tab, or a
+ * page of the site when it has `href` (a captioned tile: home's project preview). One photo alone is drawn whole at a
+ * fixed width. `narrow` for a grid inside an article column.
  */
-export function PhotoGrid({ photos, narrow = false }: { photos: PhotoTile[]; narrow?: boolean }) {
+export function PhotoGrid({ photos, narrow = false, shape = '4/3' }: { photos: PhotoTile[]; narrow?: boolean; shape?: Shape }) {
   if (photos.length === 1 && !photos[0].caption) {
     const p = photos[0];
     return (
@@ -100,12 +127,15 @@ export function PhotoGrid({ photos, narrow = false }: { photos: PhotoTile[]; nar
       </a>
     );
   }
-  const { cols, first } = gridFor(photos.length, { base: [2], sm: [2, 3], lg: narrow ? [2, 3] : [3, 4, 5] });
   const sizes = narrow ? '(min-width: 1024px) 22vw, 50vw' : '(min-width: 1024px) 25vw, 50vw';
+  const own = shape === 'own';
+  const { cols, first, rest } = own
+    ? { cols: narrow ? 'columns-2 lg:columns-3' : 'columns-2 sm:columns-3 lg:columns-4', first: '', rest: '' }
+    : gridFor(photos.length, { base: [2], sm: [2, 3], lg: narrow ? [2, 3] : [3, 4, 5] }, shape);
   return (
-    <ul className={cn('m-0 grid list-none gap-xs p-0 sm:gap-s', cols)}>
+    <ul className={cn('m-0 list-none gap-xs p-0 sm:gap-s', own ? '' : 'grid', cols)}>
       {photos.map((photo, i) => (
-        <li key={photo.src + (photo.caption ?? '')} className={cn(i === 0 ? first : '[&_img]:aspect-[4/3]')}>
+        <li key={photo.src + (photo.caption ?? '')} className={cn(own ? 'mb-xs break-inside-avoid sm:mb-s' : i === 0 ? first : rest)}>
           <a
             href={photo.href ?? photo.full}
             {...(photo.href ? {} : { target: '_blank', rel: 'noopener' })}
@@ -118,7 +148,8 @@ export function PhotoGrid({ photos, narrow = false }: { photos: PhotoTile[]; nar
               height={photo.height}
               sizes={sizes}
               loading="lazy"
-              className="w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+              style={focusStyle(photo.focus)}
+              className={cn('w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]', own && 'h-auto')}
             />
             {photo.caption && <span className="block bg-surface-page px-xs pt-xs pb-2xs text-body font-strong text-text-primary">{photo.caption}</span>}
           </a>
@@ -178,11 +209,13 @@ export interface PageCard {
   href: string;
   text: string;
   image?: Picture;
+  /** The part of the photo the card's frame keeps (the page's own `imageFocus`). */
+  focus?: Focus;
 }
 
 /**
- * Photo cards to pages (services): a row each on a phone (a 7rem photo strip beside the words), photo on top from sm;
- * 2, 3 or 4 across from lg. A page with no photo of its own shows `fallback` (the business's logo) on the muted
+ * Photo cards to pages (services): a row each on a phone (a 7rem photo strip beside the words), photo on top from sm,
+ * 4:3 unless `shape` sets another frame (`own`: each photo's shape); 2, 3 or 4 across from lg. A page with no photo of its own shows `fallback` (the business's logo) on the muted
  * surface in the picture area, never another page's photo. Where fewer than half the cards have a photo the cards are
  * words alone, with no picture area: the logo on most cards says nothing. `closing` adds a dark last card (to the hub).
  */
@@ -192,9 +225,11 @@ export function ServiceCards({
   title = 'p',
   fallback,
   closing,
+  shape = '4/3',
 }: {
   cards: PageCard[];
   columns?: 2 | 3 | 4;
+  shape?: Shape;
   title?: 'h3' | 'p';
   fallback?: { src: string; width: number; height: number };
   closing?: { label: string; href: string; text: string };
@@ -214,7 +249,7 @@ export function ServiceCards({
             )}
           >
             {!plain && (
-              <span className={cn('relative block min-h-24 sm:aspect-[4/3] sm:min-h-0', !card.image && 'bg-surface-muted')}>
+              <span className={cn('relative block min-h-24 sm:min-h-0', ASPECT.sm[shape === 'own' && !card.image ? '4/3' : shape], !card.image && 'bg-surface-muted')}>
                 {card.image ? (
                   <Image
                     src={card.image.src}
@@ -222,7 +257,8 @@ export function ServiceCards({
                     width={card.image.width}
                     height={card.image.height}
                     sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 7rem"
-                    className="absolute inset-0 h-full w-full bg-surface-muted object-cover"
+                    style={focusStyle(card.focus)}
+                    className={cn('absolute inset-0 h-full w-full bg-surface-muted object-cover', shape === 'own' && 'sm:static sm:h-auto')}
                   />
                 ) : (
                   fallback && (
@@ -408,7 +444,8 @@ export function ContactSplit({
   title: string;
   text: string;
   form: ReactNode;
-  details: { id: string; title: string; lines: ContactLine[] };
+  /** `extra` sits under the lines: the business's locations, the logos beside the form. */
+  details: { id: string; title: string; lines: ContactLine[]; extra?: ReactNode };
 }) {
   return (
     <div className="grid items-start gap-xl lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-2xl">
@@ -424,6 +461,7 @@ export function ContactSplit({
         <div className="mt-m">
           <ContactLines items={details.lines} />
         </div>
+        {details.extra && <div className="mt-xl grid gap-xl">{details.extra}</div>}
       </div>
     </div>
   );
@@ -448,10 +486,27 @@ export function MapSplit({ title, text, embed, link, mapTitle }: { title: string
 }
 
 /**
- * Words beside a photo (home's "about" block): the heading, paragraphs and a link on the left, the photo on the right,
- * 3:2 on a phone and 4:5 beside the words.
+ * Words beside a photo (home's "about" block): the heading, paragraphs and a link on the left, the photo on the right.
+ * A landscape photo keeps its own shape (a group photo, a wide shot); any other is 4:5 beside the words. `shape` sets
+ * the frame (`own` keeps the photo's) and `focus` the part it keeps. On a phone a portrait or square frame is 3:2.
  */
-export function SplitText({ heading, paragraphs, link, image }: { heading: ReactNode; paragraphs: string[]; link?: TileLink; image: Picture }) {
+export function SplitText({
+  heading,
+  paragraphs,
+  link,
+  image,
+  shape,
+  focus,
+}: {
+  heading: ReactNode;
+  paragraphs: string[];
+  link?: TileLink;
+  image: Picture;
+  shape?: Shape;
+  focus?: Focus;
+}) {
+  const frame: Shape = shape ?? (isLandscape(image) ? 'own' : '4/5');
+  const tall = frame !== 'own' && ratioOf(frame) < 1;
   return (
     <div className="grid items-center gap-xl md:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] md:gap-2xl">
       <div className="max-w-measure-wide">
@@ -475,8 +530,242 @@ export function SplitText({ heading, paragraphs, link, image }: { heading: React
         width={image.width}
         height={image.height}
         sizes="(min-width: 768px) 35vw, 100vw"
-        className="aspect-[3/2] w-full rounded-lg object-cover shadow-m md:aspect-[4/5] md:max-w-[26rem] md:justify-self-end"
+        style={focusStyle(focus)}
+        className={cn(
+          'w-full rounded-lg object-cover shadow-m md:justify-self-end',
+          ASPECT.base[phoneShape(frame, '3/2')],
+          ASPECT.md[frame],
+          tall && 'md:max-w-[26rem]',
+        )}
       />
     </div>
+  );
+}
+
+/* ---------------------------------------------------------------- people */
+
+/** A person ready to draw: their photo resolved, their bio rendered (Markdown, `helpers.md`). */
+export interface PersonCard {
+  name: string;
+  role?: string;
+  image?: Picture;
+  /** The part of the photo the frame keeps. */
+  focus?: Focus;
+  /** The bio as html, for the prose sheet. */
+  bio?: string;
+}
+
+/**
+ * People, each photo beside their name, role and bio: one across the band (the owner), or two across from lg (a
+ * team). On a phone the photo sits over the words. A portrait photo is 4:5 and a landscape one keeps its own shape,
+ * unless `shape` sets the frame for all; a person's `focus` is the part kept. `name` is the names' tag: h3 under a
+ * heading, h2 where the band has none. `narrow`: inside an article column, one across.
+ */
+export function People({ people, shape, name = 'h3', narrow = false }: { people: PersonCard[]; shape?: Shape; name?: 'h2' | 'h3'; narrow?: boolean }) {
+  const Name = name;
+  const one = people.length === 1 || narrow;
+  return (
+    <ul className={cn('m-0 grid list-none gap-2xl p-0', !one && 'lg:grid-cols-2 lg:gap-x-2xl')}>
+      {people.map((person) => {
+        const frame: Shape = shape ?? (person.image && isLandscape(person.image) ? 'own' : '4/5');
+        return (
+          <li
+            key={person.name}
+            className={cn(
+              'grid items-start gap-m',
+              person.image && (people.length === 1 && !narrow ? 'md:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)] md:gap-2xl' : 'sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:gap-l'),
+            )}
+          >
+            {person.image && (
+              <Image
+                src={person.image.src}
+                alt={person.image.alt}
+                width={person.image.width}
+                height={person.image.height}
+                sizes={people.length === 1 ? '(min-width: 768px) 30vw, 20rem' : '(min-width: 640px) 20vw, 16rem'}
+                style={focusStyle(person.focus)}
+                className={cn('w-full rounded-lg bg-surface-muted object-cover shadow-s', ASPECT.base[frame], frame === 'own' ? 'max-w-[32rem]' : 'max-w-[20rem]')}
+              />
+            )}
+            <div className="min-w-0">
+              <Name className="m-0 text-title-sm leading-tight font-heavy tracking-(--site-heading-tracking) text-text-primary">{person.name}</Name>
+              {person.role && <p className="mt-2xs mb-0 text-label font-strong tracking-label-eyebrow text-text-action uppercase">{person.role}</p>}
+              {person.bio && (
+                <div className="mt-m">
+                  <Prose html={person.bio} />
+                </div>
+              )}
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/* ---------------------------------------------------------------- badges */
+
+/** A small logo ready to draw: its file's true size, its alt, and the issuer's page it may link. */
+export interface Badge extends Picture {
+  href?: string;
+}
+
+/**
+ * Small logos in a row (a membership, health funds accepted, suppliers' marks, awards), each drawn at its own size and
+ * never larger, no taller than 80px, on a light plate so it shows on any band; wrapped on a phone. A logo with `href`
+ * opens the issuer's page in a new tab, nofollow. `label` is a short line above them; `onDark` for a dark band; `small` for the footer.
+ */
+export function BadgeRow({ badges, label, onDark = false, small = false }: { badges: Badge[]; label?: string; onDark?: boolean; small?: boolean }) {
+  if (!badges.length) return null;
+  return (
+    <div className="grid gap-s">
+      {label && <p className={cn('m-0 text-label font-strong tracking-label uppercase', onDark ? 'text-text-on-dark-muted' : 'text-text-muted')}>{label}</p>}
+      <ul className={cn('m-0 flex list-none flex-wrap items-center p-0', small ? 'gap-xs' : 'gap-s')}>
+        {badges.map((badge) => {
+          const logo = (
+            <Image
+              src={badge.src}
+              alt={badge.alt}
+              width={badge.width}
+              height={badge.height}
+              sizes={`${badge.width}px`}
+              loading="lazy"
+              className={cn('block h-auto w-auto max-w-full', small ? 'max-h-12' : 'max-h-20')}
+            />
+          );
+          const plate = cn('flex items-center rounded-md bg-surface-page', small ? 'p-2xs' : 'p-xs', !onDark && 'border border-border-default');
+          return (
+            <li key={badge.src} className="max-w-full">
+              {badge.href ? (
+                <a href={badge.href} target="_blank" rel="nofollow noopener" className={cn(plate, 'transition-shadow duration-200 hover:shadow-s', focusRingClassName)}>
+                  {logo}
+                </a>
+              ) : (
+                <span className={plate}>{logo}</span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- service area */
+
+/** A place the business serves, with the page of the site about it where there is one (as served). */
+export interface AreaPlace {
+  name: string;
+  href?: string;
+}
+
+function PlaceList({ places, columns }: { places: AreaPlace[]; columns: string }) {
+  return (
+    <ul className={cn('m-0 grid list-none gap-x-l gap-y-xs p-0', columns)}>
+      {places.map((place) => (
+        <li key={place.name} className="flex items-start gap-xs text-body text-text-secondary">
+          <Icon.pin className="mt-3xs size-4 shrink-0 text-text-action" aria-hidden="true" />
+          {place.href ? (
+            <Link href={place.href} className="font-strong text-text-action underline-offset-4 hover:underline">
+              {place.name}
+            </Link>
+          ) : (
+            <span>{place.name}</span>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * The suburbs or areas a business serves: a list in columns, or `groups` of them under a title each, with the map
+ * beside them from lg where there is one (`map`, an embed address), and `note` a line under. `group` is the groups'
+ * title tag: h3 under a heading, h2 where the band has none. `narrow`: inside an article column, the map under the list.
+ */
+export function ServiceArea({
+  places,
+  groups,
+  map,
+  note,
+  group = 'h3',
+  narrow = false,
+}: {
+  places?: AreaPlace[];
+  groups?: { title: string; places: AreaPlace[] }[];
+  map?: { embed: string; title: string };
+  note?: string;
+  group?: 'h2' | 'h3';
+  narrow?: boolean;
+}) {
+  const Group = group;
+  const beside = map && !narrow;
+  const columns = beside || narrow ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-2' : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4';
+  return (
+    <div className={cn('grid items-start gap-xl', beside && 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-2xl')}>
+      <div className="grid gap-l">
+        {places && <PlaceList places={places} columns={columns} />}
+        {groups?.map((g) => (
+          <div key={g.title}>
+            <Group className="mt-0 mb-s text-lead leading-snug font-heavy text-text-primary">{g.title}</Group>
+            <PlaceList places={g.places} columns={columns} />
+          </div>
+        ))}
+        {note && <p className="m-0 text-body-sm text-text-muted">{note}</p>}
+      </div>
+      {map && (
+        <iframe src={map.embed} title={map.title} loading="lazy" referrerPolicy="no-referrer-when-downgrade" className="block aspect-[4/3] w-full rounded-lg border-0 shadow-m" />
+      )}
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- locations */
+
+/** One of a business's locations, ready to list: its address on one line, its phone, its hours, its map link. */
+export interface LocationCard {
+  name: string;
+  address: string;
+  note?: string;
+  phone?: { number: string; href: string };
+  hours: { days: string; label: string }[];
+  mapLink?: string;
+}
+
+/** A business's locations, one under another: each name (an h3), address, phone, hours and a link to its map. */
+export function LocationList({ locations }: { locations: LocationCard[] }) {
+  return (
+    <ul className="m-0 grid list-none gap-l p-0">
+      {locations.map((place) => (
+        <li key={place.name} className="grid gap-xs border-t border-border-strong pt-l text-body first:border-t-0 first:pt-0">
+          <h3 className="m-0 text-lead leading-snug font-heavy text-text-primary">{place.name}</h3>
+          <p className="m-0 text-text-secondary">
+            {place.address}
+            {place.note && <span className="block text-body-sm text-text-muted">{place.note}</span>}
+          </p>
+          {place.phone && (
+            <p className="m-0">
+              <a href={place.phone.href} className="font-strong whitespace-nowrap text-text-action underline-offset-4 hover:underline">
+                {place.phone.number}
+              </a>
+            </p>
+          )}
+          {place.hours.length > 0 && (
+            <ul className="m-0 list-none p-0 text-text-secondary">
+              {place.hours.map((h) => (
+                <li key={h.days}>
+                  {h.days}: <span className="font-strong text-text-primary">{h.label}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {place.mapLink && (
+            <p className="m-0">
+              <MoreLink href={place.mapLink} label="Directions" />
+            </p>
+          )}
+        </li>
+      ))}
+    </ul>
   );
 }

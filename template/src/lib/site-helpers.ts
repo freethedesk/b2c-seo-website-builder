@@ -5,6 +5,7 @@ import { marked } from 'marked';
 
 import type { ButtonLink } from '@/components/site/sections';
 import { bookingAction, bookingLink, type Business } from '@/lib/business';
+import type { Focus } from '@/lib/photo-shape';
 import { siteAsset, siteHref, prefixHtml } from '@/lib/paths';
 import { liveUrl } from '@/lib/schema';
 import type { FaqItem } from '@/types/FaqItem';
@@ -31,6 +32,8 @@ export interface PhotoTile extends Picture {
   caption?: string;
   /** A page of the site the tile links, as the site serves it. */
   href?: string;
+  /** The part of the photo the tile's frame keeps. */
+  focus?: Focus;
 }
 
 export interface SiteOptions {
@@ -184,12 +187,13 @@ export function siteHelpers(business: Business, options: SiteOptions = {}) {
   }
 
   /** A photo tile: its 800-px copy, opening the full file, or a page of the site when `to` is given. */
-  function tile(file: string, alt: string, extra: { caption?: string; to?: string } = {}): PhotoTile {
+  function tile(file: string, alt: string, extra: { caption?: string; to?: string; focus?: Focus } = {}): PhotoTile {
     return {
       ...smallPic(file, alt),
       full: asset(file),
       ...(extra.caption ? { caption: extra.caption } : {}),
       ...(extra.to ? { href: href(extra.to) } : {}),
+      ...(extra.focus ? { focus: extra.focus } : {}),
     };
   }
 

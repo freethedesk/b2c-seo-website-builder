@@ -12,17 +12,17 @@
  * fallback to another. Written into capture/images/, the wordmark is recorded in capture/images.json with its size, so
  * the plan can name it as the brand's logo. For a dark footer, draw a light one under another name.
  *
- * Chrome is found at CHROME, else the standard macOS install. No dependencies but sharp: Node's own WebSocket.
+ * Chrome is driven by scripts/chrome.mjs (found at CHROME, else its standard install; its profile in .look/). No
+ * dependencies but sharp.
  */
-import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import sharp from 'sharp';
 
-const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+import { close, connect, launch } from './chrome.mjs';
+
 const SIZE = 240; // CSS pixels: the drawing is then trimmed and brought down to 2400px wide at most
 
 /** The Google Fonts address for one weight of a face. */
@@ -48,52 +48,17 @@ html, body { margin: 0; background: transparent; }
 </style></head><body><span id="mark">${escape(name)}</span></body></html>`;
 }
 
-/** Runs `job` against a page in headless Chrome, then closes Chrome. */
+/** Runs `job` against a page in headless Chrome (scripts/chrome.mjs), then closes Chrome. */
 async function withChrome(job) {
-  if (!existsSync(CHROME)) throw new Error(`Chrome not found at ${CHROME} (set CHROME)`);
-  const profile = mkdtempSync(join(tmpdir(), 'wordmark-'));
-  const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', '--hide-scrollbars', '--no-first-run', `--user-data-dir=${profile}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  const browser = await launch();
+  let conn;
   try {
-    const wsUrl = await new Promise((found, fail) => {
-      let buffer = '';
-      const timer = setTimeout(() => fail(new Error('Chrome did not start in 20s')), 20_000);
-      chrome.stderr.on('data', (chunk) => {
-        buffer += chunk;
-        const match = /DevTools listening on (ws:\/\/\S+)/.exec(buffer);
-        if (!match) return;
-        clearTimeout(timer);
-        found(match[1]);
-      });
-      chrome.on('exit', () => fail(new Error('Chrome exited before DevTools was ready')));
-    });
-    const ws = new WebSocket(wsUrl);
-    await new Promise((open) => ws.addEventListener('open', open));
-    let id = 0;
-    const pending = new Map();
-    ws.addEventListener('message', (event) => {
-      const msg = JSON.parse(event.data);
-      if (!pending.has(msg.id)) return;
-      const { done, fail } = pending.get(msg.id);
-      pending.delete(msg.id);
-      if (msg.error) fail(new Error(msg.error.message));
-      else done(msg.result);
-    });
-    const send = (method, params = {}, sessionId) =>
-      new Promise((done, fail) => {
-        pending.set(++id, { done, fail });
-        ws.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
-      });
-    const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
-    const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
-    const page = (method, params) => send(method, params, sessionId);
-    const result = await job(page);
-    ws.close();
-    return result;
+    conn = await connect(browser.wsUrl);
+    const { targetId } = await conn.send('Target.createTarget', { url: 'about:blank' });
+    const { sessionId } = await conn.send('Target.attachToTarget', { targetId, flatten: true });
+    return await job((method, params) => conn.send(method, params, sessionId));
   } finally {
-    const gone = new Promise((done) => chrome.once('exit', done));
-    chrome.kill();
-    await Promise.race([gone, new Promise((done) => setTimeout(done, 3000))]);
-    rmSync(profile, { recursive: true, force: true });
+    await close(browser, conn);
   }
 }
 

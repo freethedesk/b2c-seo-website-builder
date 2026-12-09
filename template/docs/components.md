@@ -65,8 +65,9 @@ comes from the site's theme (`src/app/theme.css`, see [token-contract.md](token-
 Every frontmatter is strict: a key the library does not read fails the build. Paths are the live site's own.
 
 **Every page** (`pages/*.md` and `services/*.md`): `title`, `path`, `metaTitle` (70 characters at most),
-`metaDescription` (170 at most), `h1`, `lead`, `image` and `imageAlt` (empty or absent for no photo), `kicker`,
-`sections` (the body's h2 and h3 ids in order), `photos` (`{ file, alt, section }`, each under its h2), `blocks`,
+`metaDescription` (170 at most), `h1`, `lead`, `image` and `imageAlt` (empty or absent for no photo), `imageShape`
+and `imageFocus` (the hero photo's frame: below), `kicker`, `sections` (the body's h2 and h3 ids in order), `photos`
+(`{ file, alt, section, focus? }`, each under its h2), `blocks`,
 `faqsTitle` and `faqs` (`{ q, a }`), `formDefaults` (a form field's starting answer), `enquiry` (`false` for none,
 or `{ id?, title?, text? }`).
 
@@ -76,11 +77,14 @@ no body: its content is its blocks. `heroVisual` names a `custom` component draw
 
 **A service** adds `menuLabel`, `order` and `summary`.
 
-**A page is drawn** as its hero, its Markdown body, its `blocks` in order, its `faqs` (after every block, at
-`#faqs`), its related block, then the closing enquiry band. Home's `reviews` block comes straight after the hero,
-wherever it is listed. The bands under the hero alternate between the page and muted surfaces, from page. A block's
-`band` sets its own, and the bands after it alternate from there. A body beside the call panel is on the page
-surface. A body heading is written as `<h2 id="...">` so links and photos can name it.
+**A page is drawn in the plan's order, and nothing else moves a block.** Its hero; the blocks with `after: hero`;
+its Markdown body, with each block placed `after: <h2 id>` under that section; its other `blocks` in the order
+listed; its `faqs` (at `#faqs`); its related block; then the closing enquiry band. To put a block first (the
+reviews, a form), list it first with no body, or give it `after: hero`. The page's `faqs` come after the last block,
+unless a `faqs` block with no `items` stands in the list: they are drawn there. The bands under the hero alternate
+between the page and muted surfaces, from page. A block's `band` sets its own, and the bands after it alternate
+from there. A body beside the call panel is on the page surface. A body heading is written as `<h2 id="...">` so
+links and photos can name it.
 
 Frontmatter text is plain: no Markdown, no links. FAQ answers (`faqs`, and a `faqs` block's `items`) are the
 exception: they take Markdown links, and no other Markdown.
@@ -91,25 +95,36 @@ Each has a `type`, and may have an `id` and a `band` (`page` or `muted`; not `re
 
 | type | keys | draws |
 |---|---|---|
-| `split` | `title`, `paragraphs`, `image`, `imageAlt`, `link?` | words beside a photo |
+| `split` | `title`, `paragraphs`, `image`, `imageAlt`, `shape?`, `focus?`, `link?` | words beside a photo |
 | `picker` | `title`, `lead?`, `items` (`{ label, href }`), `closing?` | needs in the customer's words, each a tile to its page |
-| `cards` | `cards` (paths), `title?`, `lead?`, `columns?` (2, 3 or 4), `link?`, `after?` | a card per page: its title, summary and photo |
-| `reviews` | `label?` | the Google reviews carousel |
+| `cards` | `cards` (paths), `title?`, `lead?`, `columns?` (2, 3 or 4), `shape?` (4/3), `link?` | a card per page: its title, summary and photo (a page's `imageFocus` kept) |
+| `reviews` | `label?` | the Google reviews carousel (at least five reviews) |
 | `steps` | `title`, `lead?`, `steps` (`{ title, text }`) | numbered steps |
-| `photos` | `photos` (a file, or `{ file, alt?, caption?, href? }`), `title?`, `lead?`, `link?`, `after?` | a photo grid |
+| `photos` | `photos` (a file, or `{ file, alt?, caption?, href?, focus? }`), `title?`, `lead?`, `shape?` (4/3; `own`: each whole, in columns), `link?` | a photo grid |
 | `area` | `title`, `text`, `lines` | where the business works, beside contact lines |
-| `faqs` | `title`, `kicker?`, `items` | questions |
-| `contact` | `title`, `text`, `formLabel`, `details` (`{ id, title, lines }`) | the form beside the contact details |
+| `faqs` | `title`, `kicker?`, `items`; or none of them | questions; with no `items`, the page's own `faqs`, here |
+| `contact` | `title`, `text`, `formLabel`, `details` (`{ id, title, lines }`) | the form beside the contact details, every location (`business.locations`) and the enquiry badges |
 | `map` | `title`, `text` | the business's map beside a line |
 | `cart` | `link` (back to the products), `shipping?` (the shipping calculator: below) | a shop's cart: lines, quantities, subtotal, Check out |
 | `wishlist` | `link`, `share?` (the words of a share-by-email link) | the saved products, each with Add to cart and Remove |
 | `account` | `action` (`sign-in` or `create`), `fields` (`{ label, type, required?, autocomplete? }`), `button`, `title?`, `text?`, `forgot?`, `aside?`, `link?` | the original's sign-in or create-account form, sending nothing |
-| `custom` | `name`, `after?` | a custom component, by name |
+| `people` | `people` (`{ name, role?, image?, imageAlt?, focus?, bio? }`), `title?`, `lead?`, `shape?` | each person's photo beside their name, role and bio (`bio` is Markdown: paragraphs and links) |
+| `badges` | `items` (`{ file, alt, href? }`), `label?`, `title?`, `lead?` | small logos in a row, each at its own size; `href` opens in a new tab, nofollow |
+| `service-area` | `areas` (a name, or `{ name, href }`) or `groups` (`{ title, areas }`), `map?` (`true`: the business's map; or an embed address), `note?`, `title?`, `lead?` | the suburbs served, in columns, beside the map from a laptop up |
+| `custom` | `name`, `title?`, `settings?` | a custom component, by name (below) |
 
-Only `cards`, `photos` and `custom` take `after: <h2 id>`: the block then sits inside the body, under that section
-and its photos. There it drops its `title`, `lead`, `link`, `id` and `band`, and photos are a narrow grid. A contact
-line is `{ label, key }` for a fact of `business.ts` (`phone`, `email`, `facebook`, `instagram`, `youtube`,
-`linkedin`, `x`, `tiktok`) or `{ label, value, href? }`.
+Every block takes `after`: `hero`, or a body section's h2 id. `cards`, `photos`, `people`, `badges`,
+`service-area` and `custom` placed after a section sit inside the body's column, under that section and its
+photos, and drop their `title`, `lead`, `link`, `id` and `band`. Any other block placed there breaks the body: the
+sections before it, the block in its own band, then the sections after it (the call panel stays beside the first
+part). A contact line is `{ label, key }` for a fact of `business.ts` (`phone`, `email`, `facebook`, `instagram`,
+`youtube`, `linkedin`, `x`, `tiktok`) or `{ label, value, href? }`.
+
+**A photo's frame.** `shape` is `own` (the photo's own shape, never cut), `1/1`, `4/5`, `3/4`, `4/3`, `3/2` or
+`16/9`. `focus` is the part a cut keeps: `center`, `top`, `upper`, `lower`, `bottom`, `left`, `right`, or `"30% 20%"`
+(across, down). A landscape photo in a hero, a split or a person's frame is shown whole unless a `shape` is set; a
+portrait one is framed (inner hero 1:1, split and person 4:5). On a phone a tall frame becomes a strip (16:9 in a
+hero, 3:2 in a split). Grids and cards default to 4:3. These replace `object-position` rules in `theme.css`.
 
 ### Settings
 
@@ -135,9 +150,14 @@ A visitor can write and send, but until the site goes live nothing is sent: the 
 the phone and email. Going live connects the business's own service (`provider`, `script`): not built yet, as forms
 sending is not. Shopify Inbox is made for Shopify's own storefront, so test it on the new host before promising it.
 
+**Badges** (`footer.badges`, `enquiry.badges`: `{ label?, items: [{ file, alt, href? }] }`, `BadgeRow`): a
+membership, health funds accepted, an award, as the original shows them: small in the footer under the blurb, and in
+the enquiry band and the contact block beside the form. A page with a `badges` block of its own leaves out the
+enquiry band's.
+
 **`SiteSettings`** (`data.ts`): `nav`; `infoBar?` (false: no strip above the header; the strip shows the hours and the address, on a desktop only); `header.logoSize?`; `footer` (`blurb`, `columns`,
-`addressLabel?`, `logo?`, `social?`, `signup?`); `favicon?`; `schema` (`logo?`, `image?`, `areaServed?`); `services` (`kicker`,
-`crumb?`, `area?`); `panel` (`title`, `line?`); `enquiry` (`id?`, `title`, `text`, `note?`); `paths`
+`addressLabel?`, `logo?`, `social?`, `signup?`, `badges?`); `favicon?`; `schema` (`logo?`, `image?`, `areaServed?`); `services` (`kicker`,
+`crumb?`, `area?`); `panel` (`title`, `line?`); `enquiry` (`id?`, `title`, `text`, `note?`, `badges?`); `paths`
 (`canonicalPath?`, `linkPath?`, where the live site writes its paths differently).
 
 **`RelatedSettings`** (`related.ts`): `topics` (a path to one noun phrase, with no " and "), `by` (a page's own cards
@@ -148,7 +168,9 @@ money pages first, then the most relevant. A card whose photo its page already s
 ### What fails the build
 
 Two pages at one path. A body section missing from `sections`, or out of order. A photo, `after` or link that names
-a section or page that does not exist. A photo alt that differs from the site's `alts`. A `formDefaults` answer the
+a section or page that does not exist. Two `faqs` blocks with no `items`, or one on a page with no `faqs`. A
+`service-area` map with no `business.mapEmbed`. A photo, badge or person with no alt. A photo alt that differs from
+the site's `alts`. A `formDefaults` answer the
 form does not offer. A related topic or list that names no page. A related block with fewer than four cards, where
 the site has four other pages it could link (every other page, where it has fewer; home and stubs aside). A missing
 image file.
@@ -158,19 +180,24 @@ image file.
 | Piece | Where | Props (defaults) |
 |---|---|---|
 | `defineSite({ business, settings, related })` | `lib/site-content.ts` | returns `helpers`, `entries()`, `services()`, `at(path)`, `alt(file)`, `relatedBlock(path)` |
-| `siteHelpers(business, options?)` | `lib/site-helpers.ts` | `href(path)`, `asset(file)`: addresses as served; `pic(file, alt)`, `smallPic` (its 800px copy): `{ src, alt, width, height }`; `tile(file, alt, { caption?, to? })`: a `PhotoGrid` tile; `md(text)`: Markdown as html for `Prose` (`pages.tsx`); and `canonical`, `crumb`, `size`, `pageButtons`, `onDark`, `keepPhone`, `prose`, `faqItems` |
+| `siteHelpers(business, options?)` | `lib/site-helpers.ts` | `href(path)`, `asset(file)`: addresses as served; `pic(file, alt)`, `smallPic` (its 800px copy): `{ src, alt, width, height }`; `tile(file, alt, { caption?, to?, focus? })`: a `PhotoGrid` tile; `md(text)`: Markdown as html for `Prose` (`pages.tsx`); and `canonical`, `crumb`, `size`, `pageButtons`, `onDark`, `keepPhone`, `prose`, `faqItems` |
 | `SiteLayout` | `SitePages.tsx` | `site`, `fonts`, `children` |
 | `homeRoute`, `contentRoutes` | `SitePages.tsx` | `site`, `{ custom? }` |
 | `HomeHero` | `heroes.tsx` | `eyebrow`, `title`, `lead`, `buttons`, `image?`, `visual?`, `note?`, `textLink?`, `aspect` ('4/3'), `focus` ('lower') |
-| `InnerHero` | `heroes.tsx` | `crumbs`, `eyebrow?`, `title`, `lead?`, `buttons?`, `image?`, `children?` |
+| `InnerHero` | `heroes.tsx` | `crumbs`, `eyebrow?`, `title`, `lead?`, `buttons?`, `image?`, `shape?`, `focus?`, `children?` |
 | `Section`, `SectionHeading` | `sections.tsx` | `band` ('page'; or `muted`, `tint`, `dark`), `id?`; `title`, `lead?`, `eyebrow?`, `heading` (true) |
-| `PhotoGrid` | `blocks.tsx` | `photos`, `narrow` (false) |
+| `PhotoGrid` | `blocks.tsx` | `photos`, `narrow` (false), `shape` ('4/3') |
 | `PickerTiles` | `blocks.tsx` | `items`, `closing?` |
-| `ServiceCards` | `blocks.tsx` | `cards`, `columns` (4), `title` ('p'), `fallback?`, `closing?` |
+| `ServiceCards` | `blocks.tsx` | `cards`, `columns` (4), `title` ('p'), `fallback?`, `closing?`, `shape` ('4/3') |
 | `Steps` | `blocks.tsx` | `steps`, `title` ('p') |
 | `ContactLines`, `CallPanel` | `blocks.tsx` | `items`; `title`, `line?`, `buttons`, `email?` |
-| `ContactSplit`, `MapSplit`, `SplitText` | `blocks.tsx` | the form beside the details; the map beside a line; words beside a photo |
-| `EnquiryBand`, `EnquiryCard` | `EnquiryBand.tsx` | `id` ('enquiry'), `heading` (true), `note?`, `defaultValues?` |
+| `ContactSplit`, `MapSplit`, `SplitText` | `blocks.tsx` | the form beside the details (`details.extra` under them); the map beside a line; words beside a photo (`shape?`, `focus?`) |
+| `People` | `blocks.tsx` | `people` (`{ name, role?, image?, focus?, bio? }`, bio as html), `shape?`, `name` ('h3'), `narrow` (false) |
+| `BadgeRow` | `blocks.tsx` | `badges` (`{ src, alt, width, height, href? }`), `label?`, `onDark` (false), `small` (false) |
+| `ServiceArea` | `blocks.tsx` | `places?` or `groups?`, `map?` (`{ embed, title }`), `note?`, `group` ('h3'), `narrow` (false) |
+| `LocationList` | `blocks.tsx` | `locations` (`{ name, address, note?, phone?, hours, mapLink? }`) |
+| `CallMenu` | `CallMenu.tsx` | `lines`, `place` (`header` or `bar`): Call with a list of the header's numbers |
+| `EnquiryBand`, `EnquiryCard` | `EnquiryBand.tsx` | `id` ('enquiry'), `heading` (true), `note?`, `defaultValues?`, `badges?` |
 | `FaqBand` | `FaqBand.tsx` | `title`, `kicker`, `items`, `band` |
 | `RelatedPages` | `RelatedPages.tsx` | `block`, `band`, `heading` (true) |
 | `ReviewCarousel` | `ReviewCarousel.tsx` | `business`, `heading` (true), `path?`, `title?`, `kicker?` |
@@ -194,20 +221,23 @@ A custom component named like the part it wraps would clash with it: give it a n
 
 ## A custom component
 
-Its props are `{ site, entry }` and nothing else: the site (`Site`) and the page it is placed on (`ContentEntry`,
-its frontmatter in `entry.data`). A `custom` block takes no content, so the component holds its own, word for word
-from the capture, and one component serves several pages by `entry.data.path`. A page's `heroVisual` gets the same
-props.
+Its props (`CustomProps`, `SitePages.tsx`) are what a library block in its place is given:
 
-- **Band and id.** The block's `band` and `id` are not passed on. The component draws its own `Section` with its
-  `band` and `id` (an id a redirect points at). The page still counts the block in the bands' alternation: give the
-  block the `band` the component draws, so the bands after it follow on.
-- **`after`.** Placed after a body section, it is drawn inside the body's column, so it draws no `Section` there.
+- `site` and `entry`: the site (`Site`) and the page it is on (`ContentEntry`, its frontmatter in `entry.data`).
+- `place`: `band`, `body` (placed `after` a body section: drawn inside the body's column, so no `Section`) or
+  `hero` (a page's `heroVisual`).
+- `band` and `id`: in a band only. `band` is worked out as a library block's is, the next in the page's alternation
+  or the block's own `band`; the component draws its `Section` with both.
+- `title`: the block's `title`, as written.
+- `settings`: the block's `settings`, as written (any YAML). The component reads its own keys and checks them.
+
+One component serves several pages by `entry.data.path` or by its `settings`. The words it shows come from the
+capture, word for word, in the component or in `settings`.
 
 ```tsx
 // src/app/_components/PriceTable.tsx
+import type { CustomProps } from '@/components/site/SitePages';
 import { PriceCards, Section, SectionHeading } from '@/components/site/sections';
-import type { ContentEntry, Site } from '@/lib/site-content';
 
 // The original's prices, by the page they are on.
 const PRICES: Record<string, { name: string; price: string; note?: string }[]> = {
@@ -217,24 +247,28 @@ const PRICES: Record<string, { name: string; price: string; note?: string }[]> =
   ],
 };
 
-export function PriceTable({ site, entry }: { site: Site; entry: ContentEntry }) {
+export function PriceTable({ site, entry, band, id, title, settings }: CustomProps) {
+  const prices = PRICES[(settings.list as string) ?? entry.data.path] ?? [];
   return (
-    <Section band="muted" id="prices">
-      <SectionHeading title={`Prices at ${site.business.name}`} />
-      <PriceCards prices={PRICES[entry.data.path] ?? []} />
+    <Section band={band} id={id}>
+      <SectionHeading title={title ?? `Prices at ${site.business.name}`} />
+      <PriceCards prices={prices} />
     </Section>
   );
 }
 ```
 
 Pass it to the routes by name: `homeRoute(site, { custom: { PriceTable } })` in `src/app/page.tsx`, and
-`contentRoutes(site, { custom: { PriceTable } })` in `src/app/[...path]/page.tsx`. Then place it, with its band:
+`contentRoutes(site, { custom: { PriceTable } })` in `src/app/[...path]/page.tsx`. Then place it:
 
 ```yaml
 blocks:
   - type: custom
     name: PriceTable
-    band: muted
+    id: prices
+    title: Massage prices
+    settings:
+      list: /massage/
 ```
 
 Compose it from the library's own pieces where they fit, so it sits in the page's rhythm and takes the theme.
@@ -243,6 +277,16 @@ Compose it from the library's own pieces where they fit, so it sits in the page'
 
 A business with a phone number has a call button in the nav bar and a call-and-book bar along the bottom of the
 screen. Both come from the library; a site never removes them.
+
+**Two numbers in the header** (`business.phones`, each `{ label, number, href, header: true }`, labelled as the
+original labels them: "Office", "Mobile"): on a desktop the header shows each number under its label; on a phone the
+nav bar's Call has a small arrow and opens a list of them, one tap each, and the bottom bar's Call opens the same
+list (`CallMenu`). With one number nothing changes.
+
+**Several locations** (`business.locations`, each `{ name, address, phone?, hours?, mapLink?, geo? }`): the
+contact block lists every one, with its address, phone, hours and directions. The markup then has the business as
+the organisation and one entry for each location, with its own address, phone and hours. `address` stays the main
+one (the info bar, the footer, the map block).
 
 ## A shop's cart, wish list and account
 
@@ -303,14 +347,14 @@ site goes live, the form has to be connected to somewhere that receives it.
 ## Reviews
 
 `src/lib/reviews.ts` holds the display rules and `ReviewCarousel` applies them: real five-star Google reviews, word
-for word; the rating shown only at 4.7 or above and the count only at 30 or more; at least three reviews or no
+for word; the rating shown only at 4.7 or above and the count only at 30 or more; at least five reviews or no
 carousel; labelled a selection, with a link to all of them. The label says "Recent" only where no review shown is a
 year old or more. A regulated health business shows none (`regulatedHealth: true`).
 
 **Each page shows its own reviews first.** A review may name the pages it is about (`about: ['/services/x/']`: a
 service, or a shop's category), decided by reading it, never by a keyword; a review about the business in general has
-none. A carousel holds twelve. On the home page they are the newest, drawn straight under the hero wherever the page lists
-the block. On any other page they are the reviews about that
+none. A carousel holds twelve. On the home page they are the newest, drawn where the page lists the block (list it first
+to put it straight under the hero). On any other page they are the reviews about that
 page, then the general ones, then the ones about another page, newest first within each: so a service page leads with
 reviews of that service however old, and is filled out with general ones. The label stays general ("A selection of
 our 5-star Google reviews"), since the ones that fill a carousel out are not about the page. An `about` that is no page of the site
@@ -331,25 +375,27 @@ the business's own domain.
 | Changed | Run |
 |---|---|
 | Anything | `npm run check` (lint, typecheck, text scale, build, links, photos) |
-| A photo | `npm run check:photos` fails a page that shows one photo twice (a section photo repeating the hero), and lists same-named sizes to look at |
-| How a page looks | `npm run check:look`, then look at the pages (`npm run serve`, `npm run shoot`, and `npm run tiles -- <shot.png>` to cut a tall shot into screens) |
+| A link | `npm run check:links` fails a link or old address that goes nowhere, a link to a section (`#id`, `/services/#gas`) whose page has no such id, and an id given twice on one page |
+| A photo | `npm run check:photos` fails a page that shows one photo twice (a section photo repeating the hero). It lists to look at: same-named sizes; photos that look alike in a product grid (a box marked `data-area="products"`, or cards with Add to cart); one alt on different photos; one photo with different alts |
+| How a page looks | `npm run check:look` (`-- --port <n>` checks the build you already serve there), then look at the pages: `npm run serve` (it applies the redirects), `npm run shoot` (`--width 320,1024` for other widths; with no `--out`, files are named by page in `.look/shots/`), and `npm run tiles -- <shot.png>` to cut a tall shot into screens |
 | Tokens | `npm run tokens:text-scale` |
 
 The npm scripts: `check`, `lint`, `typecheck`, `build`, `dev`, `serve`, `test`, `check:look`, `check:links`,
 `check:photos`, `check:text-scale`, `tokens:text-scale`, `check:page`, `check:plan`, `check:claims`, `checks`,
-`capture`, `inventory`, `sheet`, `shoot`, `tiles`, `assemble`, `foundation`, `built-text`, `log`, `estimate`. Each one
-in `scripts/` prints its options with `npm run <name> -- --help`.
+`capture`, `inventory`, `sheet`, `shoot`, `tiles`, `assemble`, `foundation`, `built-text`, `log`, `estimate`,
+`legal:source`, `check:legal`. Each one in `scripts/` prints its options with `npm run <name> -- --help`.
 
 ## A redesign's own files and tools
 
 | File | Written by | Holds |
 |---|---|---|
 | `capture/` | `npm run capture`, `npm run inventory` | the original site ([capture.md](capture.md)) |
-| `plan.json` | the plan | pages, redirects, jobs, brand. `npm run check:plan` fails one that loses a page or a job |
+| `plan.json` | the plan | pages, redirects, jobs, brand, and the business's country (`region`), whose rules are `references/legal/<region>.md`. `npm run check:plan` fails one that loses a page or a job |
 | `src/content/redirects.json`, `public/images/`, `public/resources/` | `npm run assemble` | the plan's redirects, and each photo and document the site names, copied from the capture |
-| `.built/` | `npm run built-text` | the built site as a visitor reads it, a text file a page. `--parts 25` splits a large site's fact check into parts; `--new` leaves out the pages a preview built and checked, where their words have not changed |
+| `.built/` | `npm run built-text` | the built site as a visitor reads it, a text file a page. `--parts 25` splits a large site's fact check into parts; `--new` leaves out the pages a preview built and checked, where their words have not changed; `--changed` keeps only the pages whose words changed since the last check |
 | A page file | a writer | `npm run check:page -- <file>` checks one page against the contract and the plan, without building |
 | `claims.json`, `fact-check.json` | the fact check | what the owner must settle and what must change, each with the original's words for it. `npm run check:claims` fails a quote it cannot find |
+| `legal/` | the optional legal pass | `report.md`, numbered concerns for the person to choose from; `report.json`, the same for the check; `sources/`, each law or guidance page quoted, saved as text with its address and the date read (`npm run legal:source`). `npm run check:legal` fails a quote it cannot find in its source |
 | `run.json` | `npm run log` | each run (a preview, a full build): its steps' start times, when it finished, the main session's tokens. `npm run -s log` prints the last run |
 | `run-agents.jsonl` | the plugin's hook | one line for each agent that finished: its token counts and times. Nothing else from its transcript |
 | `competitors/`, `questions.json` | a new site's run; the plan | three competitors that rank, captured as sites are, for their structure only; what the plan asks the business |

@@ -4,9 +4,14 @@
  * 1440px desktop) and full-page capture. Used by the look step and for before/after shots, so the live site and the
  * redesign are shot the same way.
  *
- *   node scripts/shoot.mjs --url http://localhost:4400/x/ --out shot.png [--device phone|desktop] [--viewport]
- *   node scripts/shoot.mjs --list shots.json      [{ "url": "...", "out": "...", "device": "phone", "viewport": false }]
+ *   node scripts/shoot.mjs --url http://localhost:4400/x/ [--out shot.png] [--device phone|desktop] [--width 320,1024]
+ *   node scripts/shoot.mjs --list shots.json      [{ "url": "...", "out": "...", "device": "phone", "width": 320 }]
  *
+ * With no `--out` (or `"out"`), a shot is named by its page and its device or width, in the project's .look/shots/:
+ * `/services/gas/` on a phone is `.look/shots/services-gas-phone.png`, at 1024px `services-gas-1024.png`.
+ * `--width N` (or `"width": N`) shoots at that width: below 1024px as a phone (touch, 2x), from 1024px as a desktop,
+ * unless `--device` says which. `--width 320,414,1024,1280` shoots each in one run; given an `--out`, each file
+ * then has its width added to the name (`home.png` -> `home-320.png`).
  * `--viewport` captures only the first screen (what a visitor sees before scrolling); the default is the whole page.
  * `--selector CSS` (or `"selector": "#timetable"`) captures that one element, for a card showing one section;
  * `--pad N` adds N CSS pixels around it and `--scale N` shoots it at N times the size.
@@ -20,12 +25,16 @@
  * leaves out whatever is fixed or stuck to the screen (a call bar, a sticky header), which would otherwise lie across
  * it.
  * A whole-page shot stops at 16,000 pixels.
- * Chrome is found at CHROME, else the standard macOS install. No dependencies: Node's own WebSocket.
+ * Chrome is driven by scripts/chrome.mjs: found at CHROME, else its standard install, with its profile in .look/,
+ * removed afterwards. No dependencies.
  */
-import { spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { close, connect, launch, sleep } from './chrome.mjs';
+
+const PROJECT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 
 const DEVICES = {
   phone: { width: 390, height: 844, deviceScaleFactor: 2, mobile: true },
@@ -33,7 +42,43 @@ const DEVICES = {
 };
 const PHONE_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
-const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+
+/** Below this width a page with no device named is shot as a phone: the library's breakpoint for the desktop layout. */
+const WIDE = 1024;
+
+/** The device a job is shot on: its `device` (a width under 1024px with none is a phone), at its `width` if it has one. */
+export function deviceFor(job) {
+  const name = job.device ?? (job.width && job.width < WIDE ? 'phone' : 'desktop');
+  if (!DEVICES[name]) throw new Error(`--device takes phone or desktop: ${name}`);
+  return { name, ...DEVICES[name], ...(job.width ? { width: job.width } : {}) };
+}
+
+/** A shot's file when none is named: the page's path and the device or width, in the project's .look/shots/. */
+export function shotName(url, label, project = PROJECT) {
+  let path = url;
+  try {
+    path = new URL(url).pathname;
+  } catch {
+    /* A path, not an address. */
+  }
+  const page = decodeURIComponent(path).replace(/\.html?$/, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'home';
+  return join(project, '.look', 'shots', `${page}-${label}.png`);
+}
+
+/** One job for each of its widths (`320,414` or `[320, 414]`), each with the file it is written to. */
+export function expand(job, project = PROJECT) {
+  const widths = job.width === undefined || job.width === null ? [undefined] : String(job.width).split(',').map((w) => Number(w.trim()));
+  for (const width of widths) {
+    if (width !== undefined && !(Number.isInteger(width) && width >= 200 && width <= 4000)) throw new Error(`--width takes whole pixels from 200 to 4000: ${job.width}`);
+  }
+  return widths.map((width) => {
+    const { name } = deviceFor({ ...job, width });
+    const label = width ?? name;
+    let out = job.out ? resolve(job.out) : shotName(job.url, label, project);
+    if (job.out && widths.length > 1) out = /\.png$/i.test(out) ? out.replace(/\.png$/i, `-${width}.png`) : `${out}-${width}.png`;
+    return { ...job, width, out };
+  });
+}
 
 function arg(name) {
   const at = process.argv.indexOf(`--${name}`);
@@ -42,81 +87,22 @@ function arg(name) {
 
 function jobs() {
   const list = arg('list');
-  if (list) return JSON.parse(readFileSync(list, 'utf8'));
+  if (list) return JSON.parse(readFileSync(list, 'utf8')).flatMap((job) => expand(job));
   const url = arg('url');
-  const out = arg('out');
-  if (!url || !out) {
-    console.error('usage: shoot.mjs --url URL --out FILE [--device phone|desktop] [--viewport | --selector CSS | --clip x,y,w,h] | --list FILE');
+  if (!url) {
+    console.error('usage: shoot.mjs --url URL [--out FILE] [--device phone|desktop] [--width N[,N...]] [--viewport | --selector CSS | --clip x,y,w,h] | --list FILE');
     process.exit(2);
   }
-  return [{ url, out, device: arg('device') ?? 'desktop', viewport: process.argv.includes('--viewport'), still: process.argv.includes('--still'), selector: arg('selector'), clip: arg('clip'), hide: arg('hide'), pad: Number(arg('pad') ?? 0), scale: Number(arg('scale') ?? 1) }];
+  return expand({ url, out: arg('out'), device: arg('device'), width: arg('width'), viewport: process.argv.includes('--viewport'), still: process.argv.includes('--still'), selector: arg('selector'), clip: arg('clip'), hide: arg('hide'), pad: Number(arg('pad') ?? 0), scale: Number(arg('scale') ?? 1) });
 }
-
-async function launch() {
-  const profile = mkdtempSync(join(tmpdir(), 'shoot-'));
-  const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', '--hide-scrollbars', '--no-first-run', `--user-data-dir=${profile}`, 'about:blank'], {
-    stdio: ['ignore', 'ignore', 'pipe'],
-  });
-  const wsUrl = await new Promise((resolveUrl, reject) => {
-    let buffer = '';
-    chrome.stderr.on('data', (chunk) => {
-      buffer += chunk;
-      const found = buffer.match(/DevTools listening on (ws:\/\/\S+)/);
-      if (found) resolveUrl(found[1]);
-    });
-    chrome.on('exit', () => reject(new Error(`Chrome exited before DevTools was ready: ${buffer.slice(0, 400)}`)));
-  });
-  return { chrome, profile, wsUrl };
-}
-
-function connect(wsUrl) {
-  const ws = new WebSocket(wsUrl);
-  let id = 0;
-  const pending = new Map();
-  const listeners = new Set();
-  ws.addEventListener('message', (event) => {
-    const msg = JSON.parse(event.data);
-    if (msg.id && pending.has(msg.id)) {
-      const { resolveCall, rejectCall } = pending.get(msg.id);
-      pending.delete(msg.id);
-      if (msg.error) rejectCall(new Error(msg.error.message));
-      else resolveCall(msg.result);
-    } else {
-      for (const listener of listeners) listener(msg);
-    }
-  });
-  const send = (method, params = {}, sessionId) =>
-    new Promise((resolveCall, rejectCall) => {
-      id += 1;
-      pending.set(id, { resolveCall, rejectCall });
-      ws.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
-    });
-  const once = (method, sessionId, timeout = 30_000) =>
-    new Promise((resolveEvent) => {
-      const timer = setTimeout(() => {
-        listeners.delete(listener);
-        resolveEvent(null);
-      }, timeout);
-      const listener = (msg) => {
-        if (msg.method === method && msg.sessionId === sessionId) {
-          clearTimeout(timer);
-          listeners.delete(listener);
-          resolveEvent(msg.params);
-        }
-      };
-      listeners.add(listener);
-    });
-  return new Promise((resolveConn) => ws.addEventListener('open', () => resolveConn({ ws, send, once })));
-}
-
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function shoot({ send, once }, job) {
-  const device = DEVICES[job.device ?? 'desktop'];
+  const device = deviceFor(job);
   const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
   const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
   await send('Page.enable', {}, sessionId);
-  await send('Emulation.setDeviceMetricsOverride', device, sessionId);
+  const { name, ...metrics } = device;
+  await send('Emulation.setDeviceMetricsOverride', metrics, sessionId);
   if (device.mobile) {
     await send('Emulation.setUserAgentOverride', { userAgent: PHONE_UA }, sessionId);
     await send('Emulation.setTouchEmulationEnabled', { enabled: true }, sessionId);
@@ -214,42 +200,45 @@ async function shoot({ send, once }, job) {
     { format: 'png', captureBeyondViewport: !job.viewport || Boolean(job.selector || job.clip), ...(clip ? { clip } : {}) },
     sessionId,
   );
-  const out = resolve(job.out);
-  mkdirSync(dirname(out), { recursive: true });
-  writeFileSync(out, Buffer.from(data, 'base64'));
+  mkdirSync(dirname(job.out), { recursive: true });
+  writeFileSync(job.out, Buffer.from(data, 'base64'));
   await send('Target.closeTarget', { targetId });
-  console.log(`shot: ${job.device ?? 'desktop'} ${job.url} -> ${job.out}`);
+  const shown = relative(process.cwd(), job.out);
+  console.log(`shot: ${name} ${device.width}px ${job.url} -> ${shown.startsWith('..') ? job.out : shown}`);
 }
 
-if (process.argv.includes('--help')) {
-  console.log(`usage: node scripts/shoot.mjs --url <url> --out <png> [--device phone|desktop] [--viewport | --selector <css> [--pad <px>] [--scale <n>] | --clip x,y,w,h] [--still] [--hide <css>]
-       node scripts/shoot.mjs --list <jobs.json>   a JSON list of { url, out, device?, viewport?, selector?, pad?, scale?, clip?, still?, hide? }
-A phone is 390px wide at 2x, a desktop 1440px (the default). A whole-page shot stops at 16,000px; an embed is blank in one: shoot it with --selector.`);
-  process.exit(0);
-}
-const { chrome, profile, wsUrl } = await launch();
-const conn = await connect(wsUrl);
-let failed = 0;
-try {
-  for (const job of jobs()) {
-    try {
-      await shoot(conn, job);
-    } catch (error) {
-      failed += 1;
-      console.error(`failed: ${job.url}: ${error.message}`);
-    }
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  if (process.argv.includes('--help')) {
+    console.log(`usage: node scripts/shoot.mjs --url <url> [--out <png>] [--device phone|desktop] [--width <px>[,<px>...]] [--viewport | --selector <css> [--pad <px>] [--scale <n>] | --clip x,y,w,h] [--still] [--hide <css>]
+       node scripts/shoot.mjs --list <jobs.json>   a JSON list of { url, out?, device?, width?, viewport?, selector?, pad?, scale?, clip?, still?, hide? }
+A phone is 390px wide at 2x, a desktop 1440px (the default). --width shoots at that width: under 1024px as a phone, else
+as a desktop, unless --device says; several widths shoot one file each. With no --out, the file is named by the page and
+the device or width, in .look/shots/ (/services/ on a phone: services-phone.png). A whole-page shot stops at 16,000px;
+an embed is blank in one: shoot it with --selector.`);
+    process.exit(0);
   }
-} finally {
-  conn.ws.close();
-  // Wait for Chrome to go, so nothing of this run is left when the command returns.
-  const gone = new Promise((done) => chrome.once('exit', done));
-  chrome.kill();
-  await Promise.race([gone, sleep(3000)]);
-  await sleep(300);
+  let todo;
   try {
-    rmSync(profile, { recursive: true, force: true });
-  } catch {
-    /* Chrome may still hold a file for a moment; the temp dir is the OS's to clear. */
+    todo = jobs();
+  } catch (error) {
+    console.error(`shoot: ${error.message}`);
+    process.exit(2);
   }
+  const browser = await launch();
+  const conn = await connect(browser.wsUrl);
+  let failed = 0;
+  try {
+    for (const job of todo) {
+      try {
+        await shoot(conn, job);
+      } catch (error) {
+        failed += 1;
+        console.error(`failed: ${job.url}: ${error.message}`);
+      }
+    }
+  } finally {
+    // Wait for Chrome to go, so nothing of this run is left when the command returns.
+    await close(browser, conn);
+  }
+  process.exit(failed ? 1 : 0);
 }
-process.exit(failed ? 1 : 0);

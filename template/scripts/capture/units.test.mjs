@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { load as cheerioLoad } from 'cheerio';
+
+import { siteColours, tidyReading } from './drawn.mjs';
 import { groupPages, patternTest, pickSample, sitemapType } from './groups.mjs';
-import { originalOf } from './images.mjs';
+import { fileKey, originalOf, pictureKey } from './images.mjs';
+import { chooseLogo, logoCandidates, logoOf } from './logo.mjs';
 import { decodeHtml, isPublicUrl } from './net.mjs';
 import { readPage, renderShared, renderText, sharedLines } from './read.mjs';
-import { createSite, isArchiveSitemap, locsOf, ownDocuments, slugFor } from './urls.mjs';
+import { createSite, isAction, isArchiveSitemap, locsOf, ownDocuments, slugFor } from './urls.mjs';
 
 test('a page is named from its address', () => {
   assert.equal(slugFor('https://x.test/'), 'home');
@@ -211,4 +215,133 @@ test('a box with a background photo is one of the page\'s images, where it sits:
   assert.deepEqual(images.map((piece) => [piece.src, piece.background]), [
     ['https://x.test/uploads/1.jpg', true], ['https://cdn.x.test/2.jpg', true], ['https://x.test/uploads/3.jpg', true],
   ]);
+});
+
+test("a shop's actions are not pages: add to cart, wish list, compare, a comment's reply link", () => {
+  const site = createSite('https://shop.test');
+  for (const href of ['/?add-to-cart=3671', '/shop/?add_to_wishlist=12&_wpnonce=ab', '/product/x/?add-to-compare=4', '/?action=yith-woocompare-add-product&id=9', '/blog/a/?replytocom=55', '/cart/?remove_item=abc']) {
+    assert.equal(site.clean(href), null, href);
+    assert.ok(isAction(href), href);
+  }
+  assert.equal(site.clean('/?page_id=12'), 'https://shop.test/?page_id=12', 'a page named by its query is still a page');
+  assert.equal(site.clean('/product/x/?colour=red'), 'https://shop.test/product/x/?colour=red');
+});
+
+test("a slider's image in an attribute of its own naming is read, at its largest", () => {
+  const html = `<body><div class="slide"><img src="data:image/gif;base64,R0lGOD" alt="" data-depicter-src="https://x.test/up/slide1.jpg"></div>
+    <div class="slide"><img src="data:image/gif;base64,R0lGOD" data-depicter-srcset="https://x.test/up/slide2-768x352.jpg, https://x.test/up/slide2.jpg 2x"></div>
+    <img src="data:image/gif;base64,R0lGOD" data-flag-src="yes"><div data-bgset="/up/band.jpg"><p>On a band</p></div></body>`;
+  const images = readPage(html, 'https://x.test/').pieces.filter((piece) => piece.role === 'img').map((piece) => piece.src);
+  assert.deepEqual(images, ['https://x.test/up/slide1.jpg', 'https://x.test/up/slide2.jpg', 'https://x.test/up/band.jpg'], 'a word in a data attribute is not an address');
+});
+
+test("a banner set in the page's own <style> is the picture of the box its rule names, where that box sits", () => {
+  const html = `<html><head><style>
+    .et_pb_preload:before { background-image: url(/theme/preloader.gif) }
+    .et_pb_slider .et_pb_slide_0 { background-image: url("/up/banner.jpg"); }
+    @media (max-width: 980px) { div.band-2 { background: #fff url('/up/band.jpg') center / cover } }
+    .icon { background: url(/theme/tick.png) } body { background: url(/theme/paper.png) }
+    .frame { background-image: url(https://static.parastorage.com/services/frame.png) }
+  </style></head><body><header><a href="/"><img src="/logo.png" alt="Acme"></a></header>
+    <div class="et_pb_slider"><div class="et_pb_slide et_pb_slide_0"><h1>Smiles</h1></div></div>
+    <h2>About</h2><div class="band-2 frame"><p>Words</p></div><i class="icon"></i><i class="icon"></i><i class="icon"></i><i class="icon"></i></body></html>`;
+  const pieces = readPage(html, 'https://x.test/').pieces;
+  assert.deepEqual(pieces.map((piece) => `${piece.role} ${piece.text ?? piece.src.replace('https://x.test', '')}`), [
+    'img /logo.png', 'img /up/banner.jpg', 'h1 Smiles', 'h2 About', 'img /up/band.jpg', 'p Words',
+    // Tied to the page only: a rule that names no box, one that names many (an icon), the page's own ground.
+    'img /theme/preloader.gif', 'img /theme/tick.png', 'img /theme/paper.png',
+  ]);
+  assert.ok(pieces.find((piece) => piece.src?.endsWith('/up/banner.jpg')).background);
+});
+
+test("what Chrome saw a page's scripts draw: a notice is a line of the page, a background is tied to its box", () => {
+  const html = '<body><header><nav><a href="/">Home</a></nav></header><section class="hero e-12ab"><h1>Gardens</h1></section><p>Open daily.</p></body>';
+  const page = readPage(html, 'https://x.test/', {
+    notices: ['Closed 24 to 27 December.', 'Open daily.'],
+    backgrounds: [{ url: 'https://cdn.test/hero.jpg', selector: 'section.hero.e-12ab' }, { url: 'https://cdn.test/other.jpg', selector: 'div.gone' }],
+  });
+  assert.deepEqual(page.pieces.map((piece) => `${piece.region} ${piece.role} ${piece.text ?? piece.src}`), [
+    'header notice Closed 24 to 27 December.',
+    'header a Home',
+    'main img https://cdn.test/hero.jpg',
+    'main h1 Gardens',
+    'main p Open daily.',
+    'main img https://cdn.test/other.jpg',
+  ], 'a notice the page as served already says is not added twice');
+  assert.match(renderText(page, 'https://x.test/'), /--- header ---\n\[notice\] Closed 24 to 27 December\.\n/);
+});
+
+test("a line repeated within a page is kept: Sunday's \"Closed\" is not Monday's, and a page's own repeat stays", () => {
+  const hours = [['dt', 'Monday'], ['dd', 'Closed'], ['dt', 'Tuesday'], ['dd', '9am - 5pm'], ['dt', 'Sunday'], ['dd', 'Closed']];
+  const page = (path, own = []) => ({
+    url: `https://a.test${path}`, title: path, description: '',
+    pieces: [
+      { role: 'h1', region: 'main', text: `Page ${path}` },
+      ...own.map(([role, text]) => ({ role, region: 'main', text })),
+      ...hours.map(([role, text]) => ({ role, region: 'footer', text })),
+      { role: 'td', region: 'footer', text: 'Public holidays' }, { role: 'td', region: 'footer', text: 'Closed' },
+    ],
+    embeds: [], form: [], imageAlts: [], links: [],
+  });
+  // The services page has a price table of its own, two cells of which are the same.
+  const pages = [page('/'), page('/a/'), page('/b/'), page('/services/', [['td', 'Cut'], ['td', '$40'], ['td', 'Colour'], ['td', '$40'], ['td', 'Closed']])];
+  const shared = sharedLines(pages);
+  const once = renderShared(pages, shared, 'https://a.test/');
+  assert.match(once, /--- footer ---\n\[dt\] Monday\n\[dd\] Closed\n\[dt\] Tuesday\n\[dd\] 9am - 5pm\n\[dt\] Sunday\n\[dd\] Closed\n\[td\] Public holidays\n\[td\] Closed\n/);
+  const own = renderText(pages[3], pages[3].url, shared);
+  assert.match(own, /--- main ---\n\[h1\] Page \/services\/\n\[td\] Cut\n\[td\] \$40\n\[td\] Colour\n\[td\] \$40\n\[td\] Closed\n$/, "the page's own cells, repeats and all");
+  // A term and its description are shared or kept together.
+  const moved = [page('/'), page('/a/'), page('/b/'), { ...page('/c/'), pieces: page('/c/').pieces.map((piece) => (piece.text === '9am - 5pm' ? { ...piece, text: '10am - 2pm' } : piece)) }];
+  const text = renderText(moved[3], moved[3].url, sharedLines(moved));
+  assert.match(text, /--- footer ---\n\[dt\] Tuesday\n\[dd\] 10am - 2pm\n$/);
+});
+
+test('every size of one picture has one key: Duda and GoDaddy, Webflow, a query, a Wix transform, a CDN copy', () => {
+  const same = (...addresses) => assert.equal(new Set(addresses.map(pictureKey)).size, 1, addresses.join(' '));
+  same('https://lirp.cdn-website.com/ab12/dms3rep/multi/opt/Salon-Front-1920w.jpg', 'https://irp.cdn-website.com//ab12/dms3rep/multi/opt/Salon-Front-2880w.jpg', 'https://irp.cdn-website.com/ab12/dms3rep/multi/opt/Salon-Front-335w.jpg');
+  same('https://cdn.webflow.test/5f/63ab_team-p-500.jpeg', 'https://cdn.webflow.test/5f/63ab_team-p-1080.jpeg', 'https://cdn.webflow.test/5f/63ab_team.jpeg');
+  same('https://i0.wp.com/acme.test/wp-content/uploads/care.jpg?fit=410%2C460&ssl=1', 'https://acme.test/wp-content/uploads/care.jpg', 'https://www.acme.test/wp-content/uploads/care-1024x768.jpg');
+  same('https://static.wixstatic.com/media/ab12_cd~mv2.png/v1/fill/w_600,h_230,al_c/ab12_cd~mv2.png', 'https://static.wixstatic.com/media/ab12_cd~mv2.png/v1/fill/w_161,h_87/Logo.png', 'https://static.wixstatic.com/media/ab12_cd~mv2.png');
+  assert.notEqual(pictureKey('https://x.test/image.php?id=1'), pictureKey('https://x.test/image.php?id=2'), 'a query that names the picture stays');
+  assert.notEqual(pictureKey('https://cdn.test/content/v1/a/1/image-asset.jpeg'), pictureKey('https://cdn.test/content/v1/a/2/image-asset.jpeg'), 'one name in two folders is two pictures');
+  assert.equal(fileKey('salon-front-1920w.webp'), fileKey('salon-front.webp'));
+  assert.notEqual(fileKey('care-2.webp'), fileKey('care.webp'), 'a second file of one name is not a size');
+});
+
+test('the logo someone confirmed is recorded, and is the logo every tool uses', () => {
+  const logo = {
+    best: { kind: 'image', src: 'https://static.wixstatic.com/media/ab_1~mv2.png/v1/fill/w_600/ab.png', file: 'ab-1-mv2.webp' },
+    candidates: [
+      { kind: 'image', src: 'https://x.test/partner.png', file: 'partner.webp' },
+      { kind: 'image', src: 'https://static.wixstatic.com/media/ab_1~mv2.png/v1/fill/w_600/ab.png', file: 'ab-1-mv2.webp' },
+      { kind: 'icon', src: 'https://x.test/favicon.ico' },
+    ],
+  };
+  assert.deepEqual(logoOf(logo), { file: 'ab-1-mv2.webp', src: logo.best.src, confirmed: false });
+  const two = chooseLogo(logo, '2', { today: '2026-01-07' });
+  assert.deepEqual(two.chosen, { kind: 'image', file: 'ab-1-mv2.webp', src: logo.best.src, from: 'candidate 2', confirmed: '2026-01-07' });
+  assert.deepEqual(logoOf(chooseLogo(logo, 'capture/images/wordmark.png', { hasFile: (file) => file === 'wordmark.png' })), { file: 'wordmark.png', src: null, confirmed: true });
+  assert.equal(logoOf(chooseLogo(logo, 'none')), null, 'a site with no logo image has none to keep out of its photos');
+  assert.throws(() => chooseLogo(logo, '3'), /candidate 3 was not saved/);
+  assert.throws(() => chooseLogo(logo, '9'), /no candidate 9/);
+  assert.throws(() => chooseLogo(logo, '../secret.png', { hasFile: () => true }), /no \.\.\/secret\.png/);
+});
+
+test('the logo is one candidate at whatever size each part of the page asks for it', () => {
+  const html = `<html><head><script type="application/ld+json">{"logo":"https://static.wixstatic.com/media/ab_1~mv2.png"}</script></head><body>
+    <header><a href="/"><img src="https://static.wixstatic.com/media/ab_1~mv2.png/v1/fill/w_161,h_87/Logo.png" alt="Acme"></a></header></body></html>`;
+  const found = logoCandidates(cheerioLoad(html), 'https://x.test/', 'https://x.test');
+  assert.equal(found.filter((candidate) => candidate.kind === 'image').length, 1);
+});
+
+test("the site's colours are read from its drawn pages, the home page counting double", () => {
+  const page = (header, button, extra = {}) => tidyReading({
+    url: 'https://x.test/', colours: { page: '#ffffff', text: '#222222', header: { ground: header, text: '#ffffff' }, footer: { ground: '#111111', text: '#eeeeee' },
+      buttons: [[button, '#ffffff', 3]], links: [['#0a7f6f', 5]], headings: [['#1e295c', 2]], grounds: [['#ffffff', 900], ['#f4efe6', 100]], ...extra },
+  });
+  const colours = siteColours([page('#1e295c', '#e8a33d'), page('#ffffff', '#1e295c'), page('#1e295c', '#e8a33d')]);
+  assert.deepEqual([colours.pages, colours.header, colours.footer, colours.text], [3, { ground: '#1e295c', text: '#ffffff' }, { ground: '#111111', text: '#eeeeee' }, '#222222']);
+  assert.deepEqual(colours.buttons.map((entry) => [entry.ground, entry.text, entry.share]), [['#e8a33d', '#ffffff', 0.75], ['#1e295c', '#ffffff', 0.25]]);
+  assert.deepEqual(colours.grounds.map((entry) => entry.colour), ['#ffffff', '#f4efe6']);
+  assert.equal(tidyReading({ colours: { page: 'red; } body { x', buttons: [['#fff', 1]] } }).colours.page, null, 'what the page hands back is checked');
 });

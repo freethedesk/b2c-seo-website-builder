@@ -2,6 +2,7 @@ import Image from 'next/image';
 import Link from '@/components/common/Link';
 
 import { HEADING_FACE, Section, SectionHeading, type Band } from '@/components/site/sections';
+import { focusStyle } from '@/lib/photo-shape';
 import type { RelatedBlock } from '@/lib/related';
 import { siteHref } from '@/lib/paths';
 import { cn } from '@/lib/utils';
@@ -48,6 +49,7 @@ export function RelatedPages({
                   alt={page.image.alt}
                   width={480}
                   height={320}
+                  style={focusStyle(page.image.focus)}
                   className="w-1/3 shrink-0 bg-surface-muted object-cover sm:aspect-[3/2] sm:w-full"
                 />
               )}

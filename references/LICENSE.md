@@ -1,6 +1,6 @@
 # Licence for the references
 
-The files in this folder (the catalogue of checks, the industry rules and the style rules) are licensed under
+The files in this folder (the catalogue of checks, the legal rules by region and the style rules) are licensed under
 Creative Commons Attribution 4.0 International (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
 
 You may copy, share and adapt them, for any purpose, as long as you give credit: "seo-website-redesign by

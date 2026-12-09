@@ -142,7 +142,18 @@ export const ARBITRARY_SCALE_VALUE_MESSAGE =
   'Use a named step from tokens.css instead of an arbitrary bracket value for spacing, type size, weight, radius or shadow. Pick the nearest rung; if none fits a repeated value, extend the scale in tokens.css rather than adding a one-off here. A genuinely intrinsic or externally imposed value MAY suppress this on the line with a reason.';
 
 /**
- * All nine checks in one array on one rule key: ESLint flat config REPLACES
+ * A max-width named for a space step. Tailwind reads `max-w-<name>` from the space scale before its container
+ * widths, so `max-w-s` is 12px and `max-w-m` 16px: a column squeezed to a word a line, with no error. Tailwind's own
+ * names that collide (`max-w-xs`, `max-w-xl`, `max-w-2xl`) are restored to its widths in tokens.css; these have no
+ * width to restore.
+ */
+export const SPACE_MAX_WIDTH = String.raw`(^|\s|:)max-w-(4xs|s|m|ml|l|xl-half)(\s|$)`;
+
+export const SPACE_MAX_WIDTH_MESSAGE =
+  'max-w-s, max-w-m and max-w-l are the space scale here (12px, 16px, 24px), not widths. Use a measure (max-w-copy, max-w-measure-tight, max-w-measure-wide) or a Tailwind width (max-w-xs 20rem, max-w-sm 24rem, max-w-md 28rem, max-w-lg 32rem, max-w-xl 36rem).';
+
+/**
+ * All the checks in one array on one rule key: ESLint flat config REPLACES
  * a rule's options rather than merging them across matching config objects,
  * so splitting these apart silently drops all but the last block.
  */
@@ -191,6 +202,8 @@ export const designSystemSelectors = [
     selector: `TemplateElement[value.raw=/${ARBITRARY_SCALE_VALUE}/]`,
     message: ARBITRARY_SCALE_VALUE_MESSAGE,
   },
+  { selector: `Literal[value=/${SPACE_MAX_WIDTH}/]`, message: SPACE_MAX_WIDTH_MESSAGE },
+  { selector: `TemplateElement[value.raw=/${SPACE_MAX_WIDTH}/]`, message: SPACE_MAX_WIDTH_MESSAGE },
 ];
 
 /** Builds the full `no-restricted-syntax` entry; caller supplies files/ignores. */

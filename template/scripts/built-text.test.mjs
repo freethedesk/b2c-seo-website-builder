@@ -68,6 +68,18 @@ test('a carried page whose words changed since the last check is read again, as 
   assert.match((await run('node', [script, '--project', root, '--new'])).stdout, /1 carried pages read again/);
 });
 
+test('after a change to a checked site, only the pages whose words changed are read again', async () => {
+  const root = project();
+  await run('node', [script, '--project', root]); // the words as checked
+  writeFileSync(join(root, 'out/b/index.html'), readFileSync(join(root, 'out/b/index.html'), 'utf8').replace('Gas fitting from $120.', 'Gas fitting from $120, plus GST.'));
+  const { stdout } = await run('node', [script, '--project', root, '--changed']);
+  assert.match(stdout, /1 pages changed since the last check \(--changed\)/);
+  assert.deepEqual(readFileSync(join(root, '.built/pairs/index.txt'), 'utf8').trim().split('\n').map((line) => line.split(/\s+/)[1]), ['/b/']);
+  assert.ok(!readFileSync(join(root, '.built/figures.txt'), 'utf8').includes('$99'), 'a page as it was is not read again');
+  // Every page's words are kept, so the next check compares with these.
+  assert.ok(existsSync(join(root, '.built/pages/home.txt')));
+});
+
 test('without the options every page of the plan is read, in one index', async () => {
   const root = project();
   const { stdout } = await run('node', [script, '--project', root, '--parts', '25']);

@@ -6,14 +6,17 @@ import { cn } from '@/lib/utils';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { mobileNavRowClassName, type NavItem } from '@/components/layout/navigation';
 import { BUTTON } from '@/components/site/buttons';
+import { CallMenu } from '@/components/site/CallMenu';
 import { Glyph } from '@/components/site/Glyph';
-import { bookingAction, bookingLink, type Business } from '@/lib/business';
+import { bookingAction, bookingLink, headerLines, type Business } from '@/lib/business';
 import { siteHref } from '@/lib/paths';
 import { focusRingClassName } from '@/lib/controlState';
 
 /**
  * The shell's SiteHeader, composed for a business: its logo, its nav, its phone number, and "Book online" when it
- * has a booking system (else "Contact us"). Nav hrefs are the live site's paths.
+ * has a booking system (else "Contact us"). Nav hrefs are the live site's paths. Where the original's header shows
+ * two or more numbers (`phones[].header`), a desktop shows each under its label, and a phone's Call opens a list of
+ * them (CallMenu).
  *
  * The buttons are the library's own (BUTTON.primary), not the shell's navCtaClassName: that one is a square
  * uppercase label in white on the action colour, and a site's button wears its brand (an orange pill with navy
@@ -39,6 +42,7 @@ export function BusinessHeader({
     href: siteHref(business.slug, item.href),
     items: item.items?.map((sub) => ({ ...sub, href: siteHref(business.slug, sub.href) })),
   }));
+  const lines = headerLines(business);
   const link = bookingLink(business);
   const book = link
     ? { ...link, label: bookingAction(business).label }
@@ -78,28 +82,42 @@ export function BusinessHeader({
         </a>
       }
       actions={
-        <a href={business.phoneHref} className="flex items-center gap-xs text-body font-strong whitespace-nowrap text-text-action">
-          <Glyph name="phone" className="size-4" />
-          {business.phone}
-        </a>
+        lines.length ? (
+          <span className="flex items-center gap-l">
+            {lines.map((line) => (
+              <a key={line.href} href={line.href} className="grid leading-tight whitespace-nowrap">
+                <span className="text-label font-strong tracking-label text-text-muted uppercase">{line.label}</span>
+                <span className="text-body font-strong text-text-action">{line.number}</span>
+              </a>
+            ))}
+          </span>
+        ) : (
+          <a href={business.phoneHref} className="flex items-center gap-xs text-body font-strong whitespace-nowrap text-text-action">
+            <Glyph name="phone" className="size-4" />
+            {business.phone}
+          </a>
+        )
       }
       // A business you can phone always has Call in the phone's nav bar, beside the menu: the
       // one tap most visitors on a phone came for, with no menu to open first.
       mobileActions={
-        business.phoneHref ? (
+        lines.length ? (
+          <CallMenu lines={lines} place="header" />
+        ) : business.phoneHref ? (
           <a href={business.phoneHref} aria-label={`Call ${business.name} on ${business.phone}`} className={mobileCallClassName}>
             <Glyph name="phone" className="size-5" />
           </a>
         ) : undefined
       }
-      mobileExtra={
-        <a href={business.phoneHref} className={mobileNavRowClassName}>
+      mobileExtra={(lines.length ? lines : [{ label: '', number: business.phone, href: business.phoneHref }]).map((line) => (
+        <a key={line.href} href={line.href} className={mobileNavRowClassName}>
           <span className="flex items-center gap-xs">
             <Glyph name="phone" className="size-5 text-text-action" />
-            {business.phone}
+            {line.number}
           </span>
+          {line.label && <span className="text-body font-strong text-text-muted">{line.label}</span>}
         </a>
-      }
+      ))}
     />
   );
 }

@@ -7,6 +7,9 @@
  * Run again (more pages saved), each entry of an earlier inventory.json keeps its position in its list, as the plan
  * points at them by position (`forms[0]`). New entries go at the end.
  *
+ * Where the capture drew a page in Chrome (capture/drawn.json), what its scripts drew is read too: a form, a map or a
+ * chat button the page as served lacks.
+ *
  *   node scripts/inventory.mjs [--capture <folder>]     (default: capture)
  */
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -29,6 +32,14 @@ const index = JSON.parse(readFileSync(indexFile, 'utf8'));
 const mapFile = join(folder, 'site-map.json');
 const records = existsSync(mapFile) ? JSON.parse(readFileSync(mapFile, 'utf8')).pages : [];
 const groupOf = new Map(records.map((record) => [record.servedAt ?? record.url, record.group]));
+// What each page showed once its scripts ran (capture/drawn.json): forms, maps and chat buttons the served page lacks.
+const drawnFile = join(folder, 'drawn.json');
+let drawn = {};
+try {
+  drawn = existsSync(drawnFile) ? (JSON.parse(readFileSync(drawnFile, 'utf8')).pages ?? {}) : {};
+} catch {
+  /* An unreadable drawn.json: the pages as served stand alone. */
+}
 
 const pages = [];
 const missing = [];
@@ -38,7 +49,8 @@ for (const [url, file] of Object.entries(index.pages)) {
     missing.push(url);
     continue;
   }
-  pages.push({ ...readHtml(readFileSync(html, 'utf8'), url), group: groupOf.get(url) ?? null });
+  const reading = drawn[url];
+  pages.push({ ...readHtml(readFileSync(html, 'utf8'), url), group: groupOf.get(url) ?? null, ...(reading && !reading.error ? { drawn: reading } : {}) });
 }
 if (!pages.length) {
   console.error(`inventory: none of the ${missing.length} saved pages has its HTML in ${join(folder, 'html')}: run the capture again`);
@@ -62,7 +74,7 @@ const phones = contact.phones.filter((phone) => !phone.fax);
 const lines = [
   `inventory: ${pages.length} pages of ${index.site} -> ${join(folder, 'inventory.json')}${missing.length ? ` (${missing.length} not read: no HTML)` : ''}`,
   `  thin (<${THIN_WORDS} words): ${inventory.pages.filter((page) => page.thin).length}, empty: ${inventory.empty.length}, near-duplicate pairs: ${inventory.duplicates.length}`,
-  `  forms: ${forms.length}${forms.length ? ` (${forms.slice(0, 5).map((form) => (form.embedded ? `${form.system} embed` : `${form.kind.split(' (')[0]}, ${form.fields.length} fields`)).join(', ')})` : ''}`,
+  `  forms: ${forms.length}${forms.length ? ` (${forms.slice(0, 5).map((form) => (form.embedded ? `${form.system} embed` : `${form.kind.split(' (')[0]}, ${form.fields.length} fields${form.drawn ? ', drawn by script' : ''}`)).join(', ')})` : ''}`,
   `  booking: ${[...new Set(inventory.booking.map((entry) => entry.system))].sort().join(', ') || 'none'}`,
   `  downloads: ${inventory.downloads.length} (${inventory.downloads.filter((entry) => entry.saved).length} saved), logins: ${inventory.logins.length}, maps: ${inventory.maps.length}, socials: ${inventory.socials.length}`,
   `  add-ons a visitor uses: ${inventory.addons.filter((entry) => entry.visitor).map((entry) => `${entry.name} (${entry.kind})`).join(', ') || 'none'}`,

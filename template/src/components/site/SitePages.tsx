@@ -18,29 +18,37 @@ import { MobileActionBar } from '@/components/site/MobileActionBar';
 import { RelatedPages } from '@/components/site/RelatedPages';
 import { ReviewCarousel } from '@/components/site/ReviewCarousel';
 import {
+  BadgeRow,
   CallPanel,
   ContactLines,
   ContactSplit,
+  LocationList,
   MapSplit,
   MoreLink,
+  People,
   PhotoGrid,
   PickerTiles,
+  ServiceArea,
   ServiceCards,
   SocialLinks,
   SplitText,
   Steps,
+  type AreaPlace,
+  type Badge,
   type ContactLine,
+  type LocationCard,
   type PageCard,
+  type PersonCard,
 } from '@/components/site/blocks';
 import { HomeHero, InnerHero } from '@/components/site/heroes';
 import { ArticleLayout, Prose } from '@/components/site/pages';
 import { Section, SectionHeading, type Band } from '@/components/site/sections';
 import { AccountForm, CartView, WishListView, type Reach } from '@/components/site/ShopLists';
 import { bookingLink } from '@/lib/business';
-import type { Block, ContentEntry, Site, Detail } from '@/lib/site-content';
+import type { BadgeItem, Block, ContentEntry, Site, Detail } from '@/lib/site-content';
 import type { PhotoTile } from '@/lib/site-helpers';
 import { reviewDisplay } from '@/lib/reviews';
-import { breadcrumbSchema, businessSchema, liveUrl, websiteSchema } from '@/lib/schema';
+import { breadcrumbSchema, businessMarkup, liveUrl, websiteSchema } from '@/lib/schema';
 import { cn } from '@/lib/utils';
 
 /**
@@ -50,8 +58,28 @@ import { cn } from '@/lib/utils';
  * passed by name in `custom` and placed by a `{ type: custom, name }` block.
  */
 
-/** One-off components by name, each drawn where a page's `custom` block names it. */
-export type CustomBlocks = Record<string, (props: { site: Site; entry: ContentEntry }) => ReactNode>;
+/**
+ * What a custom component is given: the site and the page, and what a library block in its place would be given. A
+ * component written for `{ site, entry }` alone still fits.
+ */
+export interface CustomProps {
+  site: Site;
+  /** The page it is on: its frontmatter in `entry.data`. */
+  entry: ContentEntry;
+  /** Where it is drawn: a band of the page, inside the body under a section (`after`), or the home hero (`heroVisual`). */
+  place: 'band' | 'body' | 'hero';
+  /** Its band, worked out as a library block's is: the next in the page's alternation, or the block's own `band`. A band only. */
+  band?: Band;
+  /** The block's `id`, for #links. A band only. */
+  id?: string;
+  /** The block's `title`, as written. */
+  title?: string;
+  /** The block's `settings`, as written: the component reads its own keys. */
+  settings: Record<string, unknown>;
+}
+
+/** One-off components by name, each drawn where a page's `custom` block (or home's `heroVisual`) names it. */
+export type CustomBlocks = Record<string, (props: CustomProps) => ReactNode>;
 
 /* ------------------------------------------------------------------------------------------------ layout */
 
@@ -76,6 +104,14 @@ export function SiteLayout({ site, fonts = [], children }: { site: Site; fonts?:
     : [];
   const extra = settings.schema;
   const booking = bookingLink(business);
+  const badges = settings.footer.badges;
+  const underBlurb =
+    social.length || badges ? (
+      <div className="grid gap-m">
+        {social.length > 0 && <SocialLinks links={social} />}
+        {badges && <BadgeRow badges={badgeList(site, badges.items)} label={badges.label} small />}
+      </div>
+    ) : undefined;
   return (
     <div data-site={business.slug} className={fonts.map((f) => f.variable).join(' ') || undefined}>
       {settings.infoBar !== false && <InfoBar business={business} />}
@@ -86,7 +122,7 @@ export function SiteLayout({ site, fonts = [], children }: { site: Site; fonts?:
         blurb={settings.footer.blurb}
         columns={settings.footer.columns}
         addressLabel={settings.footer.addressLabel}
-        extra={social.length ? <SocialLinks links={social} /> : undefined}
+        extra={underBlurb}
         lead={
           settings.footer.signup ? (
             // The words only. Going live also passes `post={settings.footer.signup.send}`.
@@ -103,11 +139,9 @@ export function SiteLayout({ site, fonts = [], children }: { site: Site; fonts?:
       {business.chat && <ChatButton business={{ chat: business.chat, name: business.name, phone: business.phone, phoneHref: business.phoneHref, email: business.email }} />}
       {business.live?.analyticsId && <Measure id={business.live.analyticsId} booking={booking?.external ? booking.href : undefined} />}
       <StructuredDataScript
-        structuredData={businessSchema(business, {
+        structuredData={businessMarkup(business, {
           ...(extra?.logo ? { logo: liveUrl(business, extra.logo) } : {}),
           ...(extra?.image ? { image: liveUrl(business, extra.image) } : {}),
-          // No published hours: the empty list is left out rather than sent empty.
-          ...(business.hours.length ? {} : { openingHoursSpecification: undefined }),
           ...(extra?.areaServed ? { areaServed: extra.areaServed } : {}),
         })}
       />
@@ -213,7 +247,7 @@ function pageCards(site: Site, paths: string[]): PageCard[] {
     const e = site.at(p)!;
     const d = e.data;
     const text = e.kind === 'service' ? e.data.summary : (e.data.summary ?? d.lead);
-    return { title: d.title, href: site.helpers.href(p), text, ...(d.image ? { image: site.helpers.smallPic(d.image, d.imageAlt) } : {}) };
+    return { title: d.title, href: site.helpers.href(p), text, ...(d.image ? { image: site.helpers.smallPic(d.image, d.imageAlt), focus: d.imageFocus } : {}) };
   });
 }
 
@@ -221,7 +255,7 @@ function photoTiles(site: Site, photos: Extract<Block, { type: 'photos' }>['phot
   return photos.map((p) => {
     const ref = typeof p === 'string' ? { file: p } : p;
     const alt = ('alt' in ref && ref.alt) || site.alt(ref.file);
-    return site.helpers.tile(ref.file, alt, { caption: 'caption' in ref ? ref.caption : undefined, to: 'href' in ref ? ref.href : undefined });
+    return site.helpers.tile(ref.file, alt, { caption: 'caption' in ref ? ref.caption : undefined, to: 'href' in ref ? ref.href : undefined, focus: 'focus' in ref ? ref.focus : undefined });
   });
 }
 
@@ -234,37 +268,121 @@ function MoreFrom({ site, link }: { site: Site; link?: { label: string; href: st
   );
 }
 
-/** A block set inside the body, under a section (no band, no heading of its own unless it has a title). */
-function InlineBlock({ site, entry, block, custom }: { site: Site; entry: ContentEntry; block: Block; custom: CustomBlocks }) {
-  if (block.type === 'cards') {
-    return <ServiceCards cards={pageCards(site, block.cards)} columns={block.columns ?? 3} fallback={site.business.logo} />;
-  }
-  if (block.type === 'photos') return <PhotoGrid photos={photoTiles(site, block.photos)} narrow />;
-  if (block.type === 'custom') return <Custom site={site} entry={entry} name={block.name} custom={custom} />;
-  return null;
+/** Blocks drawn inside the body's column when placed `after` one of its sections. Any other placed there breaks the body. */
+const IN_BODY = new Set<Block['type']>(['cards', 'photos', 'custom', 'people', 'badges', 'service-area']);
+
+/** People from the contract: each photo resolved, each bio rendered from its Markdown. */
+function personCards(site: Site, block: Extract<Block, { type: 'people' }>): PersonCard[] {
+  return block.people.map((p) => ({
+    name: p.name,
+    role: p.role,
+    ...(p.image ? { image: site.helpers.smallPic(p.image, p.imageAlt ?? ''), focus: p.focus } : {}),
+    ...(p.bio ? { bio: site.helpers.md(p.bio) } : {}),
+  }));
 }
 
-function Custom({ site, entry, name, custom }: { site: Site; entry: ContentEntry; name: string; custom: CustomBlocks }) {
-  const One = custom[name];
-  if (!One) throw new Error(`${site.slug}${entry.data.path}: no custom block '${name}' passed to the route`);
-  return <One site={site} entry={entry} />;
+/** Logos from the contract, each at its file's true size. */
+function badgeList(site: Site, items: BadgeItem[]): Badge[] {
+  return items.map((b) => ({ src: site.helpers.asset(b.file), alt: b.alt, ...site.helpers.size(b.file), ...(b.href ? { href: b.href } : {}) }));
+}
+
+/** A service area's places, each linking its page where it names one, and its map. */
+function areaParts(site: Site, entry: ContentEntry, block: Extract<Block, { type: 'service-area' }>) {
+  const places = (list: (string | { name: string; href: string })[]): AreaPlace[] =>
+    list.map((a) => (typeof a === 'string' ? { name: a } : { name: a.name, href: site.helpers.href(a.href) }));
+  const embed = block.map === true ? site.business.mapEmbed : block.map || undefined;
+  if (block.map === true && !embed) throw new Error(`${site.slug}${entry.data.path}: a service-area map, but business.ts has no mapEmbed`);
+  return {
+    places: block.areas && places(block.areas),
+    groups: block.groups?.map((g) => ({ title: g.title, places: places(g.areas) })),
+    map: embed ? { embed, title: `Map of the areas ${site.business.name} serves` } : undefined,
+    note: block.note,
+  };
+}
+
+/** Every location of the business, ready to list (the contact block's details). */
+function locationCards(site: Site): LocationCard[] {
+  const { business } = site;
+  return (business.locations ?? []).map((l) => {
+    const { street, suburb, state, postcode } = l.address;
+    return {
+      name: l.name,
+      address: [street, `${suburb} ${state} ${postcode}`.trim()].filter(Boolean).join(', '),
+      note: l.address.note,
+      phone: l.phone && l.phoneHref ? { number: l.phone, href: l.phoneHref } : { number: business.phone, href: business.phoneHref },
+      hours: (l.hours ?? business.hours).map((h) => ({ days: h.days, label: h.label })),
+      mapLink: l.mapLink,
+    };
+  });
+}
+
+/** A block set inside the body, under a section: no band and no heading of its own. */
+function InlineBlock({ site, entry, block, custom }: { site: Site; entry: ContentEntry; block: Block; custom: CustomBlocks }) {
+  switch (block.type) {
+    case 'cards':
+      return <ServiceCards cards={pageCards(site, block.cards)} columns={block.columns ?? 3} fallback={site.business.logo} shape={block.shape} />;
+    case 'photos':
+      return <PhotoGrid photos={photoTiles(site, block.photos)} narrow shape={block.shape} />;
+    case 'people':
+      return <People people={personCards(site, block)} shape={block.shape} narrow />;
+    case 'badges':
+      return <BadgeRow badges={badgeList(site, block.items)} label={block.label} />;
+    case 'service-area':
+      return <ServiceArea {...areaParts(site, entry, block)} narrow />;
+    case 'custom':
+      return <Custom site={site} entry={entry} block={block} place="body" custom={custom} />;
+    default:
+      return null;
+  }
+}
+
+/** A custom component, given what a library block is given: its place, band, id, title and its own settings. */
+function Custom({
+  site,
+  entry,
+  block,
+  place,
+  band,
+  custom,
+}: {
+  site: Site;
+  entry: ContentEntry;
+  block: Pick<Extract<Block, { type: 'custom' }>, 'name' | 'id' | 'title' | 'settings'>;
+  place: CustomProps['place'];
+  band?: Band;
+  custom: CustomBlocks;
+}) {
+  const One = custom[block.name];
+  if (!One) throw new Error(`${site.slug}${entry.data.path}: no custom block '${block.name}' passed to the route`);
+  return <One site={site} entry={entry} place={place} band={band} id={place === 'band' ? block.id : undefined} title={block.title} settings={block.settings ?? {}} />;
 }
 
 /**
- * The body: each h2 section in turn, its photos under it (frontmatter `photos[].section`) and any block placed
- * `after` it. A body with its own 'photos' section shows every photo there as one grid. `measure` keeps the words to
- * a reading measure, for a body with no panel beside it.
+ * One run of the body: its h2 sections in turn, each with its photos under it (frontmatter `photos[].section`) and the
+ * blocks placed `after` it that sit in the body's column. A body with its own 'photos' section shows every photo there
+ * as one grid (`gallery`). `measure` keeps the words to a reading measure, for a body with no panel beside it.
  */
-function Body({ site, entry, custom, measure = false }: { site: Site; entry: ContentEntry; custom: CustomBlocks; measure?: boolean }) {
-  const parts = site.helpers.splitH2(entry.html);
+function Body({
+  site,
+  entry,
+  parts,
+  gallery,
+  custom,
+  measure = false,
+}: {
+  site: Site;
+  entry: ContentEntry;
+  parts: { id: string; html: string }[];
+  gallery: boolean;
+  custom: CustomBlocks;
+  measure?: boolean;
+}) {
   const photos = entry.data.photos;
-  const gallery = parts.some((p) => p.id === 'photos');
-  const after = entry.data.blocks.filter((b) => 'after' in b && b.after);
   return (
     <>
       {parts.map((part, i) => {
         const mine = gallery ? (part.id === 'photos' ? photos : []) : photos.filter((ph) => ph.section === part.id && part.id);
-        const blocks = after.filter((b) => 'after' in b && b.after === part.id && part.id);
+        const blocks = entry.data.blocks.filter((b) => b.after && b.after === part.id && IN_BODY.has(b.type));
         return (
           <div key={part.id || i} className={cn(i > 0 && 'mt-2xl')}>
             <div className={cn(measure && 'max-w-measure-wide')}>
@@ -272,7 +390,7 @@ function Body({ site, entry, custom, measure = false }: { site: Site; entry: Con
             </div>
             {mine.length > 0 && (
               <div className="mt-l">
-                <PhotoGrid photos={mine.map((ph) => site.helpers.tile(ph.file, ph.alt))} narrow />
+                <PhotoGrid photos={mine.map((ph) => site.helpers.tile(ph.file, ph.alt, { focus: ph.focus }))} narrow />
               </div>
             )}
             {blocks.map((b, j) => (
@@ -287,9 +405,9 @@ function Body({ site, entry, custom, measure = false }: { site: Site; entry: Con
   );
 }
 
-/** A band-level block. */
+/** A band-level block. `heading` is false where the page's own questions take their title from the page. */
 function BandBlock({ site, entry, block, band, custom }: { site: Site; entry: ContentEntry; block: Block; band: Band; custom: CustomBlocks }) {
-  const { helpers, business } = site;
+  const { helpers, business, settings } = site;
   switch (block.type) {
     case 'split':
       return (
@@ -298,6 +416,8 @@ function BandBlock({ site, entry, block, band, custom }: { site: Site; entry: Co
             heading={<SectionHeading title={block.title} />}
             paragraphs={block.paragraphs}
             image={helpers.smallPic(block.image, block.imageAlt)}
+            shape={block.shape}
+            focus={block.focus}
             link={block.link && { label: block.link.label, href: helpers.href(block.link.href) }}
           />
         </Section>
@@ -316,7 +436,7 @@ function BandBlock({ site, entry, block, band, custom }: { site: Site; entry: Co
       return (
         <Section id={block.id} band={band}>
           {block.title && <SectionHeading title={block.title} lead={block.lead} />}
-          <ServiceCards cards={pageCards(site, block.cards)} columns={block.columns ?? 3} fallback={business.logo} />
+          <ServiceCards cards={pageCards(site, block.cards)} columns={block.columns ?? 3} fallback={business.logo} shape={block.shape} />
           <MoreFrom site={site} link={block.link} />
         </Section>
       );
@@ -337,7 +457,7 @@ function BandBlock({ site, entry, block, band, custom }: { site: Site; entry: Co
       return (
         <Section id={block.id} band={band}>
           {block.title && <SectionHeading title={block.title} lead={block.lead} />}
-          <PhotoGrid photos={photoTiles(site, block.photos)} />
+          <PhotoGrid photos={photoTiles(site, block.photos)} shape={block.shape} />
           <MoreFrom site={site} link={block.link} />
         </Section>
       );
@@ -352,9 +472,16 @@ function BandBlock({ site, entry, block, band, custom }: { site: Site; entry: Co
           </div>
         </Section>
       );
-    case 'faqs':
-      return <FaqBand id={block.id} title={block.title} kicker={block.kicker} items={helpers.faqItems(block.items)} band={band === 'muted' ? 'muted' : 'page'} />;
-    case 'contact':
+    case 'faqs': {
+      // No items: the page's own questions, in the place the plan gives them.
+      const own = !block.items;
+      const title = block.title ?? (own ? (entry.data.faqsTitle ?? 'Common questions') : '');
+      const items = helpers.faqItems(block.items ?? entry.data.faqs);
+      return <FaqBand id={block.id ?? (own ? 'faqs' : undefined)} title={title} kicker={block.kicker} items={items} band={band === 'muted' ? 'muted' : 'page'} />;
+    }
+    case 'contact': {
+      const badges = settings.enquiry.badges;
+      const locations = locationCards(site);
       return (
         <Section band={band}>
           <ContactSplit
@@ -362,10 +489,22 @@ function BandBlock({ site, entry, block, band, custom }: { site: Site; entry: Co
             title={block.title}
             text={block.text}
             form={<EnquiryCard business={business} id={`${block.id ?? 'enquiry'}-form`} title={block.formLabel} heading={false} note={site.enquiryNote} />}
-            details={{ id: block.details.id, title: block.details.title, lines: block.details.lines.map((d) => contactLine(site, d)) }}
+            details={{
+              id: block.details.id,
+              title: block.details.title,
+              lines: block.details.lines.map((d) => contactLine(site, d)),
+              extra:
+                locations.length || (badges && !hasBadges(entry)) ? (
+                  <>
+                    {locations.length > 0 && <LocationList locations={locations} />}
+                    {badges && !hasBadges(entry) && <BadgeRow badges={badgeList(site, badges.items)} label={badges.label} />}
+                  </>
+                ) : undefined,
+            }}
           />
         </Section>
       );
+    }
     case 'map': {
       if (!business.mapEmbed) throw new Error(`${site.slug}${entry.data.path}: a map block, but business.ts has no mapEmbed`);
       const { street, suburb, state, postcode } = business.address;
@@ -408,12 +547,40 @@ function BandBlock({ site, entry, block, band, custom }: { site: Site; entry: Co
           />
         </Section>
       );
+    case 'people':
+      return (
+        <Section id={block.id} band={band}>
+          {block.title && <SectionHeading title={block.title} lead={block.lead} />}
+          <People people={personCards(site, block)} shape={block.shape} name={block.title ? 'h3' : 'h2'} />
+        </Section>
+      );
+    case 'badges':
+      return (
+        <Section id={block.id} band={band}>
+          {block.title && <SectionHeading title={block.title} lead={block.lead} />}
+          <BadgeRow badges={badgeList(site, block.items)} label={block.label} />
+        </Section>
+      );
+    case 'service-area':
+      return (
+        <Section id={block.id} band={band}>
+          {block.title && <SectionHeading title={block.title} lead={block.lead} />}
+          <ServiceArea {...areaParts(site, entry, block)} group={block.title ? 'h3' : 'h2'} />
+        </Section>
+      );
     case 'custom':
-      return <Custom site={site} entry={entry} name={block.name} custom={custom} />;
+      return <Custom site={site} entry={entry} block={block} place="band" band={band} custom={custom} />;
   }
 }
 
-/** Any page: its hero, body, blocks, questions, related block and closing enquiry band. */
+/** The page has a badges block of its own: the enquiry band's logos are not drawn twice. */
+const hasBadges = (entry: ContentEntry) => entry.data.blocks.some((b) => b.type === 'badges');
+
+/**
+ * Any page, in the order its frontmatter gives (the plan's): its hero; the blocks placed `after: hero`; its body,
+ * broken where a band-level block is placed `after` one of its sections; its other blocks in order; its questions
+ * (where a `faqs` block without items stands, else after the last block); its related block and closing enquiry band.
+ */
 function PageView({ site, entry, custom }: { site: Site; entry: ContentEntry; custom: CustomBlocks }) {
   const { helpers, business, settings } = site;
   const d = entry.data;
@@ -446,7 +613,8 @@ function PageView({ site, entry, custom }: { site: Site; entry: ContentEntry; cu
 
   let hero: ReactNode;
   if (home) {
-    const visual = entry.kind === 'page' && entry.data.heroVisual ? <Custom site={site} entry={entry} name={entry.data.heroVisual} custom={custom} /> : undefined;
+    const visual =
+      entry.kind === 'page' && entry.data.heroVisual ? <Custom site={site} entry={entry} block={{ name: entry.data.heroVisual }} place="hero" custom={custom} /> : undefined;
     if ((!image && !visual) || !kicker) throw new Error(`${site.slug}: home needs an image (or a heroVisual) and a kicker`);
     const reviews = entry.kind === 'page' && entry.data.rating ? reviewDisplay(business) : null;
     if (entry.kind === 'page' && entry.data.rating && !reviews?.rating) throw new Error(`${site.slug}: home asks for the rating, which lib/reviews.ts does not show`);
@@ -457,51 +625,85 @@ function PageView({ site, entry, custom }: { site: Site; entry: ContentEntry; cu
         lead={d.lead}
         buttons={helpers.pageButtons}
         image={image}
+        aspect={d.imageShape}
+        focus={d.imageFocus}
         visual={visual}
         note={reviews?.rating ? { text: `${reviews.rating.toFixed(1)} on Google`, href: reviews.url, stars: true } : undefined}
       />
     );
   } else {
-    hero = <InnerHero crumbs={crumbs} eyebrow={kicker} title={d.h1} lead={d.lead} buttons={buttons} image={image} />;
+    hero = <InnerHero crumbs={crumbs} eyebrow={kicker} title={d.h1} lead={d.lead} buttons={buttons} image={image} shape={d.imageShape} focus={d.imageFocus} />;
   }
 
+  // Everything under the hero, in order, each band taking the next in the alternation as it is drawn.
   const next = bander();
-  // The home page's reviews come straight after its hero, wherever its blocks list them.
-  const lead = home ? d.blocks.find((b) => b.type === 'reviews') : undefined;
-  const leadBand = lead ? next() : undefined;
-  const panel = entry.kind === 'service' || entry.data.panel;
-  let body: ReactNode = null;
-  if (entry.html.trim()) {
-    const band = next(panel ? 'page' : undefined);
-    body = panel ? (
-      <ArticleLayout aside={<CallPanel title={settings.panel.title} line={settings.panel.line} buttons={helpers.onDark(helpers.pageButtons)} email={business.email} />}>
-        <Body site={site} entry={entry} custom={custom} />
-      </ArticleLayout>
-    ) : (
-      <Section band={band}>
-        {/* No panel beside it: the words keep a reading measure, the blocks set among them the full width. */}
-        <Body site={site} entry={entry} custom={custom} measure />
-      </Section>
-    );
+  const out: ReactNode[] = [];
+  const band = (b: Block) => <BandBlock key={`block-${d.blocks.indexOf(b)}`} site={site} entry={entry} block={b} band={next('band' in b ? b.band : undefined)} custom={custom} />;
+  const parts = entry.html.trim() ? helpers.splitH2(entry.html) : [];
+  const h2 = new Set(parts.map((p) => p.id).filter(Boolean));
+  const inSection = (b: Block) => Boolean(b.after && h2.has(b.after));
+
+  for (const b of d.blocks.filter((b) => b.after === 'hero' && !h2.has('hero'))) out.push(band(b));
+
+  if (parts.length) {
+    const panel = entry.kind === 'service' || entry.data.panel;
+    const gallery = parts.some((p) => p.id === 'photos');
+    // A run of sections ends after one with a band-level block placed after it: the band, then the body goes on.
+    const breaks = (id: string) => d.blocks.filter((b) => inSection(b) && b.after === id && !IN_BODY.has(b.type));
+    let run: typeof parts = [];
+    let first = true;
+    const flush = () => {
+      if (!run.length) return;
+      const body = <Body site={site} entry={entry} parts={run} gallery={gallery} custom={custom} measure={!panel} />;
+      const key = `body-${parts.indexOf(run[0])}`;
+      const runBand = next(panel ? 'page' : undefined);
+      if (panel) {
+        const aside = first ? <CallPanel title={settings.panel.title} line={settings.panel.line} buttons={helpers.onDark(helpers.pageButtons)} email={business.email} /> : undefined;
+        out.push(
+          <ArticleLayout key={key} aside={aside} band={runBand === 'muted' ? 'muted' : 'page'}>
+            {body}
+          </ArticleLayout>,
+        );
+      } else {
+        // No panel beside it: the words keep a reading measure, the blocks set among them the full width.
+        out.push(
+          <Section key={key} band={runBand}>
+            {body}
+          </Section>,
+        );
+      }
+      first = false;
+      run = [];
+    };
+    for (const part of parts) {
+      run.push(part);
+      const after = part.id ? breaks(part.id) : [];
+      if (after.length) {
+        flush();
+        for (const b of after) out.push(band(b));
+      }
+    }
+    flush();
   }
-  const bands = d.blocks.filter((b) => !('after' in b && b.after) && b !== lead);
+
+  for (const b of d.blocks.filter((b) => !b.after)) out.push(band(b));
+
   const faqs = helpers.faqItems(d.faqs);
+  const placed = d.blocks.some((b) => b.type === 'faqs' && !b.items);
+  if (faqs.length && !placed) out.push(<FaqBand key="faqs" id="faqs" title={d.faqsTitle ?? 'Common questions'} items={faqs} band={next() === 'muted' ? 'muted' : 'page'} />);
   const related = home ? null : site.relatedBlock(d.path);
+  if (related) out.push(<RelatedPages key="related" slug={site.slug} block={related} band={next()} heading={false} />);
+
   const enquiry = d.enquiry;
   const enquiryTitle =
     enquiry && enquiry.title ? enquiry.title : service ? `Ask us about ${asTopic(entry.data.menuLabel)}` : settings.enquiry.title;
+  const badges = settings.enquiry.badges && !hasBadges(entry) ? settings.enquiry.badges : undefined;
 
   return (
     <>
       <StructuredDataScript structuredData={markup.length === 1 ? markup[0] : markup} />
       {hero}
-      {lead && leadBand && <BandBlock site={site} entry={entry} block={lead} band={leadBand} custom={custom} />}
-      {body}
-      {bands.map((b, i) => (
-        <BandBlock key={`${b.type}-${i}`} site={site} entry={entry} block={b} band={next('band' in b ? b.band : undefined)} custom={custom} />
-      ))}
-      {faqs.length > 0 && <FaqBand id="faqs" title={d.faqsTitle ?? 'Common questions'} items={faqs} band={next() === 'muted' ? 'muted' : 'page'} />}
-      {related && <RelatedPages slug={site.slug} block={related} band={next()} heading={false} />}
+      {out}
       {enquiry !== false && (
         <EnquiryBand
           business={business}
@@ -511,6 +713,7 @@ function PageView({ site, entry, custom }: { site: Site; entry: ContentEntry; cu
           heading={false}
           note={site.enquiryNote}
           defaultValues={d.formDefaults}
+          badges={badges && <BadgeRow badges={badgeList(site, badges.items)} label={badges.label} onDark />}
         />
       )}
     </>

@@ -222,11 +222,12 @@ test('a photo shown twice on a page is found, but not a phone copy beside a desk
   const { repeatedPhotos } = await import('./check-photos.mjs');
   const page = (main) => `<header><img src="/images/logo.png"></header><main>${main}</main><footer><img src="/images/logo.png"></footer>`;
   assert.deepEqual(repeatedPhotos(page('<img src="/images/logo.png"><img src="/images/logo.png"><img src="/images/team.webp">')).twice, [], 'the logo standing in on two cards is not a repeat');
-  assert.deepEqual(repeatedPhotos(page('<img class="w-full lg:hidden" src="/images/hero.webp"><div class="relative hidden lg:block"><img src="/images/hero.webp"></div><img src="/images/team.webp">')), { twice: [], same: [], alike: [] });
+  assert.deepEqual(repeatedPhotos(page('<img class="w-full lg:hidden" src="/images/hero.webp"><div class="relative hidden lg:block"><img src="/images/hero.webp"></div><img src="/images/team.webp">')), { twice: [], same: [], alike: [], products: [] });
   assert.deepEqual(repeatedPhotos(page('<img src="/images/hero.webp"><a><img src="/images/hero.webp"></a><img src="/images/team-300.webp"><img src="/images/team.webp"><img src="/images/pool-150x150.webp"><img src="/images/pool-sq-300.webp">')), {
     twice: ['/images/hero.webp'],
     same: [],
     alike: [['/images/team-300.webp', '/images/team.webp'], ['/images/pool-150x150.webp', '/images/pool-sq-300.webp']],
+    products: [],
   });
 });
 
@@ -253,7 +254,7 @@ test('one photo saved under two names is found by how it looks, and a flat swatc
   const page = (main) => `<main>${main}</main>`;
   const img = (name) => `<img src="/images/${name}">`;
   assert.deepEqual(repeatedPhotos(page(img('drive.webp') + img('drive-1.webp') + img('fence.webp')), looks).same, [['/images/drive.webp', '/images/drive-1.webp']]);
-  assert.deepEqual(repeatedPhotos(page(img('cream.webp') + img('stone.webp') + img('fence.webp')), looks), { twice: [], same: [], alike: [] });
+  assert.deepEqual(repeatedPhotos(page(img('cream.webp') + img('stone.webp') + img('fence.webp')), looks), { twice: [], same: [], alike: [], products: [] });
   assert.deepEqual(repeatedPhotos(page(`<img class="lg:hidden" src="/images/drive.webp"><div class="hidden lg:block">${img('drive-1.webp')}</div>`), looks).same, []);
   // Two products shot the same way: an upright shape on white, alike but for a detail.
   const guitar = (x) => (x > 0.45 && x < 0.55 ? 60 : 245);
@@ -262,4 +263,31 @@ test('one photo saved under two names is found by how it looks, and a flat swatc
   const found = repeatedPhotos(page(img('guitar-red.webp') + img('guitar-blue.webp')), shop);
   assert.deepEqual([found.same, found.alike], [[], [['/images/guitar-red.webp', '/images/guitar-blue.webp']]], 'two products shot alike are listed to look at');
   assert.deepEqual(repeatedPhotos(page(img('guitar-red.webp') + img('guitar-red-360x.webp')), shop).same, [['/images/guitar-red.webp', '/images/guitar-red-360x.webp']], 'one product picture at two sizes is still a repeat');
+
+  // In a shop's product grid, two jars of one range that look the same are to look at, not a failure.
+  const jar = (x, y) => (x > 0.35 && x < 0.65 && y > 0.2 ? 90 : 250);
+  const jars = new Map([await picture('serum-1.webp', 300, 300, jar), await picture('serum-3.webp', 300, 300, jar), await picture('hero.webp', 600, 400, fence), await picture('hero-2.webp', 300, 200, fence)]);
+  const card = (name, sells) => `<li><img src="/images/${name}"><h3>${name}</h3><p>$40.00</p>${sells}</li>`;
+  const grid = repeatedPhotos(page(`<ul>${card('serum-1.webp', '<button>Add to cart</button>')}${card('serum-3.webp', '<p>Out of stock</p>')}${card('hero.webp', '<button>Add to cart</button>')}</ul>`), jars);
+  assert.deepEqual([grid.same, grid.products], [[], [['/images/serum-1.webp', '/images/serum-3.webp']]], 'an out-of-stock card is still in its grid');
+  const marked = repeatedPhotos(page(`<div data-area="products"><div><img src="/images/serum-1.webp"></div><div><img src="/images/serum-3.webp"></div></div>`), jars);
+  assert.deepEqual([marked.same, marked.products], [[], [['/images/serum-1.webp', '/images/serum-3.webp']]], 'a grid marked data-area="products"');
+  const services = repeatedPhotos(page(`<ul>${card('serum-1.webp', '<a href="/book/">Book now</a>')}${card('serum-3.webp', '<a href="/book/">Book now</a>')}</ul>`), jars);
+  assert.deepEqual([services.same, services.products], [[['/images/serum-1.webp', '/images/serum-3.webp']], []], 'cards that sell nothing are not a product grid');
+  const outside = repeatedPhotos(page(`<img src="/images/hero.webp"><ul>${card('hero-2.webp', '<button>Add to cart</button>')}${card('serum-1.webp', '<button>Add to cart</button>')}</ul>`), jars);
+  assert.deepEqual([outside.same, outside.products], [[['/images/hero.webp', '/images/hero-2.webp']], []], 'a photo outside the grid still fails');
+  const again = repeatedPhotos(page(`<ul>${card('serum-1.webp', '<button>Add to cart</button>')}${card('serum-1.webp', '<button>Add to cart</button>')}</ul>`), jars);
+  assert.deepEqual(again.twice, ['/images/serum-1.webp'], 'one file shown twice in a grid still fails');
+});
+
+test('alts are compared across pages: one alt on different photos, and one photo with different alts', async () => {
+  const { altsAcrossPages } = await import('./check-photos.mjs');
+  const page = (main) => `<header><img src="/images/logo.png" alt="Example Plumbing"></header><main>${main}</main><footer><img src="/images/logo-white.png" alt="Example Plumbing"></footer>`;
+  const found = altsAcrossPages([
+    { path: '/', html: page('<img src="/images/van.webp" alt="Our van outside a job"><img src="/images/team-300.webp" alt="The team"><img src="/images/tap.webp" alt="">') },
+    { path: '/about/', html: page('<img src="/images/truck.webp" alt="Our  van outside a job"><img src="/images/team.webp" alt="The team"><img src="/images/team.webp" alt="The team">') },
+    { path: '/services/', html: page('<img src="/images/van.webp" alt="A white van in a driveway"><img src="https://cdn.example.com/files/Hot_Water_Unit.jpg" alt="A hot water unit"><img src="/images/hot-water-unit-2.webp" alt="A hot water unit">') },
+  ]);
+  assert.deepEqual(found.shared, [{ alt: 'Our van outside a job', photos: [{ src: '/images/van.webp', pages: ['/'] }, { src: '/images/truck.webp', pages: ['/about/'] }] }], 'one photo at two sizes, or a copy of a picture on another site, is one photo; the logo and empty alts are left out');
+  assert.deepEqual(found.split, [{ src: '/images/van.webp', alts: [{ alt: 'Our van outside a job', pages: ['/'] }, { alt: 'A white van in a driveway', pages: ['/services/'] }] }]);
 });

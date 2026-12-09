@@ -18,9 +18,9 @@ Built (9 Dec 2026), not yet run end to end: `new-site`, also reached from `previ
 five steps: a few questions; three local competitors that rank, found in their own Chrome, to approve; the questions
 the planned pages need, mostly boxes to tick; a preview to review; the full build.
 
-- **The business's own words are the only source:** its answers (`capture/answers.txt`), its Google profile, its
-  social pages and any old site, each cited by the fact check as a captured page is. Where it says little, the site
-  stays plainly factual.
+- **The business's own words are the only source of claims about it:** its answers (`capture/answers.txt`), its
+  Google profile, its social pages and any old site, each cited by the fact check as a captured page is. Where it says
+  little, the pages are filled with general explanation of each service that promises nothing about the business.
 - **The competitors give structure, never content.** They are captured outside `capture/`, and the report explains
   the site from what they do (the plan's `learned`).
 - **No logo:** the colours and type are the agent's, and the name is drawn as a wordmark (`npm run wordmark`).
@@ -131,12 +131,24 @@ Found on the first full run, on a clinic's site of about 60 pages.
   original's wording may be too limiting, since AI keeps a sentence's meaning well when it rewrites it. Today the fact
   check reads every claim but writes down only what is wrong or uncertain, and treats a page carried mostly word for
   word by its changed sentences only (a typo or a dash fixed is no change; a figure or a "not" is).
-- **Loosening "nothing invented", later.** Today every fact on the new site has to come from the old one. Sites that are very thin on content need some invented content to be worth rebuilding. How much, and how it is marked, is still to be worked out.
 
 ## Country and legal checks
 
-- **Country as a fact, later.** Country, language and phone format should come from the business's own details. Today the component library assumes Australia in places: the country in the structured data, phone number formats and one health-advertising rule.
-- **An optional legal check, later.** A check of the site against the rules of the country or countries the business works in, which the person can choose to run. Each rule cites its source, as the SEO checks do. Its findings are flags to look into, not legal advice.
+- **Country as a fact: started (9 Dec 2026).** The plan records the business's country (`region`, from its address,
+  phone format, currency and domain; the person is asked only when it is unclear), and the plan, foundation, writers
+  and fact check keep to `references/legal/<region>.md`: Australia, the USA, the UK and the EU so far. With no file for the
+  country, the run holds to inventing no claims and says so at the end. Still to do: the component library assumes
+  Australia in places (the country in the structured data, phone number formats), which could come from `region`.
+- **The reference files, next.** Most of the Australian file's topics came over from the first notes without a
+  source ("to add"): each needs its instrument, section and address, read from the register.
+- **An optional legal pass: built (9 Dec 2026), not yet run on a real site.** Offered at the very end of a full build,
+  default no, never in a preview. The `legal` agent treats the reference file as a guide only and researches the
+  business's own country: every concern rests on a source saved that day (`npm run legal:source`), the law first and
+  a regulator's guidance second, quoted word for word (`npm run check:legal` finds each quote in its source). It
+  writes numbered issues, each with the issue and pages, why, a recommendation and the sources, and a short "not
+  verified" list. The person names the numbers to apply; the changed pages are checked and fact-checked again. Not
+  legal advice: it never says a site complies. A PDF cannot be saved as a source (that needs a dependency the
+  template does not carry), so the agent uses a register's HTML version of the same text.
 
 ## Going live and backends
 

@@ -1,6 +1,6 @@
 ---
-# EXAMPLE CONTENT for a made-up business. Home: HomeHero, then blocks in order (split, picker, cards, steps,
-# reviews, photos, area) and the closing enquiry band. No body.
+# EXAMPLE CONTENT for a made-up business. Home: HomeHero, then blocks in the order listed (reviews, split, picker,
+# cards, steps, photos, area) and the closing enquiry band. No body.
 title: Home
 path: /
 metaTitle: "Plumber and Gas Fitter in Perth | Example Plumbing & Gas"
@@ -12,6 +12,9 @@ image: /images/hero.png
 imageAlt: "Example photo: a plumber's van parked outside a brick house"
 rating: true
 blocks:
+  # The plan's order is the page's: the reviews come straight under the hero because they are listed first.
+  - type: reviews
+    id: reviews
   - type: split
     id: about
     title: A small Perth plumbing team that turns up when it says it will
@@ -58,8 +61,6 @@ blocks:
         text: "A plumber looks at the job and tells you what it will take before any work starts."
       - title: The work is done
         text: "The job is done, tested and left tidy."
-  - type: reviews
-    id: reviews
   - type: photos
     id: recent-work
     title: Recent plumbing and gas work in Perth
@@ -76,6 +77,8 @@ blocks:
         alt: "Example photo: a gas heater after connection"
         caption: Gas heater, connected
         href: /services/gas-fitting/
+        # The part of the photo its tile keeps.
+        focus: right
   - type: area
     id: area
     title: Plumbing across Perth's inner suburbs

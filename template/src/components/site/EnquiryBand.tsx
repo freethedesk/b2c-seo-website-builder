@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 import { EnquiryForm } from '@/components/site/EnquiryForm';
 import { Icon } from '@/components/site/icons';
 import { ButtonRow, HEADING_FACE } from '@/components/site/sections';
@@ -21,6 +23,7 @@ export function EnquiryBand({
   id = 'enquiry',
   heading = true,
   note,
+  badges,
 }: {
   business: Business;
   title: string;
@@ -41,6 +44,8 @@ export function EnquiryBand({
    * topic of a shop's form ({ topic: 'Karaoke' }). Absent: every field starts blank.
    */
   defaultValues?: Record<string, string>;
+  /** Small logos under the call and email lines (BadgeRow, on the dark band): health funds accepted, a membership. */
+  badges?: ReactNode;
 }) {
   if (!business.enquiryForm) return null;
   const link = bookingLink(business);
@@ -62,6 +67,7 @@ export function EnquiryBand({
               </div>
             )}
             <Alternatives business={business} />
+            {badges && <div className="mt-xl">{badges}</div>}
           </div>
           <div className="rounded-lg bg-surface-page p-m shadow-m sm:p-xl">
             <EnquiryForm

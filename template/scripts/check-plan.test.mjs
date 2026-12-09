@@ -14,7 +14,7 @@ const inventory = {
   addons: [{ name: 'Tawk.to', kind: 'chat', visitor: true }, { name: 'Tracking', kind: 'tracking', visitor: false }],
 };
 const good = () => ({
-  site: `${site}/`, industry: 'plumbing', regulatedHealth: false,
+  site: `${site}/`, industry: 'plumbing', region: 'au', regulatedHealth: false,
   brand: { logo: 'capture/images/logo.webp', action: '#1f4e79', accent: '#e8a33d', headingFont: 'Archivo', bodyFont: 'Inter', why: 'from the logo' },
   pages: [
     { path: '/', kind: 'home', from: [`${site}/`], purpose: 'what and where', checks: ['first-phone-screen'], blocks: ['picker', 'cards'] },
@@ -43,7 +43,7 @@ const run = (change) => {
 test('a plan that keeps every page and job passes, with the counts a person is told', () => {
   const { problems, counts } = run();
   assert.deepEqual(problems, []);
-  assert.deepEqual(counts, { pages: 4, kept: 3, new: 1, merged: 1, redirected: 1, stubs: 0, preview: false, carried: 0, revised: 0 });
+  assert.deepEqual(counts, { pages: 4, kept: 3, new: 1, merged: 1, redirected: 1, stubs: 0, preview: false, carried: 0, revised: 0, reference: null });
   assert.equal(pathOf('https://www.example.com/a/b/?x=1#top'), '/a/b?x=1');
 });
 
@@ -64,6 +64,7 @@ test('a plan names only what exists', () => {
   wrong((plan) => plan.pages[1].from.push(`${site}/made-up/`), /"from" names an address the capture does not have/);
   wrong((plan) => plan.pages[1].checks.push('be-nice'), /no check is called "be-nice"/);
   wrong((plan) => plan.pages[1].blocks.push('carousel'), /no block is called "carousel"/);
+  assert.deepEqual(run((plan) => plan.pages[0].blocks.push('people', 'badges', 'service-area')).problems, []);
   wrong((plan) => (plan.redirects[0].to = '/nowhere/'), /goes to \/nowhere\/, which is not a page of the plan/);
   wrong((plan) => plan.redirects.push({ from: '/contact/', to: '/', why: 'x' }), /is also a page/);
   wrong((plan) => plan.pinned.push('/nope/'), /"pinned" names \/nope\//);
@@ -71,6 +72,15 @@ test('a plan names only what exists', () => {
   wrong((plan) => (plan.pages[0].kind = 'page'), /one page of kind "home"/);
   wrong((plan) => (plan.regulatedHealth = true) && plan.pages[0].blocks.push('reviews'), /may not show/);
   wrong((plan) => (plan.brand.action = 'blue'), /brand\.action must be a colour/);
+  wrong((plan) => delete plan.region, /"region" is the business's country as two letters/);
+  wrong((plan) => (plan.region = 'Australia'), /"region" is the business's country as two letters.*uk \(the United Kingdom/);
+});
+
+test("the plan says whether the business's country has a reference file of its rules", () => {
+  const reference = (region) => checkPlan({ plan: { ...good(), region }, map, inventory, checkIds: new Set(['first-phone-screen', 'page-per-service']), regions: new Set(['au', 'us', 'eu']) });
+  assert.equal(reference('eu').counts.reference, true);
+  assert.equal(reference('nz').counts.reference, false);
+  assert.deepEqual(reference('nz').problems, []);
 });
 
 test('a preview leaves pages as stubs: named, in no writer batch, and never a page the menu leads with', () => {

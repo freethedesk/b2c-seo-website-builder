@@ -116,6 +116,16 @@
   --color-fill-info: var(--fill-info);
   --color-text-info: var(--text-info);
 
+  /* Tailwind's own max-w-* names, as its docs give them. Tailwind reads a max-w-* name on the space scale before
+     its container widths, so with the named space steps below `max-w-xs` was 8px, not 20rem. These come first. The
+     space steps Tailwind has no width for (`max-w-s`, `max-w-m`, `max-w-l`) fail lint (lint/design-system.mjs). */
+  --max-width-3xs: 16rem;
+  --max-width-2xs: 18rem;
+  --max-width-xs: 20rem;
+  --max-width-xl: 36rem;
+  --max-width-2xl: 42rem;
+  --max-width-3xl: 48rem;
+
   /* Repeated prose rhythm and interface geometry. These are roles rather
      than call-site literals, so one adjustment moves the whole family. */
   --container-copy: 35rem;
@@ -186,12 +196,13 @@
   --site-title-size: var(--display-2);
   /* Headings' letter spacing: tight for a heavy sans, near zero for a light serif. */
   --site-heading-tracking: -0.025em;
-  /* Behind the home page's opening section: a colour or a gradient. */
-  --site-hero-bg: var(--surface-muted);
+  /* Behind the home page's opening section: a colour, a gradient or a url(). None: its muted surface. */
+  --site-hero-bg: none;
   /* The marker before a section's kicker: its size and corner (0 is a square, as a logo's square might be). */
   --site-marker-size: 7px;
   --site-marker-radius: 999px;
-  /* The filled button on a dark band, and its text: the page colour by default, so it shows on any dark. */
+  /* The filled button on a dark band, and its text: the page colour by default, so it shows on any dark. Set again on
+     [data-site] below, so they follow the theme. */
   --site-cta-on-dark: var(--surface-page);
   --site-text-on-cta-on-dark: var(--text-action);
   /* A photo behind the closing booking band, faded under its text; none by default. */
@@ -624,4 +635,21 @@
   --elevation-block-s: 12px 12px 0 var(--elevation-block-colour, var(--slate-100));
   --elevation-block-m: 22px 22px 0 var(--elevation-block-colour, var(--slate-100));
   --elevation-block-l: 24px 24px 0 var(--elevation-block-colour, var(--slate-100));
+}
+
+/* Roles defined from another role, set again where a theme sets its values. A var() in a custom property is resolved
+   where the property is declared, so on :root alone these took the library's own blue and ignored the theme: button
+   text on a dark band stayed blue under any brand. Declared on [data-site], they take the theme's values (theme.css,
+   loaded after this file, overrides any of them outright), and a band's local override below that (a light
+   --text-action on a dark band, for links) does not reach them. */
+[data-site] {
+  --font-heading: var(--font-body);
+  --text-on-brand: var(--text-on-dark);
+  --border-focus: var(--action-primary);
+  --site-cta-on-dark: var(--surface-page);
+  --site-text-on-cta-on-dark: var(--text-action);
+  --ring-field: 0 0 0 3px
+    color-mix(in srgb, var(--ring-field-colour, var(--action-primary)) 13%, transparent);
+  --ring-halo: 0 0 0 4px
+    color-mix(in srgb, var(--ring-halo-colour, var(--action-primary)) 15%, transparent);
 }
