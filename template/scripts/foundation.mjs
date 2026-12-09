@@ -9,9 +9,13 @@
  *   public/images/<logo>      the plan's logo file
  *
  * It is a draft. Each value is copied, not judged: check it against the capture. What a script cannot decide is
- * written as TODO, which is not a value, so the typecheck fails until every one is settled.
+ * written as TODO, which is not a value, so the typecheck fails until every one is settled. It prints each TODO and
+ * each value to check with its reason, the theme's contrast, and the weights each face has in next/font.
  *
- *   node scripts/foundation.mjs [--project <folder>] [--force]     --force rewrites a business.ts that exists
+ * Once business.ts exists, the foundation is written: business.ts, theme.css and layout.tsx are left as they are
+ * (a full build carrying on from a preview keeps its design). Only the logo is copied again.
+ *
+ *   node scripts/foundation.mjs [--project <folder>] [--force]     --force writes all three again
  */
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
@@ -118,6 +122,73 @@ ${lines.join('\n')}
   --radius-l: 12px;
 }
 `;
+}
+
+/** What the drafted theme is and why, with the contrast of its text colours on their grounds. */
+export function themeSummary(brand) {
+  const tokens = palette(brand.action, brand.accent);
+  const light = ['#ffffff', tokens['--surface-muted'], tokens['--surface-tint-strong']];
+  const dark = [tokens['--surface-dark']];
+  const low = (name, grounds) => Math.min(...grounds.map((ground) => contrast(tokens[name], ground))).toFixed(1);
+  return [
+    `${brand.action} for what is clicked, ${brand.accent} as the accent; the grounds ${warm(brand.action) ? 'a grey with a hint of the action colour, as it is warm' : 'tinted with the action colour'}.`,
+    `Contrast, lowest on a light ground: text-primary ${low('--text-primary', light)}, text-muted ${low('--text-muted', light)}, text-subtle ${low('--text-subtle', light)}, text-action ${low('--text-action', light)};`,
+    `text-on-brand ${low('--text-on-brand', [brand.action])} on the button; on dark, text-on-dark-muted ${low('--text-on-dark-muted', dark)}, accent-on-dark ${low('--accent-on-dark', dark)};`,
+    `accent ${low('--accent', ['#ffffff'])} on white (decoration: text only at 4.5).`,
+    "Not drafted: --site-cta-on-dark and --site-text-on-cta-on-dark, the button on a dark band (the library's white and blue).",
+  ].join(' ');
+}
+
+/** next/font's weights for each face, from its own list in node_modules; null where that list is not installed. */
+export function fontWeights(project, faces) {
+  const file = join(project, 'node_modules/next/dist/compiled/@next/font/dist/google/font-data.json');
+  if (!existsSync(file)) return null;
+  const data = JSON.parse(readFileSync(file, 'utf8'));
+  return Object.fromEntries(faces.map((face) => [face, data[face]?.weights ?? null]));
+}
+
+/** The weights layout.tsx asks of its `head` and `body` faces. */
+export function askedWeights(source) {
+  const asked = (role) => {
+    const call = new RegExp(`const ${role} = \\w+\\(\\{([^}]*)\\}`).exec(source)?.[1] ?? '';
+    const weight = /weight:\s*(\[[^\]]*\]|'[^']*')/.exec(call)?.[1] ?? '';
+    return weight.match(/\d+|variable/g) ?? [];
+  };
+  return { head: asked('head'), body: asked('body') };
+}
+
+/** The weights each face has, and any layout.tsx asks for that it lacks: next/font fails the build on one. */
+export function fontSummary(weights, asked, brand) {
+  const span = (list) => {
+    const numbers = list.filter((weight) => /^\d+$/.test(weight)).map(Number);
+    const run = numbers.length > 2 && numbers.every((weight, at) => at === 0 || weight - numbers[at - 1] === 100);
+    return [run ? `${numbers[0]}-${numbers.at(-1)}` : numbers.join(' '), ...list.filter((weight) => !/^\d+$/.test(weight))].join(' ');
+  };
+  const faces = [['head', brand.headingFont], ['body', brand.bodyFont]];
+  const has = [...new Set(faces.map(([, face]) => face))].map((face) => `${face} ${weights[face] ? span(weights[face]) : '(not a face next/font knows)'}`);
+  const lacks = faces.flatMap(([role, face]) => (weights[face] ? asked[role].filter((weight) => !weights[face].includes(weight)).map((weight) => `${face} ${weight}`) : []));
+  return `next/font has ${has.join('; ')}.${lacks.length ? ` It asks for ${lacks.join(', ')}, which the build fails on.` : ''}`;
+}
+
+/** What business.ts asks of whoever checks it: each TODO, and each value to check, with its reason. */
+export function draftNotes(source, { todoOnly = false } = {}) {
+  const notes = [];
+  let running = false; // a comment on lines of its own runs on from one line to the next
+  for (const line of source.split('\n')) {
+    const alone = /^\s*\/\/ (.+)$/.exec(line);
+    if (alone && !todoOnly) {
+      if (running) notes[notes.length - 1] += ` ${alone[1]}`;
+      else notes.push(`check: ${alone[1]}`);
+      running = true;
+      continue;
+    }
+    running = false;
+    const todo = /^\s*(\w+): TODO,(?:\s*\/\/ (.+))?$/.exec(line);
+    const check = /^\s*(\w+): .*?,\s*\/\/ (.+)$/.exec(line);
+    if (todo) notes.push(`TODO ${todo[1]}${todo[2] ? `: ${todo[2]}` : ''}`);
+    else if (check && !todoOnly) notes.push(`check ${check[1]}: ${check[2]}`);
+  }
+  return notes;
 }
 
 // -- facts -----------------------------------------------------------------------------------------------------
@@ -290,21 +361,12 @@ export function layoutWithFonts(source, brand) {
     .replace(/const body = \w+\(/, `const body = ${body}(`);
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  if (process.argv.includes('--help')) {
-    console.log('usage: node scripts/foundation.mjs [--project <folder>] [--force]   drafts business.ts, theme.css and the fonts from the plan and the inventory');
-    process.exit(0);
-  }
-  const flag = process.argv.indexOf('--project');
-  const project = resolve(flag === -1 ? '.' : process.argv[flag + 1]);
+/** Drafts the foundation in `project`. Returns what it wrote, the logo and the TODO lines left, or `missing`. */
+export function draft(project, { force = false } = {}) {
   const at = (...parts) => join(project, ...parts);
   const read = (file) => JSON.parse(readFileSync(at(file), 'utf8'));
-  for (const file of ['plan.json', 'capture/inventory.json']) {
-    if (!existsSync(at(file))) {
-      console.error(`foundation: ${file} is missing`);
-      process.exit(2);
-    }
-  }
+  const missing = ['plan.json', 'capture/inventory.json'].find((file) => !existsSync(at(file)));
+  if (missing) return { missing };
   const plan = read('plan.json');
   const wrote = [];
 
@@ -318,19 +380,42 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const size = found.width || !/\.svg$/i.test(logoFile) || !existsSync(at(plan.brand.logo)) ? found : svgSize(readFileSync(at(plan.brand.logo), 'utf8'));
   const logo = { src: `/images/${logoFile}`, width: size.width ?? 0, height: size.height ?? 0 };
 
-  if (existsSync(at('src/content/business.ts')) && !process.argv.includes('--force')) {
-    console.log('foundation: src/content/business.ts exists and is left as it is (--force rewrites it)');
-  } else {
+  const kept = existsSync(at('src/content/business.ts')) && !force;
+  if (!kept) {
     mkdirSync(at('src/content'), { recursive: true });
     writeFileSync(at('src/content/business.ts'), businessTs({ plan, inventory: read('capture/inventory.json'), reviews: existsSync(at('reviews.json')) ? read('reviews.json') : null, logo }));
     wrote.push('src/content/business.ts');
+    writeFileSync(at('src/app/theme.css'), themeCss(plan.brand));
+    wrote.push('src/app/theme.css');
+    if (existsSync(at('src/app/layout.tsx'))) {
+      writeFileSync(at('src/app/layout.tsx'), layoutWithFonts(readFileSync(at('src/app/layout.tsx'), 'utf8'), plan.brand));
+      wrote.push('src/app/layout.tsx');
+    }
   }
-  writeFileSync(at('src/app/theme.css'), themeCss(plan.brand));
-  wrote.push('src/app/theme.css');
-  if (existsSync(at('src/app/layout.tsx'))) {
-    writeFileSync(at('src/app/layout.tsx'), layoutWithFonts(readFileSync(at('src/app/layout.tsx'), 'utf8'), plan.brand));
-    wrote.push('src/app/layout.tsx (the two faces: check the weights each has)');
+  const source = existsSync(at('src/content/business.ts')) ? readFileSync(at('src/content/business.ts'), 'utf8') : '';
+  const todo = (source.match(/: TODO,/g) ?? []).length;
+  const notes = draftNotes(source, { todoOnly: kept });
+  const weights = !kept && wrote.includes('src/app/layout.tsx') ? fontWeights(project, [plan.brand.headingFont, plan.brand.bodyFont]) : null;
+  const fonts = weights ? fontSummary(weights, askedWeights(readFileSync(at('src/app/layout.tsx'), 'utf8')), plan.brand) : null;
+  return { wrote, kept, logo: logoFile, sized: Boolean(size.width), todo, notes, theme: kept ? null : themeSummary(plan.brand), fonts };
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  if (process.argv.includes('--help')) {
+    console.log('usage: node scripts/foundation.mjs [--project <folder>] [--force]   drafts business.ts, theme.css and the fonts from the plan and the inventory');
+    process.exit(0);
   }
-  const todo = existsSync(at('src/content/business.ts')) ? (readFileSync(at('src/content/business.ts'), 'utf8').match(/: TODO,/g) ?? []).length : 0;
-  console.log(`foundation: drafted ${wrote.join(', ')}; logo copied to public/images/${logoFile}${size.width ? '' : ' (its size is not in the capture: set width and height)'}. ${todo} TODO lines in business.ts to settle.`);
+  const flag = process.argv.indexOf('--project');
+  const done = draft(resolve(flag === -1 ? '.' : process.argv[flag + 1]), { force: process.argv.includes('--force') });
+  if (done.missing) {
+    console.error(`foundation: ${done.missing} is missing`);
+    process.exit(2);
+  }
+  const what = done.kept ? 'src/content/business.ts exists, so it, theme.css and layout.tsx are left as they are (--force writes them again)' : `drafted ${done.wrote.join(', ')}`;
+  const lines = [`foundation: ${what}; logo copied to public/images/${done.logo}${done.sized ? '' : ' (its size is not in the capture: set width and height)'}.`];
+  const settle = `business.ts: ${done.todo} TODO to settle (the typecheck fails until each is)${done.notes.length ? ', and what to check:' : '.'}`;
+  lines.push(done.todo || done.notes.length ? settle : 'business.ts: no TODO left.', ...done.notes.map((note) => `  ${note}`));
+  if (done.theme) lines.push(`theme.css: ${done.theme}`);
+  if (done.fonts) lines.push(`layout.tsx: ${done.fonts}`);
+  console.log(lines.join('\n'));
 }

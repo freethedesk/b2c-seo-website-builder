@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "next dev --port 4400",
     "build": "next build",
-    "postbuild": "node scripts/html-pages.mjs",
+    "postbuild": "node scripts/html-pages.mjs && node scripts/drop-route-data.mjs",
     "serve": "node scripts/serve.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src",
@@ -27,6 +27,11 @@
     "foundation": "node scripts/foundation.mjs",
     "built-text": "node scripts/built-text.mjs",
     "check:claims": "node scripts/check-claims.mjs",
+    "log": "node scripts/run-log.mjs",
+    "estimate": "node scripts/estimate.mjs",
+    "own-files": "node scripts/own-files.mjs",
+    "wordmark": "node scripts/wordmark.mjs",
+    "stock": "node scripts/stock.mjs",
     "test": "node --test \"scripts/**/*.test.mjs\"",
     "check": "npm run lint && npm run typecheck && npm run check:text-scale && npm run build && npm run check:links && npm run check:photos"
   },

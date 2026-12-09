@@ -1,0 +1,17 @@
+{
+  "description": "Records the tokens and time each of this plugin's agents used in a run, in the project's run-agents.jsonl, so a preview can estimate the full build. Reads only token counts and times.",
+  "hooks": {
+    "SubagentStop": [
+      {
+        "matcher": "^seo-website-redesign:",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/agent-usage.mjs\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

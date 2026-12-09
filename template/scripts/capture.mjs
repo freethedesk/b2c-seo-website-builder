@@ -49,6 +49,11 @@ for (let i = 2; i < process.argv.length; i++) {
   if (!arg.startsWith('--')) words.push(arg);
   else flags[arg.slice(2)] = VALUE_FLAGS.has(arg.slice(2)) ? process.argv[++i] : true;
 }
+if (flags.help) {
+  console.log(`usage: node scripts/capture.mjs <site> | map <site> | download [--all a,b] [--none c] | status
+  [--out capture] [--also /a,/b] [--sample 5] [--max-pages 300] [--render | --no-render] [--pause 400]`);
+  process.exit(0);
+}
 const command = ['map', 'download', 'status'].includes(words[0]) ? words.shift() : 'all';
 const out = resolve(flags.out ?? 'capture');
 const mapFile = join(out, 'site-map.json');

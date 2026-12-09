@@ -15,12 +15,11 @@ export interface NavItem extends NavMenuItem {
  */
 export type NavLinkStyle = 'label' | 'body';
 
-const LINK_BASE = 'text-text-primary transition-colors duration-200';
-
+/* The menus' classes are named in styles/layout.css: a page repeats them link after link. */
 export const NAV_LINK: Record<NavLinkStyle, string> = {
-  label: `${LINK_BASE} text-label font-strong tracking-label-eyebrow uppercase hover:text-text-secondary`,
+  label: 'nav-link',
   /* The underline slides in from the left on hover and out to the right. */
-  body: `${LINK_BASE} text-body font-strong relative after:absolute after:bottom-[-7px] after:left-0 after:h-px after:w-full after:origin-right after:scale-x-0 after:bg-text-primary after:transition-transform after:duration-200 after:content-[''] hover:after:origin-left hover:after:scale-x-100`,
+  body: 'nav-link-body',
 };
 
 /** The filled CTA at the end of the desktop row. */
@@ -28,12 +27,10 @@ export const navCtaClassName =
   'inline-flex items-center bg-action-primary px-m py-s text-label font-strong tracking-label-eyebrow text-text-on-dark uppercase transition-[background,transform] duration-200 hover:-translate-y-px';
 
 /** A row in the full-screen mobile menu: a link, or the summary of an expanding section. */
-export const mobileNavRowClassName =
-  'flex min-h-[var(--tap-min)] items-center justify-between border-b border-border-default px-s py-s text-lead font-heavy text-text-primary';
+export const mobileNavRowClassName = 'nav-row';
 
 /** A link inside an expanded mobile section, set in under its heading. */
-export const mobileNavSubRowClassName =
-  'flex min-h-[var(--tap-min)] items-center pr-s pl-l text-body font-strong text-text-secondary transition-colors hover:text-text-primary';
+export const mobileNavSubRowClassName = 'nav-sub-row';
 
 /** The CTA row that closes the mobile panel. */
 export const mobileNavCtaClassName =

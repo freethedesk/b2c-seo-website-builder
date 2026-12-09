@@ -4,7 +4,7 @@ import type { NavItem } from '@/components/layout/navigation';
 import type { Business } from '@/lib/business';
 import { loadCollection, type Entry } from '@/lib/content';
 import { MEASUREMENT_ID } from '@/lib/measure';
-import { siteHelpers, splitH2, type SiteOptions } from '@/lib/site-helpers';
+import { imageFile, siteHelpers, splitH2, type SiteOptions } from '@/lib/site-helpers';
 import { firstSentence, relatedFor, type RelatedBlock, type RelatedPage, type RelatedPlan } from '@/lib/related';
 import type { FaqItem } from '@/types/FaqItem';
 
@@ -102,8 +102,36 @@ export const blockSchema = z.discriminatedUnion('type', [
     .strict(),
   /** The business's map (business.ts mapEmbed) beside an h2 and a line. */
   z.object({ type: z.literal('map'), ...at, title: z.string(), text: z.string() }).strict(),
-  /** A shop's cart (ShopLists.tsx): the visitor's products, kept in their browser. `link` leads back to the products. */
-  z.object({ type: z.literal('cart'), ...at, link }).strict(),
+  /**
+   * A shop's cart (ShopLists.tsx): the visitor's products, kept in their browser. `link` leads back to the products;
+   * `shipping`, the original's shipping calculator under the lines, in its words (ShippingCalculator, ShopAddons.tsx):
+   * `title` holds `{location}`, and each country its states and its postcode's pattern.
+   */
+  z
+    .object({
+      type: z.literal('cart'),
+      ...at,
+      link,
+      shipping: z
+        .object({
+          title: z.string(),
+          postcode: z.string(),
+          button: z.string(),
+          note: z.string().optional(),
+          country: z.string().optional(),
+          state: z.string().optional(),
+          countries: z
+            .array(
+              z
+                .object({ name: z.string(), code: z.string().regex(/^[A-Z]{2}$/), states: z.array(z.string()).min(1).optional(), state: z.string().optional(), postcode: z.string().optional() })
+                .strict(),
+            )
+            .min(1),
+        })
+        .strict()
+        .optional(),
+    })
+    .strict(),
   /**
    * A shop's wish list: what the visitor saved with a product's heart, kept in their browser, each with Add to cart.
    * `link` as the cart's; `share` the words of a link that sends the list from the visitor's own mail app.
@@ -259,7 +287,10 @@ export interface SiteSettings {
   paths?: SiteOptions;
 }
 
-/** related.ts: which pages each page's related block shows, and the topic that names each in the block's title. */
+/**
+ * related.ts: which pages each page's related block shows, and the topic that names each in the block's title. A
+ * block interlinks the site: four cards, or every other page on a smaller site. The build fails a shorter one.
+ */
 export interface RelatedSettings {
   kicker?: string;
   /** Every page a block may show, by path, with its topic: one noun phrase, no ' and '. */
@@ -268,9 +299,10 @@ export interface RelatedSettings {
   by?: Record<string, string[]>;
   pinned?: string[];
   fill?: string[];
-  /** Cards per block; default 3 for a list of three, else 4. */
-  count?: 3 | 4;
-  /** A card's photo where the page has none of its own (or another is wanted): path to file, its alt from `alts`. */
+  /**
+   * A card's photo where the page has none of its own (or another is wanted): path to file, its alt from `alts`. A card
+   * whose photo the page it closes already shows has none there.
+   */
   images?: Record<string, string>;
 }
 
@@ -392,6 +424,18 @@ export function defineSite({ business, settings, related }: { business: Business
       known(p, `${S} related.ts`);
       if (/ and /.test(t)) throw new Error(`${S} related.ts: topic '${t}' holds ' and '`);
     }
+    // A related block interlinks the site: four cards, or every other page where the site has fewer. Home is no card
+    // (every page links it already), and nor is a preview's stub.
+    const linkable = entries.filter((e) => pathKey(e.data.path) !== '/' && !e.id.startsWith('stub-'));
+    const want = Math.min(4, linkable.length - 1);
+    const short = linkable.flatMap((e) => {
+      const cards = blockFor(e.data.path)?.pages.length ?? want;
+      return cards < want ? [`${e.data.path} has ${cards}`] : [];
+    });
+    if (short.length) {
+      const has = want === 4 ? 'four cards' : `a card for each other page but home (${want})`;
+      throw new Error(`${S} related.ts: a related block has ${has}: ${short.join(', ')}. Fill each from the most relevant other pages`);
+    }
   }
 
   /** The shorter of two first sentences, so a card's line stays short. */
@@ -399,7 +443,22 @@ export function defineSite({ business, settings, related }: { business: Business
     return texts.map(firstSentence).sort((a, b) => a.length - b.length)[0];
   }
 
-  function relatedPages(): RelatedPage[] {
+  /** The photos a page shows of its own: its hero, section photos, split and photo blocks, and its cards' photos. */
+  function shownOn(e: ContentEntry, byKey: Map<string, ContentEntry>): Set<string> {
+    const files = [e.data.image, ...e.data.photos.map((ph) => ph.file)];
+    for (const b of e.data.blocks) {
+      if (b.type === 'split') files.push(b.image);
+      if (b.type === 'photos') files.push(...b.photos.map((ph) => (typeof ph === 'string' ? ph : ph.file)));
+      if (b.type === 'cards') files.push(...b.cards.map((c) => byKey.get(pathKey(c))?.data.image ?? ''));
+    }
+    return new Set(files.filter(Boolean).map(imageFile));
+  }
+
+  /**
+   * Every page a block may link, as a card. A card keeps its place without its photo where the page the block closes
+   * already shows that photo (`shown`): one photo twice on a page fails `check:photos`.
+   */
+  function relatedPages(shown: Set<string>): RelatedPage[] {
     const { byKey, alts } = load();
     return Object.entries(related.topics).map(([p, topic]) => {
       const e = byKey.get(pathKey(p))!;
@@ -409,8 +468,24 @@ export function defineSite({ business, settings, related }: { business: Business
       const alt = file ? alts[file] : d.imageAlt;
       if (file && !alt) throw new Error(`${S} related.ts: no alt for ${file}`);
       const src = file ?? d.image;
-      return { path: d.path, title: d.title, line, topic, ...(src ? { image: { src: helpers.asset(src), alt } } : {}) };
+      return { path: d.path, title: d.title, line, topic, ...(src && !shown.has(imageFile(src)) ? { image: { src: helpers.asset(src), alt } } : {}) };
     });
+  }
+
+  /** The related block for the page at `p`, or null where the page has none. */
+  function blockFor(p: string): RelatedBlock | null {
+    const own = Object.entries(related.by ?? {}).find(([k]) => pathKey(k) === pathKey(p))?.[1];
+    if (!own && !related.pinned?.length && !related.fill?.length) return null;
+    const { byKey } = load();
+    const page = byKey.get(pathKey(p));
+    const plan: RelatedPlan = {
+      pages: relatedPages(page ? shownOn(page, byKey) : new Set()),
+      pinned: related.pinned ?? [],
+      fill: related.fill ?? [],
+      by: own ? { [p]: own } : undefined,
+      kicker: related.kicker,
+    };
+    return relatedFor(plan, p);
   }
 
   return {
@@ -426,19 +501,7 @@ export function defineSite({ business, settings, related }: { business: Business
     /** The site's one alt for a file, where it keeps them. */
     alt: (file: string) => load().alts[file],
     /** The related block for the page at `path`, or null where the page has none. */
-    relatedBlock(p: string): RelatedBlock | null {
-      const own = Object.entries(related.by ?? {}).find(([k]) => pathKey(k) === pathKey(p))?.[1];
-      if (!own && !related.pinned?.length && !related.fill?.length) return null;
-      const plan: RelatedPlan = {
-        pages: relatedPages(),
-        pinned: related.pinned ?? [],
-        fill: related.fill ?? [],
-        by: own ? { [p]: own } : undefined,
-        count: related.count ?? (own?.length === 3 ? 3 : 4),
-        kicker: related.kicker,
-      };
-      return relatedFor(plan, p);
-    },
+    relatedBlock: blockFor,
     enquiryNote: settings.enquiry.note === false ? undefined : (settings.enquiry.note ?? DEFAULT_NOTE),
   };
 }

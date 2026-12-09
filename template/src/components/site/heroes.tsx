@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import Link from 'next/link';
+import Link from '@/components/common/Link';
 import type { ReactNode } from 'react';
 
 import { Breadcrumbs, type BreadcrumbItem } from '@/components/layout/Breadcrumbs';
@@ -25,7 +25,7 @@ const FOCUS = { upper: 'object-[50%_40%]', center: 'object-center', lower: 'obje
  * buttons, and the lead after them, so the first screen says what the business does, where, and how to call. From lg
  * the words beside the photo (4:3, or `aspect="3/2"` for a wide one), an accent block behind its corner. A small photo
  * is drawn at its own size beside the words and under them on a phone. `note` is a line under the buttons: with
- * `href` it links out (the Google reviews, with five stars when `stars`). `visual` takes the photo's place with a
+ * `href` it links out (the Google reviews, with a star when `stars`). `visual` takes the photo's place with a
  * component of the site's own (an animation, a card): beside the words from lg in a narrower column, under them on a
  * phone, and the section clips what runs past its edge.
  */
@@ -93,9 +93,10 @@ export function HomeHero({
                   rel="nofollow noopener noreferrer"
                   className="inline-flex min-h-[var(--tap-min)] items-center gap-xs text-text-action underline-offset-4 hover:underline"
                 >
+                  {/* One star beside the figure: five full stars would overstate any rating under 5. */}
                   {note.stars && (
-                    <span aria-hidden="true" className="tracking-[0.1em] text-accent">
-                      &#9733;&#9733;&#9733;&#9733;&#9733;
+                    <span aria-hidden="true" className="text-accent">
+                      &#9733;
                     </span>
                   )}
                   {note.text}&nbsp;<span aria-hidden="true">&#8599;</span>
@@ -173,7 +174,7 @@ export function InnerHero({
   return (
     <>
       <Breadcrumbs items={crumbs} />
-      <section data-area="hero" className="border-b-4 border-b-accent bg-surface-muted pt-section-half pb-section">
+      <section data-area="hero" className="border-b-4 border-b-accent bg-surface-muted pt-section-half pb-section-half">
         <div className={cn('site-shell grid items-center gap-xl', image && 'lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:gap-2xl')}>
           <div>
             {eyebrow && (

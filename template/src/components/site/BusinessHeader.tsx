@@ -1,10 +1,12 @@
 import Image from 'next/image';
-import Link from 'next/link';
+import Link from '@/components/common/Link';
+
+import { cn } from '@/lib/utils';
 
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { mobileNavRowClassName, type NavItem } from '@/components/layout/navigation';
 import { BUTTON } from '@/components/site/buttons';
-import { Icon } from '@/components/site/icons';
+import { Glyph } from '@/components/site/Glyph';
 import { bookingAction, bookingLink, type Business } from '@/lib/business';
 import { siteHref } from '@/lib/paths';
 import { focusRingClassName } from '@/lib/controlState';
@@ -54,7 +56,7 @@ export function BusinessHeader({
             width={business.logo.width}
             height={business.logo.height}
             priority
-            className={logoSize === 'tall' ? 'h-16 w-auto lg:h-20' : 'h-10 w-auto lg:h-12'}
+            className={cn('max-w-full object-contain object-left', logoSize === 'tall' ? 'h-16 w-auto lg:h-20' : 'h-10 w-auto lg:h-12')}
           />
         </Link>
       }
@@ -77,7 +79,7 @@ export function BusinessHeader({
       }
       actions={
         <a href={business.phoneHref} className="flex items-center gap-xs text-body font-strong whitespace-nowrap text-text-action">
-          <Icon.phone className="size-4" aria-hidden="true" />
+          <Glyph name="phone" className="size-4" />
           {business.phone}
         </a>
       }
@@ -86,14 +88,14 @@ export function BusinessHeader({
       mobileActions={
         business.phoneHref ? (
           <a href={business.phoneHref} aria-label={`Call ${business.name} on ${business.phone}`} className={mobileCallClassName}>
-            <Icon.phone className="size-5" aria-hidden="true" />
+            <Glyph name="phone" className="size-5" />
           </a>
         ) : undefined
       }
       mobileExtra={
         <a href={business.phoneHref} className={mobileNavRowClassName}>
           <span className="flex items-center gap-xs">
-            <Icon.phone className="size-5 text-text-action" aria-hidden="true" />
+            <Glyph name="phone" className="size-5 text-text-action" />
             {business.phone}
           </span>
         </a>

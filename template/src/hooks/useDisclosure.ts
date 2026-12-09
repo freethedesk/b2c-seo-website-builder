@@ -17,11 +17,13 @@ export function attachDismiss(
   close: () => void,
   { closeOnNavigate = true }: DismissOptions = {},
 ): () => void {
+  // A modal dialog opened from the panel (the phone menu's Browse) sits over it: its clicks and its Escape are its own.
+  const overDialog = (event: Event) => (event.target as Element | null)?.closest?.('dialog')?.matches(':modal') ?? false;
   const closeOnOutside = (event: Event) => {
-    if (!root?.contains(event.target as Node)) close();
+    if (!root?.contains(event.target as Node) && !overDialog(event)) close();
   };
   const closeOnEscape = (event: KeyboardEvent) => {
-    if (event.key === 'Escape') close();
+    if (event.key === 'Escape' && !document.querySelector('dialog:modal')) close();
   };
   const closeOnLink = (event: Event) => {
     if ((event.target as HTMLElement | null)?.closest('a')) close();

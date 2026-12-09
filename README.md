@@ -1,6 +1,6 @@
 # seo-website-redesign
 
-Redesign any website from its URL. A Claude Code plugin that rebuilds the site in React and backs every SEO and UX change with a cited study.
+Redesign any website from its URL. A Claude Code plugin that rebuilds the site in React and backs every SEO and UX change with a cited study. A business with no website gets a new one, built from its own answers and from what the local competitors that rank do.
 
 > **Status: early development.** Every stage exists and has been run on one real site. Expect rough edges: it is not published, and the stages have not been tried on many kinds of site yet.
 
@@ -29,11 +29,25 @@ A grade is an honest label, not a promise. Many of the strongest studies were ru
 
 ## Usage
 
+Start here, with your site's address:
+
 ```
-/seo-website-redesign:redesign https://example.com
+/seo-website-redesign:preview https://example.com
 ```
 
-It makes a project folder and works through these stages in it:
+Or with nothing: it asks whether you have a website to improve. If you don't, it builds you a new one (below).
+
+With an address, it builds the site's main pages, and every other page says it isn't built yet. It ends with an estimate of the
+full build's tokens and time, from what the preview used. To build the rest, give the redesign command the
+preview's folder; it keeps the preview's work:
+
+```
+/seo-website-redesign:redesign /path/to/example-com
+```
+
+Or build the whole site in one go: `/seo-website-redesign:redesign https://example.com`.
+
+Either makes a project folder and works through these stages in it:
 
 | Stage | What it does |
 |---|---|
@@ -48,6 +62,23 @@ It makes a project folder and works through these stages in it:
 
 Nothing is published or put live: the result is a folder on your machine. The command name may change before release.
 
+For the estimate, a hook records each of the plugin's agents' token counts and times in the project folder
+(`run.json`, `run-agents.jsonl`). It reads only those figures from Claude Code's transcripts, and nothing leaves your
+machine.
+
+### A new site, for a business with none
+
+```
+/seo-website-redesign:new-site
+```
+
+goes straight there. It takes five steps: a few questions (have your logo and photos in one folder); three local
+competitors that rank on Google for what you do, found in your own Chrome (Claude in Chrome), for you to approve; the
+questions the planned pages need, mostly boxes to tick; a preview to review; and the full build. Every fact on the
+site is one the business gave or has published (its answers, its Google profile, its social pages). The competitors
+shape which pages there are and what each covers; none of their words, claims or photos are used. With no logo, the
+name is drawn as a wordmark.
+
 ## Install
 
 Not published yet.
@@ -57,9 +88,10 @@ Not published yet.
 | Folder | Holds |
 |---|---|
 | `.claude-plugin/` | The plugin manifest |
-| `commands/` | The slash commands: the instructions Claude follows. `redesign` for a whole site, `preview` for its main pages |
+| `commands/` | The slash commands: the instructions Claude follows. `redesign` for a whole site, `preview` for its main pages (start here), `new-site` for a business with no site |
 | `agents/` | The specialist agents: `photos`, `plan`, `foundation`, `write`, `build`, `fact-check` |
-| `scripts/` | `new-project.mjs`, which starts a project from the template. Every other tool lives in `template/scripts/`, so it shares the site's one install |
+| `hooks/` | The hook that records each agent's token counts and times, for the estimate |
+| `scripts/` | `new-project.mjs`, which starts a project from the template (`--update <folder>` brings an older project's tools up to date), and the hook's script. Every other tool lives in `template/scripts/`, so it shares the site's one install |
 | `references/` | What the agents read during a run: the catalogue of checks, the advertising rules by industry (Australia) and the style rules. Licensed CC BY 4.0 |
 | `template/` | The starter project every redesigned site is built from: the component library, the capture tool, the checks and the docs (`template/docs/`) |
 

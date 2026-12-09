@@ -80,8 +80,12 @@ white today and differ tomorrow.
 
 ## The theme
 
-`src/app/theme.css` sets the brand under `[data-site]`. Set every role the brand changes directly: a token defined
-from another on `:root` is resolved there and does not follow an override.
+`src/app/theme.css` sets the brand under `[data-site]`, with `font-family: var(--font-body)` there too, or body text
+stays Arial. `--header-height` and `--header-height-lg` go on `:root` instead: the page's scroll padding reads them
+outside `[data-site]`. Set every role the brand changes directly: a token defined from another on `:root` is resolved
+there and does not follow an override. Those are `--font-heading` (from `--font-body`), `--text-on-brand`
+(`--text-on-dark`), `--border-focus` and `--ring-field` (`--action-primary`), `--site-cta-on-dark` (`--surface-page`)
+and `--site-text-on-cta-on-dark` (`--text-action`).
 
 Beyond colours, a theme sets:
 
@@ -92,10 +96,11 @@ Beyond colours, a theme sets:
 | `--action-primary`, `--text-on-brand` | the filled button and its text | blue, white |
 | `--site-hero-size`, `--site-title-size` | the home h1 and every other page's h1 | the hero and display sizes |
 | `--site-heading-tracking` | headings' letter spacing | -0.025em |
-| `--site-hero-bg` | behind the home page's opening: a colour or a gradient | the muted surface |
+| `--site-hero-bg` | a background image over the home hero's muted surface: a gradient (ending in that surface's colour) or a `url()`. A plain colour draws nothing | none |
 | `--site-marker-size`, `--site-marker-radius` | the marker before a section's kicker | a 7px dot |
-| `--site-cta-on-dark`, `--site-text-on-cta-on-dark` | the filled button on a dark band | the page colour, the action colour |
-| `--site-cta-image` | a photo set into the closing band | none |
+| `--site-cta-on-dark`, `--site-text-on-cta-on-dark` | the filled button on a dark band (the call panel, the enquiry band) | white, the library's blue |
+| `--site-cta-image` | a photo set into `CtaBand`, a part for a custom component; the pages' enquiry band has none | none |
+| `--header-height`, `--header-height-lg` | the sticky header's height, on `:root`: raise both for `header.logoSize: 'tall'` (a 64px logo, 80px from lg) | 68px, 78px |
 | `--radius-s`, `--radius-m`, `--radius-l`, `--radius-pill` | corners, and the button's shape | 6px, 8px, 10px, a pill |
 
 A theme may also set tokens for one part of the page, by naming the part:

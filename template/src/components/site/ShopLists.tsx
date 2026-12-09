@@ -1,11 +1,12 @@
 'use client';
 
 import { Heart, Mail, Minus, Plus, ShoppingCart } from 'lucide-react';
-import Link from 'next/link';
+import Link from '@/components/common/Link';
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 
 import { BUTTON } from '@/components/site/buttons';
 import { Icon } from '@/components/site/icons';
+import { ShippingCalculator, StockAlert, type ShippingCountry, type ShippingWords, type StockAlertWords } from '@/components/site/ShopAddons';
 import { focusFieldClassName, focusRingClassName } from '@/lib/controlState';
 import { amountOf, cart, MOST, priceOf, useCart, useLoaded, useWishList, wishList, type ListItem } from '@/lib/shop-lists';
 import { cn } from '@/lib/utils';
@@ -88,20 +89,43 @@ export interface Choice {
   outOfStock?: boolean;
 }
 
+/** The stock alert an out-of-stock product offers (StockAlert, ShopAddons.tsx): its words, who to call, the shop's country. */
+export interface Notify {
+  words: StockAlertWords;
+  reach: Reach;
+  country?: string;
+}
+
 /**
  * A product page's buy controls: its choices where it has more than one (each with its own price and stock), the
- * quantity, and Add to cart, which says what went in with a link to the cart. Out of stock, it cannot be added.
+ * quantity, and Add to cart, which says what went in with a link to the cart. Out of stock, it cannot be added. With
+ * `notify`, an out-of-stock product, or an out-of-stock choice (which can then be chosen), shows the stock alert above
+ * the button, as the original does.
  */
-export function AddToCart({ item, choices, choiceLabel, outOfStock, cartHref }: { item: ListItem; choices?: Choice[]; choiceLabel?: string; outOfStock?: boolean; cartHref: string }) {
+export function AddToCart({
+  item,
+  choices,
+  choiceLabel,
+  outOfStock,
+  cartHref,
+  notify,
+}: {
+  item: ListItem;
+  choices?: Choice[];
+  choiceLabel?: string;
+  outOfStock?: boolean;
+  cartHref: string;
+  notify?: Notify;
+}) {
   const loaded = useLoaded();
   const group = useId();
   const firstInStock = choices ? choices.findIndex((c) => !c.outOfStock) : -1;
-  const [chosen, setChosen] = useState(firstInStock);
+  const [chosen, setChosen] = useState(firstInStock >= 0 ? firstInStock : notify && choices?.length ? 0 : -1);
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
-  const none = Boolean(outOfStock) || (choices ? firstInStock < 0 : false);
   const choice = choices?.[chosen];
+  const none = Boolean(outOfStock) || (choices ? firstInStock < 0 : false) || Boolean(choice?.outOfStock);
 
   const add = () => {
     const line: ListItem = { ...item, key: choice ? `${item.key}#${choice.name}` : item.key, price: choice?.price ?? item.price, ...(choice ? { choice: choice.name } : {}) };
@@ -121,15 +145,25 @@ export function AddToCart({ item, choices, choiceLabel, outOfStock, cartHref }: 
               className={cn(
                 'flex min-h-[var(--tap-min)] items-center gap-s rounded-md border px-s py-xs text-body',
                 at === chosen ? 'border-action-primary bg-surface-muted' : 'border-border-default',
-                c.outOfStock ? 'cursor-not-allowed text-text-muted' : 'cursor-pointer',
+                c.outOfStock ? (notify ? 'cursor-pointer text-text-muted' : 'cursor-not-allowed text-text-muted') : 'cursor-pointer',
               )}
             >
-              <input type="radio" name={group} checked={at === chosen} disabled={c.outOfStock} onChange={() => setChosen(at)} className="size-4 shrink-0 accent-action-primary" />
+              <input type="radio" name={group} checked={at === chosen} disabled={c.outOfStock && !notify} onChange={() => setChosen(at)} className="size-4 shrink-0 accent-action-primary" />
               <span className="min-w-0 flex-1 text-text-primary">{c.name}</span>
               {c.outOfStock ? <span className="text-body-sm font-strong">Out of stock</span> : c.price && <span className="font-strong text-text-primary">{c.price}</span>}
             </label>
           ))}
         </fieldset>
+      )}
+      {notify && none && (
+        <StockAlert
+          key={choice?.name ?? ''}
+          words={notify.words}
+          product={item.name}
+          choice={choices && choices.length > 1 ? choice?.name : undefined}
+          country={notify.country}
+          reach={notify.reach}
+        />
       )}
       <div className="flex flex-wrap items-stretch gap-s">
         {!none && <Quantity value={quantity} onChange={setQuantity} label={`Quantity of ${item.name}`} />}
@@ -142,7 +176,7 @@ export function AddToCart({ item, choices, choiceLabel, outOfStock, cartHref }: 
         {added && (
           <>
             Added to your cart: {added}.{' '}
-            <Link href={cartHref} prefetch={false} className={TEXT_LINK}>
+            <Link href={cartHref} className={TEXT_LINK}>
               View cart
             </Link>
           </>
@@ -209,7 +243,7 @@ function Empty({ title, text, browse }: { title: string; text?: string; browse: 
     <div className="grid justify-items-start gap-m">
       <p className="m-0 text-lead font-strong text-text-primary">{title}</p>
       {text && <p className="m-0 text-body text-text-secondary">{text}</p>}
-      <Link href={browse.href} prefetch={false} className={BUTTON.primary}>
+      <Link href={browse.href} className={BUTTON.primary}>
         {browse.label}
       </Link>
     </div>
@@ -218,9 +252,18 @@ function Empty({ title, text, browse }: { title: string; text?: string; browse: 
 
 /**
  * The cart page: each line with its picture, name, choice, price, quantity and Remove; the subtotal; Check out. With
- * nothing in it, it says so and leads back to the products.
+ * nothing in it, it says so and leads back to the products. `shipping`: the shipping calculator, under the lines
+ * (ShippingCalculator, ShopAddons.tsx).
  */
-export function CartView({ reach, browse }: { reach: Reach; browse: { label: string; href: string } }) {
+export function CartView({
+  reach,
+  browse,
+  shipping,
+}: {
+  reach: Reach;
+  browse: { label: string; href: string };
+  shipping?: { words: ShippingWords; countries: ShippingCountry[] };
+}) {
   const loaded = useLoaded();
   const lines = useCart();
   const [checkingOut, setCheckingOut] = useState(false);
@@ -232,30 +275,33 @@ export function CartView({ reach, browse }: { reach: Reach; browse: { label: str
   const subtotal = priced.reduce((sum, line) => sum + amountOf(line.price)! * line.quantity, 0);
   return (
     <div className="grid items-start gap-l lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-2xl">
-      <ul aria-label="Your cart" className="m-0 grid list-none divide-y divide-border-default border-y border-border-default p-0">
-        {lines.map((line) => {
-          const amount = amountOf(line.price);
-          return (
-            <li key={line.key} className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-m gap-y-s py-m sm:grid-cols-[6rem_minmax(0,1fr)_auto] sm:items-center">
-              <Thumb image={line.image} className="aspect-square w-full rounded-md border border-border-default" />
-              <div className="min-w-0">
-                <Link href={line.href} prefetch={false} className="font-strong text-text-primary hover:text-text-action">
-                  {line.name}
-                </Link>
-                {line.choice && <p className="m-0 text-body-sm text-text-secondary">{line.choice}</p>}
-                {line.price && <p className="m-0 text-body-sm text-text-muted">{line.price} each</p>}
-              </div>
-              <div className="col-start-2 flex flex-wrap items-center gap-x-m gap-y-xs sm:col-start-3 sm:justify-end">
-                <Quantity value={line.quantity} onChange={(q) => cart.setQuantity(line.key, q)} label={`Quantity of ${line.name}`} />
-                {amount !== null && <span className="min-w-20 font-strong text-text-primary sm:text-right">{priceOf(amount * line.quantity, line.price)}</span>}
-                <button type="button" onClick={() => cart.remove(line.key)} className={cn('min-h-[var(--tap-min)] text-body-sm', TEXT_LINK, focusRingClassName)}>
-                  Remove<span className="sr-only"> {line.name}</span>
-                </button>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
+      <div className="grid min-w-0 gap-l">
+        <ul aria-label="Your cart" className="m-0 grid list-none divide-y divide-border-default border-y border-border-default p-0">
+          {lines.map((line) => {
+            const amount = amountOf(line.price);
+            return (
+              <li key={line.key} className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-m gap-y-s py-m sm:grid-cols-[6rem_minmax(0,1fr)_auto] sm:items-center">
+                <Thumb image={line.image} className="aspect-square w-full rounded-md border border-border-default" />
+                <div className="min-w-0">
+                  <Link href={line.href} className="font-strong text-text-primary hover:text-text-action">
+                    {line.name}
+                  </Link>
+                  {line.choice && <p className="m-0 text-body-sm text-text-secondary">{line.choice}</p>}
+                  {line.price && <p className="m-0 text-body-sm text-text-muted">{line.price} each</p>}
+                </div>
+                <div className="col-start-2 flex flex-wrap items-center gap-x-m gap-y-xs sm:col-start-3 sm:justify-end">
+                  <Quantity value={line.quantity} onChange={(q) => cart.setQuantity(line.key, q)} label={`Quantity of ${line.name}`} />
+                  {amount !== null && <span className="min-w-20 font-strong text-text-primary sm:text-right">{priceOf(amount * line.quantity, line.price)}</span>}
+                  <button type="button" onClick={() => cart.remove(line.key)} className={cn('min-h-[var(--tap-min)] text-body-sm', TEXT_LINK, focusRingClassName)}>
+                    Remove<span className="sr-only"> {line.name}</span>
+                  </button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        {shipping && <ShippingCalculator words={shipping.words} countries={shipping.countries} reach={reach} />}
+      </div>
 
       <div className="grid gap-m rounded-lg border border-border-default bg-surface-page p-m shadow-s sm:p-l">
         <dl className="m-0 flex flex-wrap items-baseline justify-between gap-x-m text-body">
@@ -278,7 +324,7 @@ export function CartView({ reach, browse }: { reach: Reach; browse: { label: str
             Check out
           </button>
         )}
-        <Link href={browse.href} prefetch={false} className={cn('text-center text-body-sm', TEXT_LINK)}>
+        <Link href={browse.href} className={cn('text-center text-body-sm', TEXT_LINK)}>
           {browse.label}
         </Link>
       </div>
@@ -308,7 +354,7 @@ export function WishListView({ browse, share, cartHref }: { browse: { label: str
       <ul aria-label="Your wish list" className="m-0 grid list-none grid-cols-2 gap-s p-0 sm:grid-cols-3 sm:gap-m lg:grid-cols-4">
         {items.map((item) => (
           <li key={item.key} className="flex flex-col overflow-hidden rounded-lg border border-border-default bg-surface-page">
-            <Link href={item.href} prefetch={false} className={cn('group flex flex-1 flex-col', focusRingClassName)}>
+            <Link href={item.href} className={cn('group flex flex-1 flex-col', focusRingClassName)}>
               <Thumb image={item.image} className="aspect-square w-full p-s" />
               <span className="flex flex-1 flex-col gap-2xs border-t border-border-default p-s sm:p-m">
                 <span className="text-body-sm leading-snug font-strong text-text-primary group-hover:text-text-action sm:text-body">{item.name}</span>
@@ -332,7 +378,7 @@ export function WishListView({ browse, share, cartHref }: { browse: { label: str
         {added && (
           <>
             Added to your cart: {added}.{' '}
-            <Link href={cartHref} prefetch={false} className={TEXT_LINK}>
+            <Link href={cartHref} className={TEXT_LINK}>
               View cart
             </Link>
           </>
@@ -473,7 +519,7 @@ export function AccountForm({ action, title, text, fields, button, forgot, aside
           </div>
           {notSent}
           {link && (
-            <Link href={link.href} prefetch={false} className={cn('w-fit text-body-sm', TEXT_LINK)}>
+            <Link href={link.href} className={cn('w-fit text-body-sm', TEXT_LINK)}>
               {link.label}
             </Link>
           )}
@@ -489,7 +535,7 @@ export function AccountForm({ action, title, text, fields, button, forgot, aside
       <div className="grid content-start justify-items-start gap-m rounded-lg bg-surface-muted p-m sm:p-l">
         <h2 className="m-0 text-title-sm font-heavy text-text-primary">{aside.title}</h2>
         <p className="m-0 text-body text-text-secondary">{aside.text}</p>
-        <Link href={aside.link.href} prefetch={false} className={BUTTON.secondary}>
+        <Link href={aside.link.href} className={BUTTON.secondary}>
           {aside.link.label}
         </Link>
       </div>

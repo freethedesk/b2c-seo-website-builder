@@ -1,5 +1,5 @@
 /* Component library, shared base. Not edited per site (docs/components.md). */
-import Link from 'next/link';
+import Link from '@/components/common/Link';
 import type { ReactNode } from 'react';
 
 import Eyebrow from '@/components/common/eyebrow';
@@ -52,13 +52,9 @@ const COLUMN_GRID_BRAND_END: Record<number, string> = {
   5: 'lg:grid-cols-[repeat(5,minmax(0,1fr))_minmax(0,1.4fr)]',
 };
 
-/** Rows are ~19px tall, so below `lg` they take the tap minimum; `overflow-wrap` is for long email addresses. */
-const rowClassName =
-  'flex min-h-[var(--tap-min)] items-center [overflow-wrap:anywhere] text-text-muted lg:inline lg:min-h-0';
-
-/** `prefetch={false}`: the footer is in every page, so prefetching would cost twenty-odd RSC requests per view. */
+/** Its classes are one name, `footer-row` (styles/layout.css), as every footer link repeats them. */
 function FooterRow({ href, label, external }: FooterLink) {
-  const className = cn(rowClassName, 'transition-colors hover:text-text-action');
+  const className = 'footer-row';
   if (external) {
     return (
       <a className={className} href={href} {...outside(href)}>
@@ -67,7 +63,7 @@ function FooterRow({ href, label, external }: FooterLink) {
     );
   }
   return (
-    <Link className={className} href={href} prefetch={false} {...outside(href)}>
+    <Link className={className} href={href} {...outside(href)}>
       {label}
     </Link>
   );

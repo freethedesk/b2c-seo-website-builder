@@ -5,20 +5,27 @@ Ideas and plans, written down so they aren't lost. Nothing here is a commitment.
 ## The three tools
 
 1. **Full redesign.** The main tool, and the only one being built right now. Takes a URL and rebuilds the whole site.
-2. **Preview redesign.** Built: the main pages, and every other page says it isn't built yet. Next: recommend
-   starting with a preview, then offer to carry on to the full build, with an estimate of its tokens and time from the
-   preview's own figures, and have the full build reuse the preview's work instead of starting again.
+2. **Preview redesign.** Built: the main pages, and every other page says it isn't built yet. It is recommended
+   for sites above about 20 pages, and ends with an estimate of the full build's tokens and time from its own
+   figures. The full build carries on from its folder (`redesign <folder>`), keeping its capture, plan, design and
+   built pages; it may change any built page it needs to, and fact-checks that page again. Next: set the estimate's
+   constants again after three carry-ons, and estimate a shop's catalogue (a feed), which it leaves out today.
 3. **Report only.** Not being built yet. Checks an existing site against the catalogue and outputs the recommended changes with their sources, without redesigning anything. This suits people who want the research-backed recommendations but don't want to adopt our style and design. The full redesign does not audit the original site: its goal is to carry the site's content and functions over to a better site, so this tool is where "what was wrong with the old site" belongs.
 
 ## A new site, with no old one
 
-The redesign needs a site to start from. A business with no site could step into the same pipeline:
+Built (9 Dec 2026), not yet run end to end: `new-site`, also reached from `preview` with no address. The person sees
+five steps: a few questions; three local competitors that rank, found in their own Chrome, to approve; the questions
+the planned pages need, mostly boxes to tick; a preview to review; the full build.
 
-1. **Find examples.** The person gives the industry and a few details, enough to find good competitor sites.
-2. **Ask.** A quiz, built from what those sites do, gathers enough to match their functions in a way that fits this business.
-3. **Run the redesign pipeline, slightly changed.** The answers and the examples take the place of the capture.
-
-Still to work out: the fact check has no original to tie claims to, so the person's answers become the source of every claim. The examples show structure and functions only, and none of their words are used.
+- **The business's own words are the only source:** its answers (`capture/answers.txt`), its Google profile, its
+  social pages and any old site, each cited by the fact check as a captured page is. Where it says little, the site
+  stays plainly factual.
+- **The competitors give structure, never content.** They are captured outside `capture/`, and the report explains
+  the site from what they do (the plan's `learned`).
+- **No logo:** the colours and type are the agent's, and the name is drawn as a wordmark (`npm run wordmark`).
+- **Assumed for now, to confirm:** the business owner runs the plugin in their own Claude Code; and the run ends as
+  the full build does, with no hosting work.
 
 ## The start quiz
 
@@ -64,11 +71,12 @@ A redesign copies a site and improves it, so everything the original does must s
 - **Defaults come in only in two cases:** a function that cannot be matched on its own service, and a site built from scratch (see "A new site, with no old one"). Which defaults is still to be decided. Bookings have no single obvious one the way products have Shopify: the systems are split by what is booked (appointments, classes, nights, tables, hire, tours).
 - **No list of supported integrations.** The plugin does not say it works with services X, Y and Z. An agent reads the service's own documentation and walks the person through connecting it.
 - **Proposed, not yet ruled on:**
-  - The agent goes as far as a link or an embed by itself. Anything that needs a key or a server is written up as steps for the owner.
+  - The agent goes as far as a link or an embed by itself. Anything that needs a key or a server goes on the
+    going-live checklist (decided, see Going live and backends).
   - The agent names the documentation page behind each thing it connects.
   - Every connection meets one contract: the visitor can finish the job, a preview never triggers the real thing, no secret goes in the site, a phone or form fallback exists, and the built page is checked with the widget on it.
-  - In a preview, a booking button opens a "not built yet" page, as a shop's cart does. This clashes with
-    the newer rule that every page reads as the business's own live site: the chat's pattern below may replace it.
+  - In a preview, a booking button opens a "not built yet" page (the owner, 8 Dec 2026: fine for a preview). A full
+    build connects the business's own booking service.
 - **Built (8 Dec 2026):**
   - The inventory lists add-ons: every outside script and embed, named where known (a chat, a shipping calculator,
     a pay-later line, back-in-stock alerts, a reviews widget, share buttons, video), by its host where not. Tracking
@@ -136,25 +144,41 @@ Found on the first full run, on a clinic's site of about 60 pages.
 - **The switches sit in the site's own facts file** (`src/content/business.ts`, the `live` block), beside the hours and the address. Nothing secret goes there, because every value ends up in the pages. A private key lives on the host.
 - **Two switches.**
   - *Measuring* is switched on by the GA4 measurement ID alone (`live.analyticsId`), so the events can be tested on a preview. Built: see below.
-  - *Live mode* (`live.mode: 'live'`) is everything else, and is not built. The no-index mark comes off, and the build writes the sitemap, `robots.txt` and the Search Console verification tag (`live.searchConsole`). The enquiry form and the sign-up box send for real (`live.forms`: where each one sends).
+  - *Live mode* (`live.mode: 'live'`) is everything else, and is not built. The no-index mark comes off and the build adds the Search Console verification tag (`live.searchConsole`). The enquiry form and the sign-up box send for real (`live.forms`: where each one sends).
+- **Built into every full build, live or not (the owner, 8 Dec 2026; not built):** the sitemap, `robots.txt`, `llms.txt` and a web app manifest, written for the business's real address. Until live mode, the pages' no-index mark is what keeps the site out of search.
 - **The build refuses a half-set live site.** Live mode with no form destination, or no real address, fails the build.
 - **The switch changes what is built, not what is published.** Putting the site on the real address stays a separate, deliberate step.
 - **Measuring, built.** With the ID set, every page loads Google's tag and sends an event for a press on a phone number, an email address, a map link or a booking button (each with where on the page it was), for a sent enquiry and for a newsletter sign-up. No event carries what a visitor typed. With no ID nothing is loaded or sent. Creating the property and marking the events as key events are steps in the owner's own Google account. Still to do: a shop's product views and add to cart, joining a sale on Shopify's checkout to the visit, and a consent banner for a site outside Australia.
 - **The newsletter sign-up.** The footer's sign-up box is built and sends nothing. Each site records where its original's form posts (`footer.signup.send`), and going live switches the box to post there, so the list stays on the service the business already uses. For a Shopify shop that is a plain form post to the shop's own address, with no key and no server. Unproven: it has not been run against a shop, and three things are unknown (whether the shop accepts a post from another site, what the visitor sees afterwards, and whether it still works once the shop sits behind our pages). A test shop would settle them.
-- **Where an enquiry goes (the owner, 8 Dec 2026).** A sent enquiry lands in the business's own email inbox, and the business replies from there. How it gets there is still to design.
-- **A honeypot on every form, later.** A hidden field a person never fills in, so a form filled in by a bot is dropped. Part of a security discussion still to have.
+- **Where an enquiry goes (decided 8 Dec 2026, not built).** The form posts to a small function on the host. It runs
+  the checks below, then sends the enquiry through one email-sending account (Resend's free tier is enough for many
+  sites) to the business's own inbox, with the customer's address to reply to. The business sets nothing up. Nothing
+  is stored but the email itself. A preview sends nothing.
+- **Spam (decided 8 Dec 2026, not built).** Every form gets a honeypot (a hidden field only a bot fills in) and a time
+  check (sent within a few seconds of the page opening is a bot); the function also checks lengths, required fields
+  and links. No limit per sender for now: it needs a shared counter the function does not have. If spam gets through
+  on a site, an invisible challenge (such as Cloudflare Turnstile) is switched on for that site.
+- **A going-live checklist (the owner, 8 Dec 2026).** The plugin cannot open accounts, make keys or change DNS. A run
+  ends with a list of what only the person can set up, each item saying what does not work until it is done and
+  roughly how to do it; their own agent does the rest. For example: the email-sending account and its DNS records,
+  its key on the host, the analytics property, Search Console, each outside service's connection, the domain.
 - **Anything that needs a backend.** The enquiry form needs somewhere to send to. Other kinds of site will need more, such as products for a business that sells them. These should be designed together.
 
 ## To decide
 
 - Which catalogue checks apply to a plugin build. Some depend on what the business's platform can do (a shop's stock and restock dates come from Shopify) or on things outside the site. Go through the catalogue and mark the ones a build cannot meet.
 
-- A page for each person. Where a site lists its people (physios, psychologists, music teachers), customers search for them by name. Idea: keep the list page, and give each person their own page that can be indexed. To discuss.
-- The split between the full redesign and the preview redesign, when the preview is picked up again.
+- A page for each person (the owner, 8 Dec 2026: yes; not built). Where a site lists its people (physios, psychologists, music teachers), customers search for them by name. Keep the list page, and give each person their own page that can be indexed.
 - Hero images: a page keeps the photo its original opened with unless it fails a named test (decided 8 Dec 2026;
-  `agents/plan.md`, checked by `check:plan`). Still to discuss: what a site with no photos fit to use gets instead.
-  On one preview every photo was stock, most service pages opened with no photo, and a card with no page photo fell
-  back to the logo.
+  `agents/plan.md`, checked by `check:plan`). Stock is not such a test: a real photo beats stock only as a
+  tie-breaker, never over the original's own choice (the owner, 9 Dec 2026). A page with no photo fit to use has none (the owner, 8 Dec 2026):
+  the hero is its words on the band, never a stock or made-up picture. A card with no photo keeps the logo in the
+  picture area: the person running the plugin can see that more photos would fill it. Later, maybe: the photos the
+  owner posted on their Google Business Profile, where the capture can get them.
+- Videos in captured text (a YouTube embed) stay a plain link to the video for now (the owner, 8 Dec 2026).
+- A stock-photo fallback through Openverse (`template/scripts/stock.mjs`: CC0 and the public domain mark only, each
+  photo's source, creator and licence in `photos.txt`) is on trial, wired into no step. The owner decides after
+  seeing it on a preview.
 - Before release: how the capture introduces itself to a site (today as a desktop browser) and whether it follows `robots.txt` rules (today it does not).
-- Which model the agents run on. Each agent names one today; leaving it out would use whatever the person's session uses.
+- Which model the agents run on. Each agent names `opus` today, the owner's preference for now (Opus 5.5); leaving it out would use whatever the person's session uses. Later.
 - Who applies the fact check's findings. Today the main session does; a second pass of the build agent is the other choice.

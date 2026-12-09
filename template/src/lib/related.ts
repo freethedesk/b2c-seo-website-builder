@@ -1,5 +1,5 @@
 /**
- * The related-pages block a site's content pages end on: three or four of the business's own
+ * The related-pages block a site's content pages end on. It interlinks the site: four of the business's own
  * pages, the main money pages pinned on every page but their own, the most relevant others filling the rest. A
  * related block helps only when its links are on topic and its heading says what they are, so the heading is
  * made from the linked pages' own topics.

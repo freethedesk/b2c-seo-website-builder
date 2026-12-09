@@ -13,6 +13,10 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+if (process.argv.includes('--help')) {
+  console.log('usage: node scripts/checks.mjs [--where site|live|outside|all] | <id> [<id> ...]   one line a check, or those checks in full');
+  process.exit(0);
+}
 const here = dirname(fileURLToPath(import.meta.url));
 // In a project the references sit beside src/; in the plugin's own repository, one folder up from the template.
 const file = ['../references/catalogue.json', '../../references/catalogue.json'].map((path) => resolve(here, path)).find(existsSync);

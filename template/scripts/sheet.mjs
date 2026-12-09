@@ -15,7 +15,8 @@
  *
  * An image under 100px on its longer side (an icon, a bullet) is listed and not drawn. Nor is one that is only on
  * pages `--skip <pattern>` matches (a shop's product pages: `--skip "/products/|/collections/"`), which a catalogue
- * of thousands needs. `--placed` leaves out an image that is on no saved page.
+ * of thousands needs. `--placed` leaves out an image that is on no saved page. `--except photos.txt` leaves out the
+ * images that file already describes, so a full build after a preview looks only at the new ones.
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
@@ -114,8 +115,25 @@ export function capturedPhotos(images, pages, { logo = null } = {}) {
   return [...pictures.values()];
 }
 
+/** The files a photos.txt already describes: the first field of each line. */
+export function described(text) {
+  return new Set(String(text ?? '').split('\n').map((line) => line.split(' | ')[0].trim()).filter((file) => file && !file.startsWith('#')));
+}
+
+/**
+ * Which of the original's images go on the sheets: not an icon (`small`), not one only on pages `skip` matches or on
+ * no saved page with `placed` (`skipped`), and not one `known` already describes under any of its sizes (`done`).
+ */
+export function toDraw(all, { skip = null, placed = false, known = new Set() } = {}) {
+  const small = all.filter((photo) => Math.max(photo.width, photo.height) > 0 && Math.max(photo.width, photo.height) < 100);
+  const rest = all.filter((photo) => !small.includes(photo));
+  const skipped = rest.filter((photo) => (photo.pages.size ? skip && [...photo.pages].every((page) => skip.test(page)) : placed));
+  const done = rest.filter((photo) => !skipped.includes(photo) && [photo.file, ...(photo.copies ?? [])].some((file) => known.has(file)));
+  return { small, skipped, done, drawn: rest.filter((photo) => !skipped.includes(photo) && !done.includes(photo)) };
+}
+
 /** The list that goes with the capture's sheets. `drawn` numbers the images on the sheets; the rest are too small. */
-export function capturedList(drawn, small, skipped = [], total = 0) {
+export function capturedList(drawn, small, skipped = [], total = 0, done = 0) {
   const path = (address) => {
     try {
       const url = new URL(address);
@@ -139,10 +157,12 @@ export function capturedList(drawn, small, skipped = [], total = 0) {
   const lines = drawn.map((photo, at) => `${at + 1}. ${line(photo)}`);
   if (small.length) lines.push('', 'Not drawn (under 100px: icons and bullets):', ...small.map((photo) => `- ${line(photo)}`));
   if (skipped.length) lines.push('', `Not drawn (${skipped.length}: only on pages left out with --skip, or on no saved page):`, ...skipped.slice(0, 400).map((photo) => `- ${line(photo)}`));
+  if (done) lines.push('', `Not drawn: ${done} already described (--except).`);
   return lines.join('\n');
 }
 
-async function sheet(photos, first, root, file, grid = { columns: COLUMNS, cell: CELL }) {
+/** One numbered sheet of `photos` (each `src` a path under `root`), written to `file`. */
+export async function sheet(photos, first, root, file, grid = { columns: COLUMNS, cell: CELL }) {
   const { columns: COLUMNS, cell: CELL } = grid;
   const height = CELL.photo + CELL.label;
   const rows = Math.ceil(photos.length / COLUMNS);
@@ -177,7 +197,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     return at === -1 ? fallback : process.argv[at + 1];
   };
   if (process.argv.includes('--help')) {
-    console.log('usage: node scripts/sheet.mjs [--root <build>] [--out <folder>]   contact sheets of the built site\'s photos (default out/ -> .look/sheets/)\n       node scripts/sheet.mjs --capture [--out <folder>]           contact sheets of the original\'s images (capture/images/ -> .look/photo-sheets/)');
+    console.log('usage: node scripts/sheet.mjs [--root <build>] [--out <folder>]   contact sheets of the built site\'s photos (default out/ -> .look/sheets/)\n       node scripts/sheet.mjs --capture [--out <folder>] [--skip <pattern>] [--placed] [--except photos.txt]   contact sheets of the original\'s images (capture/images/ -> .look/photo-sheets/)');
     process.exit(0);
   }
   if (process.argv.includes('--capture')) {
@@ -192,11 +212,12 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     const images = JSON.parse(readFileSync(join(capture, 'images.json'), 'utf8'));
     const logoSrc = existsSync(join(capture, 'logo.json')) ? JSON.parse(readFileSync(join(capture, 'logo.json'), 'utf8')).best?.src : null;
     const all = capturedPhotos(images, pages, { logo: images[logoSrc]?.file ?? null }).filter((photo) => existsSync(join(capture, 'images', photo.file)));
-    const small = all.filter((photo) => Math.max(photo.width, photo.height) > 0 && Math.max(photo.width, photo.height) < 100);
-    const skip = arg('skip', '') ? new RegExp(arg('skip', '')) : null;
-    const placed = process.argv.includes('--placed');
-    const skipped = all.filter((photo) => !small.includes(photo) && (photo.pages.size ? skip && [...photo.pages].every((page) => skip.test(page)) : placed));
-    const drawn = all.filter((photo) => !small.includes(photo) && !skipped.includes(photo));
+    const exceptFile = arg('except', '') ? resolve(project, arg('except', '')) : null;
+    const { small, skipped, done, drawn } = toDraw(all, {
+      skip: arg('skip', '') ? new RegExp(arg('skip', '')) : null,
+      placed: process.argv.includes('--placed'),
+      known: described(exceptFile && existsSync(exceptFile) ? readFileSync(exceptFile, 'utf8') : ''),
+    });
     rmSync(out, { recursive: true, force: true });
     mkdirSync(out, { recursive: true });
     const grid = { columns: 5, cell: { width: 300, photo: 225, label: 30 } };
@@ -204,8 +225,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     for (let at = 0; at < drawn.length; at += each) {
       await sheet(drawn.slice(at, at + each), at + 1, join(capture, 'images'), join(out, `sheet-${at / each + 1}.jpg`), grid);
     }
-    writeFileSync(join(out, 'list.txt'), `${capturedList(drawn, small, skipped, pages.length)}\n`);
-    console.log(`sheet: ${drawn.length} of the original's images on ${Math.ceil(drawn.length / each)} sheets -> ${relative(project, out)}/ (list.txt gives each one's size and pages${small.length ? `; ${small.length} icons listed, not drawn` : ''}${skipped.length ? `; ${skipped.length} left out with --skip` : ''})`);
+    writeFileSync(join(out, 'list.txt'), `${capturedList(drawn, small, skipped, pages.length, done.length)}\n`);
+    console.log(`sheet: ${drawn.length} of the original's images on ${Math.ceil(drawn.length / each)} sheets -> ${relative(project, out)}/ (list.txt gives each one's size and pages${small.length ? `; ${small.length} icons listed, not drawn` : ''}${skipped.length ? `; ${skipped.length} left out with --skip` : ''}${done.length ? `; ${done.length} already in ${arg('except', '')}` : ''})`);
     process.exit(0);
   }
   const root = resolve(project, arg('root', 'out'));

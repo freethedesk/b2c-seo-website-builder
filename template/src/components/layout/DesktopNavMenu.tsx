@@ -1,15 +1,12 @@
 'use client';
 
 /* Component library, shared base. Not edited per site (docs/components.md). */
-import Link from 'next/link';
+import Link from '@/components/common/Link';
 
 import { NAV_LINK, type NavLinkStyle, type NavMenuItem } from '@/components/layout/navigation';
 import { useDisclosure } from '@/hooks/useDisclosure';
 import { outside } from '@/lib/outside';
 import { cn } from '@/lib/utils';
-
-const MENU_LINK =
-  'block px-m py-s text-label font-strong tracking-label-eyebrow text-text-primary uppercase transition-colors hover:bg-surface-tint hover:text-text-secondary';
 
 /**
  * A top-level nav item that opens a dropdown, driven three ways into the same classes:
@@ -56,7 +53,7 @@ export default function DesktopNavMenu({
       <ul className="invisible absolute top-full left-0 z-50 m-0 min-w-52 list-none overflow-hidden border border-border-default bg-surface-page py-2xs pl-0 opacity-0 shadow-xl transition-opacity group-hover:visible group-hover:opacity-100 group-has-[:focus-visible]:visible group-has-[:focus-visible]:opacity-100 group-data-[open=true]:visible group-data-[open=true]:opacity-100">
         {items.map((item) => (
           <li key={item.href}>
-            <Link href={item.href} className={MENU_LINK} {...outside(item.href)}>
+            <Link href={item.href} className="nav-menu-link" {...outside(item.href)}>
               {item.label}
             </Link>
           </li>

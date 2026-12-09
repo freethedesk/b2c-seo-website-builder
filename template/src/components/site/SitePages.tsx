@@ -100,7 +100,7 @@ export function SiteLayout({ site, fonts = [], children }: { site: Site; fonts?:
         }
       />
       <MobileActionBar business={business} />
-      {business.chat && <ChatButton business={business} />}
+      {business.chat && <ChatButton business={{ chat: business.chat, name: business.name, phone: business.phone, phoneHref: business.phoneHref, email: business.email }} />}
       {business.live?.analyticsId && <Measure id={business.live.analyticsId} booking={booking?.external ? booking.href : undefined} />}
       <StructuredDataScript
         structuredData={businessSchema(business, {
@@ -379,7 +379,11 @@ function BandBlock({ site, entry, block, band, custom }: { site: Site; entry: Co
     case 'cart':
       return (
         <Section id={block.id} band={band}>
-          <CartView reach={reachOf(site)} browse={{ label: block.link.label, href: helpers.href(block.link.href) }} />
+          <CartView
+            reach={reachOf(site)}
+            browse={{ label: block.link.label, href: helpers.href(block.link.href) }}
+            shipping={block.shipping && { words: block.shipping, countries: block.shipping.countries }}
+          />
         </Section>
       );
     case 'wishlist':

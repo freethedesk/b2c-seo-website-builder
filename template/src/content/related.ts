@@ -1,8 +1,8 @@
 import type { RelatedSettings } from '@/lib/site-content';
 
 /**
- * The related block at the foot of each page: each page's own nearest pages, in order. None on home or the services
- * page (their cards do the job) or the contact page: a block that repeats the cards above it shows each photo twice.
+ * The related block at the foot of each page interlinks the site: four of its other pages, the money page (hot water
+ * systems) first, then the most relevant. None on home, the services page (their cards do the job) or contact.
  */
 export const related: RelatedSettings = {
   topics: {
@@ -13,9 +13,9 @@ export const related: RelatedSettings = {
     '/about/': 'the team',
   },
   by: {
-    '/services/hot-water-systems/': ['/services/gas-fitting/', '/services/blocked-drains/', '/about/'],
-    '/services/blocked-drains/': ['/services/hot-water-systems/', '/services/gas-fitting/', '/about/'],
-    '/services/gas-fitting/': ['/services/hot-water-systems/', '/services/blocked-drains/', '/about/'],
-    '/about/': ['/services/hot-water-systems/', '/services/blocked-drains/', '/services/gas-fitting/'],
+    '/services/hot-water-systems/': ['/services/gas-fitting/', '/services/blocked-drains/', '/services/', '/about/'],
+    '/services/blocked-drains/': ['/services/hot-water-systems/', '/services/gas-fitting/', '/services/', '/about/'],
+    '/services/gas-fitting/': ['/services/hot-water-systems/', '/services/blocked-drains/', '/services/', '/about/'],
+    '/about/': ['/services/hot-water-systems/', '/services/blocked-drains/', '/services/gas-fitting/', '/services/'],
   },
 };

@@ -34,6 +34,10 @@ for (let i = 2; i < process.argv.length; i++) {
   if (!arg.startsWith('--')) words.push(arg);
   else flags[arg.slice(2)] = VALUE_FLAGS.has(arg.slice(2)) ? process.argv[++i] : true;
 }
+if (flags.help) {
+  console.log('usage: node scripts/shop.mjs <site> | members <handle,...|all> | status   [--out capture/shop] [--pause 1500] [--max 20000]');
+  process.exit(0);
+}
 const command = ['members', 'status'].includes(words[0]) ? words.shift() : 'read';
 const out = resolve(flags.out ?? 'capture/shop');
 const pause = Number(flags.pause ?? 1500);

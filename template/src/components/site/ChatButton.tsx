@@ -16,7 +16,10 @@ import { cn } from '@/lib/utils';
  * email, as a form's submit does. Going live connects the business's own chat service (not built yet). Above the
  * phone's call bar on a phone; in the corner on a wide screen.
  */
-export function ChatButton({ business }: { business: Business }) {
+/** Only what the chat window shows: the whole business would be copied into every page's data. */
+export type ChatBusiness = Pick<Business, 'chat' | 'name' | 'phone' | 'phoneHref' | 'email'>;
+
+export function ChatButton({ business }: { business: ChatBusiness }) {
   const chat = business.chat;
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState('');

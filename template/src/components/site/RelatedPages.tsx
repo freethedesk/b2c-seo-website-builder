@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import Link from 'next/link';
+import Link from '@/components/common/Link';
 
 import { HEADING_FACE, Section, SectionHeading, type Band } from '@/components/site/sections';
 import type { RelatedBlock } from '@/lib/related';

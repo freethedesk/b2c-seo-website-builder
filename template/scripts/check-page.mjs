@@ -98,6 +98,10 @@ export function checkPage({ file, raw, schemas, plan, fileExists }) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const project = resolve(fileURLToPath(new URL('..', import.meta.url)));
   const files = process.argv.slice(2).filter((arg) => !arg.startsWith('--'));
+  if (process.argv.includes('--help')) {
+    console.log('usage: node scripts/check-page.mjs <file.md> [<file.md> ...]   checks pages against the content contract and the plan, without building');
+    process.exit(0);
+  }
   if (!files.length) {
     console.error('usage: node scripts/check-page.mjs <file.md> [<file.md> ...]');
     process.exit(2);

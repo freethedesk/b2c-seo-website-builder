@@ -4,12 +4,14 @@
  * desktop, and checks what a screenshot pass would otherwise have to catch by eye. Whoever built the site still looks
  * at the pages afterwards; this finds the mechanical failures first, in one run.
  *
- *   node scripts/check-look.mjs [--root <build>] [--json <out.json>]
+ *   node scripts/check-look.mjs [--root <build>] [--port <n>] [--only <checks>] [--json <out.json>]
+ *   node scripts/check-look.mjs --url <https://site/> [--only <checks>] [--json <out.json>]
  *
  * `--root` is the build to check (default out/, from `npm run build`). The script serves it with scripts/serve.mjs on
- * a free port and stops the server at the end. Devices are the ones scripts/shoot.mjs uses: a 390x844 phone (iPhone UA,
- * touch) and a 1440x900 desktop. Each page is scrolled slowly to the bottom (lazy images) and left to go network-idle,
- * then checked:
+ * a free port (or `--port`) and stops the server at the end. `--url` checks a live site instead: its pages are the
+ * sitemap's, else every page its links reach, under the URL's folder. `--only dead-space,contrast` runs just those.
+ * Devices are the ones scripts/shoot.mjs uses: a 390x844 phone (iPhone UA, touch) and a 1440x900 desktop. Each page is
+ * scrolled slowly to the bottom (lazy images) and left to go network-idle, then checked:
  *
  *   overflow  the document scrolls sideways, or a visible element's box passes the viewport's right edge (unless an
  *             ancestor clips it, or it is a fixed drawer parked off-screen). The outermost such element is reported.
@@ -21,9 +23,16 @@
  *   headings  exactly one h1; no empty h1-h3; no h2/h3 whose text is on every page of the site, or on every page of a
  *             template (3+ pages under one path prefix): a template label, not a heading.
  *
- * Stdout is short (a summary line per check, the top failures, the path of the details); the full results, with every
- * page's h1-h3, go to --json (default .look/look.json). Exit 0 when all pass, 1 when any check fails, 2 on a usage
- * or setup error. Chrome is found at CHROME, else the standard macOS install. No dependencies: Node's own WebSocket.
+ * And one warning, which never fails the run:
+ *
+ *   dead-space  columns side by side where one column's content is much shorter than its neighbour's, leaving a large
+ *             empty area (scripts/dead-space.mjs), on the desktop at 1440px and again narrowed to a 1024px tablet.
+ *             Look at each one and judge: some uneven columns are meant.
+ *
+ * Stdout is short (a summary line per check, the top failures and warnings, the path of the details); the full
+ * results, with every page's h1-h3, go to --json (default .look/look.json). Exit 0 when all pass, 1 when any check
+ * fails, 2 on a usage or setup error. Chrome is found at CHROME, else the standard macOS install. No dependencies:
+ * Node's own WebSocket.
  */
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -32,11 +41,15 @@ import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { DEAD_SPACE, deadSpace } from './dead-space.mjs';
+
 const FRONTEND = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const DEVICES = {
   phone: { width: 390, height: 844, deviceScaleFactor: 2, mobile: true },
   desktop: { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false },
 };
+/** The desktop page narrowed for the dead-space warning: the narrowest width where columns still sit side by side. */
+const TABLET = { width: 1024, height: 768 };
 const PHONE_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
 const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
@@ -48,7 +61,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function usage(message) {
   if (message) console.error(`check-look: ${message}`);
-  console.error('usage: node scripts/check-look.mjs [--root <build>] [--json <out.json>]');
+  console.error('usage: node scripts/check-look.mjs [--root <build>] [--port <n>] | --url <https://site/>  [--only <checks>] [--json <out.json>]');
   process.exit(2);
 }
 
@@ -62,11 +75,32 @@ function arg(name) {
 
 // ---------------------------------------------------------------- arguments and pages
 
-if (process.argv.includes('--help') || process.argv.includes('-h')) usage();
+if (process.argv.includes('--help') || process.argv.includes('-h')) {
+  console.log('usage: node scripts/check-look.mjs [--root <build>] [--port <n>] | --url <https://site/>  [--only <checks>] [--json <out.json>]   every page on a 390px phone and a 1440px desktop: overflow, images, phone, contrast, headings; dead space warned at 1440 and 1024 (all results in .look/look.json)');
+  process.exit(0);
+}
+const urlArg = arg('url');
+let START;
+if (urlArg) {
+  try {
+    START = new URL(urlArg);
+  } catch {
+    usage(`--url ${urlArg} is not a URL`);
+  }
+}
+/** `--only` runs some of the checks (comma-separated). The dead-space warning alone needs only the desktop. */
+const ONLY = arg('only')?.split(',');
+if (ONLY?.some((check) => ![...CHECKS, 'dead-space'].includes(check))) usage(`--only takes ${[...CHECKS, 'dead-space'].join(',')}`);
+const runs = (check) => !ONLY || ONLY.includes(check);
+const DEVICE_NAMES = CHECKS.some(runs) ? Object.keys(DEVICES) : ['desktop'];
+const PORT = arg('port') === undefined ? undefined : Number(arg('port'));
+if (PORT !== undefined && !(Number.isInteger(PORT) && PORT > 0 && PORT < 65536)) usage(`--port ${arg('port')} is not a port`);
 const rootArg = arg('root') ?? join(FRONTEND, 'out');
 const ROOT = resolve(rootArg);
 const JSON_OUT = resolve(arg('json') ?? join(FRONTEND, '.look', 'look.json'));
-if (!existsSync(ROOT) || !statSync(ROOT).isDirectory()) usage(`no build at ${rootArg} (run: npm run build)`);
+if (!START && (!existsSync(ROOT) || !statSync(ROOT).isDirectory())) usage(`no build at ${rootArg} (run: npm run build)`);
+/** The folder every page is under: / for a build, the --url's folder for a live site. */
+const BASE = START ? START.pathname.replace(/[^/]*$/, '') : '/';
 
 /** Every page of the site as a URL path: `x/index.html` is `/x/`, a kept `x.html` file is `/x.html`. */
 function findPages(dir, prefix) {
@@ -81,10 +115,52 @@ function findPages(dir, prefix) {
   }
   return pages;
 }
-const PAGES = findPages(ROOT, '/').sort((a, b) => a.length - b.length || a.localeCompare(b));
-if (!PAGES.length) usage(`no pages under ${rootArg}`);
-/** A page's path as the site's content writes it. */
-const short = (page) => page;
+/** A live site's pages: its sitemap's, else every page its links reach (nav, footer and body) from the --url. */
+async function livePages(start) {
+  const inside = (u) => u.origin === start.origin && u.pathname.startsWith(BASE) && !/\.(?!html?$)[a-z0-9]{2,5}$/i.test(u.pathname);
+  const get = (url) => fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(20_000) }).catch(() => null);
+  const sitemap = await get(new URL(`${BASE}sitemap.xml`, start.origin));
+  if (sitemap?.ok && /xml/.test(sitemap.headers.get('content-type') ?? '')) {
+    const listed = [...(await sitemap.text()).matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g)].map((m) => new URL(m[1].replace(/&amp;/g, '&'))).filter(inside);
+    if (listed.length) return [...new Set(listed.map((u) => u.pathname))];
+  }
+  const pages = new Set();
+  const seen = new Set([start.pathname]);
+  const queue = [start.pathname];
+  const visit = async (path) => {
+    const res = await get(start.origin + path);
+    if (!res?.ok || !/html/.test(res.headers.get('content-type') ?? '')) return;
+    const at = new URL(res.url);
+    if (!inside(at)) return;
+    pages.add(at.pathname);
+    seen.add(at.pathname);
+    for (const m of (await res.text()).matchAll(/<a\b[^>]*?\shref\s*=\s*["']([^"'#]*)/gi)) {
+      let u;
+      try {
+        u = new URL(m[1].replace(/&amp;/g, '&'), at);
+      } catch {
+        continue;
+      }
+      if (!inside(u) || seen.has(u.pathname) || seen.size >= 1000) continue;
+      seen.add(u.pathname);
+      queue.push(u.pathname);
+    }
+  };
+  const running = new Set();
+  while (queue.length || running.size) {
+    while (queue.length && running.size < CONCURRENCY) {
+      const job = visit(queue.shift()).finally(() => running.delete(job));
+      running.add(job);
+    }
+    await Promise.race(running);
+  }
+  return [...pages];
+}
+
+const PAGES = (START ? await livePages(START) : findPages(ROOT, '/')).sort((a, b) => a.length - b.length || a.localeCompare(b));
+if (!PAGES.length) usage(START ? `no pages found from ${START.href}` : `no pages under ${rootArg}`);
+/** A page's path as the site's content writes it: from the --url's folder for a live site. */
+const short = (page) => page.slice(BASE.length - 1) || '/';
 
 const AXE = join(FRONTEND, 'node_modules', 'axe-core', 'axe.min.js');
 if (!existsSync(AXE)) usage(`axe-core is missing (${relative(process.cwd(), AXE)}): run npm install`);
@@ -106,8 +182,8 @@ function freePort() {
 }
 
 async function startServer() {
-  let port = await freePort();
-  while (port === 4400) port = await freePort();
+  let port = PORT ?? (await freePort());
+  while (!PORT && port === 4400) port = await freePort();
   const server = spawn(process.execPath, [join(FRONTEND, 'scripts', 'serve.mjs'), '--root', ROOT, '--port', String(port)], {
     stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -412,9 +488,20 @@ async function checkPage(conn, origin, page, deviceName) {
     await evaluate(send, sessionId, 'scrollTo(0, 0)');
     await sleep(700); // reveal transitions and the sticky header settle
     const found = await evaluate(send, sessionId, `(${probe.toString()})()`);
-    await evaluate(send, sessionId, AXE_SOURCE);
-    found.contrast = await evaluate(send, sessionId, CONTRAST);
+    if (runs('contrast')) {
+      await evaluate(send, sessionId, AXE_SOURCE);
+      found.contrast = await evaluate(send, sessionId, CONTRAST);
+    } else found.contrast = { failures: [], incomplete: 0 };
     found.network = [...failed.values()];
+    if (deviceName === 'desktop' && runs('dead-space')) {
+      // Dead space at 1440, then on the same page narrowed to a tablet, where columns still sit side by side but the
+      // text runs longer.
+      const measure = `(${deadSpace.toString()})(${JSON.stringify(DEAD_SPACE)})`;
+      found.deadSpace = await evaluate(send, sessionId, measure);
+      await send('Emulation.setDeviceMetricsOverride', { ...device, ...TABLET }, sessionId);
+      await sleep(500);
+      found.deadSpace.push(...(await evaluate(send, sessionId, measure)));
+    }
     return found;
   } finally {
     off();
@@ -442,8 +529,11 @@ const results = {}; // page -> device -> probe result | { error }
 let origin;
 try {
   try {
-    server = await startServer();
-    origin = server.origin;
+    if (START) origin = START.origin;
+    else {
+      server = await startServer();
+      origin = server.origin;
+    }
     browser = await launch();
     conn = await connect(browser.wsUrl);
   } catch (error) {
@@ -451,7 +541,7 @@ try {
     console.error(`check-look: setup failed: ${error.message}`);
     process.exit(2);
   }
-  const jobs = PAGES.flatMap((page) => Object.keys(DEVICES).map((device) => ({ page, device })));
+  const jobs = PAGES.flatMap((page) => DEVICE_NAMES.map((device) => ({ page, device })));
   let next = 0;
   const worker = async () => {
     while (next < jobs.length) {
@@ -482,16 +572,16 @@ try {
 
 /** Each failure: the check, the page and device, a key that is the same for the same problem on other pages, a line. */
 const failures = [];
-const fail = (check, page, device, key, line, detail) => failures.push({ check, page, device, key, line, ...detail });
+const fail = (check, page, device, key, line, detail) => runs(check) && failures.push({ check, page, device, key, line, ...detail });
 const runErrors = [];
 const each = (fn) => {
-  for (const page of PAGES) for (const device of Object.keys(DEVICES)) {
+  for (const page of PAGES) for (const device of DEVICE_NAMES) {
     const found = results[page]?.[device];
     if (!found || found.error) continue;
     fn(page, device, found);
   }
 };
-for (const page of PAGES) for (const device of Object.keys(DEVICES)) {
+for (const page of PAGES) for (const device of DEVICE_NAMES) {
   const found = results[page]?.[device];
   if (!found || found.error) runErrors.push({ page, device, error: found?.error ?? 'not run' });
 }
@@ -537,7 +627,7 @@ let phoneSkipped = null;
   each((_p, _d, found) => {
     if (found.tel.any) anyTel = true;
   });
-  if (!anyTel) phoneSkipped = 'the site has no tel: link anywhere';
+  if (!anyTel && runs('phone')) phoneSkipped = 'the site has no tel: link anywhere';
   else
     each((page, device, found) => {
       if (found.tel.visible) return;
@@ -569,16 +659,16 @@ const groups = [];
 if (PAGES.length >= 3) groups.push({ name: 'every page', pages: PAGES });
 const byPrefix = new Map();
 for (const page of PAGES) {
-  const rest = page.slice(1).replace(/\/$/, '');
+  const rest = page.slice(BASE.length).replace(/\/$/, '');
   const segments = rest.split('/');
   if (segments.length < 2) continue;
-  const prefix = `/${segments.slice(0, -1).join('/')}/`;
+  const prefix = `${BASE}${segments.slice(0, -1).join('/')}/`;
   byPrefix.set(prefix, [...(byPrefix.get(prefix) ?? []), page]);
 }
 for (const [prefix, pages] of byPrefix) if (pages.length >= 3 && pages.length < PAGES.length) groups.push({ name: `every ${short(prefix)}* page`, pages });
 const templateLabels = new Set();
 for (const group of groups) {
-  for (const device of Object.keys(DEVICES)) {
+  for (const device of DEVICE_NAMES) {
     const sets = group.pages.map((page) => results[page]?.[device]).filter((f) => f && !f.error)
       .map((f) => new Set(f.headings.filter((h) => h.level > 1 && h.text).map((h) => `h${h.level}|${h.text.toLowerCase()}`)));
     if (sets.length < 3) continue;
@@ -590,6 +680,25 @@ for (const group of groups) {
     }
   }
 }
+
+// 6. Dead space: a warning to look at and judge, never a failure. Each place once, with what it measured at each width.
+const warnings = [];
+each((page, _device, found) => {
+  for (const d of found.deadSpace ?? []) warnings.push({ check: 'dead-space', page, ...d });
+});
+const places = new Map();
+for (const w of warnings) {
+  const id = `${w.page}|${w.selector}|${w.short.selector}`;
+  if (!places.has(id)) places.set(id, { ...w, widths: [] });
+  places.get(id).widths.push(w);
+}
+const placeLines = [...places.values()]
+  .sort((a, b) => Math.max(...b.widths.map((w) => w.empty)) - Math.max(...a.widths.map((w) => w.empty)))
+  .map((p) => {
+    const section = [p.section.id && `#${p.section.id}`, p.section.heading && `"${p.section.heading}"`].filter(Boolean).join(' ') || p.selector;
+    const widths = p.widths.map((w) => `${w.short.height}px beside ${w.tall.height}px at ${w.width} (${w.empty}px empty ${w.where})`).join('; ');
+    return `${short(p.page)} ${section}: ${p.short.what}, ${widths}`;
+  });
 
 // ---------------------------------------------------------------- report
 
@@ -631,12 +740,15 @@ const summary = {
     : `${totalOf('contrast')} failing elements (page-device hits) in ${distinct('contrast')} colour pairs, on ${pagesWith('contrast')}/${n} pages`)
     + (unclear ? `; ${unclear} elements axe could not judge (text over an image or gradient: check by eye)` : ''),
   headings: ok('headings') ? 'one h1 per page, no empty or template-label headings' : `${distinct('headings')} distinct problems on ${pagesWith('headings')}/${n} pages`,
+  'dead-space': places.size
+    ? `${places.size} likely cases on ${new Set(warnings.map((w) => w.page)).size}/${n} pages: look at each and judge (a warning, never a failure)`
+    : `no column leaves a large empty area beside its neighbour (at ${DEVICES.desktop.width} and ${TABLET.width})`,
 };
 if (phoneSkipped) failures.push({ check: 'phone-note', line: phoneSkipped });
 
 const seconds = Math.round((Date.now() - started) / 1000);
 const details = {
-  root: ROOT,
+  root: START ? START.href : ROOT,
   ranAt: new Date().toISOString(),
   seconds,
   devices: DEVICES,
@@ -644,13 +756,14 @@ const details = {
   runErrors,
   findings: findings.map((g) => ({ check: g.check, line: g.line, ...(g.texts.size > 1 ? { texts: [...g.texts] } : {}), devices: [...g.devices], pages: [...g.pages].map(short) })),
   failures: failures.filter((f) => f.check !== 'phone-note').map(({ key, ...f }) => ({ ...f, page: short(f.page) })),
+  warnings: warnings.map((w) => ({ ...w, page: short(w.page) })),
   crossOriginFailures: crossOrigin.map((c) => ({ ...c, page: short(c.page) })),
   ignoredPrefetchMisses: [...prefetchMisses].sort(),
   pages: Object.fromEntries(
     PAGES.map((page) => {
       const r = results[page] ?? {};
       const entry = {};
-      for (const device of Object.keys(DEVICES)) {
+      for (const device of DEVICE_NAMES) {
         const f = r[device];
         if (!f || f.error) {
           entry[device] = { error: f?.error ?? 'not run' };
@@ -675,8 +788,9 @@ const details = {
 mkdirSync(dirname(JSON_OUT), { recursive: true });
 writeFileSync(JSON_OUT, `${JSON.stringify(details, null, 2)}\n`);
 
-const out = [`check-look: ${n} pages x ${Object.keys(DEVICES).length} devices in ${seconds}s`];
-for (const check of CHECKS) out.push(`${check.padEnd(9)} ${ok(check) ? 'ok  ' : 'FAIL'} ${summary[check]}`);
+const out = [`check-look: ${n} pages x ${DEVICE_NAMES.length} devices in ${seconds}s`];
+for (const check of CHECKS.filter(runs)) out.push(`${check.padEnd(9)} ${ok(check) ? 'ok  ' : 'FAIL'} ${summary[check]}`);
+if (runs('dead-space')) out.push(`dead-space ${places.size ? 'warn' : 'ok  '} ${summary['dead-space']}`);
 if (runErrors.length) out.push(`errors    ${runErrors.length} page loads failed: ${runErrors.slice(0, 3).map((e) => `${short(e.page)} ${e.device}: ${e.error}`).join('; ')}`);
 // The top failures, taken from each failing check in turn so one noisy check does not hide the others.
 const queues = CHECKS.map((check) => findings.filter((g) => g.check === check)).filter((q) => q.length);
@@ -689,6 +803,11 @@ if (top.length) {
   top.sort((a, b) => CHECKS.indexOf(a.check) - CHECKS.indexOf(b.check));
   for (const g of top) out.push(`  ${g.check}: ${g.line}${g.texts.size > 1 ? ` +${g.texts.size - 1} more elements` : ''} ${where(g)}`);
   if (findings.length > top.length) out.push(`  … ${findings.length - top.length} more`);
+}
+if (placeLines.length) {
+  out.push('dead space to look at (the short column first):');
+  for (const line of placeLines.slice(0, TOP_LINES)) out.push(`  ${line}`);
+  if (placeLines.length > TOP_LINES) out.push(`  … ${placeLines.length - TOP_LINES} more`);
 }
 const shown = relative(process.cwd(), JSON_OUT);
 out.push(`full details: ${shown.startsWith('..') ? JSON_OUT : shown}`);

@@ -38,6 +38,10 @@ export function flattenHtmlPages(root) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  if (process.argv.includes('--help')) {
+    console.log('usage: node scripts/html-pages.mjs [<root>]   turns each <name>.html/ folder of the build (default out/) into the file');
+    process.exit(0);
+  }
   const root = resolve(fileURLToPath(new URL('..', import.meta.url)), process.argv[2] ?? 'out');
   const done = flattenHtmlPages(root);
   console.log(`html-pages: ${done.length ? done.join(', ') : 'none'} in ${relative(process.cwd(), root) || '.'}`);

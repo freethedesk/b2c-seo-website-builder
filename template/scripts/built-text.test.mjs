@@ -1,0 +1,95 @@
+import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+
+const run = promisify(execFile);
+const script = join(dirname(fileURLToPath(import.meta.url)), 'built-text.mjs');
+
+/** A built site after a preview: the home page carried as it was, /a/ carried and revised, /b/ and /c/ new. */
+function project() {
+  const root = mkdtempSync(join(tmpdir(), 'built-text-'));
+  const put = (file, body) => {
+    mkdirSync(dirname(join(root, file)), { recursive: true });
+    writeFileSync(join(root, file), typeof body === 'string' ? body : JSON.stringify(body));
+  };
+  const page = (title, body) => `<html><head><title>${title}</title></head><body><header><a href="/">Home</a></header><main><h1>${title}</h1>${body}</main><footer>Call 08 9000 0000</footer></body></html>`;
+  put('out/index.html', page('Home', '<p>Plumbing across Perth from $99 a visit.</p>'));
+  put('out/a/index.html', page('Hot water', '<p>Hot water systems, fitted and repaired.</p>'));
+  put('out/b/index.html', page('Gas', '<p>Gas fitting from $120.</p>'));
+  put('out/c/index.html', page('Gas heaters', '<p>Gas heaters, serviced.</p>'));
+  put('out/s/index.html', page('Not built', "<p>This page isn't built yet.</p>"));
+  put('plan.json', {
+    pages: [
+      { path: '/', kind: 'home', from: ['https://x.test/'], carried: true },
+      { path: '/a/', kind: 'service', from: ['https://x.test/a/'], carried: true, revise: 'link the gas page' },
+      { path: '/b/', kind: 'service', from: ['https://x.test/b/'] },
+      { path: '/c/', kind: 'service', from: ['https://x.test/b/', 'https://x.test/c/'] },
+      { path: '/s/', kind: 'page', from: [], name: 'Not built', stub: true },
+    ],
+  });
+  put('capture/index.json', { pages: { 'https://x.test/': 'pages/home.txt', 'https://x.test/a/': 'pages/a.txt', 'https://x.test/b/': 'pages/b.txt', 'https://x.test/c/': 'pages/c.txt' } });
+  put('capture/pages/home.txt', '[p] Plumbing across Perth.\n');
+  put('capture/pages/a.txt', '[p] Hot water systems.\n');
+  put('capture/pages/b.txt', '[p] Gas fitting.\n');
+  put('capture/pages/c.txt', '[p] Gas heaters.\n');
+  return root;
+}
+
+test('after a preview, only the new and revised pages are read, in parts that each print their own originals', async () => {
+  const root = project();
+  await run('node', [script, '--project', root]); // the last check's words
+  const { stdout } = await run('node', [script, '--project', root, '--new', '--parts', '2']);
+  assert.match(stdout, /1 carried pages left out \(--new\)\. 2 parts/);
+  const built = (file) => readFileSync(join(root, '.built', file), 'utf8');
+  assert.deepEqual(built('pairs/index.txt').trim().split('\n').map((line) => line.split(/\s+/)[1]), ['/a/', '/b/', '/c/']);
+  assert.ok(!built('figures.txt').includes('$99'), 'the carried page is not read again');
+  assert.match(built('figures.txt'), /\/b\/ {3}price "\$120"/);
+  assert.match(built('pairs/part-1.txt'), /pairs\/a\.txt {3}\/a\/\npairs\/b\.txt {3}\/b\//);
+  assert.match(built('pairs/part-2.txt'), /^# Part 2 of 2/);
+  assert.match(built('pairs/part-2.txt'), /pairs\/c\.txt {3}\/c\//);
+  assert.ok(!built('pairs/part-2.txt').includes('$120'), "another part's figures are not listed");
+  // /c/ shares a source with /b/, which is in part 1: part 2 prints it again rather than point across.
+  assert.match(built('pairs/c.txt'), /===== THE ORIGINAL: https:\/\/x\.test\/b\/ \(capture\/pages\/b\.txt\) =====\n\[p\] Gas fitting\./);
+});
+
+test('a carried page whose words changed since the last check is read again, as is every one with no last check', async () => {
+  const root = project();
+  await run('node', [script, '--project', root]);
+  writeFileSync(join(root, 'out/index.html'), readFileSync(join(root, 'out/index.html'), 'utf8').replace('from $99 a visit', 'from $89 a visit'));
+  const { stdout } = await run('node', [script, '--project', root, '--new']);
+  assert.match(stdout, /0 carried pages left out \(--new\), 1 carried pages read again: their words changed/);
+  assert.match(readFileSync(join(root, '.built/figures.txt'), 'utf8'), /\$89/);
+  rmSync(join(root, '.built'), { recursive: true });
+  assert.match((await run('node', [script, '--project', root, '--new'])).stdout, /1 carried pages read again/);
+});
+
+test('without the options every page of the plan is read, in one index', async () => {
+  const root = project();
+  const { stdout } = await run('node', [script, '--project', root, '--parts', '25']);
+  assert.match(stdout, /One part: no split/);
+  assert.deepEqual(readFileSync(join(root, '.built/pairs/index.txt'), 'utf8').trim().split('\n').map((line) => line.split(/\s+/)[1]), ['/', '/a/', '/b/', '/c/']);
+  assert.match(readFileSync(join(root, '.built/figures.txt'), 'utf8'), /\$99/);
+  assert.match(readFileSync(join(root, '.built/pairs/c.txt'), 'utf8'), /https:\/\/x\.test\/b\/: printed in pairs\/b\.txt/);
+  assert.ok(!existsSync(join(root, '.built/pairs/part-1.txt')));
+});
+
+test("a page built from what the business said outside a site is paired with it, and its figures are found there", async () => {
+  const root = project();
+  const plan = JSON.parse(readFileSync(join(root, 'plan.json'), 'utf8'));
+  plan.pages[3].from = ['answers', 'gbp:hours'];
+  writeFileSync(join(root, 'plan.json'), JSON.stringify(plan));
+  writeFileSync(join(root, 'out/c/index.html'), readFileSync(join(root, 'out/c/index.html'), 'utf8').replace('Gas heaters, serviced.', 'Gas heaters, serviced from $140. Open 7am to 5pm since 2009.'));
+  writeFileSync(join(root, 'capture/answers.txt'), 'Q: Prices?\nA: Heater services are $140.\n');
+  writeFileSync(join(root, 'capture/gbp.txt'), 'Hours: 7am to 5pm\n');
+  await run('node', [script, '--project', root]);
+  const built = (file) => readFileSync(join(root, '.built', file), 'utf8');
+  assert.match(built('pairs/c.txt'), /===== THE ORIGINAL: answers \(capture\/answers\.txt\) =====\nQ: Prices\?/);
+  assert.match(built('pairs/c.txt'), /===== THE ORIGINAL: gbp:hours \(capture\/gbp\.txt\) =====/);
+  assert.doesNotMatch(built('figures.txt'), /price "\$140"/, 'a price the owner gave is held');
+  assert.match(built('figures.txt'), /\/c\/ {3}year "2009"/);
+});

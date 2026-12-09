@@ -209,9 +209,16 @@ export function designSystemNoRestrictedSyntax() {
 export const CSS_MODULE_BOUNDARY_MESSAGE =
   "CSS Modules are an exception, not a default. If this file is one of the named exceptions (animation, complex artwork, canvas or SVG, uncontrolled rich content, a genuinely complex selector), add its path to this config block's `ignores` with a comment saying which.";
 
+/** The site's links are plain `<a>`: the build deletes the data `next/link` would fetch (scripts/drop-route-data.mjs). */
+export const NEXT_LINK_MESSAGE =
+  "Link a page of the site with `Link` from '@/components/common/Link', a plain <a>: the build keeps none of the data next/link fetches.";
+
 export function cssModuleBoundaryImports() {
   return [
     'error',
-    { patterns: [{ group: ['*.module.css'], message: CSS_MODULE_BOUNDARY_MESSAGE }] },
+    {
+      paths: [{ name: 'next/link', message: NEXT_LINK_MESSAGE }],
+      patterns: [{ group: ['*.module.css'], message: CSS_MODULE_BOUNDARY_MESSAGE }],
+    },
   ];
 }

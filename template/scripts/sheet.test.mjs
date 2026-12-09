@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { capturedList, capturedPhotos, listOf, photosOf } from './sheet.mjs';
+import { capturedList, capturedPhotos, described, listOf, photosOf, toDraw } from './sheet.mjs';
 
 test('a photo is listed once, with every alt it is shown with and every page it is on', () => {
   const photos = photosOf([
@@ -35,4 +35,14 @@ test("each page's opening photo is marked: the first large photo before its seco
   const opens = Object.fromEntries(photos.filter((photo) => photo.opens.size).map((photo) => [photo.file, [...photo.opens]]));
   assert.deepEqual(opens, { 'slide-1.webp': ['https://x.test/'], 'van.webp': ['https://x.test/van/'] });
   assert.match(capturedList(photos.filter((photo) => photo.file === 'slide-1.webp'), [], [], 3), /\| opens: \/$/);
+});
+
+test('a full build after a preview draws only the images photos.txt does not describe yet', () => {
+  const known = described('# kept as the preview wrote it\nvan.webp | 2048x1152 | photo | hero | the van | on: / | opens: /\nteam.webp | 900x600 | photo | body | the team | on: /about/\n');
+  assert.deepEqual([...known], ['van.webp', 'team.webp']);
+  const photo = (file, extra = {}) => ({ file, width: 1200, height: 800, pages: new Set(['https://x.test/']), alts: new Set(), ...extra });
+  const all = [photo('van-2.webp', { copies: ['van.webp'] }), photo('team.webp'), photo('new.webp'), photo('icon.webp', { width: 40, height: 40 }), photo('loose.webp', { pages: new Set() })];
+  const { small, skipped, done, drawn } = toDraw(all, { placed: true, known });
+  assert.deepEqual([small, skipped, done, drawn].map((list) => list.map((entry) => entry.file)), [['icon.webp'], ['loose.webp'], ['van-2.webp', 'team.webp'], ['new.webp']]);
+  assert.match(capturedList(drawn, [], [], 1, done.length), /Not drawn: 2 already described \(--except\)\.$/);
 });

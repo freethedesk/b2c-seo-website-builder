@@ -8,16 +8,26 @@
  * a `name`): it keeps its address and its sources, is in no writer batch, and is built as a page that says it is
  * not built yet.
  *
+ * A full build carrying on from a preview keeps the preview's plan as plan-preview.json. Every page the preview had
+ * is still a page or a redirect, and each page it built is `"carried": true`. A carried page is in no writer batch
+ * unless the plan says what to change in it (`revise`).
+ *
+ * A page's `from` may name a source with no address: `capture/<name>.txt` by its name (`answers`, `gbp`).
+ *
  *   node scripts/check-plan.mjs [--capture <folder>] [--plan <file>]
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { namedSources, sourceName } from './capture/sources.mjs';
+
 export const BLOCKS = ['split', 'picker', 'cards', 'reviews', 'steps', 'photos', 'area', 'faqs', 'contact', 'map', 'cart', 'wishlist', 'account', 'custom'];
 const KINDS = ['home', 'page', 'service'];
 const JOB_LISTS = ['forms', 'booking', 'downloads', 'logins', 'maps', 'addons'];
 const HEX = /^#[0-9a-f]{6}$/i;
+/** The tests that let a page give up its original's opening photo (agents/plan.md); a small one binds nothing. */
+const LETS_GO = /^\s*(words|not theirs|off subject|poor)\b/i;
 
 /** An address as a path to compare: no host, no trailing slash, no anchor. */
 export function pathOf(address) {
@@ -50,7 +60,7 @@ export function openingPhotos(text) {
   return openers;
 }
 
-export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => true, photosText = null }) {
+export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => true, photosText = null, previewPlan = null, named = new Set() }) {
   const problems = [];
   const list = (key) => (Array.isArray(plan[key]) ? plan[key] : (problems.push(`"${key}" is missing or is not a list`), []));
   const pages = list('pages');
@@ -83,8 +93,12 @@ export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => t
     paths.add(path);
     if (!KINDS.includes(page.kind)) problems.push(`${label}: "kind" must be one of ${KINDS.join(', ')}`);
     if (page.stub && !plan.preview) problems.push(`${label}: a stub belongs to a preview's plan ("preview": true)`);
+    if (page.carried && (plan.preview || page.stub)) problems.push(`${label}: "carried" marks a page a preview built, in the full build's plan`);
+    if (page.revise !== undefined && (!page.carried || typeof page.revise !== 'string' || !page.revise.trim())) problems.push(`${label}: "revise" says what to change in a carried page`);
     if (page.stub ? !page.name : !page.purpose) problems.push(`${label}: ${page.stub ? '"name" is missing (what a menu would call the page)' : '"purpose" is missing'}`);
     for (const address of Array.isArray(page.from) ? page.from : (problems.push(`${label}: "from" must be a list (empty where no page of the original has its words)`), [])) {
+      // A named source (capture/<name>.txt: the owner's answers, the Google profile) is no address of the site.
+      if (!captured.has(pathOf(address)) && named.has(sourceName(address))) continue;
       if (!captured.has(pathOf(address))) problems.push(`${label}: "from" names an address the capture does not have: ${address}`);
       usedAsSource.add(pathOf(address));
     }
@@ -99,15 +113,16 @@ export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => t
     }
   }
   const homes = pages.filter((page) => page.kind === 'home');
-  // A page keeps the photo its original opened with, or names the test it fails (agents/plan.md).
+  // A page keeps the photo its original opened with, unless it is small or `no`, or "photoWhy" names a test that
+  // lets it go (agents/plan.md). The hero's frame is not one: the photo is framed instead.
   const openers = openingPhotos(photosText);
   for (const page of pages) {
     if (page.stub || typeof page.path !== 'string') continue;
     const original = captured.has(pathOf(page.path)) ? pathOf(page.path) : (page.from ?? []).map(pathOf).find((path) => openers.has(path));
     const opener = original && openers.get(original);
-    if (!opener || opener.use !== 'hero' || page.photo === opener.file || page.photoWhy) continue;
+    if (!opener || ['small', 'no'].includes(opener.use) || page.photo === opener.file || LETS_GO.test(page.photoWhy ?? '')) continue;
     if (photos.has(opener.file)) continue; // It opens another page of the plan.
-    problems.push(`page ${page.path}: the original opened with ${opener.file}; open with it too, or say in "photoWhy" which test it fails`);
+    problems.push(`page ${page.path}: the original opened with ${opener.file}; open with it too, or begin "photoWhy" with the test it fails: words, not theirs, off subject or poor`);
   }
   if (homes.length !== 1 || pathOf(homes[0].path ?? '') !== '/') problems.push('there must be one page of kind "home", at /');
   const stubs = new Set(pages.filter((page) => page.stub && typeof page.path === 'string').map((page) => pathOf(page.path)));
@@ -135,10 +150,12 @@ export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => t
     else if (!paths.has(to) && !inRebuiltGroup(to)) problems.push(`redirect ${redirect.from}: goes to ${redirect.to}, which is not a page of the plan`);
   }
 
-  // Nothing disappears: every one-off address is a page, a page's source or a redirect.
+  // Nothing disappears: every one-off address, and every page of a group rebuilt whole, is a page, a page's source
+  // or a redirect.
   const notes = [...(plan.risks ?? []), ...(plan.owner ?? [])].join('\n');
+  const rebuilt = new Set(planGroups.filter((group) => group.decision === 'all').map((group) => group.id));
   let merged = 0;
-  for (const record of map.pages.filter((entry) => !entry.group)) {
+  for (const record of map.pages.filter((entry) => !entry.group || rebuilt.has(entry.group))) {
     const path = pathOf(record.url);
     if (record.state === 'listed') {
       problems.push(`${record.url} is listed but not saved yet: run "npm run capture -- download" first`);
@@ -151,7 +168,19 @@ export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => t
     else if (!notes.includes(path) && !notes.includes(record.url)) problems.push(`${record.url} (${record.state}${record.why ? `: ${record.why}` : ''}) is not in the plan: redirect it, or name it in "risks" or "owner"`);
   }
   for (const path of usedAsSource) {
-    if (!paths.has(path) && !redirected.has(path) && !captured.get(path)?.group) problems.push(`${path} is folded into another page, so it needs a redirect to that page`);
+    const group = captured.get(path)?.group;
+    if (!paths.has(path) && !redirected.has(path) && (!group || rebuilt.has(group))) problems.push(`${path} is folded into another page, so it needs a redirect to that page`);
+  }
+
+  // A full build after a preview: the preview's pages are all still here, and what it built is carried.
+  const carried = new Set(pages.filter((page) => page.carried && typeof page.path === 'string').map((page) => pathOf(page.path)));
+  if (previewPlan) {
+    for (const page of (previewPlan.pages ?? []).filter((entry) => typeof entry.path === 'string')) {
+      const path = pathOf(page.path);
+      if (!paths.has(path) && !redirected.has(path)) problems.push(`${page.path} was a page of the preview (plan-preview.json): keep it as a page, or redirect it`);
+      else if (!page.stub && paths.has(path) && !carried.has(path)) problems.push(`${page.path} was built in the preview, so it is "carried": true`);
+      else if (page.stub && carried.has(path)) problems.push(`${page.path} was a stub in the preview, so it is not "carried": write it`);
+    }
   }
 
   // Groups follow the decisions made at the capture.
@@ -193,9 +222,14 @@ export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => t
   for (const gap of plan.serviceGap ?? []) if (gap.page) known(gap.page, `serviceGap "${gap.service}"`);
   const batched = new Map();
   for (const path of batches.flat()) if (known(path, '"writerBatches"')) batched.set(pathOf(path), (batched.get(pathOf(path)) ?? 0) + 1);
+  const revised = new Set(pages.filter((page) => page.carried && page.revise && typeof page.path === 'string').map((page) => pathOf(page.path)));
   for (const path of paths) {
     if (stubs.has(path)) {
       if (batched.has(path)) problems.push(`${path} is a stub, so it belongs in no writer batch`);
+      continue;
+    }
+    if (carried.has(path) && !revised.has(path)) {
+      if (batched.has(path)) problems.push(`${path} is carried from the preview with nothing to change, so it belongs in no writer batch (or say what to change in "revise")`);
       continue;
     }
     if (!batched.has(path)) problems.push(`${path} is in no writer batch`);
@@ -204,10 +238,17 @@ export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => t
 
   // Kept: at an address the original has. New: at an address it does not have (a new page, or one that moved).
   const kept = pages.filter((page) => typeof page.path === 'string' && captured.has(pathOf(page.path))).length;
-  return { problems, counts: { pages: pages.length, kept, new: pages.length - kept, merged, redirected: redirects.length, stubs: stubs.size, preview: plan.preview === true } };
+  return {
+    problems,
+    counts: { pages: pages.length, kept, new: pages.length - kept, merged, redirected: redirects.length, stubs: stubs.size, preview: plan.preview === true, carried: carried.size, revised: revised.size },
+  };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  if (process.argv.includes('--help')) {
+    console.log('usage: node scripts/check-plan.mjs [--capture capture] [--plan plan.json]   checks the plan against the capture, photos.txt and plan-preview.json');
+    process.exit(0);
+  }
   const option = (name, fallback) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : fallback);
   const capture = resolve(option('--capture', 'capture'));
   const planFile = resolve(option('--plan', 'plan.json'));
@@ -232,11 +273,14 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     checkIds: new Set(read(catalogue ?? resolve(here, '../references/catalogue.json')).checks.map((check) => check.id)),
     fileExists: (file) => existsSync(resolve(dirname(planFile), file)),
     photosText: existsSync(resolve(dirname(planFile), 'photos.txt')) ? readFileSync(resolve(dirname(planFile), 'photos.txt'), 'utf8') : null,
+    previewPlan: existsSync(resolve(dirname(planFile), 'plan-preview.json')) ? read(resolve(dirname(planFile), 'plan-preview.json')) : null,
+    named: new Set(namedSources(capture).keys()),
   });
   if (problems.length) {
     console.error(`check-plan: ${problems.length} problem${problems.length === 1 ? '' : 's'}\n${problems.map((problem) => `  - ${problem}`).join('\n')}`);
     process.exit(1);
   }
   const preview = counts.preview ? ` A preview: ${counts.pages - counts.stubs} built, ${counts.stubs ? `${counts.stubs} left as stubs` : 'no stubs (the preview is the whole site)'}.` : '';
-  console.log(`check-plan: ok. ${counts.pages} pages (${counts.kept} at their own address, ${counts.new} at a new one), ${counts.merged} merged into another page, ${counts.redirected} redirects.${preview}`);
+  const after = counts.carried ? ` Carried from the preview: ${counts.carried} (${counts.revised} to revise); ${counts.pages - counts.carried} new; ${counts.pages - counts.carried + counts.revised} to write.` : '';
+  console.log(`check-plan: ok. ${counts.pages} pages (${counts.kept} at their own address, ${counts.new} at a new one), ${counts.merged} merged into another page, ${counts.redirected} redirects.${preview}${after}`);
 }

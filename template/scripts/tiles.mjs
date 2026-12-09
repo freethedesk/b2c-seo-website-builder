@@ -15,9 +15,14 @@ const flag = (name, fallback) => {
   const at = process.argv.indexOf(`--${name}`);
   return at === -1 ? fallback : Number(process.argv[at + 1]);
 };
+const USAGE = 'usage: node scripts/tiles.mjs <shot.png> [<shot.png> ...] [--height 1600] [--width 900]   writes <shot>-1.jpg, -2.jpg ... beside each shot';
+if (process.argv.includes('--help')) {
+  console.log(USAGE);
+  process.exit(0);
+}
 const shots = process.argv.slice(2).filter((arg, at, all) => !arg.startsWith('--') && !all[at - 1]?.startsWith('--'));
 if (!shots.length) {
-  console.error('usage: node scripts/tiles.mjs <shot.png> [<shot.png> ...] [--height 1600] [--width 900]');
+  console.error(USAGE);
   process.exit(2);
 }
 const width = flag('width', 900);

@@ -4,13 +4,20 @@
  * booking systems, downloads, logins, maps, add-ons (chat, pay later, reviews widgets), contact details and social profiles; its thin, empty and duplicate
  * pages; and the services it names. Reads the capture, writes capture/inventory.json. No network, no agent.
  *
+ * Run again (more pages saved), each entry of an earlier inventory.json keeps its position in its list, as the plan
+ * points at them by position (`forms[0]`). New entries go at the end.
+ *
  *   node scripts/inventory.mjs [--capture <folder>]     (default: capture)
  */
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-import { THIN_WORDS, buildInventory, readHtml } from './capture/inventory.mjs';
+import { THIN_WORDS, buildInventory, keepPositions, readHtml } from './capture/inventory.mjs';
 
+if (process.argv.includes('--help')) {
+  console.log('usage: node scripts/inventory.mjs [--capture capture]   writes capture/inventory.json: what the captured site does');
+  process.exit(0);
+}
 const at = process.argv.indexOf('--capture');
 const folder = resolve(at === -1 ? 'capture' : process.argv[at + 1]);
 const indexFile = join(folder, 'index.json');
@@ -39,9 +46,16 @@ if (!pages.length) {
 }
 
 const resources = join(folder, 'resources');
-const inventory = buildInventory(pages, { site: index.site, savedDocuments: new Set(existsSync(resources) ? readdirSync(resources) : []) });
+const inventoryFile = join(folder, 'inventory.json');
+let previous = null;
+try {
+  previous = existsSync(inventoryFile) ? JSON.parse(readFileSync(inventoryFile, 'utf8')) : null;
+} catch {
+  /* An unreadable earlier inventory is written over. */
+}
+const inventory = keepPositions(previous, buildInventory(pages, { site: index.site, savedDocuments: new Set(existsSync(resources) ? readdirSync(resources) : []) }));
 if (missing.length) inventory.not_read = { note: 'These saved pages have no HTML on this machine, so they are not in the inventory.', pages: missing };
-writeFileSync(join(folder, 'inventory.json'), `${JSON.stringify(inventory, null, 1)}\n`);
+writeFileSync(inventoryFile, `${JSON.stringify(inventory, null, 1)}\n`);
 
 const { contact, forms, named_services: services } = inventory;
 const phones = contact.phones.filter((phone) => !phone.fax);

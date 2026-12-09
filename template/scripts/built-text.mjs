@@ -17,6 +17,13 @@
  *                             captured page holds as written: each is for the fact check to settle
  *
  * A preview's stubs (plan.json pages with "stub": true) say nothing of the business and are left out.
+ *
+ *   --new          only the new and changed pages: a page carried from a preview (`carried`) with nothing to change
+ *                  (no `revise`) and the same words as at the last check (.built/pages/) was checked then, so it leaves
+ *                  the index, the copies and figures.txt. One whose words changed since is read again
+ *   --parts <n>    more than n pages to check: split them into parts of n at most, each read by its own fact check.
+ *                  .built/pairs/part-<k>.txt lists a part's pairs, its copies' sentences and its pages' figures
+ *   --project <folder>   the project (default: the folder this script is in)
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
@@ -25,14 +32,17 @@ import { fileURLToPath } from 'node:url';
 import * as cheerio from 'cheerio';
 
 import { readPage, renderShared, renderText, sharedLines } from './capture/read.mjs';
+import { namedSources, sourceName } from './capture/sources.mjs';
 
-const project = resolve(fileURLToPath(new URL('..', import.meta.url)));
+const option = (name) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : null);
+const project = resolve(option('--project') ?? fileURLToPath(new URL('..', import.meta.url)));
 if (process.argv.includes('--help')) {
-  console.log('usage: node scripts/built-text.mjs [--root <build>]   writes .built/ from the built site (default out/)');
+  console.log('usage: node scripts/built-text.mjs [--root <build>] [--new] [--parts <n>]   writes .built/ from the built site (default out/)');
   process.exit(0);
 }
-const flag = process.argv.indexOf('--root');
-const root = resolve(project, flag === -1 ? 'out' : process.argv[flag + 1]);
+const root = resolve(project, option('--root') ?? 'out');
+const onlyNew = process.argv.includes('--new');
+const partSize = Number(option('--parts')) || 0;
 if (!existsSync(root)) {
   console.error(`built-text: no build at ${root} (run: npm run build)`);
   process.exit(2);
@@ -59,6 +69,13 @@ const pages = files.map((file) => {
 }).sort((a, b) => a.path.localeCompare(b.path));
 
 const out = join(project, '.built');
+// Each page's words at the last check, before they are written again.
+const before = new Map();
+if (onlyNew && existsSync(join(out, 'index.json'))) {
+  for (const [path, file] of Object.entries(JSON.parse(readFileSync(join(out, 'index.json'), 'utf8')))) {
+    if (existsSync(join(out, file))) before.set(key(path), readFileSync(join(out, file), 'utf8'));
+  }
+}
 rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, 'pages'), { recursive: true });
 const shared = sharedLines(pages);
@@ -73,45 +90,86 @@ for (const page of pages) {
   index[page.path] = `pages/${name}.txt`;
   texts.set(key(page.path), { name, text });
 }
+// The plan's pages the fact check reads: not a stub, and with --new not a carried page left as it was.
+const unchanged = (page) => page.carried && !page.revise && before.get(key(page.path)) === texts.get(key(page.path))?.text;
+const checked = (plan?.pages ?? []).filter((page) => !page.stub && !(onlyNew && unchanged(page)));
+const changed = onlyNew ? checked.filter((page) => page.carried && !page.revise && texts.has(key(page.path))).length : 0;
 if (shared.size) writeFileSync(join(out, 'shared.txt'), tidy(renderShared(pages, shared, 'the built site')));
 writeFileSync(join(out, 'index.json'), `${JSON.stringify(index, null, 1)}\n`);
-// Each page of the plan beside its sources.
+// Each page of the plan beside its sources. With --parts, an original is printed once in each part that names it.
+const partOf = new Map(checked.filter((page) => texts.has(key(page.path))).map((page, at) => [page.path, partSize ? Math.floor(at / partSize) + 1 : 1]));
 let pairs = 0;
 const captureIndex = join(project, 'capture', 'index.json');
 if (plan && existsSync(captureIndex)) {
   const captured = JSON.parse(readFileSync(captureIndex, 'utf8')).pages ?? {};
+  // A source with no address (the owner's answers, the Google profile) is capture/<name>.txt.
+  const named = namedSources(join(project, 'capture'));
   mkdirSync(join(out, 'pairs'), { recursive: true });
-  const printed = new Map(); // an original's address -> the pair that printed it
+  const printed = new Map(); // a part and an original's address -> the pair that printed it
   const order = [];
   const copies = [];
-  for (const page of (plan.pages ?? []).filter((entry) => !entry.stub)) {
+  for (const page of checked) {
     const built = texts.get(key(page.path));
     if (!built) continue;
+    const part = partOf.get(page.path);
     const parts = [`# ${page.path}: the new page, then each original page its words come from\n`, '===== THE NEW PAGE =====', built.text.trim(), ''];
     let sources = '';
     for (const address of page.from ?? []) {
-      const file = captured[address];
+      const file = captured[address] ?? named.get(sourceName(address));
       if (file && existsSync(join(project, 'capture', file))) sources += `\n${readFileSync(join(project, 'capture', file), 'utf8')}`;
       if (!file || !existsSync(join(project, 'capture', file))) parts.push(`===== THE ORIGINAL: ${address} (not in the capture) =====`, '');
-      else if (printed.has(address)) parts.push(`===== THE ORIGINAL: ${address}: printed in pairs/${printed.get(address)}.txt (capture/${file}) =====`, '');
+      else if (printed.has(`${part} ${address}`)) parts.push(`===== THE ORIGINAL: ${address}: printed in pairs/${printed.get(`${part} ${address}`)}.txt (capture/${file}) =====`, '');
       else {
-        printed.set(address, built.name);
+        printed.set(`${part} ${address}`, built.name);
         parts.push(`===== THE ORIGINAL: ${address} (capture/${file}) =====`, readFileSync(join(project, 'capture', file), 'utf8').trim(), '');
       }
     }
     if (!(page.from ?? []).length) parts.push('===== NO ORIGINAL PAGE: the plan gives this page no source =====', '');
     writeFileSync(join(out, 'pairs', `${built.name}.txt`), `${parts.join('\n')}\n`);
     const copy = sources && copied(built.text, sources);
-    if (copy) copies.push(`## ${page.path} (pairs/${built.name}.txt): ${copy.same} of ${copy.lines} sentences word for word. The rest:`, ...copy.rest.map((line) => `  ${line}`), '');
-    else order.push(`pairs/${built.name}.txt   ${page.path}`);
+    if (copy) copies.push({ path: page.path, lines: [`## ${page.path} (pairs/${built.name}.txt): ${copy.same} of ${copy.lines} sentences word for word. The rest:`, ...copy.rest.map((line) => `  ${line}`), ''] });
+    else order.push({ path: page.path, line: `pairs/${built.name}.txt   ${page.path}` });
     pairs++;
   }
-  writeFileSync(join(out, 'pairs', 'index.txt'), `${order.join('\n')}\n`);
-  if (copies.length) writeFileSync(join(out, 'pairs', 'copies.txt'), `# Pages carried word for word: read only the sentences listed under each\n\n${copies.join('\n')}\n`);
-  pairs = `${order.length} pairs in .built/pairs/${copies.length ? `, ${pairs - order.length} copies in pairs/copies.txt` : ''}`;
+  writeFileSync(join(out, 'pairs', 'index.txt'), `${order.map((entry) => entry.line).join('\n')}\n`);
+  if (copies.length) writeFileSync(join(out, 'pairs', 'copies.txt'), `# Pages carried word for word: read only the sentences listed under each\n\n${copies.flatMap((entry) => entry.lines).join('\n')}\n`);
+  pairs = { order, copies, text: `${order.length} pairs in .built/pairs/${copies.length ? `, ${copies.length} copies in pairs/copies.txt` : ''}` };
 }
-const figureCount = writeFigures();
-console.log(`built-text: ${pages.length} pages -> .built/${shared.size ? ' (shared lines in .built/shared.txt)' : ''}${pairs ? `, ${pairs}` : ''}${figureCount === null ? '' : `, ${figureCount} figures not in the capture (.built/figures.txt)`}`);
+const figures = writeFigures();
+const partCount = pairs && partSize ? writeParts(pairs, figures ?? []) : 0;
+console.log(
+  `built-text: ${pages.length} pages -> .built/${shared.size ? ' (shared lines in .built/shared.txt)' : ''}${pairs ? `, ${pairs.text}` : ''}` +
+    `${figures === null ? '' : `, ${figures.length} figures not in the capture (.built/figures.txt)`}` +
+    `${onlyNew ? `, ${(plan?.pages ?? []).filter((page) => !page.stub).length - checked.length} carried pages left out (--new)${changed ? `, ${changed} carried pages read again: their words changed` : ''}` : ''}` +
+    `${partSize ? (partCount > 1 ? `. ${partCount} parts: .built/pairs/part-1.txt to part-${partCount}.txt` : '. One part: no split') : ''}`,
+);
+
+/**
+ * The pages to check in parts of `partSize` at most, in the plan's order: each part's pairs, its copies' sentences
+ * and its pages' figures in .built/pairs/part-<k>.txt. Figures on the shared lines go with part 1.
+ */
+function writeParts({ order, copies }, found) {
+  const count = Math.max(0, ...partOf.values());
+  if (count < 2) return count;
+  for (let part = 1; part <= count; part++) {
+    const mine = new Set([...partOf].filter(([, at]) => at === part).map(([path]) => path));
+    const lines = [
+      `# Part ${part} of ${count}: read these pages, and nothing of the other parts${part === 1 ? '. Part 1 also reads what every page shares' : ''}`,
+      '',
+      '## Pairs: each new page beside its sources',
+      ...order.filter((entry) => mine.has(entry.path)).map((entry) => entry.line),
+      '',
+      '## Copies: only the sentences their sources do not hold',
+      '',
+      ...copies.filter((entry) => mine.has(entry.path)).flatMap((entry) => entry.lines),
+      '## Figures no captured page holds as written',
+      ...found.filter((entry) => mine.has(entry.path) || (part === 1 && entry.path === '(shared lines)')).map((entry) => entry.line),
+      '',
+    ];
+    writeFileSync(join(out, 'pairs', `part-${part}.txt`), lines.join('\n'));
+  }
+  return count;
+}
 
 /** Case, quotes, dashes and spacing never decide a match (as check-claims.mjs). */
 function plain(text) {
@@ -183,12 +241,14 @@ function copied(text, sources) {
   return total >= 80 && same / total >= 0.6 ? { lines: sentences, same: sentences - rest.length, rest, share: same / total } : null;
 }
 
-/** Figures a customer could hold the business to, and whether any captured page holds each as written. */
+/** Figures a customer could hold the business to that no captured page or named source holds as written: each { path, line }. */
 function writeFigures() {
-  const pagesDir = join(project, 'capture', 'pages');
-  if (!plan || !existsSync(pagesDir)) return null;
-  const captured = [readdirSync(pagesDir).filter((name) => name.endsWith('.txt')).map((name) => readFileSync(join(pagesDir, name), 'utf8')).join('\n')]
-    .concat(['shared.txt', 'gbp.txt'].map((name) => join(project, 'capture', name)).filter(existsSync).map((file) => readFileSync(file, 'utf8')))
+  const captureDir = join(project, 'capture');
+  const pagesDir = join(captureDir, 'pages');
+  if (!plan || !existsSync(captureDir)) return null;
+  const captured = (existsSync(pagesDir) ? readdirSync(pagesDir).filter((name) => name.endsWith('.txt')).map((name) => join(pagesDir, name)) : [])
+    .concat(readdirSync(captureDir).filter((name) => name.endsWith('.txt')).map((name) => join(captureDir, name)))
+    .map((file) => readFileSync(file, 'utf8'))
     .join('\n');
   // A shop's saved feed (capture/shop/*.json) holds its prices as numbers and its lists' names.
   const shopDir = join(project, 'capture', 'shop');
@@ -207,7 +267,7 @@ function writeFigures() {
     ['duration', /\b\d+\+?\s?(?:minutes?|mins?|hours?|hrs?|days?|weeks?|months?|years?|yrs?)\b/gi, (f) => haystack.includes(plain(f))],
   ];
   const found = [];
-  const pagesOfPlan = (plan.pages ?? []).filter((entry) => !entry.stub).map((entry) => [entry.path, texts.get(key(entry.path))?.text]).filter(([, text]) => text);
+  const pagesOfPlan = checked.map((entry) => [entry.path, texts.get(key(entry.path))?.text]).filter(([, text]) => text);
   if (existsSync(join(out, 'shared.txt'))) pagesOfPlan.push(['(shared lines)', readFileSync(join(out, 'shared.txt'), 'utf8')]);
   for (const [path, text] of pagesOfPlan) {
     const seen = new Set();
@@ -219,14 +279,14 @@ function writeFigures() {
           const figure = match[0].trim();
           if (seen.has(`${kind}:${figure}`) || held(figure)) continue;
           seen.add(`${kind}:${figure}`);
-          found.push(`${path}   ${kind} "${figure}"   in: ${line.length > 160 ? `${line.slice(0, 157)}...` : line}`);
+          found.push({ path, line: `${path}   ${kind} "${figure}"   in: ${line.length > 160 ? `${line.slice(0, 157)}...` : line}` });
         }
       }
     }
   }
   writeFileSync(
     join(out, 'figures.txt'),
-    `# Figures on the new pages that no captured page holds as written (capture/pages, shared.txt, gbp.txt)\n# Each is a finding, or a figure the source gives another way (settle it from the pair)\n\n${found.join('\n')}\n`,
+    `# Figures on the new pages that nothing in the capture holds as written (capture/pages, capture/*.txt)\n# Each is a finding, or a figure the source gives another way (settle it from the pair)\n\n${found.map((entry) => entry.line).join('\n')}\n`,
   );
-  return found.length;
+  return found;
 }

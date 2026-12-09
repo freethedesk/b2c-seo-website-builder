@@ -16,7 +16,9 @@ comes from the site's theme (`src/app/theme.css`, see [token-contract.md](token-
    `src/app/_components/`, the plan names it with its reason, and a `custom` block places it.
 4. **A custom component passes the same checks** as the library: semantic tokens only, the nine type sizes, lint and
    typecheck. It writes the site's own addresses and files through `site.helpers.href` and `site.helpers.asset`, as
-   the library does, never by hand, so the site still works when it is served from a folder of a domain.
+   the library does, never by hand, so the site still works when it is served from a folder of a domain. It links a
+   page of the site with `Link` from `@/components/common/Link`, a plain `<a>`, never `next/link`: the build keeps
+   none of the data Next needs to change pages in place.
 5. **Components read semantic tokens only.** A site changes how they look through `theme.css`, never through a
    `className` prop.
 6. **A redesign is never less functional than the live site.** Where the live site has an enquiry form, the redesign
@@ -31,6 +33,7 @@ comes from the site's theme (`src/app/theme.css`, see [token-contract.md](token-
 | The site shell (header, footer, menu, trail) | `src/components/layout/`, `common/`, `marketing/`, `seo/` |
 | The content contract and its checks | `src/lib/site-content.ts` |
 | Page plumbing (links, images, buttons) | `src/lib/site-helpers.ts` |
+| A link to a page of the site | `src/components/common/Link.tsx`: a plain `<a>`, so a click loads the page whole. `npm run build` then deletes the page data Next writes for changing pages in place (`scripts/drop-route-data.mjs`): nothing asks for it, and it is about half of a large site's upload |
 | The business's facts | `src/content/business.ts` (`Business`, `src/lib/business.ts`) |
 | Site-wide settings | `src/content/data.ts` |
 | The related-pages plan | `src/content/related.ts` |
@@ -40,6 +43,8 @@ comes from the site's theme (`src/app/theme.css`, see [token-contract.md](token-
 | Custom components | `src/app/_components/` |
 | Photos, logo, files | `public/` |
 | Tokens | `src/styles/tokens.css` |
+| Icons | `src/components/site/icons.tsx`; draw one with `Glyph`, a `<use>` of the sprite `/icons.svg` (`src/app/icons.svg/route.ts`) |
+| A menu row's classes | named in `src/styles/layout.css`, so a page repeats one short name |
 
 ## What a site writes
 
@@ -71,13 +76,18 @@ no body: its content is its blocks. `heroVisual` names a `custom` component draw
 
 **A service** adds `menuLabel`, `order` and `summary`.
 
-**A page is drawn** as its hero, its Markdown body, its `blocks` in order, its FAQs, its related block, then the
-closing enquiry band. The bands under the hero alternate between the page and muted surfaces unless a block sets
-`band`. A body heading is written as `<h2 id="...">` so links and photos can name it.
+**A page is drawn** as its hero, its Markdown body, its `blocks` in order, its `faqs` (after every block, at
+`#faqs`), its related block, then the closing enquiry band. Home's `reviews` block comes straight after the hero,
+wherever it is listed. The bands under the hero alternate between the page and muted surfaces, from page. A block's
+`band` sets its own, and the bands after it alternate from there. A body beside the call panel is on the page
+surface. A body heading is written as `<h2 id="...">` so links and photos can name it.
+
+Frontmatter text is plain: no Markdown, no links. FAQ answers (`faqs`, and a `faqs` block's `items`) are the
+exception: they take Markdown links, and no other Markdown.
 
 ### Blocks
 
-Each has a `type`, and may have an `id` and a `band`.
+Each has a `type`, and may have an `id` and a `band` (`page` or `muted`; not `reviews`).
 
 | type | keys | draws |
 |---|---|---|
@@ -91,13 +101,15 @@ Each has a `type`, and may have an `id` and a `band`.
 | `faqs` | `title`, `kicker?`, `items` | questions |
 | `contact` | `title`, `text`, `formLabel`, `details` (`{ id, title, lines }`) | the form beside the contact details |
 | `map` | `title`, `text` | the business's map beside a line |
-| `cart` | `link` (back to the products) | a shop's cart: lines, quantities, subtotal, Check out |
+| `cart` | `link` (back to the products), `shipping?` (the shipping calculator: below) | a shop's cart: lines, quantities, subtotal, Check out |
 | `wishlist` | `link`, `share?` (the words of a share-by-email link) | the saved products, each with Add to cart and Remove |
 | `account` | `action` (`sign-in` or `create`), `fields` (`{ label, type, required?, autocomplete? }`), `button`, `title?`, `text?`, `forgot?`, `aside?`, `link?` | the original's sign-in or create-account form, sending nothing |
 | `custom` | `name`, `after?` | a custom component, by name |
 
-A block with `after: <h2 id>` sits inside the body, under that section. A contact line is `{ label, key }` for a fact
-of `business.ts` (`phone`, `email`, `facebook`, `instagram`, `youtube`, `linkedin`, `x`) or `{ label, value, href? }`.
+Only `cards`, `photos` and `custom` take `after: <h2 id>`: the block then sits inside the body, under that section
+and its photos. There it drops its `title`, `lead`, `link`, `id` and `band`, and photos are a narrow grid. A contact
+line is `{ label, key }` for a fact of `business.ts` (`phone`, `email`, `facebook`, `instagram`, `youtube`,
+`linkedin`, `x`, `tiktok`) or `{ label, value, href? }`.
 
 ### Settings
 
@@ -129,26 +141,29 @@ sending is not. Shopify Inbox is made for Shopify's own storefront, so test it o
 (`canonicalPath?`, `linkPath?`, where the live site writes its paths differently).
 
 **`RelatedSettings`** (`related.ts`): `topics` (a path to one noun phrase, with no " and "), `by` (a page's own cards
-in order), `pinned?`, `fill?`, `count?`, `kicker?`, `images?`. A page with no list in `by` has no related block,
-unless `pinned` or `fill` is set: then every page but home has one.
+in order), `pinned?`, `fill?`, `kicker?`, `images?`. A page with no list in `by` has no related block,
+unless `pinned` or `fill` is set: then every page but home has one. A block interlinks the site: four cards, the
+money pages first, then the most relevant. A card whose photo its page already shows is drawn without it.
 
 ### What fails the build
 
 Two pages at one path. A body section missing from `sections`, or out of order. A photo, `after` or link that names
 a section or page that does not exist. A photo alt that differs from the site's `alts`. A `formDefaults` answer the
-form does not offer. A related topic or list that names no page. A missing image file.
+form does not offer. A related topic or list that names no page. A related block with fewer than four cards, where
+the site has four other pages it could link (every other page, where it has fewer; home and stubs aside). A missing
+image file.
 
 ## The pieces
 
 | Piece | Where | Props (defaults) |
 |---|---|---|
 | `defineSite({ business, settings, related })` | `lib/site-content.ts` | returns `helpers`, `entries()`, `services()`, `at(path)`, `alt(file)`, `relatedBlock(path)` |
-| `siteHelpers(business, options?)` | `lib/site-helpers.ts` | `canonical`, `href`, `crumb`, `asset`, `size`, `pic`, `smallPic`, `tile`, `pageButtons`, `onDark`, `keepPhone`, `prose`, `md`, `faqItems` |
+| `siteHelpers(business, options?)` | `lib/site-helpers.ts` | `href(path)`, `asset(file)`: addresses as served; `pic(file, alt)`, `smallPic` (its 800px copy): `{ src, alt, width, height }`; `tile(file, alt, { caption?, to? })`: a `PhotoGrid` tile; `md(text)`: Markdown as html for `Prose` (`pages.tsx`); and `canonical`, `crumb`, `size`, `pageButtons`, `onDark`, `keepPhone`, `prose`, `faqItems` |
 | `SiteLayout` | `SitePages.tsx` | `site`, `fonts`, `children` |
 | `homeRoute`, `contentRoutes` | `SitePages.tsx` | `site`, `{ custom? }` |
-| `HomeHero` | `heroes.tsx` | `eyebrow`, `title`, `lead`, `buttons`, `image`, `note?`, `textLink?`, `aspect` ('4/3'), `focus` ('lower') |
+| `HomeHero` | `heroes.tsx` | `eyebrow`, `title`, `lead`, `buttons`, `image?`, `visual?`, `note?`, `textLink?`, `aspect` ('4/3'), `focus` ('lower') |
 | `InnerHero` | `heroes.tsx` | `crumbs`, `eyebrow?`, `title`, `lead?`, `buttons?`, `image?`, `children?` |
-| `Section`, `SectionHeading` | `sections.tsx` | `band`, `id`; `title`, `lead?`, `eyebrow?`, `heading` (true) |
+| `Section`, `SectionHeading` | `sections.tsx` | `band` ('page'; or `muted`, `tint`, `dark`), `id?`; `title`, `lead?`, `eyebrow?`, `heading` (true) |
 | `PhotoGrid` | `blocks.tsx` | `photos`, `narrow` (false) |
 | `PickerTiles` | `blocks.tsx` | `items`, `closing?` |
 | `ServiceCards` | `blocks.tsx` | `cards`, `columns` (4), `title` ('p'), `fallback?`, `closing?` |
@@ -161,13 +176,15 @@ form does not offer. A related topic or list that names no page. A missing image
 | `ReviewCarousel` | `ReviewCarousel.tsx` | `business`, `heading` (true), `path?`, `title?`, `kicker?` |
 | `BUTTON` | `buttons.ts` | `primary`, `secondary`, `onDarkPrimary`, `onDark` |
 
-More parts are there for a custom component to compose, so common content needs little new code:
+More parts are there for a custom component to compose, so common content needs little new code. Their `image` and
+`href` are as served (`helpers.asset`, `helpers.href`):
 
 | Part | Where | Props |
 |---|---|---|
-| `PriceCards` | `sections.tsx` | `prices` (`{ name, price, note?, saving? }`) |
-| `PersonGrid` | `sections.tsx` | `people` (a photo, a name, a role and a link each), `size` ('m') |
-| `CardGrid`, `LinkTiles`, `TickList`, `StepList` | `sections.tsx` | cards, tiles, a ticked list, steps |
+| `PriceCards` | `sections.tsx` | `prices` (`{ name, price, note?, saving?, feature? }`) |
+| `PersonGrid` | `sections.tsx` | `people` (`{ name, role, image, href?, note? }`), `size` ('m') |
+| `CardGrid` | `sections.tsx` | `cards` (`{ href, title, text, image, imageAlt }`), `linkLabel` ('Learn more'), `fit` ('cover') |
+| `LinkTiles`, `TickList`, `StepList` | `sections.tsx` | `items` (`{ label, note, href }`); `items`, `onDark` (false); `steps` (`{ title, text }`), `columns` (3) |
 | `Timetable` | `pages.tsx` | `days` (`{ day, classes: [{ time, with }] }`) |
 | `ProductGrid` | `pages.tsx` | `products` (`{ name, image, text }`) |
 | `Panel`, `BookPanel`, `HoursTable`, `LocationBlock`, `CtaBand` | `pages.tsx` | a side panel, a booking panel, the hours, the address with its map, a closing band |
@@ -177,33 +194,47 @@ A custom component named like the part it wraps would clash with it: give it a n
 
 ## A custom component
 
+Its props are `{ site, entry }` and nothing else: the site (`Site`) and the page it is placed on (`ContentEntry`,
+its frontmatter in `entry.data`). A `custom` block takes no content, so the component holds its own, word for word
+from the capture, and one component serves several pages by `entry.data.path`. A page's `heroVisual` gets the same
+props.
+
+- **Band and id.** The block's `band` and `id` are not passed on. The component draws its own `Section` with its
+  `band` and `id` (an id a redirect points at). The page still counts the block in the bands' alternation: give the
+  block the `band` the component draws, so the bands after it follow on.
+- **`after`.** Placed after a body section, it is drawn inside the body's column, so it draws no `Section` there.
+
 ```tsx
 // src/app/_components/PriceTable.tsx
-import { Section, SectionHeading } from '@/components/site/sections';
+import { PriceCards, Section, SectionHeading } from '@/components/site/sections';
 import type { ContentEntry, Site } from '@/lib/site-content';
+
+// The original's prices, by the page they are on.
+const PRICES: Record<string, { name: string; price: string; note?: string }[]> = {
+  '/massage/': [
+    { name: '30 minutes', price: '$60' },
+    { name: '60 minutes', price: '$95', note: 'Health fund rebates on the spot' },
+  ],
+};
 
 export function PriceTable({ site, entry }: { site: Site; entry: ContentEntry }) {
   return (
-    <Section band="muted">
+    <Section band="muted" id="prices">
       <SectionHeading title={`Prices at ${site.business.name}`} />
-      {/* ... tokens only: bg-surface-page, text-text-primary, gap-m ... */}
+      <PriceCards prices={PRICES[entry.data.path] ?? []} />
     </Section>
   );
 }
 ```
 
-Pass it to the routes by name, in both `src/app/page.tsx` and `src/app/[...path]/page.tsx`:
-
-```tsx
-const routes = contentRoutes(site, { custom: { PriceTable } });
-```
-
-Then place it in a page's frontmatter:
+Pass it to the routes by name: `homeRoute(site, { custom: { PriceTable } })` in `src/app/page.tsx`, and
+`contentRoutes(site, { custom: { PriceTable } })` in `src/app/[...path]/page.tsx`. Then place it, with its band:
 
 ```yaml
 blocks:
   - type: custom
     name: PriceTable
+    band: muted
 ```
 
 Compose it from the library's own pieces where they fit, so it sits in the page's rhythm and takes the theme.
@@ -221,7 +252,7 @@ blocks; a product page places the rest:
 
 | Piece | Props | Draws |
 |---|---|---|
-| `AddToCart` | `item`, `choices?` (`{ name, price?, outOfStock? }`), `choiceLabel?`, `outOfStock?`, `cartHref` | the choices as radio buttons, the quantity, Add to cart, and what went in |
+| `AddToCart` | `item`, `choices?` (`{ name, price?, outOfStock? }`), `choiceLabel?`, `outOfStock?`, `cartHref`, `notify?` (the stock alert: below) | the choices as radio buttons, the quantity, Add to cart, and what went in |
 | `WishButton` | `item`, `variant` (`card`: a heart on a product card, outside its link; `panel`: a full button) | the heart |
 | `CartCount` | none | the count on the header's cart icon (the icon's link must be `relative`) |
 
@@ -233,10 +264,36 @@ forms are the original's, field for field and in its words: sign-in's `forgot` i
 check what is typed as a live form would, then clear the password and say nothing was sent. Their fields have no
 names, so not even a submit before the page has loaded carries anything.
 
+## A shop's add-ons: stock alerts, labels, shipping
+
+`ShopAddons.tsx`, with `lib/shop-addons.ts` (what they decide, tested in `scripts/shop-addons.test.mjs`). Each is
+built from the original's app, in its words. What would send (an alert, a postcode) checks what is typed, then says
+nothing was sent and offers the phone. No field has a name.
+
+| Piece | Props | Draws |
+|---|---|---|
+| `StockAlert` | `words`, `product`, `choice?`, `country?` (default `AU`), `reach` | the alert box: Email or SMS (with the calling codes, `country` first), the button, the privacy line |
+| `PictureLabels` | `labels`, `size` (`main` or `card`), `clear?` (a heart in the top-right corner) | round stickers in a picture's corners, inside its `relative` box and outside its link |
+| `LabelBadges` | `labels` | a product page's badges under its title, each with its `hint` |
+| `ShippingCalculator` | `words`, `countries`, `reach` | country, state and postcode, then the button |
+
+- **Stock alert.** `AddToCart`'s `notify` (`{ words, reach, country? }`) shows it above the button when the product
+  or the chosen choice is out of stock. Out-of-stock choices can then be chosen. `words`: `title`, `text`, `email`,
+  `sms?`, `emailPlaceholder`, `phonePlaceholder?`, `button`, `privacy?`, `empty`, `invalidEmail`, `invalidPhone?`.
+- **Labels.** A site writes the original's rules as `LabelRule`s: words, `tone`, `icon?`, `place` (`picture` or
+  `badge`), `corner?`, `pages` (`product`, `collection`, `home`, `search`, `other`), and conditions (`stock`, `tags`,
+  `notTags`, `products`, `price`). `labelsFor(product, rules, page, place)` gives the labels to draw. A listing
+  written for the browser carries the tags `ruleTags(rules)` names.
+- **Shipping.** The `cart` block's `shipping`: `title` (with `{location}`), `postcode`, `button`, `note?`, `country?`,
+  `state?` and `countries` (`{ name, code, states?, state?, postcode? }`, `postcode` a pattern). It sits under the
+  cart's lines.
+
 ## Enquiry forms
 
 `EnquiryForm` draws the business's `enquiryForm` from `business.ts`: a visible label on every field, required
-fields marked, the right input types and autofill hints, and tap-height fields. A field's `type` is `text`, `email`,
+fields marked, the right input types and autofill hints, and tap-height fields. A field is `{ name, label, type,
+required?, options?, hint?, placeholder?, autoComplete?, half?, accept?, max? }` (`EnquiryField`, `lib/business.ts`;
+`half` sits beside the next `half` field on a wide screen). Its `type` is `text`, `email`,
 `tel`, `textarea`, `select`, `radio`, `checkbox`, `checkboxes`, `date`, `time`, `datetime` or `file`. A `checkbox`'s
 label, and any field's `hint` (one line under it), may link a page, written as Markdown: `I agree to the
 [terms](/terms/)`. **It sends nothing.** A valid
@@ -274,9 +331,14 @@ the business's own domain.
 | Changed | Run |
 |---|---|
 | Anything | `npm run check` (lint, typecheck, text scale, build, links, photos) |
-| A photo | `npm run check:photos` fails a page that shows one photo twice (a related block repeating the cards above it, a section photo repeating the hero), and lists same-named sizes to look at |
+| A photo | `npm run check:photos` fails a page that shows one photo twice (a section photo repeating the hero), and lists same-named sizes to look at |
 | How a page looks | `npm run check:look`, then look at the pages (`npm run serve`, `npm run shoot`, and `npm run tiles -- <shot.png>` to cut a tall shot into screens) |
 | Tokens | `npm run tokens:text-scale` |
+
+The npm scripts: `check`, `lint`, `typecheck`, `build`, `dev`, `serve`, `test`, `check:look`, `check:links`,
+`check:photos`, `check:text-scale`, `tokens:text-scale`, `check:page`, `check:plan`, `check:claims`, `checks`,
+`capture`, `inventory`, `sheet`, `shoot`, `tiles`, `assemble`, `foundation`, `built-text`, `log`, `estimate`. Each one
+in `scripts/` prints its options with `npm run <name> -- --help`.
 
 ## A redesign's own files and tools
 
@@ -285,6 +347,10 @@ the business's own domain.
 | `capture/` | `npm run capture`, `npm run inventory` | the original site ([capture.md](capture.md)) |
 | `plan.json` | the plan | pages, redirects, jobs, brand. `npm run check:plan` fails one that loses a page or a job |
 | `src/content/redirects.json`, `public/images/`, `public/resources/` | `npm run assemble` | the plan's redirects, and each photo and document the site names, copied from the capture |
-| `.built/` | `npm run built-text` | the built site as a visitor reads it, a text file a page |
+| `.built/` | `npm run built-text` | the built site as a visitor reads it, a text file a page. `--parts 25` splits a large site's fact check into parts; `--new` leaves out the pages a preview built and checked, where their words have not changed |
 | A page file | a writer | `npm run check:page -- <file>` checks one page against the contract and the plan, without building |
 | `claims.json`, `fact-check.json` | the fact check | what the owner must settle and what must change, each with the original's words for it. `npm run check:claims` fails a quote it cannot find |
+| `run.json` | `npm run log` | each run (a preview, a full build): its steps' start times, when it finished, the main session's tokens. `npm run -s log` prints the last run |
+| `run-agents.jsonl` | the plugin's hook | one line for each agent that finished: its token counts and times. Nothing else from its transcript |
+| `competitors/`, `questions.json` | a new site's run; the plan | three competitors that rank, captured as sites are, for their structure only; what the plan asks the business |
+| `estimate.json`, `plan-preview.json` | `npm run estimate`; the full build | what the full build should take, from the preview's figures; and the preview's plan, which the full plan carries on from |

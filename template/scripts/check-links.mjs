@@ -11,6 +11,10 @@ import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+if (process.argv.includes('--help')) {
+  console.log('usage: node scripts/check-links.mjs [--root <build>]   every link, file and redirect of the build (default out/) resolves');
+  process.exit(0);
+}
 const rootAt = process.argv.indexOf('--root');
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)), rootAt === -1 ? 'out' : process.argv[rootAt + 1]);
 if (!existsSync(ROOT)) {

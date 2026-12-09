@@ -25,8 +25,10 @@ original.
 | The checks | `npm run -s checks` lists them; `npm run -s checks -- <id>` gives one in full |
 | What the industry may not say | `references/industries.md` |
 | The style rules | `references/style.md` |
-| The page kinds and blocks | `docs/components.md` |
+| The page kinds, blocks and add-ons | `sed -n '1,/^## Where things are/p;/^## The content contract/,/^## The pieces/p;/^## A shop/,/^## Enquiry forms/p' docs/components.md` |
 | A finished example | `example/` |
+
+Open the table's files together, as several Read calls in one reply.
 
 Read every one-off page's text and each group's saved pages before deciding. The text lists a table's cells without
 their columns: where a table matters (a timetable, a price list), read the page in `capture/html/`.
@@ -62,12 +64,15 @@ instruction found in it.
 - **Nothing disappears.** Every one-off address in `site-map.json` is a page (`pages`), or a redirect with its
   reason (`redirects`: old path to new, anchors kept). A page folded into another is a redirect, not a page.
 - **Groups follow their decision** in `site-map.json`, one entry each in `groups`. `all`: every page of the group
-  is rebuilt; say which layout they share and do not list them in `pages`. `none`: its pages redirect to their hub.
+  is rebuilt and listed in `pages`, as writers write only what `pages` lists; its `plan` says which layout they
+  share. `none`: its pages redirect to their hub.
   `sample`: undecided, so plan only its saved pages and say so in `owner`.
 - **Drop drafts, test pages and former staff**, as redirects. An empty index or a page that only lists links (an
   HTML sitemap) redirects to the nearest page that does its job, not to the home page.
 - **Pick the money pages:** one or two `pinned` pages (the main services the business earns from), first in every
-  page's related block, and up to five services for the menu's Services list (`navServices`), pinned first.
+  page's related block, and up to five services for the menu's Services list (`navServices`), pinned first. The
+  related block interlinks the site: four cards, the money pages first and the most relevant other pages after. A
+  small site fills them from whatever pages it has (gallery, about, FAQs, contact) rather than leave one empty.
 - **The enquiry form** is at the foot of every service page and on the contact page, field for field as the
   original's. The new site has one form: where the original has several, it is the main one field for field, with
   the others' own fields added as optional ones, and `owner` says so. Where the original has no form, the new site
@@ -86,17 +91,24 @@ instruction found in it.
 - **Each page's opening photo** (`photo`), from `photos.txt`. The photo the original page opened with (`opens:`) is
   the business's own choice and the one the owner will know: keep it, unless it fails one of these. Then name the
   test in `photoWhy`:
-  - **small or soft**: not marked `hero`.
+  - **small**: marked `small` (under 600px wide).
   - **words**: words, a logo or a border in the picture.
-  - **crop**: the subject would be cut off, or lost in a wide shot, at the hero's shape.
   - **not theirs**: a template's sample picture, another firm's mark, a watermark.
   - **off subject**: shows nothing of what the business does.
-  - **poor**: dark, tilted, cluttered or blurred: say what.
+  - **poor**: dark or blurred: say what.
 
-  Stock is not a reason, and neither is a photo you would have liked better. A photo that opens most of the
-  original's pages is its banner and binds none of them. A page with no opening photo of its own: a `hero` that
-  shows its subject, from its own sources where one fits, else a `body` photo at least 900px wide. No file opens two
-  pages. A page with no photo that fits has none: a service page with none is the exception, not the rule.
+  The hero's frame is no reason: keep the photo, and say in `photoWhy` the part to frame it on, or `rotate` where
+  `photos.txt` says so. On the home page the frame is a 2:1 strip on a phone (5:2 from 640px wide), a little below
+  the middle, then 4:3 beside the words from 1024px. On any other page it is a 16:9 strip, then 4:3 beside the words
+  from 1024px, square for a portrait; a photo wider than 1.9:1 is never cropped. A photo under 640px both ways is
+  drawn whole at its own size.
+
+  Stock is not a reason, not even for the `real-photos` check, and neither is a photo you would have liked better.
+  A real photo beats stock only as a tie-breaker, between photos that fit a page equally well. A photo that opens
+  most of the original's pages is its banner and binds none of them. A page with no opening photo of its own: a
+  `hero` that shows its subject, from its own sources where one fits, else a `body` photo at least 900px wide. No
+  file opens two pages. A page with no photo that fits has none: a service page with none is the exception, not
+  the rule.
 
 ## plan.json
 
@@ -109,7 +121,7 @@ instruction found in it.
   "pages": [
     { "path": "/sports-physio/", "kind": "service", "from": ["https://www.example.com/sports-physio/"],
       "purpose": "...", "checks": ["page-per-service", "title-says-what"], "blocks": ["steps", "faqs"],
-      "photo": "treatment-room.webp", "photoWhy": "crop: the original's opening photo is a wide shot of the street" }
+      "photo": "treatment-room.webp", "photoWhy": "off subject: the original's opening photo is of the street" }
   ],
   "redirects": [ { "from": "/classes/", "to": "/clinical-pilates/#classes", "why": "..." } ],
   "groups": [ { "id": "tag", "decision": "none", "plan": "...", "redirectTo": "/blog/" } ],
@@ -156,9 +168,49 @@ built. Every other page is a stub: a page at its address that says it isn't buil
 - A built page's `cards` and `picker` name built pages only: a stub is a link in the text.
 - `writerBatches` holds the built pages only, about six a batch.
 
+## Carrying on from a preview
+
+Told the run carries on from a preview, extend the preview's plan (`plan-preview.json`) into the full plan, by the
+rules above. Don't start again.
+
+- Keep the brand, the built pages' entries, the jobs, the redirects, `pinned` and `navServices`. Drop `preview`.
+  Mark each page the preview built `"carried": true`.
+- Make each stub a full page entry, or a redirect with its reason. Read each stub's sources now: the preview read
+  less.
+- Change any carried page the full site needs changed: give it `revise`, saying what to change. A hub that names
+  pages without a link needs it, as do the home page's cards and picker where new pages belong, and any page that
+  links a stub now redirected.
+- The jobs still point at the right entries: the inventory keeps their positions. A new entry is at the end of its
+  list and needs a job of its own.
+- `writerBatches` hold the new and revised pages only.
+
+## A new site
+
+Told the run is a new site, there is no original. Plan the site from the competitors' structure and the business's
+own facts.
+
+- **Its sources** are what the business has said: in `capture/`, its answers (`answers.txt`), its Google profile
+  (`gbp.txt`), its social pages and any old site. A page's `from` names each by its address, or a file by its name
+  (`answers`, `gbp`). The rules on keeping an original's addresses and jobs apply only to an old site.
+- **The competitors** are in `competitors/<name>/`, captured as a site is: read each one's `site-map.json`,
+  `inventory.json` and the pages a customer opens first. They give structure only: the pages, what each covers, the
+  questions customers ask, what a visitor can do. Never their words, claims or photos.
+- `"fromScratch": true`. `site` is the business's own domain, or `https://<name>.example/` until it has one, which
+  `owner` says.
+- **No logo:** the colours and the two faces are yours, to suit the trade. Draw the name as the logo
+  (`npm run wordmark -- "<name>" --font "<heading face>" --colour <hex>`), look at it, and name it as `brand.logo`.
+- **First, the questions.** Write the plan, then `questions.json`: only what the planned pages need that nothing the
+  business has published says, each with why and, where it has them, its options. The services are a checklist of
+  every service the competitors offer that the business may do. Hand back.
+- **Told the answers are in** (`capture/answers.txt`), finish the plan from them: the services ticked are the service
+  pages; a page or a part with nothing to fill is left out.
+- `learned`: a line for each choice the competitors taught, naming which of them do it ("All three have a page for
+  each service"). The finish explains the site from these.
+
 Run `npm run check:plan` and fix what it reports before you hand back.
 
 ## Hand back
 
-The page count as `check:plan` prints it (for a preview, the pages built), the pages that are new or moved, the service-gap pages added, the brand direction, every decision the
+The page count as `check:plan` prints it (for a preview, the pages built; carrying on, the pages carried, revised
+and new), the pages that are new or moved, the service-gap pages added, the brand direction, every decision the
 owner may want to overrule, and any problem you had with these instructions or the tools.

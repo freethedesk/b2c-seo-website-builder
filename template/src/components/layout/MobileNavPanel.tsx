@@ -1,5 +1,5 @@
 /* Component library, shared base. Not edited per site (docs/components.md). */
-import Link from 'next/link';
+import Link from '@/components/common/Link';
 import type { ReactNode } from 'react';
 
 import { NavPanelDismiss } from '@/components/layout/NavPanelDismiss';

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { bookingSystem, buildInventory, cloudflareEmail, normalPhone, readHtml } from './inventory.mjs';
+import { bookingSystem, buildInventory, cloudflareEmail, keepPositions, normalPhone, readHtml } from './inventory.mjs';
 
 const frame = (title, body) => `<html><head><title>${title}</title></head><body>
 <header><nav><ul><li><a href="/hot-water/">Hot Water Systems</a></li><li><a href="/blocked-drains/">Blocked Drains</a></li><li><a href="/contact/">Contact</a></li></ul></nav></header>
@@ -109,4 +109,18 @@ test('every add-on is listed, named where known, by its host where not, and trac
   const inbox = addons.find((entry) => entry.name === 'Shopify Inbox');
   assert.deepEqual([inbox.how, inbox.label, inbox.greeting], ['script', 'Chat', 'Hello!\n\nAsk us anything.'], 'one entry for the chat, with its own words');
   assert.deepEqual(booking.map((entry) => entry.system), ['Cliniko'], 'a booking system stays in its own list');
+});
+
+test('read again over more pages, every entry keeps its position, so the plan\'s forms[0] is the same form', () => {
+  const quote = (url) => readHtml(frame('Quote', `<h1>Get a quote</h1><form action="/quote"><input name="suburb" aria-label="Suburb"><input name="phone" aria-label="Phone"><textarea name="job" aria-label="The job"></textarea></form>
+    <iframe src="https://widgets.unknown-vendor.test/w.html"></iframe>`), url);
+  const before = buildInventory([pages()[3]], { site });
+  // The new page comes first in the capture, so read cold its form would be forms[0].
+  const now = keepPositions(JSON.parse(JSON.stringify(before)), buildInventory([quote(`${site}quote/`), ...pages()], { site }));
+  assert.deepEqual(now.forms.map((form) => form.fields.map((field) => field.name)), [['name', 'email', 'job', 'suburb', 'message'], ['suburb', 'phone', 'job']]);
+  assert.equal(buildInventory([quote(`${site}quote/`), ...pages()], { site }).forms[0].fields[0].name, 'suburb', 'without the earlier inventory the order would change');
+  assert.equal(now.addons.map((entry) => entry.name).at(-1), 'widgets.unknown-vendor.test', 'a new add-on goes at the end');
+  // An entry no longer found keeps its place.
+  const gone = keepPositions({ maps: [{ url: 'https://maps.example/old' }] }, buildInventory(pages(), { site }));
+  assert.deepEqual(gone.maps.map((entry) => [entry.url.slice(0, 30), entry.gone ?? false]), [['https://maps.example/old', true], ['https://www.google.com/maps/em', false]]);
 });

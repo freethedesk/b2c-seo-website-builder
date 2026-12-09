@@ -14,3 +14,31 @@
     width: 100%;
   }
 }
+
+/* Class lists a page repeats link after link (a menu's), named once so each link carries one short name. A utility
+   beside a name beats all of it, its :hover too: a variant with its own states gets its own name. */
+@layer components {
+  /* Site header (components/layout): the desktop row's links and dropdown links, the phone menu's rows. */
+  .nav-link {
+    @apply text-label font-strong tracking-label-eyebrow text-text-primary uppercase transition-colors duration-200 hover:text-text-secondary;
+  }
+  .nav-link-body {
+    @apply relative text-body font-strong text-text-primary transition-colors duration-200 after:absolute after:bottom-[-7px] after:left-0 after:h-px after:w-full after:origin-right after:scale-x-0 after:bg-text-primary after:transition-transform after:duration-200 after:content-[''] hover:after:origin-left hover:after:scale-x-100;
+  }
+  .nav-menu-link {
+    @apply block px-m py-s text-label font-strong tracking-label-eyebrow text-text-primary uppercase transition-colors hover:bg-surface-tint hover:text-text-secondary;
+  }
+  .nav-row {
+    @apply flex min-h-[var(--tap-min)] items-center justify-between border-b border-border-default px-s py-s text-lead font-heavy text-text-primary;
+  }
+  .nav-sub-row {
+    @apply flex min-h-[var(--tap-min)] items-center pr-s pl-l text-body font-strong text-text-secondary transition-colors hover:text-text-primary;
+  }
+
+  /* Site footer (components/layout/SiteFooter.tsx): a column's links. Rows are ~19px tall, so below lg they take
+     the tap minimum; overflow-wrap is for long email addresses. */
+  .footer-row {
+    overflow-wrap: anywhere;
+    @apply flex min-h-[var(--tap-min)] items-center text-text-muted transition-colors hover:text-text-action lg:inline lg:min-h-0;
+  }
+}

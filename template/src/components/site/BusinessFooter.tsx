@@ -104,7 +104,7 @@ export function BusinessFooter({
             alt={business.name}
             width={business.logo.width}
             height={business.logo.height}
-            className="h-12 w-auto"
+            className="h-12 w-auto max-w-full object-contain object-left"
           />
           <p className="m-0 max-w-copy text-body text-text-muted">{blurb}</p>
           {extra}

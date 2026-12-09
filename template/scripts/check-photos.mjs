@@ -123,6 +123,10 @@ export function repeatedPhotos(html, looks = new Map()) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  if (process.argv.includes('--help')) {
+    console.log('usage: node scripts/check-photos.mjs [--root <build>]   fails a page of the build (default out/) that shows one photo twice');
+    process.exit(0);
+  }
   const flag = process.argv.indexOf('--root');
   const root = resolve(fileURLToPath(new URL('..', import.meta.url)), flag === -1 ? 'out' : process.argv[flag + 1]);
   if (!existsSync(root)) {

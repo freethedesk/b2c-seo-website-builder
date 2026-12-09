@@ -7,6 +7,10 @@ inspiration, not a specification.
 ## The brand
 
 - The logo is the one fixed thing. It is used unchanged.
+- No logo image, but the name set as styled text in the header: that text is the logo. Match its font and its
+  styling (capitals, weight, letter spacing, colour) as closely as possible.
+- No logo at all (a new business): the colours and faces are free, to suit the trade, and the name is drawn as a
+  wordmark in the heading face (`npm run wordmark`).
 - Build the palette from the logo's colours, so the site looks right with the logo on it.
 - The original site's colours are inspiration. Keep the ones that suit the logo; change the rest.
 - A logo with too little colour to build from (black, white or one grey) takes its palette from the original site.

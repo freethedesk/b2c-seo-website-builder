@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 
-import { contrast, mainEmail, palette, parseAddress, svgSize, warm } from './foundation.mjs';
+import { askedWeights, contrast, draft, draftNotes, fontSummary, mainEmail, palette, parseAddress, svgSize, themeSummary, warm } from './foundation.mjs';
 
 test('a warm button colour leaves the grounds grey, a cool one tints them', () => {
   assert.equal(warm('#cc0000'), true);
@@ -34,4 +37,46 @@ test("the business's own mailbox comes before a person's", () => {
   assert.equal(mainEmail([{ email: 'jesse@example.com.au' }, { email: 'office@example.com.au' }]), 'office@example.com.au');
   assert.equal(mainEmail([{ email: 'troy@example.com.au' }]), 'troy@example.com.au');
   assert.equal(mainEmail([]), undefined);
+});
+
+test('once business.ts exists, the theme and the fonts are left alone, unless forced', () => {
+  const project = mkdtempSync(join(tmpdir(), 'foundation-'));
+  const put = (file, body) => {
+    mkdirSync(dirname(join(project, file)), { recursive: true });
+    writeFileSync(join(project, file), body);
+  };
+  put('plan.json', JSON.stringify({ site: 'https://www.example.com/', regulatedHealth: false, brand: { logo: 'capture/images/logo.png', action: '#1f4e79', accent: '#e8a33d', headingFont: 'Archivo', bodyFont: 'Inter' } }));
+  put('capture/inventory.json', JSON.stringify({ contact: { phones: [{ number: '(08) 9000 0000' }] } }));
+  put('capture/images/logo.png', 'logo');
+  put('src/app/layout.tsx', "import { Inter, Lora } from 'next/font/google';\nconst head = Lora({});\nconst body = Inter({});\n");
+  put('src/app/theme.css', '/* the design */');
+
+  const first = draft(project);
+  assert.deepEqual([first.kept, first.wrote.length], [false, 3]);
+  assert.match(readFileSync(join(project, 'src/app/layout.tsx'), 'utf8'), /const head = Archivo\(/);
+
+  // The design is settled: a preview's carry-on runs the draft again and keeps it.
+  put('src/app/theme.css', '/* the settled design */');
+  put('src/app/layout.tsx', "import { Fraunces, Inter } from 'next/font/google';\nconst head = Fraunces({});\nconst body = Inter({});\n");
+  put('src/content/business.ts', '// settled');
+  const again = draft(project);
+  assert.deepEqual([again.kept, again.wrote], [true, []]);
+  assert.equal(readFileSync(join(project, 'src/app/theme.css'), 'utf8'), '/* the settled design */');
+  assert.match(readFileSync(join(project, 'src/app/layout.tsx'), 'utf8'), /Fraunces/);
+  assert.equal(readFileSync(join(project, 'src/content/business.ts'), 'utf8'), '// settled');
+  assert.equal(readFileSync(join(project, 'public/images/logo.png'), 'utf8'), 'logo', 'the logo is still copied');
+
+  assert.equal(draft(project, { force: true }).wrote.length, 3);
+  assert.match(readFileSync(join(project, 'src/app/theme.css'), 'utf8'), /DRAFT/);
+});
+
+test('the draft says what to settle and check, and which weights each face has', () => {
+  const source = "  name: TODO, // the name\n  phoneHref: TODO,\n  // two numbers:\n  // the first is used.\n  address: { street: '' }, // as written\n  url: 'https://x.com/',";
+  assert.deepEqual(draftNotes(source), ['TODO name: the name', 'TODO phoneHref', 'check: two numbers: the first is used.', 'check address: as written']);
+  assert.deepEqual(draftNotes(source, { todoOnly: true }), ['TODO name: the name', 'TODO phoneHref']);
+  const asked = askedWeights("const head = Lora({ weight: ['600', '700'] });\nconst body = Lato({ subsets: ['latin'], weight: '600' });");
+  assert.deepEqual(asked, { head: ['600', '700'], body: ['600'] });
+  const weights = { Lora: ['400', '500', '600', '700', 'variable'], Lato: ['100', '300', '400', '700', '900'] };
+  assert.equal(fontSummary(weights, asked, { headingFont: 'Lora', bodyFont: 'Lato' }), 'next/font has Lora 400-700 variable; Lato 100 300 400 700 900. It asks for Lato 600, which the build fails on.');
+  assert.match(themeSummary({ action: '#1f4e79', accent: '#e8a33d' }), /text-action \d+\.\d.*--site-text-on-cta-on-dark/);
 });

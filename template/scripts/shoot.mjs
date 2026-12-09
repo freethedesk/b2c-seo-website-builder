@@ -221,6 +221,12 @@ async function shoot({ send, once }, job) {
   console.log(`shot: ${job.device ?? 'desktop'} ${job.url} -> ${job.out}`);
 }
 
+if (process.argv.includes('--help')) {
+  console.log(`usage: node scripts/shoot.mjs --url <url> --out <png> [--device phone|desktop] [--viewport | --selector <css> [--pad <px>] [--scale <n>] | --clip x,y,w,h] [--still] [--hide <css>]
+       node scripts/shoot.mjs --list <jobs.json>   a JSON list of { url, out, device?, viewport?, selector?, pad?, scale?, clip?, still?, hide? }
+A phone is 390px wide at 2x, a desktop 1440px (the default). A whole-page shot stops at 16,000px; an embed is blank in one: shoot it with --selector.`);
+  process.exit(0);
+}
 const { chrome, profile, wsUrl } = await launch();
 const conn = await connect(wsUrl);
 let failed = 0;

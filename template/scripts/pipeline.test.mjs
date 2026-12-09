@@ -1,12 +1,12 @@
 // The later stages' tools: bringing the plan and the capture into the site, the claims ledger and the report.
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 
 import { assemble } from './assemble.mjs';
-import { checkClaims } from './check-claims.mjs';
+import { checkClaims, mergeParts } from './check-claims.mjs';
 
 function project(files) {
   const root = mkdtempSync(join(tmpdir(), 'pipeline-'));
@@ -61,6 +61,45 @@ test('assemble leaves a group address the plan builds alone, and sends one a pag
   assert.deepEqual(
     JSON.parse(readFileSync(join(root, 'src/content/redirects.json'), 'utf8')).redirects.map((entry) => `${entry.from} -> ${entry.to}`),
     ['/shop/guitars/products/strat -> /products/strat/', '/shop/drums -> /shop/'],
+  );
+});
+
+test('a full plan after a preview leaves no stub behind, and redirects the stubs it merged or left out', () => {
+  const stub = (name) => `---\ntitle: "${name}"\npath: "/x/"\nh1: "${name}"\nlead: "This page isn't built yet."\n---\n`;
+  const root = project({
+    // What the preview left: two stubs of its own pages, and two of a group's saved pages.
+    'src/content/pages/stub-gas-fitting.md': stub('Gas fitting'),
+    'src/content/pages/stub-contact.md': stub('Contact'),
+    'src/content/pages/stub-blog-a.md': stub('A post'),
+    'src/content/pages/stub-blog-b.md': stub('B post'),
+    'src/content/pages/home.md': '---\ntitle: "Home"\npath: "/"\n---\nBody.\n',
+    'src/content/pages/contact.md': '---\ntitle: "Contact"\npath: "/contact/"\n---\nBody.\n',
+    'plan.json': {
+      pages: [
+        { path: '/', kind: 'home', from: ['https://example.com/'], carried: true },
+        { path: '/hot-water/', kind: 'service', from: ['https://example.com/hot-water/', 'https://example.com/gas-fitting/'], carried: true },
+        { path: '/contact/', kind: 'page', from: ['https://example.com/contact/'] },
+      ],
+      redirects: [{ from: '/gas-fitting/', to: '/hot-water/#gas', why: 'Merged: the site says too little for a page of its own.' }],
+      groups: [{ id: 'blog', decision: 'none', redirectTo: '/' }],
+    },
+    'capture/site-map.json': {
+      pages: [
+        { url: 'https://example.com/', group: null },
+        { url: 'https://example.com/hot-water/', group: null },
+        { url: 'https://example.com/gas-fitting/', group: null },
+        { url: 'https://example.com/contact/', group: null },
+        { url: 'https://example.com/blog/a/', group: 'blog' },
+        { url: 'https://example.com/blog/b/', group: 'blog' },
+      ],
+    },
+  });
+  const done = assemble(root);
+  assert.equal(done.stubs, 0);
+  assert.deepEqual(readdirSync(join(root, 'src/content/pages')).sort(), ['contact.md', 'home.md']);
+  assert.deepEqual(
+    JSON.parse(readFileSync(join(root, 'src/content/redirects.json'), 'utf8')).redirects.map((entry) => `${entry.from} -> ${entry.to}`),
+    ['/gas-fitting/ -> /hot-water/#gas', '/blog/a/ -> /', '/blog/b/ -> /'],
   );
 });
 
@@ -122,13 +161,61 @@ test('the claims check finds a quote in the page it cites, shared lines included
     'made-up: quote not found in https://example.test/: "Open every Sunday"',
     'plain: a claim its source plainly backs needs no entry',
     'elsewhere: verdict is one of conflict, inferred',
-    'elsewhere: https://example.test/about/ is not a captured page (use an address from capture/index.json)',
+    'elsewhere: https://example.test/about/ is not a captured page (use an address from capture/index.json, or a name of capture/<name>.txt)',
     'profile: cites the Google profile, but none was captured (capture/gbp.txt)',
     'made-up: an entry needs id, claim, source and quote',
     'finding 2 (/about/): quote not found in https://example.test/: "Open until midnight"',
     'a "confirm" entry needs what and why',
   ]);
   assert.deepEqual(checkClaims(project({})).problems, ['no claims.json: the fact check writes the claims ledger']);
+});
+
+test('a claim may cite what the business said outside a site: its answers or a profile, saved as capture/<name>.txt', () => {
+  const root = project({
+    'capture/index.json': { pages: {} },
+    'capture/answers.txt': 'Q: How long have you been trading?\nA: Since 2009, just me and my van.\n',
+    'capture/gbp.txt': 'Hours: Monday to Friday 7am–5pm\n',
+    'claims.json': {
+      claims: [
+        { id: 'since', claim: 'Trading since 2009', source: 'answers', quote: 'Since 2009, just me', verdict: 'inferred' },
+        { id: 'hours', claim: 'Open weekdays', source: 'gbp:hours', quote: 'Monday to Friday 7am-5pm', verdict: 'inferred' },
+        { id: 'team', claim: 'A team of five', source: 'answers:team', quote: 'a team of five', verdict: 'inferred' },
+        { id: 'facebook', claim: 'x', source: 'facebook', quote: 'x', verdict: 'inferred' },
+      ],
+      confirm: [{ what: 'The years', why: 'Said in passing.' }],
+    },
+  });
+  assert.deepEqual(checkClaims(root).problems, [
+    'team: quote not found in answers:team: "a team of five"',
+    'facebook: cites facebook, but there is no capture/facebook.txt',
+  ]);
+});
+
+test("a fact check in parts is merged into the ledger, keeping the preview's entries", () => {
+  const entry = (id, claim, quote, pages) => ({ id, claim, source: 'https://example.test/', quote, pages, verdict: 'inferred' });
+  const root = project({
+    'capture/index.json': { pages: { 'https://example.test/': 'pages/home.txt' } },
+    'capture/pages/home.txt': '[p] Walk-ins are welcome on weekdays. Open six days. Parking out the back.\n',
+    // The preview's ledger, and its findings, long since applied.
+    'claims.json': { claims: [entry('walk-ins', 'Walk-ins welcome', 'Walk-ins are welcome on weekdays.', ['/'])], confirm: [{ what: 'Walk-ins', why: 'Weekdays only?' }] },
+    'fact-check.json': { checked: '2026-12-07', pages: 9, claims: 80, findings: [{ verdict: 'unsupported', page: '/', site: 'Free parking', fix: 'cut' }] },
+    'claims-1.json': { claims: [entry('walk-ins', 'Walk-ins welcome', 'Walk-ins are welcome on weekdays.', ['/b/']), entry('days', 'Open six days', 'Open six days.', ['/b/'])], confirm: [{ what: 'Walk-ins', why: 'Weekdays only?' }, { what: 'Six days', why: 'Which six?' }] },
+    'fact-check-1.json': { checked: '2026-12-09', pages: 25, claims: 140, findings: [{ verdict: 'overstated', page: '/b/', site: 'Open seven days', source: 'https://example.test/', quote: 'Open six days.', fix: 'Open six days' }] },
+    'claims-2.json': { claims: [entry('days', 'Open six days a week', 'Open six days.', ['/c/'])], confirm: [] },
+    'fact-check-2.json': { checked: '2026-12-09', pages: 11, claims: 60, findings: [{ verdict: 'unsupported', page: '/c/', site: 'Undercover parking', source: 'https://example.test/', quote: 'Parking out the back.', fix: 'Parking out the back' }] },
+  });
+  assert.deepEqual(mergeParts(root), { parts: 2, added: 2, findings: 2 });
+  const ledger = JSON.parse(readFileSync(join(root, 'claims.json'), 'utf8'));
+  assert.deepEqual(ledger.claims.map((claim) => [claim.id, claim.pages]), [['walk-ins', ['/', '/b/']], ['days', ['/b/']], ['days-2', ['/c/']]]);
+  assert.deepEqual(ledger.confirm.map((confirm) => confirm.what), ['Walk-ins', 'Six days']);
+  const check = JSON.parse(readFileSync(join(root, 'fact-check.json'), 'utf8'));
+  assert.deepEqual([check.checked, check.pages, check.claims, check.findings.map((finding) => finding.page)], ['2026-12-09', 36, 200, ['/b/', '/c/']]);
+  assert.deepEqual(readdirSync(root).filter((name) => /-\d+\.json$/.test(name)), [], 'the part files are gone');
+  assert.deepEqual(checkClaims(root).problems, []);
+  assert.equal(mergeParts(root), null, 'nothing left to merge');
+  // A part checks its own files.
+  writeFileSync(join(root, 'claims-3.json'), JSON.stringify({ claims: [entry('x', 'X', 'Not on the page.', ['/d/'])], confirm: [{ what: 'X', why: 'Y' }] }));
+  assert.deepEqual(checkClaims(root, { part: 3 }).problems, ['x: quote not found in https://example.test/: "Not on the page."']);
 });
 
 test('a photo shown twice on a page is found, but not a phone copy beside a desktop copy', async () => {

@@ -1,7 +1,8 @@
 import Image from 'next/image';
-import Link from 'next/link';
+import Link from '@/components/common/Link';
 import type { ReactNode } from 'react';
 
+import { Glyph } from '@/components/site/Glyph';
 import { Icon, SocialIcon } from '@/components/site/icons';
 import { Panel } from '@/components/site/pages';
 import { ButtonRow, HEADING_FACE, type ButtonLink } from '@/components/site/sections';
@@ -358,14 +359,13 @@ export function CallPanel({ title, line, buttons, email }: { title: string; line
  */
 export function SocialLinks({ links }: { links: { label: string; href: string }[] }) {
   if (!links.length) return null;
-  const marks: Record<string, (typeof SocialIcon)[keyof typeof SocialIcon]> = SocialIcon;
   return (
     <ul className="m-0 -ml-2.5 flex list-none flex-wrap items-center gap-2xs p-0 text-body-sm">
       {links.map((l) => {
-        const Mark = marks[l.label.toLowerCase()];
+        const mark = l.label.toLowerCase();
         return (
           <li key={l.href}>
-            {Mark ? (
+            {Object.hasOwn(SocialIcon, mark) ? (
               <a
                 href={l.href}
                 target="_blank"
@@ -374,7 +374,7 @@ export function SocialLinks({ links }: { links: { label: string; href: string }[
                 title={l.label}
                 className={cn('grid size-[var(--tap-min)] place-items-center rounded-md text-text-action transition-opacity duration-200 hover:opacity-70', focusRingClassName)}
               >
-                <Mark className="size-6" />
+                <Glyph name={mark as keyof typeof SocialIcon} className="size-6" />
               </a>
             ) : (
               <a href={l.href} target="_blank" rel="nofollow noopener" className="ml-2.5 inline-flex min-h-[var(--tap-min)] items-center font-strong text-text-action underline-offset-4 hover:underline">

@@ -8,6 +8,10 @@ import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+if (process.argv.includes('--help')) {
+  console.log('usage: node scripts/serve.mjs [--port 4400] [--root out]   serves the build until stopped');
+  process.exit(0);
+}
 const rootAt = process.argv.indexOf('--root');
 /** The build to read: out/ by default. */
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)), rootAt === -1 ? 'out' : process.argv[rootAt + 1]);

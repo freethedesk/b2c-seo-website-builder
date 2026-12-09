@@ -614,3 +614,34 @@ export function buildInventory(pages, { site, savedDocuments = new Set() }) {
   everyPage(Object.entries(inventory).filter(([key]) => key !== 'pages').map(([, value]) => value), pages.length);
   return inventory;
 }
+
+/** The lists a plan points into by position (`forms[0]`), and what makes an entry the same entry. */
+const POSITIONED = {
+  forms: (form) => (form.embedded ? form.url : JSON.stringify([form.action_host, (form.fields ?? []).map((field) => [field.type, field.name || field.label])])),
+  booking: (entry) => entry.url,
+  downloads: (entry) => entry.url,
+  logins: (entry) => entry.url,
+  maps: (entry) => entry.url,
+  addons: (entry) => entry.name,
+};
+
+/**
+ * The inventory read again over more pages, with every entry an earlier one had kept at its position, so the plan's
+ * `forms[0]` still names the same form. New entries go at the end. An earlier entry no longer found stays in its
+ * place, marked `"gone": true`.
+ */
+export function keepPositions(previous, inventory) {
+  for (const [list, keyOf] of Object.entries(POSITIONED)) {
+    const before = previous?.[list];
+    if (!Array.isArray(before) || !Array.isArray(inventory[list])) continue;
+    const now = new Map(inventory[list].map((entry) => [keyOf(entry), entry]));
+    const kept = before.map((entry) => {
+      const key = keyOf(entry);
+      const found = now.get(key);
+      now.delete(key);
+      return found ?? { ...entry, gone: true };
+    });
+    inventory[list] = [...kept, ...now.values()];
+  }
+  return inventory;
+}

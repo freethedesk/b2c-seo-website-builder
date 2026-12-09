@@ -8,6 +8,10 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { syncTextScale } from '../lint/text-scale.mjs';
 
+if (process.argv.includes('--help')) {
+  console.log('usage: node scripts/sync-text-scale.mjs [--check]   writes src/lib/text-sizes.generated.ts from tokens.css; --check fails when it is stale');
+  process.exit(0);
+}
 const { ok, message } = syncTextScale({
   root: join(dirname(fileURLToPath(import.meta.url)), '..'),
   tokensPath: 'src/styles/tokens.css',
