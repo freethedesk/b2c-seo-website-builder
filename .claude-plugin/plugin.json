@@ -1,6 +1,6 @@
 {
   "name": "seo-website-redesign",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Redesign any website from its URL, or build one for a business with none. Rebuilds it in React, with every SEO and UX change backed by a cited study. Not a cloner: it rebuilds the site better and cites the evidence for every change.",
   "license": "MIT",
   "author": {
@@ -14,5 +14,53 @@
     "react",
     "nextjs",
     "website-cloner"
-  ]
+  ],
+  "userConfig": {
+    "agents_at_once": {
+      "type": "number",
+      "title": "Agents at once",
+      "description": "The most agents a run has going at the same time.",
+      "default": 5,
+      "min": 1
+    },
+    "step_models": {
+      "type": "string",
+      "title": "Model per step",
+      "description": "step=model pairs, comma-separated, such as write=sonnet, fact-check=opus. Steps: photos, reviews, plan, components, write, build, fact-check, legal. A step not listed keeps its agent's own model.",
+      "default": ""
+    },
+    "step_efforts": {
+      "type": "string",
+      "title": "Effort per step",
+      "description": "step=effort pairs (low, medium, high, xhigh, max), comma-separated, such as plan=high, write=medium. A step not listed runs at its usual effort.",
+      "default": ""
+    },
+    "preview_pages": {
+      "type": "number",
+      "title": "Preview page cap",
+      "description": "The most pages a preview builds. The others wait for the full build.",
+      "default": 10,
+      "min": 1
+    },
+    "legal_pass": {
+      "type": "string",
+      "title": "Legal pass",
+      "description": "At the end of a full build: offer it (the answer defaults to no), always run it, or never.",
+      "options": ["offer", "always", "never"],
+      "default": "offer"
+    },
+    "google_reviews": {
+      "type": "string",
+      "title": "Google reviews through Chrome",
+      "description": "Read the business's Google reviews in your browser: use (when a browser tool is connected), ask you first, or skip.",
+      "options": ["use", "ask", "skip"],
+      "default": "use"
+    },
+    "default_country": {
+      "type": "string",
+      "title": "Default country",
+      "description": "Two letters (au, us, uk, nz; eu for an EU member state), used where the site doesn't make the business's country clear. Blank: the plan picks the likeliest and the run asks you.",
+      "default": ""
+    }
+  }
 }

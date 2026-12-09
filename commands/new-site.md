@@ -12,6 +12,19 @@ and three competitors where a capture would be: read `${CLAUDE_PLUGIN_ROOT}/comm
 
 The folder: `$ARGUMENTS`, else one named for the business.
 
+## Settings
+
+The person's settings for this plugin, from `/plugin`. Anywhere in the plugin's files, `user_config.<key>` stands for
+the value here. A value that reads unfilled (this file read by its path shows the raw `user_config` text) takes its
+default.
+
+- Agents at once (`agents_at_once`): ${user_config.agents_at_once} (default 5).
+- Model and effort per step (`step_models`, `step_efforts`): "${user_config.step_models}" and
+  "${user_config.step_efforts}" (default blank), as `step=value` pairs. Start each step's agent with the model and the
+  effort named for its step, and pass neither where none is.
+- Google reviews (`google_reviews`): ${user_config.google_reviews} (default use).
+- Legal pass (`legal_pass`): ${user_config.legal_pass} (default offer).
+
 ## Throughout
 
 - The redesign command's "Throughout" holds, and so does the preview's rule on links. Tell each agent the run is a
@@ -67,15 +80,16 @@ The folder: `$ARGUMENTS`, else one named for the business.
      `npm run inventory -- --capture competitors/<name>`.
    - Their old site, if any: `npm run capture -- <address>` and `npm run inventory`, then
      `npm run own-files -- <their folder>` again, so their own logo stays first.
-   - Their Google profile and social pages, in the browser: what each says, word for word. Their reviews as the
-     redesign command's step 9 says, except for regulated health.
+   - Their Google profile and social pages, in the browser: what each says, word for word. Then their reviews, as
+     the redesign command's step 8 says, with the profile's link.
    - Photos: with a logo, record it as the redesign command's step 5 says; then `npm run sheet -- --capture`, and
      hand the `photos` agent the project.
 
 5. **Plan** (`npm run -s log -- plan`). Name the industry, as the redesign command's step 7 says. Hand the `plan`
-   agent the industry, the logo (or none), the photos step's hand-back, the competitors' folders and any sites the
-   person likes the look of, and tell it the run is a new site and a preview. It writes the plan and
-   `questions.json`: what its pages need that nothing the business has published says.
+   agent the industry, the logo (or none), the `.handoff/*-for-plan.txt` files, the competitors' folders and any
+   sites the person likes the look of, and tell it the run is a new site and a preview. It writes the plan and
+   `questions.json`: what its pages need that nothing the business has published says. The shared files wait for
+   the answers.
 
 6. **Round 2.** Ask the plan's questions, and only those. Most are boxes to tick:
    - the services, as a checklist from the competitors', with "anything we missed?": the ones ticked are the
@@ -87,20 +101,21 @@ The folder: `$ARGUMENTS`, else one named for the business.
    - if they like: years in business, the team's names, a sentence or two on why choose them.
 
    A question skipped stays skipped. Write the answers, then hand the `plan` agent the project again to finish the
-   plan from them, and run `npm run check:plan`. Tell the person the pages, the brand direction, and what the plan
-   learned from the competitors.
+   plan from them and write the shared files, and run `npm run check:plan`. Tell the person the pages, the brand
+   direction, and what the plan learned from the competitors.
 
-7. **Preview.** The preview command's steps 8 to 11: foundation, write, build and look, fact check.
+7. **Preview.** The preview command's steps 8 to 11: components, write, build and look, fact check.
 
-8. **Review.** `npm run -s log -- done`, then `npm run -s estimate`. Tell the person where the preview is and how to
-   see it (`npm run serve`), which pages are built, what the business has to confirm, and how long the full build
-   should take. Ask them to approve it or say what to change. What they say goes in `capture/answers.txt`.
+8. **Review.** `npm run -s log -- done`, then `npm run -s estimate -- --together ${user_config.agents_at_once}`. Tell
+   the person where the preview is and how to see it (`npm run serve`), which pages are built, what the business has
+   to confirm, and how long the full build should take. Ask them to approve it or say what to change. What they say
+   goes in `capture/answers.txt`.
 
 9. **Full build.** The redesign command's "Carry on from a preview", up to its finish (step 10 here). The plan takes
    in the person's changes: a page they named gets a `revise` saying what to change, and a change to the look or the
-   shared parts goes to the `foundation` agent.
+   shared parts is made in the shared files.
 
 10. **Finish**, as the redesign command's step 14, with one change: there is no old site to compare with, so the
     report says why the site is built the way it is, from the plan's `learned`, each pointing at what the ranking
-    competitors do. A site with no domain yet says so. Then offer the legal pass, as the redesign command's step 15
+    competitors do. A site with no domain yet says so. Then the legal pass, as the redesign command's step 15
     says.

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, test } from 'node:test';
@@ -83,4 +83,23 @@ test('agents that stop at the same moment each get their own line', async () => 
   await Promise.all(Array.from({ length: 6 }, (_, at) => hook(input(transcript, { agent_id: `a${at}` }))));
   const ids = readFileSync(join(project, 'run-agents.jsonl'), 'utf8').trim().split('\n').map((line) => JSON.parse(line).id);
   assert.deepEqual(ids.sort(), ['a0', 'a1', 'a2', 'a3', 'a4', 'a5']);
+});
+
+test("a resumed agent's second line keeps the spans it worked, without the wait between", async () => {
+  const { project, transcript } = setUp('site-f');
+  await hook(input(transcript));
+  // Resumed ten minutes after it stopped, it works for two more.
+  const more = [
+    { type: 'user', isSidechain: true, agentId: 'a1', message: { role: 'user', content: 'Check the pages that changed.' }, timestamp: '2026-12-08T01:26:00.000Z' },
+    { type: 'assistant', isSidechain: true, agentId: 'a1', message: { id: 'msg_3', model: 'claude-opus-5-5', usage: { output_tokens: 50 } }, timestamp: '2026-12-08T01:28:00.000Z' },
+  ];
+  appendFileSync(transcript, `${more.map((line) => JSON.stringify(line)).join('\n')}\n`);
+  await hook(input(transcript));
+  await hook(input(transcript)); // stopped again with nothing new: the spans carry over
+  const lines = readFileSync(join(project, 'run-agents.jsonl'), 'utf8').trim().split('\n').map((line) => JSON.parse(line));
+  assert.equal(lines[0].spans, undefined, 'one span needs no list');
+  for (const line of lines.slice(1)) {
+    assert.deepEqual([line.started, line.ended, line.replies], ['2026-12-08T01:10:00.000Z', '2026-12-08T01:28:00.000Z', 3]);
+    assert.deepEqual(line.spans, [['2026-12-08T01:10:00.000Z', '2026-12-08T01:16:00.000Z'], ['2026-12-08T01:26:00.000Z', '2026-12-08T01:28:00.000Z']]);
+  }
 });

@@ -1,7 +1,19 @@
 import assert from 'node:assert/strict';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 
-import { closest, stubPage } from './assemble.mjs';
+import { RECORD, assemble, closest, stubPage } from './assemble.mjs';
+
+function project(files) {
+  const root = mkdtempSync(join(tmpdir(), 'assemble-'));
+  for (const [path, body] of Object.entries(files)) {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), typeof body === 'string' ? body : JSON.stringify(body));
+  }
+  return root;
+}
 
 const built = (path, title, more = {}) => ({ path, title, summary: '', text: '', kind: 'page', from: [], ...more });
 const pages = [
@@ -30,4 +42,78 @@ test('a stub page links built pages and the home page, and never the original si
   assert.match(text, /lead: "This page isn't built yet\."/);
   assert.match(text, /The closest pages:\n\n- \[Projects\]\(\/projects\)/);
   assert.doesNotMatch(text, /https?:/);
+});
+
+test('a rerun keeps a stub page changed since assemble wrote it, rewrites the rest, and --force rewrites it too', () => {
+  const plan = (more = []) => ({
+    pages: [
+      { path: '/', kind: 'home', from: [] },
+      { path: '/about/', kind: 'page', from: [] },
+      { path: '/gas/', kind: 'service', name: 'Gas fitting', from: [], stub: true },
+      { path: '/drains/', kind: 'service', name: 'Blocked drains', from: [], stub: true },
+      ...more,
+    ],
+  });
+  const root = project({
+    'plan.json': plan(),
+    'src/content/pages/home.md': '---\ntitle: "Home"\npath: "/"\n---\nBody.\n',
+    'src/content/pages/about.md': '---\ntitle: "About us"\npath: "/about/"\n---\nBody.\n',
+  });
+  const page = (name) => join(root, 'src/content/pages', name);
+  try {
+    assemble(root);
+    const again = assemble(root);
+    assert.deepEqual([again.stubs, again.kept], [2, []], 'a rerun with nothing changed rewrites both');
+    assert.ok(existsSync(join(root, RECORD)));
+    const edited = readFileSync(page('stub-gas.md'), 'utf8').replace("This page isn't built yet.", 'Gas fitting is on its way.');
+    writeFileSync(page('stub-gas.md'), edited);
+    // The plan changes: a new built page, so the untouched stub's list changes too.
+    writeFileSync(join(root, 'plan.json'), JSON.stringify(plan([{ path: '/drain-cleaning/', kind: 'service', from: [] }])));
+    writeFileSync(page('drain-cleaning.md'), '---\ntitle: "Drain cleaning"\npath: "/drain-cleaning/"\n---\nBody.\n');
+    const rerun = assemble(root);
+    assert.deepEqual([rerun.stubs, rerun.kept], [1, ['stub-gas.md']]);
+    assert.equal(readFileSync(page('stub-gas.md'), 'utf8'), edited, 'the changed page is kept as it was');
+    assert.match(readFileSync(page('stub-drains.md'), 'utf8'), /\[Drain cleaning\]\(\/drain-cleaning\/\)/, 'the other is rewritten from the plan');
+    assert.deepEqual(assemble(root).kept, ['stub-gas.md'], 'and kept again on the next run');
+    const forced = assemble(root, { force: true });
+    assert.deepEqual([forced.stubs, forced.kept], [2, []]);
+    assert.doesNotMatch(readFileSync(page('stub-gas.md'), 'utf8'), /on its way/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('a stub page with no record is kept if it differs from what assemble writes; one the plan drops goes, and is named if changed', () => {
+  const stub = { path: '/gas/', kind: 'service', name: 'Gas fitting', from: [], stub: true };
+  const root = project({
+    'plan.json': { pages: [{ path: '/', kind: 'home', from: [] }, stub, { path: '/drains/', kind: 'service', name: 'Drains', from: [], stub: true }] },
+    'src/content/pages/home.md': '---\ntitle: "Home"\npath: "/"\n---\nBody.\n',
+    'src/content/pages/stub-gas.md': '---\ntitle: "Gas fitting"\npath: "/gas/"\n---\nWritten by hand.\n',
+  });
+  try {
+    assert.deepEqual(assemble(root).kept, ['stub-gas.md']);
+    writeFileSync(join(root, 'src/content/pages/stub-drains.md'), 'changed');
+    writeFileSync(join(root, 'plan.json'), JSON.stringify({ pages: [{ path: '/', kind: 'home', from: [] }, stub] }));
+    const done = assemble(root);
+    assert.deepEqual(done.removedChanged, ['stub-drains.md']);
+    assert.ok(!existsSync(join(root, 'src/content/pages/stub-drains.md')), 'a stub the plan no longer has goes, changed or not');
+    assert.deepEqual(Object.keys(JSON.parse(readFileSync(join(root, RECORD), 'utf8')).stubs), [], 'and leaves the record');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('a file the site names that is in public/ but not in the capture is listed, and left alone', () => {
+  const root = project({
+    'src/content/pages/home.md': '---\nimage: /images/team-crop.webp\n---\n![x](/images/van.webp)\n',
+    'public/images/team-crop.webp': 'a cropped copy',
+    'capture/images/van.webp': 'van',
+  });
+  try {
+    const done = assemble(root);
+    assert.deepEqual([done.onlyPublic, done.copied], [['images/team-crop.webp'], ['images/van.webp']]);
+    assert.equal(readFileSync(join(root, 'public/images/team-crop.webp'), 'utf8'), 'a cropped copy');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

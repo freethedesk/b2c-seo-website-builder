@@ -73,11 +73,26 @@ test('after a change to a checked site, only the pages whose words changed are r
   await run('node', [script, '--project', root]); // the words as checked
   writeFileSync(join(root, 'out/b/index.html'), readFileSync(join(root, 'out/b/index.html'), 'utf8').replace('Gas fitting from $120.', 'Gas fitting from $120, plus GST.'));
   const { stdout } = await run('node', [script, '--project', root, '--changed']);
-  assert.match(stdout, /1 pages changed since the last check \(--changed\)/);
+  assert.match(stdout, /1 pages changed since the last check \(--changed\), the shared lines as they were/);
   assert.deepEqual(readFileSync(join(root, '.built/pairs/index.txt'), 'utf8').trim().split('\n').map((line) => line.split(/\s+/)[1]), ['/b/']);
   assert.ok(!readFileSync(join(root, '.built/figures.txt'), 'utf8').includes('$99'), 'a page as it was is not read again');
   // Every page's words are kept, so the next check compares with these.
   assert.ok(existsSync(join(root, '.built/pages/home.txt')));
+  // A change to the footer every page shares is named.
+  for (const file of ['out/index.html', 'out/a/index.html', 'out/b/index.html', 'out/c/index.html', 'out/s/index.html']) {
+    writeFileSync(join(root, file), readFileSync(join(root, file), 'utf8').replace('Call 08 9000 0000', 'Call 08 9000 0001'));
+  }
+  assert.match((await run('node', [script, '--project', root, '--changed'])).stdout, /0 pages changed since the last check \(--changed\), the shared lines changed/);
+});
+
+test('a figure keeps the spaces and the "+" inside it', async () => {
+  const root = project();
+  writeFileSync(join(root, 'capture/pages/b.txt'), '[p] Gas fitting. Service - 4 + weeks $120. Rates rise 10 % after 8 weeks.\n');
+  writeFileSync(join(root, 'out/b/index.html'), readFileSync(join(root, 'out/b/index.html'), 'utf8').replace('Gas fitting from $120.', 'Service, 4+ weeks: $120. Rates rise 10% after 8 weeks. Allow 6 + weeks.'));
+  await run('node', [script, '--project', root]);
+  const figures = readFileSync(join(root, '.built/figures.txt'), 'utf8');
+  assert.doesNotMatch(figures, /"4\+ weeks"|"10%"|"8 weeks"/, 'held, however it is spaced');
+  assert.match(figures, /\/b\/ {3}duration "6 \+ weeks"/, 'one figure, not "6" and "weeks"');
 });
 
 test('without the options every page of the plan is read, in one index', async () => {

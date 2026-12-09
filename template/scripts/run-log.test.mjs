@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-import { agentLines, finish, linesOfRun, mark, readRun, report, start, usageByStep } from './run-log.mjs';
+import { agentLines, finish, linesOfRun, mark, readRun, report, start, usageByStep, waitFor } from './run-log.mjs';
 
 const reply = (id, time, output = 100, extra = {}) => JSON.stringify({ type: 'assistant', message: { id, model: 'm', usage: { input_tokens: 1, cache_creation_input_tokens: 10, cache_read_input_tokens: 1000, output_tokens: output } }, timestamp: time, ...extra });
 
@@ -55,4 +55,45 @@ test("each agent's last line counts, by its run; the main session is read on fro
   assert.deepEqual(used.steps, { plan: { tokens: 4e6, minutes: 6, agents: 1 }, write: { tokens: 9e6, minutes: 10, agents: 2 } });
   assert.deepEqual([used.agents, used.main, used.minutes], [13e6, 2622, 30]);
   assert.match(report(project), /run 1 \(preview\), finished: 30 min, 13M tokens \(agents 13M, main session 0\.0M\)/);
+});
+
+test('the components agent is a step of its own, and an older run still reports its foundation step', () => {
+  const line = (id, agent, cacheRead) => ({ run: 1, agent, id, started: '2026-12-08T01:00:00.000Z', ended: '2026-12-08T01:05:00.000Z', replies: 1, input: 0, cacheWrite: 0, cacheRead, output: 0 });
+  const run = { started: '2026-12-08T01:00:00.000Z', finished: '2026-12-08T01:30:00.000Z' };
+  const now = usageByStep(run, [line('p', 'plan', 9e6), line('c', 'components', 3e6), line('x', 'general-purpose', 1e6)]).steps;
+  assert.deepEqual(Object.keys(now), ['plan', 'components', 'other']);
+  const older = usageByStep(run, [line('p', 'plan', 4e6), line('f', 'foundation', 12e6)]).steps;
+  assert.deepEqual([older.plan.tokens, older.foundation.tokens], [4e6, 12e6]);
+});
+
+test("a resumed agent's minutes are those it worked, and the fact check's minutes beside the build are named", () => {
+  const project = mkdtempSync(join(tmpdir(), 'run-log-'));
+  start(project, 'preview', '2026-12-08T01:00:00.000Z');
+  const line = (id, agent, started, ended, spans) => JSON.stringify({ run: 1, agent, id, started, ended, ...(spans ? { spans } : {}), replies: 1, input: 0, cacheWrite: 0, cacheRead: 1e6, output: 0 });
+  writeFileSync(join(project, 'run-agents.jsonl'), [
+    line('b', 'build', '2026-12-08T01:00:00.000Z', '2026-12-08T01:20:00.000Z'),
+    // Started when the build's checks passed, at minute 5; waited from 13 to 22 for the build; then re-checked and fixed.
+    line('f', 'fact-check', '2026-12-08T01:05:00.000Z', '2026-12-08T01:25:00.000Z', [['2026-12-08T01:05:00.000Z', '2026-12-08T01:13:00.000Z'], ['2026-12-08T01:22:00.000Z', '2026-12-08T01:25:00.000Z']]),
+  ].join('\n'));
+  finish(project, '2026-12-08T01:30:00.000Z');
+  const record = readRun(project);
+  const used = usageByStep(record.runs[0], linesOfRun(record, 1, agentLines(project)));
+  assert.deepEqual(used.steps['fact-check'], { tokens: 1e6, minutes: 11, agents: 1, beside: 8 });
+  assert.equal(used.steps.build.beside, undefined);
+  assert.match(report(project), /build 1\.0M, 20 min; fact-check 1\.0M, 11 min \(8 min beside the build\)/);
+});
+
+test('waiting for a mark another agent makes: it ends once that mark is the latest, and at once with no run', async () => {
+  const project = mkdtempSync(join(tmpdir(), 'run-log-'));
+  assert.equal(await waitFor(project, 'look', 10), null, 'no run under way');
+  start(project, 'preview', '2026-12-08T01:00:00.000Z');
+  mark(project, 'look', '2026-12-08T01:01:00.000Z'); // an earlier build's
+  mark(project, 'build', '2026-12-08T01:02:00.000Z');
+  const waiting = waitFor(project, 'look', 10);
+  let done = null;
+  waiting.then((marked) => (done = marked));
+  await new Promise((wait) => setTimeout(wait, 50));
+  assert.equal(done, null, 'the look before the build does not count');
+  mark(project, 'look', '2026-12-08T01:09:00.000Z');
+  assert.deepEqual(await waiting, { step: 'look', at: '2026-12-08T01:09:00.000Z' });
 });

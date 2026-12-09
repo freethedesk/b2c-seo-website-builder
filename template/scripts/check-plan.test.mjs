@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 
-import { checkPlan, pathOf } from './check-plan.mjs';
+import { checkPlan, legalSections, pathOf } from './check-plan.mjs';
 
 const site = 'https://www.example.com';
 const record = (path, extra = {}) => ({ url: `${site}${path}`, group: null, state: 'saved', ...extra });
@@ -76,11 +79,31 @@ test('a plan names only what exists', () => {
   wrong((plan) => (plan.region = 'Australia'), /"region" is the business's country as two letters.*uk \(the United Kingdom/);
 });
 
-test("the plan says whether the business's country has a reference file of its rules", () => {
-  const reference = (region) => checkPlan({ plan: { ...good(), region }, map, inventory, checkIds: new Set(['first-phone-screen', 'page-per-service']), regions: new Set(['au', 'us', 'eu']) });
-  assert.equal(reference('eu').counts.reference, true);
+test("the plan says whether the business's country has a reference, and names the sections of it that apply", () => {
+  const regions = new Map([['au', new Set(['every-business', 'trades', 'shows-prices'])], ['eu', new Set(['every-business'])]]);
+  const reference = (region, legal) => checkPlan({ plan: { ...good(), region, ...(legal ? { legal } : {}) }, map, inventory, checkIds: new Set(['first-phone-screen', 'page-per-service']), regions });
+  assert.equal(reference('eu', ['every-business']).counts.reference, true);
+  assert.deepEqual(reference('au', ['every-business', 'trades']).problems, []);
   assert.equal(reference('nz').counts.reference, false);
   assert.deepEqual(reference('nz').problems, []);
+  assert.match(reference('au').problems.join('\n'), /"legal" is missing: the sections of references\/legal\/au\/ that apply to the business \(every-business, shows-prices, trades\)/);
+  assert.match(reference('au', ['every-business', 'plumbing']).problems.join('\n'), /"legal" names "plumbing", no section of references\/legal\/au\//);
+  assert.match(reference('au', ['trades']).problems.join('\n'), /"legal" leaves out "every-business"/);
+  assert.match(reference('nz', ['every-business']).problems.join('\n'), /region "nz" has no reference yet: leave it empty/);
+});
+
+test("the plugin's own references: every region's index names each of its sections, and each is a file", () => {
+  // In a project the references sit beside src/; in the plugin's own repository, one folder up from the template.
+  const folder = ['../references/legal/', '../../references/legal/'].map((path) => fileURLToPath(new URL(path, import.meta.url))).find(existsSync);
+  const regions = legalSections(folder);
+  assert.deepEqual([...regions.keys()].sort(), ['au', 'eu', 'uk', 'us']);
+  for (const [region, sections] of regions) {
+    const index = readFileSync(join(folder, `${region}.md`), 'utf8');
+    const named = [...index.matchAll(/^\| `([a-z-]+)` \|/gm)].map((match) => match[1]);
+    assert.deepEqual(named.sort(), [...sections].sort(), `${region}.md lists every file in ${region}/, and no other`);
+    assert.ok(sections.has('every-business'), `${region} has every-business`);
+    for (const name of sections) assert.match(readFileSync(join(folder, region, `${name}.md`), 'utf8'), /^## \S/, `${region}/${name}.md opens on its section's heading`);
+  }
 });
 
 test('a preview leaves pages as stubs: named, in no writer batch, and never a page the menu leads with', () => {
@@ -183,4 +206,85 @@ test("a page's source may be what the business said outside a site, named by its
   assert.deepEqual(check(), []);
   plan.pages[2].from.push('facebook');
   assert.match(check().join('\n'), /page \/gas-fitting\/: "from" names an address the capture does not have: facebook/);
+});
+
+test("a preview plans what it builds and the stubs; the redirects, the groups' plans and the service-gap pages are the full build's", () => {
+  const checkIds = new Set(['first-phone-screen', 'page-per-service']);
+  // Built: home and hot water, which folds in the old hot water page. Contact is a stub. No redirect, no group plan,
+  // no gas fitting page, and the page that failed is not named.
+  const lean = () => {
+    const plan = good();
+    plan.preview = true;
+    delete plan.redirects;
+    plan.groups = [{ id: 'blog', decision: 'none' }];
+    plan.pages = [plan.pages[0], plan.pages[1], { path: '/contact/', kind: 'page', from: [`${site}/contact/`], name: 'Contact', stub: true }];
+    plan.serviceGap = [];
+    plan.navServices = ['/hot-water/'];
+    plan.writerBatches = [['/', '/hot-water/']];
+    plan.risks = [];
+    return plan;
+  };
+  const ok = checkPlan({ plan: lean(), map, inventory, checkIds });
+  assert.deepEqual(ok.problems, []);
+  assert.deepEqual([ok.counts.pages, ok.counts.stubs, ok.counts.redirected], [3, 1, 0]);
+  // Every page the capture saved is still built, a stub or a source.
+  const lost = lean();
+  lost.pages.pop();
+  assert.deepEqual(checkPlan({ plan: lost, map, inventory, checkIds }).problems, [`${site}/contact/ is in the capture but not in the plan: make it a page, a stub or a source ("from")`]);
+  // A group's decision is still the capture's.
+  const regrouped = lean();
+  regrouped.groups[0].decision = 'all';
+  assert.match(checkPlan({ plan: regrouped, map, inventory, checkIds }).problems.join('\n'), /the capture says "none", the plan says "all"/);
+
+  // Carrying on, the full plan plans the rest: each is asked for again.
+  const full = (change) => {
+    const plan = good();
+    plan.pages[0].carried = true;
+    plan.pages[1].carried = true;
+    plan.writerBatches = [['/gas-fitting/', '/contact/']];
+    change?.(plan);
+    return checkPlan({ plan, map, inventory, checkIds, previewPlan: lean() }).problems;
+  };
+  assert.deepEqual(full(), []);
+  assert.match(full((plan) => plan.redirects.pop()).join('\n'), /\/old-hot-water is folded into another page, so it needs a redirect/);
+  assert.match(full((plan) => delete plan.groups[0].plan).join('\n'), /group "blog": "plan" is missing/);
+  assert.match(full((plan) => plan.risks.pop()).join('\n'), /\/gone\/ \(failed: 404\) is not in the plan/);
+});
+
+test("a custom component names the pages that place it and its block's id and title", () => {
+  const custom = (plan) => {
+    plan.pages[1].blocks.push('custom');
+    plan.custom = [{ name: 'PriceTable', why: 'the price list has no block', pages: ['/hot-water/'], id: 'prices', title: 'Hot water prices' }];
+  };
+  assert.deepEqual(run(custom).problems, []);
+  const wrong = (change, pattern) => assert.match(run((plan) => (custom(plan), change(plan))).problems.join('\n'), pattern);
+  wrong((plan) => delete plan.custom, /page \/hot-water\/: plans a custom block, but no "custom" entry lists the page in "pages"/);
+  wrong((plan) => (plan.custom[0].pages = ['/contact/']), /page \/hot-water\/: plans a custom block/);
+  wrong((plan) => delete plan.custom[0].id, /custom "PriceTable": "id" is missing/);
+  wrong((plan) => delete plan.custom[0].title, /custom "PriceTable": "title" is missing/);
+  wrong((plan) => (plan.custom[0].name = 'price-table'), /"name" is the component's name, in PascalCase/);
+  wrong((plan) => (plan.custom[0].pages = ['/nowhere/']), /custom "PriceTable" "pages" names \/nowhere\/, which is not a page of the plan/);
+});
+
+test("a page whose job is not the site's booking names its own main button: the business's own link, or a built page", () => {
+  const store = 'https://shop.example.com/store?ref=site';
+  const links = new Set(['shop.example.com/store']);
+  const plan = (change) => {
+    const made = good();
+    made.pages.push({ path: '/shop/', kind: 'page', from: [], purpose: 'the shop', checks: ['first-phone-screen'], action: { label: 'Shop online', href: store } });
+    made.writerBatches[1].push('/shop/');
+    change?.(made);
+    return checkPlan({ plan: made, map, inventory, checkIds: new Set(['first-phone-screen', 'page-per-service', 'enquiry-step-on-page']), links }).problems;
+  };
+  const shop = (made) => made.pages.at(-1);
+  assert.deepEqual(plan(), []);
+  // The capture holds the link by its host and path: a query of its own is fine, an address it never had is not.
+  assert.deepEqual(plan((made) => (shop(made).action.href = 'https://www.shop.example.com/store/')), []);
+  assert.deepEqual(plan((made) => (shop(made).action.href = 'https://shop.example.com/sale')), ['page /shop/: "action" goes to https://shop.example.com/sale, which the capture does not hold: use the business\'s own link, as the capture has it']);
+  assert.deepEqual(plan((made) => (shop(made).action.href = '/contact/#enquiry')), []);
+  assert.deepEqual(plan((made) => (shop(made).action.href = '/nowhere/')), ['page /shop/ "action" names /nowhere/, which is not a page of the plan']);
+  assert.deepEqual(plan((made) => (shop(made).action = { label: 'Shop online' })), ['page /shop/: "action" is { "label", "href" }']);
+  assert.deepEqual(plan((made) => (shop(made).kind = 'service')), ['page /shop/: "action" is for a built page of kind "page" whose job is not the site\'s booking']);
+  // Its job is its action, not an enquiry: the booking panels' check does not shape it.
+  assert.deepEqual(plan((made) => shop(made).checks.push('enquiry-step-on-page')), ['page /shop/: its job is its "action", not an enquiry: drop "enquiry-step-on-page"']);
 });

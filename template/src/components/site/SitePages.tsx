@@ -14,7 +14,7 @@ import { EnquiryBand, EnquiryCard, asTopic } from '@/components/site/EnquiryBand
 import { FaqBand } from '@/components/site/FaqBand';
 import { InfoBar } from '@/components/site/InfoBar';
 import { Measure } from '@/components/site/Measure';
-import { MobileActionBar } from '@/components/site/MobileActionBar';
+import { MobileActionBar, MobileActionBarSpace } from '@/components/site/MobileActionBar';
 import { RelatedPages } from '@/components/site/RelatedPages';
 import { ReviewCarousel } from '@/components/site/ReviewCarousel';
 import {
@@ -91,7 +91,8 @@ export function siteLayoutMetadata(site: Site): Metadata {
 }
 
 /**
- * Every page's frame: the info bar, header, footer, the phone's action bar and the business markup.
+ * Every page's frame: the info bar, header, footer, the room for the phone's action bar (each page draws its own:
+ * PageView) and the business markup.
  * `fonts` are the site's next/font objects (declared in its layout.tsx, as next/font requires): their variables are
  * what its theme.css reads.
  */
@@ -135,7 +136,7 @@ export function SiteLayout({ site, fonts = [], children }: { site: Site; fonts?:
           ) : undefined
         }
       />
-      <MobileActionBar business={business} />
+      <MobileActionBarSpace />
       {business.chat && <ChatButton business={{ chat: business.chat, name: business.name, phone: business.phone, phoneHref: business.phoneHref, email: business.email }} />}
       {business.live?.analyticsId && <Measure id={business.live.analyticsId} booking={booking?.external ? booking.href : undefined} />}
       <StructuredDataScript
@@ -579,7 +580,8 @@ const hasBadges = (entry: ContentEntry) => entry.data.blocks.some((b) => b.type 
 /**
  * Any page, in the order its frontmatter gives (the plan's): its hero; the blocks placed `after: hero`; its body,
  * broken where a band-level block is placed `after` one of its sections; its other blocks in order; its questions
- * (where a `faqs` block without items stands, else after the last block); its related block and closing enquiry band.
+ * (where a `faqs` block without items stands, else after the last block); its related block and closing enquiry band;
+ * and the phone's action bar, which offers the page's own action where it has one.
  */
 function PageView({ site, entry, custom }: { site: Site; entry: ContentEntry; custom: CustomBlocks }) {
   const { helpers, business, settings } = site;
@@ -604,9 +606,13 @@ function PageView({ site, entry, custom }: { site: Site; entry: ContentEntry; cu
       ...(settings.services.area ? { areaServed: { '@type': 'City', name: settings.services.area } } : {}),
     });
   }
+  // A page with an action of its own (a shop, gift cards) leads with it, here and in the panels; booking follows.
+  const action = entry.kind === 'page' ? entry.data.action : undefined;
+  const own = action && helpers.ownAction(action);
+  const pageButtons = helpers.buttonsFor(action);
   // A button to the page it is on goes nowhere: the booking page's hero keeps Call alone.
   const here = helpers.href(d.path).replace(/\/+$/, '');
-  const elsewhere = helpers.pageButtons.filter((b) => b.href.replace(/\/+$/, '') !== here);
+  const elsewhere = pageButtons.filter((b) => b.href.replace(/\/+$/, '') !== here);
   const buttons = entry.kind === 'page' && !entry.data.buttons ? undefined : elsewhere;
   const image = d.image ? helpers.pic(d.image, d.imageAlt) : undefined;
   const kicker = d.kicker ?? (service ? settings.services.kicker : undefined);
@@ -623,7 +629,7 @@ function PageView({ site, entry, custom }: { site: Site; entry: ContentEntry; cu
         eyebrow={kicker}
         title={d.h1}
         lead={d.lead}
-        buttons={helpers.pageButtons}
+        buttons={pageButtons}
         image={image}
         aspect={d.imageShape}
         focus={d.imageFocus}
@@ -658,7 +664,7 @@ function PageView({ site, entry, custom }: { site: Site; entry: ContentEntry; cu
       const key = `body-${parts.indexOf(run[0])}`;
       const runBand = next(panel ? 'page' : undefined);
       if (panel) {
-        const aside = first ? <CallPanel title={settings.panel.title} line={settings.panel.line} buttons={helpers.onDark(helpers.pageButtons)} email={business.email} /> : undefined;
+        const aside = first ? <CallPanel title={settings.panel.title} line={settings.panel.line} buttons={helpers.onDark(pageButtons)} email={business.email} /> : undefined;
         out.push(
           <ArticleLayout key={key} aside={aside} band={runBand === 'muted' ? 'muted' : 'page'}>
             {body}
@@ -712,10 +718,12 @@ function PageView({ site, entry, custom }: { site: Site; entry: ContentEntry; cu
           text={helpers.keepPhone((enquiry && enquiry.text) || settings.enquiry.text)}
           heading={false}
           note={site.enquiryNote}
+          pageAction={own}
           defaultValues={d.formDefaults}
           badges={badges && <BadgeRow badges={badgeList(site, badges.items)} label={badges.label} onDark />}
         />
       )}
+      <MobileActionBar business={business} action={own && { ...own, label: action?.barLabel ?? own.label }} />
     </>
   );
 }

@@ -64,3 +64,22 @@ test('each kind of slip is named', () => {
   assert.deepEqual(check('/x/src/content/pages/drains.md', service()).slice(-1), ['a page of kind "service" belongs in src/content/services/']);
   assert.deepEqual(check('/x/src/content/services/other.md', service({ path: '/other/' })), ['path /other/: not a page of the plan']);
 });
+
+test("a page's own main button is the plan's, to a built page or a link the capture holds", () => {
+  const store = 'https://shop.example.com/store?ref=site';
+  const withShop = { ...plan, pages: [...plan.pages, { path: '/shop/', kind: 'page', action: { label: 'Shop online', href: store } }, { path: '/later/', kind: 'page', stub: true }] };
+  const shop = (changes = {}) => {
+    const front = { title: 'Shop', path: '/shop/', metaTitle: 'Shop | Example', metaDescription: 'Our shop.', h1: 'Shop', lead: 'What we sell.', action: { label: 'Shop online', href: store }, ...changes };
+    return `---\n${Object.entries(front).filter(([, value]) => value !== undefined).map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join('\n')}\n---\nWords.\n`;
+  };
+  const checkShop = (raw, { pages = withShop, links = new Set(['shop.example.com/store']) } = {}) => checkPage({ file: '/x/src/content/pages/shop.md', raw, schemas, plan: pages, fileExists: () => true, links });
+  assert.deepEqual(checkShop(shop()), []);
+  assert.deepEqual(checkShop(shop({ action: undefined })), ['action: the plan gives the page its own main button ("Shop online", to https://shop.example.com/store?ref=site): set it as the plan has it']);
+  assert.deepEqual(checkShop(shop(), { pages: { ...withShop, pages: withShop.pages.map(({ action, ...page }) => page) } }), ['action: the plan gives the page none']);
+  assert.deepEqual(checkShop(shop(), { links: new Set() }), [`action: ${store} is not in the capture: use the business's own link, as the capture has it`]);
+  const toStub = { ...withShop, pages: withShop.pages.map((page) => (page.action ? { ...page, action: { label: 'Later', href: '/later/' } } : page)) };
+  assert.deepEqual(checkShop(shop({ action: { label: 'Later', href: '/later/' } }), { pages: toStub }), ['action: /later/ is a stub']);
+  // The contract's own limits: the bar's words, and buttons left on.
+  assert.deepEqual(checkShop(shop({ action: { label: 'Shop our skincare online', href: store } })), [`frontmatter "action": the phone's bottom bar fits 16 characters: give a shorter barLabel`]);
+  assert.deepEqual(checkShop(shop({ buttons: false })), ['frontmatter "buttons": a page with an action shows its buttons: drop buttons: false']);
+});

@@ -215,6 +215,22 @@ export function siteHelpers(business: Business, options: SiteOptions = {}) {
       ? [call, { ...book, kind: 'secondary' }]
       : [book, { ...call, kind: 'secondary' }];
 
+  /** A page's own main action (its frontmatter's `action`) as a button: a page of the site, or a link that leaves it. */
+  function ownAction(action: { label: string; href: string }): ButtonLink {
+    const external = /^https?:/.test(action.href);
+    return { href: external ? action.href : href(action.href), label: action.label, external };
+  }
+
+  /**
+   * A page's buttons: with an action of its own, that one filled and first, then `pageButtons` outlined (less one
+   * that goes to the same place); else `pageButtons`.
+   */
+  function buttonsFor(action?: { label: string; href: string }): ButtonLink[] {
+    if (!action) return pageButtons;
+    const own = ownAction(action);
+    return [own, ...pageButtons.filter((b) => b.href !== own.href).map((b): ButtonLink => ({ ...b, kind: 'secondary' }))];
+  }
+
   /** The same buttons on a dark panel. */
   function onDark(buttons: ButtonLink[]): ButtonLink[] {
     return buttons.map((b, i) => ({ ...b, kind: i === 0 ? 'onDarkPrimary' : 'onDark' }));
@@ -271,6 +287,8 @@ export function siteHelpers(business: Business, options: SiteOptions = {}) {
     quote,
     callLabel,
     pageButtons,
+    ownAction,
+    buttonsFor,
     onDark,
     keepPhone,
     prose,

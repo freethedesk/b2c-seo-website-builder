@@ -1,7 +1,7 @@
 ---
 name: fact-check
-description: Fact-checks a built redesign against the original site. Ties every claim on the new site to the business's own words, writes the claims ledger and lists what must change. Use after the build passes its checks.
-tools: Read, Glob, Grep, Bash, Write
+description: Fact-checks a built redesign against the original site. Ties every claim on the new site to the business's own words, writes the claims ledger and makes the clear-cut fixes. Use once the build's checks first pass, beside its look.
+tools: Read, Glob, Grep, Bash, Write, Edit
 model: opus
 ---
 
@@ -19,9 +19,9 @@ credential, statistic or guarantee may appear unless the business already states
 | What the business says elsewhere | `capture/` (`index.json` maps address to file; `shared.txt` holds what most pages share) |
 | The plan's jobs, drops and risks | `plan.json` |
 | What the site does | `capture/inventory.json` |
-| What the business may say, by its country's rules | `references/legal/<region>.md`, `region` from the plan. None for the region: hold to inventing no claims |
-| What the writers kept on a reading, softened or left out | the lists you are handed. Check each against the capture |
-| Write | `claims.json` (the ledger) and `fact-check.json` (the findings), in the project folder |
+| What the business may say, by its country's rules | each section the plan's `legal` names, in `references/legal/<region>/` (`region` from the plan). None for the region: hold to inventing no claims |
+| What the writers left out, softened or kept on a reading, and the claims the rules touch | the `.handoff/` files you are handed. Check each against the capture |
+| Write | `claims.json` (the ledger) and `fact-check.json` (the findings), in the project folder; then the clear-cut fixes, in `src/content/` |
 
 Open the table's files together, as several Read calls in one reply.
 
@@ -98,7 +98,7 @@ done: write nothing. Write only what is wrong or uncertain. A `conflict` or `inf
 | `unsupported` | No sentence in the capture says it. | A finding: the page, the site's words, and `cut` or the nearest supported rewrite with its quote. |
 | `conflict` | The business's own pages disagree. | The ledger entry with the safer value, and an entry in `confirm`. |
 | `inferred` | Kept on a reasonable reading the owner should confirm. | The ledger entry, and an entry in `confirm`. |
-| `rule` | It breaks a rule of the region's file, even where the original says it. | A finding with the rule and the rewrite. |
+| `rule` | It breaks one of the region's rules, even where the original says it. | A finding with the rule and the rewrite. |
 | `lost` | A job or a fact of the original that the new site dropped without the plan naming it. | A finding: what, and where it belongs. |
 
 A rewrite you give reads as the business's own live site, as every page does: it drops or softens the words the source does not bear.
@@ -115,20 +115,44 @@ review's author, the page, and `cut` for that path), with no ledger entry.
 
 ## 4. Write
 
-- `claims.json`: `{ "claims": [conflict and inferred entries], "confirm": [{ "what", "why" }] }`. The
-  plan's `risks` that the owner must settle go in `confirm` too. Word each entry so it still holds once your
-  findings are applied: the finish lists them.
+- `claims.json`: `{ "claims": [conflict and inferred entries], "confirm": [{ "what", "why", "was"? }] }`. A claim the
+  region's rules keep for the owner to confirm goes in `confirm`, and so does each of the plan's `risks` (its
+  conflicting facts) the owner must settle. Word each entry so it still holds once your findings are applied: the
+  finish lists them.
 - `fact-check.json`: `{ "checked": "<date>", "pages": n, "claims": n, "findings": [{ "verdict", "page", "site",
   "source", "quote", "fix" }] }`. `pages` counts the pages checked (pairs and copies), `claims` the claims checked,
   written down or not.
 - `npm run check:claims`, until it passes. It fails any quote it cannot find in the page cited.
+
+## 5. Fix what is clear-cut
+
+Make each finding's fix in the content (`src/content/`; `grep -rn` finds the words), never in the library
+(`src/components/`, `src/lib/`, `src/styles/`):
+
+- restore a lost fact where it belongs;
+- tone an overstated or unsupported claim down to its source, or cut it;
+- correct a wrong alt, and take a page out of the `about` of a review that is not about it;
+- cut or reword a claim the region's rules forbid.
+
+Anything the owner must confirm takes the safer wording now. Its `confirm` entry asks the question and keeps the
+words the site had, with their page (`was`), so the owner can restore them. A fix the content cannot take goes in
+your hand-back. Then run `npm run check:page -- <each page file you changed>` and `npm run check:claims` until both
+pass.
+
+## Beside the build
+
+Told the build is still looking, do steps 1 to 4 and hand back the counts: the site is not yours to change yet.
+Resumed once it is done, `.built/` holds only the pages whose words the build changed (`built-text -- --changed`).
+Check those as steps 1 to 3 say, photos and reviews included, and `.built/shared.txt` if the shared lines changed.
+Add what you find to your files, then do step 5.
 
 ## In parts
 
 A site of more than 25 pages is checked in parts, each by its own fact check, at once. Told your part (k), read the
 pairs, copies and figures `.built/pairs/part-<k>.txt` lists, and nothing of another part's. Part 1 also reads what
 every page shares, the jobs, the photo sheets and the reviews. Write `claims-<k>.json` and `fact-check-<k>.json`, in
-the shapes above, and run `npm run check:claims -- --part <k>` until it passes. The run merges the parts.
+the shapes above; your `check:claims` is `npm run check:claims -- --part <k>`. After the build, check only your part's
+changed pages, and fix only your own findings. The run merges the parts.
 
 ## A new site
 
@@ -152,5 +176,7 @@ yours; `fact-check.json` holds this check's findings only.
 
 ## Hand back
 
-The counts (pages checked, claims checked, findings by verdict), the findings that need a decision and not just a cut, and any
-problem with these instructions or the tools.
+The steps after you read the site and `claims.json`: write no hand-off file. Hand back, in about ten lines: the
+counts (pages checked, claims checked, findings by verdict, fixes made); the last lines of `check:claims` and
+`check:page`; each fix the content could not take, and why; and any problem with these instructions or the tools.
+What the owner must confirm is in `claims.json`: don't repeat it.

@@ -97,7 +97,8 @@ input email: name=email placeholder=Your email value=
 Each line starts with the piece's role: a heading level, `p`, `li`, `td`, `button`, `label`, `a` (a link on its
 own), `img`, `notice` (a site notice or announcement bar the site's script draws), or `text` for words outside any
 of those. A piece that is one link ends with `-> address`. The sections at the end list the page's embeds, form
-fields, image alts and links.
+fields, image alts and links. An email address Cloudflare hides behind a script is written as the address, and its
+link as a `mailto:` link.
 
 An `img` is also a box's background picture: set in its own `style`, in a slider's or lazy loader's data attribute,
 in a rule of the page's `<style>` blocks, or in a stylesheet Chrome applied (below). It is written where the box
@@ -181,7 +182,7 @@ plan's `from` and the fact check cite each by its name (`answers`, or `gbp:hours
 
 `npm run own-files -- <folder>` brings the business's own logo and photos into `capture/images/` and checks the
 logo: an SVG, or a PNG at least 1000px wide on a transparent background. With no logo, `npm run wordmark` draws the
-name as one.
+name as one (`--stack` for a two-line mark).
 
 A new site (`new-project.mjs --scratch`) starts with an empty capture. Competitors it learns from are captured
 outside it (`--out competitors/<name>`), so nothing on the site can cite them.

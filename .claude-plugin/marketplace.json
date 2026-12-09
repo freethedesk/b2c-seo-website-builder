@@ -1,0 +1,15 @@
+{
+  "name": "seo-website-redesign",
+  "description": "FreeTheDesk's open-source plugin for redesigning small-business websites.",
+  "owner": {
+    "name": "FreeTheDesk",
+    "url": "https://freethedesk.com.au"
+  },
+  "plugins": [
+    {
+      "name": "seo-website-redesign",
+      "source": "./",
+      "description": "Redesign any website from its URL, or build one for a business with none, with every SEO and UX change backed by a cited study."
+    }
+  ]
+}

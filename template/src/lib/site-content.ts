@@ -39,6 +39,8 @@ const livePath = z.string().regex(/^\/[A-Za-z0-9_./-]*$/, 'a live path');
 /** A live path, maybe with an id ('/paving.html#pool-surrounds'). */
 const anchored = z.string().regex(/^\/[A-Za-z0-9_./-]*(#[A-Za-z0-9_-]+)?$/, 'a live path, maybe with an id');
 const band = z.enum(['page', 'muted']);
+/** What half of a phone's width holds of a button's words, with no icon. */
+const BAR_LABEL = 16;
 /** A photo under the body section (h2 id) it illustrates; `focus`, the part its tile keeps. */
 const sectionPhoto = z.object({ file: z.string(), alt: z.string(), section: z.string(), focus: focusSchema.optional() }).strict();
 
@@ -265,6 +267,19 @@ const common = {
   enquiry: enquiry.optional(),
 };
 
+/**
+ * A fixed page's own main button, where its job is not the site's booking (a shop, gift cards): a page of the site, or
+ * the business's own link. The phone's bottom bar shows `barLabel` where it has one, else `label`.
+ */
+const pageAction = z
+  .object({
+    label: z.string().min(1),
+    href: z.union([anchored, z.string().regex(/^https?:\/\/\S+$/, 'a page of the site or a web address')]),
+    barLabel: z.string().min(1).optional(),
+  })
+  .strict()
+  .refine((a) => (a.barLabel ?? a.label).length <= BAR_LABEL, `the phone's bottom bar fits ${BAR_LABEL} characters: give a shorter barLabel`);
+
 /** A page under pages/: home ('/') or a fixed page. */
 export const pageSchema = z
   .object({
@@ -273,6 +288,8 @@ export const pageSchema = z
     summary: z.string().optional(),
     /** Call and the booking link under the h1. Default true. */
     buttons: z.boolean().default(true),
+    /** The page's own main button, first in its hero, call panel, enquiry band and the phone's bottom bar. */
+    action: pageAction.optional(),
     /** Home: the Google rating under the buttons, linking the reviews (only where lib/reviews.ts shows a rating). */
     rating: z.boolean().default(false),
     /** Home: a component the route names in `custom`, drawn in the hero in place of the photo. */
@@ -282,7 +299,8 @@ export const pageSchema = z
     /** The site's one alt per photo (a gallery's): every alt any page gives a file must be this one. */
     alts: z.record(z.string(), z.string()).optional(),
   })
-  .strict();
+  .strict()
+  .refine((d) => !d.action || d.buttons, { message: 'a page with an action shows its buttons: drop buttons: false', path: ['buttons'] });
 
 /** A service page under services/. */
 export const serviceSchema = z
@@ -504,6 +522,7 @@ export function defineSite({ business, settings, related }: { business: Business
           }
         }
       }
+      if (e.kind === 'page' && e.data.action) known(e.data.action.href, from);
       if (d.formDefaults) {
         const fields = business.enquiryForm?.fields ?? [];
         for (const [name, value] of Object.entries(d.formDefaults)) {

@@ -10,7 +10,8 @@
  *   - `sections` matches the body's headings, and every photo and `after` names a body section;
  *   - every photo and document it names is in public/ or in the capture;
  *   - every link to a page goes to a page of the plan, not to an address the plan redirects;
- *   - its path is the plan's, in the right folder, and its title and description fit a search result.
+ *   - its path is the plan's, in the right folder, and its title and description fit a search result;
+ *   - its own main button (`action`) is the plan's, and goes to a built page or a link the capture holds.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
@@ -19,12 +20,17 @@ import { fileURLToPath } from 'node:url';
 import matter from 'gray-matter';
 import { marked } from 'marked';
 
+import { capturedLinks, linkKey } from './capture/links.mjs';
+
 export const WRITE_TO = { metaTitle: 60, metaDescription: 155 };
 const key = (path) => path.split('#')[0].split('?')[0].replace(/(.)\/$/, '$1');
 const FILE = /^\/(images|resources)\//;
 
-/** What is wrong with one page file. `schemas` are the contract's; `plan` may be null; `fileExists` answers for a /images or /resources name. */
-export function checkPage({ file, raw, schemas, plan, fileExists }) {
+/**
+ * What is wrong with one page file. `schemas` are the contract's; `plan` may be null; `fileExists` answers for a
+ * /images or /resources name; `links` are the capture's web addresses (capture/links.mjs), or null with no capture.
+ */
+export function checkPage({ file, raw, schemas, plan, fileExists, links = null }) {
   const problems = [];
   const service = basename(dirname(file)) === 'services';
   const { data, content } = matter(raw);
@@ -93,6 +99,15 @@ export function checkPage({ file, raw, schemas, plan, fileExists }) {
     if (!planned) problems.push(`path ${d.path}: not a page of the plan`);
   }
 
+  // The page's own main button: the plan's, to a built page or the business's own link.
+  const action = d.action?.href;
+  const same = (a, b) => (a && b ? (linkKey(a) ?? key(a)) === (linkKey(b) ?? key(b)) : !a === !b);
+  if (planned && !same(planned.action?.href, action)) {
+    problems.push(planned.action?.href ? `action: the plan gives the page its own main button ("${planned.action.label}", to ${planned.action.href}): set it as the plan has it` : 'action: the plan gives the page none');
+  }
+  if (action && /^https?:/.test(action) && links && !links.has(linkKey(action))) problems.push(`action: ${action} is not in the capture: use the business's own link, as the capture has it`);
+  if (action?.startsWith('/') && plan && pages.get(key(action))?.stub) problems.push(`action: ${action} is a stub`);
+
   for (const [field, limit] of Object.entries(WRITE_TO)) if (d[field].length > limit) problems.push(`${field}: ${d[field].length} characters; write to ${limit}`);
   if (!d.h1.trim()) problems.push('h1: empty');
   return problems;
@@ -114,9 +129,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const schemas = await createJiti(import.meta.url, { alias: { '@': join(project, 'src') } }).import(join(project, 'src/lib/site-content.ts'));
   const plan = existsSync(join(project, 'plan.json')) ? JSON.parse(readFileSync(join(project, 'plan.json'), 'utf8')) : null;
   const fileExists = (name) => existsSync(join(project, 'public', name)) || existsSync(join(project, 'capture', name));
+  const links = capturedLinks(join(project, 'capture'));
   let failed = 0;
   for (const file of files) {
-    const problems = existsSync(file) ? checkPage({ file: resolve(file), raw: readFileSync(file, 'utf8'), schemas, plan, fileExists }) : ['no such file'];
+    const problems = existsSync(file) ? checkPage({ file: resolve(file), raw: readFileSync(file, 'utf8'), schemas, plan, fileExists, links }) : ['no such file'];
     if (problems.length) failed += 1;
     console.log(`${problems.length ? 'FAIL' : 'ok  '} ${file}${problems.map((line) => `\n       - ${line}`).join('')}`);
   }

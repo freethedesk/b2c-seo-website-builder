@@ -170,6 +170,29 @@ test('the claims check finds a quote in the page it cites, shared lines included
   assert.deepEqual(checkClaims(project({})).problems, ['no claims.json: the fact check writes the claims ledger']);
 });
 
+test("a quote may come from a page's form, a form its scripts draw, or a slideshow's captions in its saved HTML", () => {
+  const entry = (id, quote) => ({ id, claim: id, source: 'https://example.test/work/', quote, verdict: 'inferred' });
+  const root = project({
+    'capture/index.json': { pages: { 'https://example.test/work/': 'pages/work.txt' } },
+    'capture/pages/work.txt': '[p] Our work.\n',
+    'capture/pages/work.json': { url: 'https://example.test/work/', title: 'Our work', pieces: [{ text: 'Our work.' }], form: ['select : name=job placeholder= value=', 'option: Kitchens and Bathrooms'] },
+    'capture/drawn.json': { pages: { 'https://example.test/work/': { forms: [{ fields: [{ label: 'Job type', type: 'select', options: ['Shop Fit-outs'] }], submit: 'Get a quote' }] } } },
+    'capture/html/work.html': '<script>wSlideshow.render({images:[{"url":"1.jpg","caption":"Smith Street, Northside"},{"caption":"It\\u2019s a <b>deck<\\/b>"}]});</script><a href="2.jpg" data-caption="Main Road &amp; more"></a>',
+    'claims.json': {
+      claims: [
+        entry('both', 'Kitchens and Bathrooms'),
+        entry('drawn', 'Shop Fit-outs'),
+        entry('caption', 'Smith Street, Northside'),
+        entry('escaped', "It's a deck"),
+        entry('attribute', 'Main Road & more'),
+        entry('nowhere', 'Roof painting'),
+      ],
+      confirm: [{ what: 'The jobs', why: 'Shown only in the form and the slideshow.' }],
+    },
+  });
+  assert.deepEqual(checkClaims(root).problems, ['nowhere: quote not found in https://example.test/work/: "Roof painting"']);
+});
+
 test('a claim may cite what the business said outside a site: its answers or a profile, saved as capture/<name>.txt', () => {
   const root = project({
     'capture/index.json': { pages: {} },

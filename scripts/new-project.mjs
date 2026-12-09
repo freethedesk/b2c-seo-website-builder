@@ -19,7 +19,8 @@
  *
  *   src/          the component library, with no content yet
  *   example/      the template's made-up business, as a worked example. Nothing in it is built
- *   references/   the catalogue of checks, the legal rules by region (legal/<region>.md) and the style rules
+ *   references/   the catalogue of checks, the legal rules by region (legal/<region>.md, an index, and a file a
+ *                 section in legal/<region>/) and the style rules
  *   docs/         how the library, the theme and the capture work
  */
 import { spawnSync } from 'node:child_process';

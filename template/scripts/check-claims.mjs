@@ -8,8 +8,12 @@
  *   claims.json      { "claims": [ { "id": "walk-ins", "claim": "Walk-ins welcome", "source": "<captured page URL> | <name>:<field>",
  *                                    "quote": "Walk-ins are welcome on weekdays.", "pages": ["/", "/contact/"],
  *                                    "verdict": "conflict" | "inferred" } ],
- *                      "confirm": [ { "what": "...", "why": "..." } ] }
+ *                      "confirm": [ { "what": "...", "why": "...", "was"?: "the words the site had, and their page" } ] }
  *   fact-check.json  { "findings": [ { "verdict", "page", "site", "source", "quote", "fix" } ] }
+ *
+ * A page's quote may also come from what it shows only through a form or a script: its form's options and buttons
+ * (the page's data file, and drawn.json for a form its scripts draw), and a slideshow's captions, kept only in its
+ * saved HTML (capture/html/).
  *
  * A site checked in parts (more than 25 pages, `npm run built-text -- --parts 25`) has one fact check a part, each
  * writing claims-<k>.json and fact-check-<k>.json in the same shapes. `--part <k>` checks one part's files. `--merge`
@@ -21,6 +25,8 @@
 import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import * as cheerio from 'cheerio';
 
 import { namedSources, sourceName } from './capture/sources.mjs';
 
@@ -40,12 +46,34 @@ export function normalise(text) {
     .trim();
 }
 
-/** Everything a captured page says, shared lines included: its data file holds every piece. */
-function pageText(capture, file) {
+/** A slideshow's captions, which its script shows: each `caption` in the page's scripts, and each caption attribute. */
+export function captionsOf(html) {
+  const found = [];
+  for (const [, value] of html.matchAll(/["']?\bcaption["']?\s*:\s*("(?:[^"\\\n]|\\.)*")/gi)) {
+    try {
+      found.push(JSON.parse(value));
+    } catch {
+      /* Not a JSON string. */
+    }
+  }
+  // An attribute's value is HTML once its entities are read (`data-sub-html="&lt;h4&gt;Deck&lt;/h4&gt;"`).
+  const text = (html) => cheerio.load(html, null, false).text();
+  for (const [, , value] of html.matchAll(/\sdata-[\w-]*(?:caption|title|description|sub-html)\s*=\s*(["'])(.*?)\1/gis)) found.push(text(value));
+  return found.map((caption) => text(caption).trim()).filter(Boolean);
+}
+
+/**
+ * Everything a captured page says, shared lines included: its data file holds every piece and its form's lines. Then
+ * what its scripts show: the fields of a form they draw (drawn.json), and a slideshow's captions (its saved HTML).
+ */
+function pageText(capture, file, drawn) {
   const data = join(capture, file.replace(/\.txt$/, '.json'));
   if (!file.startsWith('pages/') || !existsSync(data)) return existsSync(join(capture, file)) ? readFileSync(join(capture, file), 'utf8') : null;
   const page = JSON.parse(readFileSync(data, 'utf8'));
-  return [page.title, page.description, ...page.pieces.flatMap((piece) => [piece.text, piece.alt])].filter(Boolean).join('\n');
+  const forms = (drawn?.pages?.[page.url]?.forms ?? []).flatMap((form) => [form.submit, ...(form.fields ?? []).flatMap((field) => [field.label, ...(field.options ?? [])])]);
+  const html = join(capture, file.replace(/^pages\//, 'html/').replace(/\.txt$/, '.html'));
+  const captions = existsSync(html) ? captionsOf(readFileSync(html, 'utf8')) : [];
+  return [page.title, page.description, ...page.pieces.flatMap((piece) => [piece.text, piece.alt]), ...(page.form ?? []), ...forms, ...captions].filter(Boolean).join('\n');
 }
 
 export function checkClaims(project, { part = null } = {}) {
@@ -57,6 +85,7 @@ export function checkClaims(project, { part = null } = {}) {
   const ledger = JSON.parse(readFileSync(ledgerFile, 'utf8'));
   const index = JSON.parse(readFileSync(join(capture, 'index.json'), 'utf8'));
   const named = namedSources(capture);
+  const drawn = existsSync(join(capture, 'drawn.json')) ? JSON.parse(readFileSync(join(capture, 'drawn.json'), 'utf8')) : null;
   const texts = new Map();
   const problems = [];
   const ids = new Set();
@@ -71,7 +100,7 @@ export function checkClaims(project, { part = null } = {}) {
       if (name) return problems.push(`${where}: cites ${name}, but there is no capture/${name}.txt`);
       return problems.push(`${where}: ${source} is not a captured page (use an address from capture/index.json, or a name of capture/<name>.txt)`);
     }
-    if (!texts.has(file)) texts.set(file, normalise(pageText(capture, file) ?? ''));
+    if (!texts.has(file)) texts.set(file, normalise(pageText(capture, file, drawn) ?? ''));
     const haystack = texts.get(file);
     if (haystack && !haystack.includes(normalise(quote))) problems.push(`${where}: quote not found in ${source}: "${quote}"`);
   };

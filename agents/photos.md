@@ -50,5 +50,9 @@ describe (`--except photos.txt`). Add their lines at its end, and keep every lin
 
 ## Hand back
 
-The count by kind and by use, the three best for a home page's opening, what the plan should know (no usable
-photos, all stock, facts that appear only in an image), and any problem with these instructions or the tools.
+Write `.handoff/photos-for-plan.txt`, in short lines: the three best files for a home page's opening, and what the
+plan should know that `photos.txt` doesn't make plain (no usable photos, all stock, facts that appear only in an
+image). Nothing it can read in `photos.txt`.
+
+Then hand back, in about ten lines: done or not, the count by kind and by use, anything the run must act on or the
+owner must know, and any problem with these instructions or the tools.

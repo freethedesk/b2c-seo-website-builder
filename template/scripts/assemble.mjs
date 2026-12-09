@@ -5,15 +5,21 @@
  *   - src/content/redirects.json is written from plan.json's redirects, and from every address of a group the plan
  *     leaves out (its `redirectTo`);
  *   - a preview's stubs (plan.json pages with "stub": true) are each written as a page that says it isn't built yet
- *     and lists the built pages closest to it, never a link to the original site
- *     (src/content/pages/stub-*.md, rewritten on every run);
+ *     and lists the built pages closest to it, never a link to the original site (src/content/pages/stub-*.md);
  *   - every image and document the site names (/images/x.webp, /resources/y.pdf) is copied from capture/ into
  *     public/, unless public/ already has it.
  *
- * A name with no file in public/ or in the capture is reported, and the run fails.
+ * A rerun rewrites each stub page as the plan now has it, except one changed since assemble wrote it: that is kept,
+ * and named. What it wrote is recorded in .look/assembled.json; a stub page with no record is kept if it differs from
+ * what assemble would write. `--force` rewrites them all. A stub the plan no longer has is removed, changed or not,
+ * so a page the plan now builds leaves no stub behind.
  *
- *   node scripts/assemble.mjs [--project <folder>]
+ * A name with no file in public/ or in the capture is reported, and the run fails. A name whose file is in public/
+ * but not in the capture (a cropped copy, say) is listed: a fresh public/ would lose it, so keep a copy in capture/.
+ *
+ *   node scripts/assemble.mjs [--project <folder>] [--force]
  */
+import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -116,9 +122,14 @@ export function stubPage(page, titles = new Map(), { near = [], alike = false } 
 
 const stubFile = (path) => `stub-${path.replace(/^\/+|\/+$/g, '').replace(/[^a-z0-9]+/gi, '-').toLowerCase() || 'page'}.md`;
 
-export function assemble(project) {
+/** Where assemble records the stub pages it wrote, to tell a page changed since from one it may rewrite. */
+export const RECORD = '.look/assembled.json';
+const digest = (text) => createHash('sha256').update(text).digest('hex');
+
+/** `force` rewrites stub pages changed since assemble wrote them, which a run otherwise keeps. */
+export function assemble(project, { force = false } = {}) {
   const at = (...parts) => join(project, ...parts);
-  const done = { redirects: 0, stubs: 0, copied: [], missing: [] };
+  const done = { redirects: 0, stubs: 0, kept: [], removedChanged: [], copied: [], missing: [], onlyPublic: [] };
 
   if (existsSync(at('plan.json'))) {
     const plan = JSON.parse(readFileSync(at('plan.json'), 'utf8'));
@@ -153,15 +164,41 @@ export function assemble(project) {
     );
     done.redirects = redirects.length;
 
-    // A preview's stubs, written fresh each run so a page the plan now builds leaves no stub behind.
+    // A preview's stubs: each written as the plan now has it, unless changed since assemble wrote it.
     const pagesDir = at('src/content/pages');
-    for (const name of existsSync(pagesDir) ? readdirSync(pagesDir) : []) if (/^stub-.*\.md$/.test(name)) rmSync(join(pagesDir, name));
+    const recordFile = at(RECORD);
+    const hadRecord = existsSync(recordFile);
+    let written = {};
+    try {
+      written = hadRecord ? (JSON.parse(readFileSync(recordFile, 'utf8')).stubs ?? {}) : {};
+    } catch {
+      /* An unreadable record is no record. */
+    }
     const titles = new Map((map.pages ?? []).map((entry) => [entry.url, entry.title]));
     const pages = builtPages(project, plan);
-    for (const page of (plan.pages ?? []).filter((entry) => entry.stub)) {
+    const stubs = new Map((plan.pages ?? []).filter((entry) => entry.stub).map((page) => [stubFile(page.path), stubPage(page, titles, closest(page, pages, plan))]));
+    // A stub the plan no longer has goes, so a page the plan now builds leaves no stub behind.
+    for (const name of existsSync(pagesDir) ? readdirSync(pagesDir) : []) {
+      if (!/^stub-.*\.md$/.test(name) || stubs.has(name)) continue;
+      if (written[name] && digest(readFileSync(join(pagesDir, name), 'utf8')) !== written[name]) done.removedChanged.push(name);
+      rmSync(join(pagesDir, name));
+      delete written[name];
+    }
+    for (const [name, text] of stubs) {
+      const file = join(pagesDir, name);
+      const now = existsSync(file) ? readFileSync(file, 'utf8') : null;
+      if (now !== null && now !== text && digest(now) !== written[name] && !force) {
+        done.kept.push(name);
+        continue;
+      }
       mkdirSync(pagesDir, { recursive: true });
-      writeFileSync(join(pagesDir, stubFile(page.path)), stubPage(page, titles, closest(page, pages, plan)));
+      writeFileSync(file, text);
+      written[name] = digest(text);
       done.stubs++;
+    }
+    if (hadRecord || Object.keys(written).length) {
+      mkdirSync(dirname(recordFile), { recursive: true });
+      writeFileSync(recordFile, `${JSON.stringify({ note: 'The stub pages npm run assemble wrote, by a digest of their text: one that differs was changed since, and a rerun keeps it.', stubs: written }, null, 1)}\n`);
     }
   }
 
@@ -178,7 +215,10 @@ export function assemble(project) {
     }
   }
   for (const [path, namedIn] of wanted) {
-    if (existsSync(at('public', path))) continue;
+    if (existsSync(at('public', path))) {
+      if (existsSync(at('capture')) && !existsSync(at('capture', path))) done.onlyPublic.push(path);
+      continue;
+    }
     if (!existsSync(at('capture', path))) {
       done.missing.push(`/${path} (named in ${namedIn})`);
       continue;
@@ -192,14 +232,17 @@ export function assemble(project) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (process.argv.includes('--help')) {
-    console.log('usage: node scripts/assemble.mjs [--project <folder>]   writes the redirects and copies photos and documents in');
+    console.log('usage: node scripts/assemble.mjs [--project <folder>] [--force]   writes the redirects and the stub pages, and copies photos and documents in; a stub page changed since it was written is kept, unless --force');
     process.exit(0);
   }
   const flag = process.argv.indexOf('--project');
   const project = resolve(flag === -1 ? '.' : process.argv[flag + 1]);
-  const { redirects, stubs, copied, missing } = assemble(project);
+  const { redirects, stubs, kept, removedChanged, copied, missing, onlyPublic } = assemble(project, { force: process.argv.includes('--force') });
   const count = (kind) => copied.filter((path) => path.startsWith(`${kind}/`)).length;
-  console.log(`assemble: ${redirects} redirects written, ${stubs ? `${stubs} stub pages written, ` : ''}${count('images')} images and ${count('resources')} documents copied into public/`);
+  console.log(`assemble: ${redirects} redirects written, ${stubs ? `${stubs} stub page${stubs === 1 ? '' : 's'} written, ` : ''}${count('images')} images and ${count('resources')} documents copied into public/`);
+  if (kept.length) console.log(`assemble: kept ${kept.length} stub page${kept.length === 1 ? '' : 's'} changed since assemble wrote ${kept.length === 1 ? 'it' : 'them'} (--force rewrites): ${kept.join(', ')}`);
+  if (removedChanged.length) console.log(`assemble: removed changed stub pages the plan no longer has: ${removedChanged.join(', ')}`);
+  if (onlyPublic.length) console.log(`assemble: named, in public/ but not in capture/, so a fresh public/ would lose ${onlyPublic.length === 1 ? 'it' : 'them'}: ${onlyPublic.join(', ')}. Keep a copy in capture/ at the same path.`);
   if (missing.length) {
     console.error(`assemble: ${missing.length} named but not in public/ or the capture:\n${missing.map((line) => `  - ${line}`).join('\n')}`);
     process.exit(1);

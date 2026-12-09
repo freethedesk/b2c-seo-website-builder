@@ -3,38 +3,45 @@
  * After a preview: what the full build should take, from what the preview used, and the offer to carry on.
  * Writes estimate.json and prints the offer.
  *
- *   npm run -s estimate [-- --project <folder>]
+ *   npm run -s estimate [-- --project <folder>] [--together <n>]
  *
  * The pages left (R) are the preview's stubs, and every page of a group rebuilt whole (`all`) that it did not build.
+ * A preview plans no new service page it does not build, and stubs pages the full plan may redirect: R is rough.
  * A group still undecided (`sample`) is offered on its own line, with what rebuilding it adds; a group left out
  * (`none`) adds nothing; a shop's catalogue from its feed (`feed`) is not estimated yet.
  *
  * Each step is scaled from the preview's own figures (run.json and run-agents.jsonl): writing at the preview's rate
  * a page, the build and the fact check by fits across 24 service-site runs, scaled to this site. n = R + 2 pages are
  * written (the hubs and the home page are revised too). A new page kind (K) is a folder of three or more pages left
- * with no page built in it: each adds to the foundation. The main session adds its measured share (s, 0.25 until
- * measured). The result is shown from -30% to +50%. With no usage recorded, the figures are typical runs'.
+ * with no page built in it: each adds a custom component, written beside the writers. The full build's plan step is
+ * taken as the preview's, which drafted the shared files the full build updates; an older preview, whose shared files
+ * were a step of their own (`foundation`), adds their update to its plan. The main session adds its measured share
+ * (s, 0.25 until measured). The result is shown from -30% to +50%. With no usage recorded, the figures are typical
+ * runs'. Writers and fact-check parts run `--together` at once (the plugin's agents-at-once setting; 5 when not
+ * given). The fact check starts while the build looks: its minutes count less those it ran beside the preview's
+ * build, and never less than the preview's share past the build.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { agentLines, currentRun, linesOfRun, usageByStep } from './run-log.mjs';
+import { agentLines, currentRun, linesOfRun, OLDER_STEPS, STEPS, usageByStep } from './run-log.mjs';
 
 /** The constants: fitted across 24 service-site runs (agents' tokens in millions, minutes). Set again after three carry-ons. */
 export const FIT = {
   fact: { run: 2.8, page: 0.19, pages: 25 }, // a fact check: per run, per page; pages a part
   build: { run: 4.4, page: 0.3 },
-  foundation: { update: 2, kind: 5 },
+  shared: { tokens: 2, minutes: 5 }, // the shared files' update, added to the plan after an older preview (its own step then)
+  component: 5, // a custom component, for each new kind of page
   writer: 7, // pages a writer
-  together: 5, // agents at once
+  together: 5, // agents at once, unless --together says otherwise
   revised: 2, // built pages revised: the home page and a hub
   share: 0.25, // the main session's share, until measured
   low: 0.7,
   high: 1.5,
 };
 /** Typical runs, where a preview recorded no usage: agents 12M + 1.6M a page, and typical minutes. */
-export const TYPICAL = { base: 12, page: 1.6, minutes: { photos: 5, plan: 8, foundation: 10, write: 9, build: 9, 'fact-check': 8 }, captureSeconds: 6 };
+export const TYPICAL = { base: 12, page: 1.6, minutes: { photos: 5, plan: 13, components: 10, write: 9, build: 9, 'fact-check': 8 }, captureSeconds: 6 };
 const NEEDED = ['plan', 'write', 'build', 'fact-check'];
 
 /** An address as a path to compare: no host, no trailing slash. */
@@ -63,9 +70,11 @@ export function previewFigures(record, lines, savedNow = 0) {
   const seconds = capture !== -1 && marks[capture + 1] && saved ? (Date.parse(marks[capture + 1].at) - Date.parse(marks[capture].at)) / 1000 / saved : null;
   return {
     measured: NEEDED.every((name) => step(name).tokens > 0),
-    tokens: Object.fromEntries(['photos', 'plan', 'foundation', 'write', 'build', 'fact-check'].map((name) => [name, step(name).tokens / 1e6])),
-    minutes: Object.fromEntries(['photos', 'plan', 'foundation', 'write', 'build', 'fact-check'].map((name) => [name, step(name).minutes])),
+    tokens: Object.fromEntries([...STEPS, ...OLDER_STEPS].map((name) => [name, step(name).tokens / 1e6])),
+    minutes: Object.fromEntries([...STEPS, ...OLDER_STEPS].map((name) => [name, step(name).minutes])),
+    older: OLDER_STEPS.some((name) => step(name).agents > 0),
     factRuns: step('fact-check').agents,
+    factBeside: step('fact-check').beside ?? 0,
     saved,
     captureSeconds: seconds,
     agents: used.agents / 1e6,
@@ -109,21 +118,27 @@ export function newKinds(paths, builtPaths) {
 }
 
 /** Tokens (millions, agents) and minutes by step, for R pages left, U to save first and K new kinds. */
-export function cost({ R, U, K, B }, figures) {
+export function cost({ R, U, K, B }, figures, together = FIT.together) {
   const H = R ? Math.min(FIT.revised, B) : 0;
   const n = R + H;
   const parts = Math.ceil(n / FIT.fact.pages);
   const writers = Math.ceil(n / FIT.writer);
   const measured = figures?.measured;
   const m = measured ? figures.minutes : TYPICAL.minutes;
+  const older = measured && figures.older;
+  const write = Math.ceil(writers / together) * m.write * (writers > 2 ? 1.2 : 1);
+  // The fact check's minutes past the build's look.
+  const beside = measured ? Math.min(figures.factBeside ?? 0, m['fact-check']) : 0;
+  const past = (fact) => (beside ? Math.max(fact - beside, (fact * (m['fact-check'] - beside)) / m['fact-check']) : fact);
   const minutes = {
     capture: (U * (figures?.captureSeconds ?? TYPICAL.captureSeconds)) / 60,
     photos: U ? m.photos || TYPICAL.minutes.photos : 0,
-    plan: m.plan + 0.06 * R,
-    foundation: K ? m.foundation : 5,
-    write: Math.ceil(writers / FIT.together) * m.write * (writers > 2 ? 1.2 : 1),
+    plan: m.plan + 0.06 * R + (older ? FIT.shared.minutes : 0),
+    // Beside the writers: only what it takes beyond them.
+    components: K ? Math.max(0, (m.components || TYPICAL.minutes.components) - write) : 0,
+    write,
     build: m.build + 0.18 * R,
-    'fact-check': (Math.ceil(parts / FIT.together) * m['fact-check'] * (4.7 + 0.15 * Math.min(FIT.fact.pages, n))) / (4.7 + 0.15 * B),
+    'fact-check': past((Math.ceil(parts / together) * m['fact-check'] * (4.7 + 0.15 * Math.min(FIT.fact.pages, n))) / (4.7 + 0.15 * B)),
     findings: 10 + 0.2 * n,
   };
   if (!measured) return { n, K, tokens: { all: TYPICAL.base + TYPICAL.page * n }, minutes };
@@ -132,8 +147,8 @@ export function cost({ R, U, K, B }, figures) {
   const buildScale = t.build / (FIT.build.run + FIT.build.page * B);
   const tokens = {
     photos: U && figures.saved ? (t.photos * U) / figures.saved : 0,
-    plan: t.plan,
-    foundation: FIT.foundation.update + FIT.foundation.kind * K,
+    plan: t.plan + (older ? FIT.shared.tokens : 0),
+    components: FIT.component * K,
     write: (n * t.write) / B,
     build: buildScale * (FIT.build.run + FIT.build.page * R),
     'fact-check': factScale * (FIT.fact.run * parts + FIT.fact.page * n),
@@ -147,7 +162,7 @@ const sum = (values) => Object.values(values).reduce((total, value) => total + v
  * The estimate: the base (the stubs and the groups already rebuilt whole, or `rebuild` as well), each undecided
  * group's addition, and whether a catalogue was left out.
  */
-export function estimate({ plan, map, figures, rebuild = [] }) {
+export function estimate({ plan, map, figures, rebuild = [], together = FIT.together }) {
   const left = pagesLeft(plan, map);
   const B = Math.max(1, left.built);
   const share = figures?.measured && figures.main ? Math.min(0.6, Math.max(0.1, figures.main / figures.agents)) : FIT.share;
@@ -156,7 +171,7 @@ export function estimate({ plan, map, figures, rebuild = [] }) {
     const paths = [...left.oneOff, ...groups.flatMap((group) => group.left)];
     const R = paths.length;
     const U = groups.reduce((total, group) => total + group.unsaved, 0);
-    const spent = cost({ R, U, K: newKinds(paths, left.builtPaths), B }, figures);
+    const spent = cost({ R, U, K: newKinds(paths, left.builtPaths), B }, figures, together);
     const agents = sum(spent.tokens);
     const total = agents * (1 + share);
     const time = sum(spent.minutes);
@@ -231,11 +246,17 @@ export function offer(result, { figures, map, folder: where }) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (process.argv.includes('--help')) {
-    console.log("usage: node scripts/estimate.mjs [--project <folder>]   after a preview: writes estimate.json and prints the full build's offer");
+    console.log("usage: node scripts/estimate.mjs [--project <folder>] [--together <agents at once>]   after a preview: writes estimate.json and prints the full build's offer");
     process.exit(0);
   }
   const flag = process.argv.indexOf('--project');
   const project = resolve(flag === -1 ? '.' : process.argv[flag + 1]);
+  const at = process.argv.indexOf('--together');
+  const together = at === -1 ? FIT.together : Number(process.argv[at + 1]);
+  if (!Number.isInteger(together) || together < 1) {
+    console.error('estimate: --together takes a whole number of agents, 1 or more');
+    process.exit(2);
+  }
   const read = (file) => {
     try {
       return JSON.parse(readFileSync(join(project, file), 'utf8'));
@@ -251,7 +272,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   }
   const record = read('run.json');
   const figures = previewFigures(record, agentLines(project), (map.pages ?? []).filter((page) => page.state === 'saved').length);
-  const result = estimate({ plan, map, figures });
+  const result = estimate({ plan, map, figures, together });
   const words = offer(result, { figures, map, folder: currentRun(record)?.run.kind === 'full-build' ? null : project });
   const round = (value) => Math.round(value * 10) / 10;
   const steps = (values) => Object.fromEntries(Object.entries(values).map(([key, value]) => [key, round(value)]));

@@ -1,16 +1,18 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { duration, durations, estimate, millions, offer, previewFigures } from './estimate.mjs';
+import { cost, duration, durations, estimate, millions, offer, previewFigures } from './estimate.mjs';
 
 const site = 'https://www.example.com';
-const STEPS = ['photos', 'plan', 'foundation', 'write', 'build', 'fact-check'];
+// The three real previews below ran before the plan step took in the shared files: `foundation` was a step then.
+const OLDER = ['photos', 'plan', 'foundation', 'write', 'build', 'fact-check'];
+const NOW = ['photos', 'plan', 'write', 'build', 'fact-check'];
 
 /**
  * A preview as its files hold it: `built` paths, one-off `stubs`, and `groups` of { id, pattern, decision, saved,
  * listed, stubs }; with its run record built from tokens (millions) and minutes by step, as its agents used them.
  */
-function preview({ built, stubs, groups = [], tokens, minutes, factRuns = 1, saved, captureSeconds, previewMinutes }) {
+function preview({ built, stubs, groups = [], steps = OLDER, tokens, minutes, factRuns = 1, saved, captureSeconds, previewMinutes, beside = 0 }) {
   const plan = { preview: true, pages: [], groups: groups.map((group) => ({ id: group.id, decision: group.planDecision ?? group.decision, plan: '...' })) };
   const map = { captured: '2026-12-07T02:00:00.000Z', groups: [], pages: [] };
   for (const path of built) {
@@ -39,12 +41,16 @@ function preview({ built, stubs, groups = [], tokens, minutes, factRuns = 1, sav
       pages: { built: built.length, stubs: stubs.length, saved },
     }],
   };
+  // One step after another, from minute 10; the fact check `beside` minutes before the build ends.
   const lines = [];
-  STEPS.forEach((step, at_) => {
+  let clock = 10;
+  steps.forEach((step, at_) => {
     const runs = step === 'fact-check' ? factRuns : 1;
+    if (step === 'fact-check') clock -= beside;
     for (let run = 0; run < runs; run++) {
-      lines.push({ run: 1, agent: step, id: `${step}-${run}`, started: at(10 + at_), ended: at(10 + at_ + minutes[at_] / runs), input: 0, cacheWrite: 0, cacheRead: (tokens[at_] * 1e6) / runs, output: 0 });
+      lines.push({ run: 1, agent: step, id: `${step}-${run}`, started: at(clock), ended: at(clock + minutes[at_] / runs), input: 0, cacheWrite: 0, cacheRead: (tokens[at_] * 1e6) / runs, output: 0 });
     }
+    clock += minutes[at_] / runs;
   });
   return { plan, map, figures: previewFigures(record, lines) };
 }
@@ -62,7 +68,7 @@ const builder = () => preview({
   ],
   tokens: [1.7, 4.5, 15.7, 11.3, 4.6, 5.2], minutes: [6.5, 6.7, 13.5, 10.3, 9.5, 7.0], factRuns: 2, saved: 87, captureSeconds: 7.8, previewMinutes: 56,
 });
-const painter = () => preview({
+const painterRun = {
   built: ['/', '/about-us/', '/contact/', '/services/', '/services/residential/', '/services/commercial/', '/services/colour/', '/gallery/', '/testimonials/', '/faqs/', '/services-area/', '/blog/'],
   // Its 24 posts are one-off pages, and none was built.
   stubs: [...Array.from({ length: 24 }, (_, at) => `/blog/post-${at}/`), '/services/tiling/', '/services/roofs/', '/services/strata/', '/privacy-policy/'],
@@ -71,7 +77,8 @@ const painter = () => preview({
     { id: 'services', pattern: '/services/*/*', decision: 'sample', saved: 5, listed: 15, stubs: 5, path: (at) => `/services/residential/room-${at}/` },
   ],
   tokens: [1.8, 2.7, 3.4, 8.2, 6.9, 8.3], minutes: [4.4, 4.9, 4.6, 5.4, 9.9, 8.0], saved: 55, captureSeconds: 3.8, previewMinutes: 40,
-});
+};
+const painter = () => preview(painterRun);
 const salon = () => preview({
   built: ['/', '/about-us/', '/contact-us/'],
   stubs: ['/privacy-policy/'],
@@ -91,6 +98,10 @@ test("a builder: the blog groups left out, then both rebuilt", () => {
   assert.deepEqual([both.pages, both.write, both.kinds, both.capture], [138, 140, 1, 79]);
   range(both.total, 245, 255); // 250M (175–375M)
   range(both.time, 170, 200); // ~3 h
+  // 20 writers: four rounds at five agents at once, two at fifteen. The tokens are the same.
+  const wide = estimate({ plan, map, figures, rebuild: ['blog', 'blog-2'], together: 15 }).base;
+  assert.equal(wide.total, both.total);
+  assert.equal(wide.minutes.write, both.minutes.write / 2);
   assert.deepEqual(result.groups.map((group) => [group.id, group.pages, group.saved]), [['blog', 52, 5], ['blog-2', 37, 5]]);
   const words = offer(result, { figures, map, folder: '/work/builder' });
   assert.match(words, /This preview built 12 of the site's 71 pages\./);
@@ -119,6 +130,37 @@ test('a salon: its group is already whole, so only its stubs are left', () => {
   range(result.base.total, 37, 42); // by hand: 39M, taking one built page to revise where the estimate takes two
   range(result.base.time, 50, 60); // ~55 min
   assert.match(offer(result, { figures, map, folder: '/work/salon' }), /about 30–60M tokens and 40–80 minutes/);
+});
+
+test("a preview whose plan step drafted the shared files: the full build's plan is that step, and a new kind adds a custom component beside the writers", () => {
+  const older = painter();
+  // The painter again, its plan and foundation as one plan step, and no custom component.
+  const now = preview({ ...painterRun, steps: NOW, tokens: [1.8, 2.7 + 3.4, 8.2, 6.9, 8.3], minutes: [4.4, 4.9 + 4.6, 5.4, 9.9, 8.0] });
+  assert.deepEqual([older.figures.older, now.figures.older], [true, false]);
+  const [before, after] = [estimate(older).base, estimate(now).base];
+  assert.equal(after.kinds, 1);
+  assert.ok(!('foundation' in after.tokens) && !('foundation' in after.minutes));
+  assert.deepEqual([before.tokens.plan, after.tokens.plan, before.tokens.components, after.tokens.components].map((value) => Math.round(value * 10) / 10), [4.7, 6.1, 5, 5]);
+  range(after.agents - before.agents, 1.3, 1.5);
+  // The component outlasts the one round of writers: its minutes beyond theirs.
+  range(after.minutes.components, 3, 4);
+  range(after.minutes.plan - before.minutes.plan, -0.5, -0.3); // the preview's 9.5 minutes, where the older one takes its 4.9 and 5 for the update
+});
+
+test("a fact check that started while the preview's build looked: the full build counts only its minutes past the build", () => {
+  const older = painter();
+  assert.equal(older.figures.factBeside, 0, 'one step after the other');
+  const before = estimate(older).base;
+  const now = preview({ ...painterRun, beside: 6 });
+  assert.equal(now.figures.factBeside, 6);
+  const after = estimate(now).base;
+  assert.deepEqual(after.tokens, before.tokens, 'the same tokens');
+  // 30 pages to check, in two parts at once: 10.4 minutes, less the 6 the preview's 8 ran beside its build.
+  range(before.minutes['fact-check'], 10.3, 10.5);
+  range(after.minutes['fact-check'], 4.3, 4.5);
+  range(before.time - after.time, 5.9, 6.1);
+  // A short fact check (3 pages: 6.3 minutes) counts the preview's share past the build, a quarter, not 0.3 minutes.
+  range(cost({ R: 1, U: 0, K: 0, B: 12 }, now.figures).minutes['fact-check'], 1.5, 1.7);
 });
 
 test('nothing left to build, no usage recorded, and a catalogue from a feed', () => {

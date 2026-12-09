@@ -2,11 +2,13 @@
 /**
  * Checks plan.json against the capture, so a plan cannot quietly lose a page or a job: every one-off address is a
  * page or a redirect, every form, booking system, download, login, map and add-on a visitor uses has a place or a stated reason to go,
- * and every path, check and block the plan names exists.
+ * and every path, check and block the plan names exists. Each custom component names the pages that place it and its
+ * block's id and title, so the writers place the block while the components step writes the component.
  *
  * A preview's plan (`"preview": true`) builds only the main pages. Each other page is a stub (`"stub": true`, with
  * a `name`): it keeps its address and its sources, is in no writer batch, and is built as a page that says it is
- * not built yet.
+ * not built yet. The rest is the full build's: a preview needs no redirect, no group's `plan` or `redirectTo`, and
+ * no address the capture did not save.
  *
  * A full build carrying on from a preview keeps the preview's plan as plan-preview.json. Every page the preview had
  * is still a page or a redirect, and each page it built is `"carried": true`. A carried page is in no writer batch
@@ -14,9 +16,14 @@
  *
  * A page's `from` may name a source with no address: `capture/<name>.txt` by its name (`answers`, `gbp`).
  *
+ * A built fixed page whose job is not the site's booking (a shop, gift cards) may name its own main button,
+ * `action: { label, href }`: a built page of the plan, or a link the capture holds. Its job is then not an enquiry,
+ * so it is not shaped by `enquiry-step-on-page`.
+ *
  * `region` is the business's country, as a two-letter code in lower case (`au`, `us`, `uk`, `nz`), or `eu` for a
- * member state of the European Union. The agents read `references/legal/<region>.md`; where there is none yet, the
- * check says so, and the run holds to inventing no claims.
+ * member state of the European Union. Its rules are `references/legal/<region>/`, one file a section, with an index
+ * (`<region>.md`). `legal` names the sections that apply to the business, `every-business` among them, and the agents
+ * read only those. Where the region has no reference yet, the check says so, and the run holds to inventing no claims.
  *
  *   node scripts/check-plan.mjs [--capture <folder>] [--plan <file>]
  */
@@ -24,6 +31,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { capturedLinks, linkKey } from './capture/links.mjs';
 import { namedSources, sourceName } from './capture/sources.mjs';
 
 export const BLOCKS = ['split', 'picker', 'cards', 'reviews', 'steps', 'photos', 'area', 'faqs', 'contact', 'map', 'cart', 'wishlist', 'account', 'people', 'badges', 'service-area', 'custom'];
@@ -65,11 +73,11 @@ export function openingPhotos(text) {
   return openers;
 }
 
-export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => true, photosText = null, previewPlan = null, named = new Set(), regions = null }) {
+export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => true, photosText = null, previewPlan = null, named = new Set(), regions = null, links = null }) {
   const problems = [];
   const list = (key) => (Array.isArray(plan[key]) ? plan[key] : (problems.push(`"${key}" is missing or is not a list`), []));
   const pages = list('pages');
-  const redirects = list('redirects');
+  const redirects = plan.preview && plan.redirects === undefined ? [] : list('redirects');
   const jobs = list('jobs');
   const batches = list('writerBatches');
   const planGroups = Array.isArray(plan.groups) ? plan.groups : [];
@@ -78,6 +86,16 @@ export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => t
   for (const key of ['site', 'industry']) if (typeof plan[key] !== 'string' || !plan[key]) problems.push(`"${key}" is missing`);
   if (typeof plan.regulatedHealth !== 'boolean') problems.push('"regulatedHealth" must be true or false');
   if (!REGION.test(plan.region ?? '')) problems.push('"region" is the business\'s country as two letters in lower case: au, us, uk (the United Kingdom, not gb), eu (a member state of the EU), or another (nz, ca)');
+  // The region's rules that apply: each a section of references/legal/<region>/.
+  const sections = regions?.get(plan.region);
+  if (sections) {
+    const names = [...sections].sort().join(', ');
+    if (!Array.isArray(plan.legal) || !plan.legal.length) problems.push(`"legal" is missing: the sections of references/legal/${plan.region}/ that apply to the business (${names})`);
+    else {
+      for (const name of plan.legal) if (!sections.has(name)) problems.push(`"legal" names "${name}", no section of references/legal/${plan.region}/ (${names})`);
+      if (sections.has('every-business') && !plan.legal.includes('every-business')) problems.push('"legal" leaves out "every-business": it applies to every business');
+    }
+  } else if (regions && plan.legal?.length) problems.push(`"legal" names sections, but region "${plan.region}" has no reference yet: leave it empty`);
   const brand = plan.brand ?? {};
   if (!brand.logo || !fileExists(brand.logo)) problems.push(`brand.logo ${brand.logo ? `names a file that is not there: ${brand.logo}` : 'is missing'}`);
   for (const key of ['action', 'accent']) if (!HEX.test(brand[key] ?? '')) problems.push(`brand.${key} must be a colour like #1a2b3c`);
@@ -110,7 +128,6 @@ export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => t
     }
     for (const id of page.checks ?? []) if (!checkIds.has(id)) problems.push(`${label}: no check is called "${id}"`);
     for (const block of page.blocks ?? []) if (!BLOCKS.includes(block)) problems.push(`${label}: no block is called "${block}"`);
-    if (page.blocks?.includes('custom') && !plan.custom?.length) problems.push(`${label}: plans a custom block, but "custom" names no component`);
     if (page.blocks?.includes('reviews') && plan.regulatedHealth) problems.push(`${label}: plans reviews, which a regulated health business may not show`);
     if (page.photo) {
       if (!fileExists(`capture/images/${page.photo}`)) problems.push(`${label}: "photo" names a file that is not in capture/images/: ${page.photo}`);
@@ -170,10 +187,10 @@ export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => t
     const covered = paths.has(path) || usedAsSource.has(path) || redirected.has(path) || (record.servedAt && (paths.has(pathOf(record.servedAt)) || usedAsSource.has(pathOf(record.servedAt))));
     if (usedAsSource.has(path) && !paths.has(path)) merged++;
     if (covered) continue;
-    if (record.state === 'saved') problems.push(`${record.url} is in the capture but not in the plan: make it a page, a source ("from") or a redirect`);
-    else if (!notes.includes(path) && !notes.includes(record.url)) problems.push(`${record.url} (${record.state}${record.why ? `: ${record.why}` : ''}) is not in the plan: redirect it, or name it in "risks" or "owner"`);
+    if (record.state === 'saved') problems.push(`${record.url} is in the capture but not in the plan: make it ${plan.preview ? 'a page, a stub or a source ("from")' : 'a page, a source ("from") or a redirect'}`);
+    else if (!plan.preview && !notes.includes(path) && !notes.includes(record.url)) problems.push(`${record.url} (${record.state}${record.why ? `: ${record.why}` : ''}) is not in the plan: redirect it, or name it in "risks" or "owner"`);
   }
-  for (const path of usedAsSource) {
+  for (const path of plan.preview ? [] : usedAsSource) {
     const group = captured.get(path)?.group;
     if (!paths.has(path) && !redirected.has(path) && (!group || rebuilt.has(group))) problems.push(`${path} is folded into another page, so it needs a redirect to that page`);
   }
@@ -194,6 +211,7 @@ export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => t
     const planned = planGroups.find((entry) => entry.id === group.id);
     if (!planned) problems.push(`group "${group.id}" (${group.count} pages) is not in "groups"`);
     else if (planned.decision !== group.decision) problems.push(`group "${group.id}": the capture says "${group.decision}", the plan says "${planned.decision}"`);
+    else if (plan.preview) continue; // What a full build does with the group is the full build's to plan.
     else if (!planned.plan) problems.push(`group "${group.id}": "plan" is missing`);
     else if (group.decision === 'none' && !paths.has(pathOf(planned.redirectTo ?? ''))) problems.push(`group "${group.id}" is left out, so "redirectTo" must name the page its addresses go to`);
   }
@@ -226,6 +244,38 @@ export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => t
   for (const path of plan.navServices ?? []) built(path, '"navServices"');
   if ((plan.navServices ?? []).length > 5) problems.push('"navServices" lists more than five pages');
   for (const gap of plan.serviceGap ?? []) if (gap.page) known(gap.page, `serviceGap "${gap.service}"`);
+  // Each custom component names the pages that place it and its block's id and title, so the writers place the block
+  // while the components step writes the component.
+  const placed = new Set();
+  for (const entry of Array.isArray(plan.custom) ? plan.custom : []) {
+    const label = `custom "${entry.name ?? '(no name)'}"`;
+    if (!/^[A-Z][A-Za-z0-9]*$/.test(entry.name ?? '')) problems.push(`${label}: "name" is the component's name, in PascalCase (ClassTimetable)`);
+    for (const key of ['why', 'id', 'title']) if (typeof entry[key] !== 'string' || !entry[key].trim()) problems.push(`${label}: "${key}" is missing`);
+    if (!Array.isArray(entry.pages) || !entry.pages.length) problems.push(`${label}: "pages" lists the pages whose custom block places it`);
+    for (const path of Array.isArray(entry.pages) ? entry.pages : []) {
+      if (!known(path, `${label} "pages"`)) continue;
+      if (stubs.has(pathOf(path))) problems.push(`${label} "pages" names ${path}, which is a stub: no block of it is built`);
+      placed.add(pathOf(path));
+    }
+  }
+  for (const page of pages) {
+    if (page.blocks?.includes('custom') && !page.stub && typeof page.path === 'string' && !placed.has(pathOf(page.path))) problems.push(`page ${page.path}: plans a custom block, but no "custom" entry lists the page in "pages"`);
+  }
+  // A page's own main button: the business's own link, or a built page of the plan.
+  for (const page of pages.filter((entry) => entry.action !== undefined && typeof entry.path === 'string')) {
+    const label = `page ${page.path}`;
+    const { label: words, href } = page.action ?? {};
+    if (page.kind !== 'page' || page.stub) problems.push(`${label}: "action" is for a built page of kind "page" whose job is not the site's booking`);
+    if (typeof words !== 'string' || !words.trim() || typeof href !== 'string' || !href.trim()) {
+      problems.push(`${label}: "action" is { "label", "href" }`);
+      continue;
+    }
+    if (/^https?:\/\//i.test(href)) {
+      if (links && !links.has(linkKey(href))) problems.push(`${label}: "action" goes to ${href}, which the capture does not hold: use the business's own link, as the capture has it`);
+    } else if (!href.startsWith('/')) problems.push(`${label}: "action" goes to a page of the plan (/path/) or the business's own link (https://...)`);
+    else if (known(href.split('#')[0], `${label} "action"`) && stubs.has(pathOf(href.split('#')[0]))) problems.push(`${label}: "action" goes to ${href}, which is a stub`);
+    if ((page.checks ?? []).includes('enquiry-step-on-page')) problems.push(`${label}: its job is its "action", not an enquiry: drop "enquiry-step-on-page"`);
+  }
   const batched = new Map();
   for (const path of batches.flat()) if (known(path, '"writerBatches"')) batched.set(pathOf(path), (batched.get(pathOf(path)) ?? 0) + 1);
   const revised = new Set(pages.filter((page) => page.carried && page.revise && typeof page.path === 'string').map((page) => pathOf(page.path)));
@@ -248,6 +298,18 @@ export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => t
     problems,
     counts: { pages: pages.length, kept, new: pages.length - kept, merged, redirected: redirects.length, stubs: stubs.size, preview: plan.preview === true, carried: carried.size, revised: revised.size, reference: regions && REGION.test(plan.region ?? '') ? regions.has(plan.region) : null },
   };
+}
+
+/** Each region with a reference (`<region>.md`, its index) -> the names of its sections (`<region>/<name>.md`). */
+export function legalSections(folder) {
+  const regions = new Map();
+  if (!folder || !existsSync(folder)) return regions;
+  for (const index of readdirSync(folder).filter((name) => name.endsWith('.md'))) {
+    const region = index.slice(0, -3);
+    const dir = resolve(folder, region);
+    regions.set(region, new Set(existsSync(dir) ? readdirSync(dir).filter((name) => name.endsWith('.md')).map((name) => name.slice(0, -3)) : []));
+  }
+  return regions;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -283,7 +345,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     photosText: existsSync(resolve(dirname(planFile), 'photos.txt')) ? readFileSync(resolve(dirname(planFile), 'photos.txt'), 'utf8') : null,
     previewPlan: existsSync(resolve(dirname(planFile), 'plan-preview.json')) ? read(resolve(dirname(planFile), 'plan-preview.json')) : null,
     named: new Set(namedSources(capture).keys()),
-    regions: new Set(legal ? readdirSync(legal).filter((name) => name.endsWith('.md')).map((name) => name.slice(0, -3)) : []),
+    regions: legalSections(legal),
+    links: capturedLinks(capture),
   });
   if (problems.length) {
     console.error(`check-plan: ${problems.length} problem${problems.length === 1 ? '' : 's'}\n${problems.map((problem) => `  - ${problem}`).join('\n')}`);
@@ -291,6 +354,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   }
   const preview = counts.preview ? ` A preview: ${counts.pages - counts.stubs} built, ${counts.stubs ? `${counts.stubs} left as stubs` : 'no stubs (the preview is the whole site)'}.` : '';
   const after = counts.carried ? ` Carried from the preview: ${counts.carried} (${counts.revised} to revise); ${counts.pages - counts.carried} new; ${counts.pages - counts.carried + counts.revised} to write.` : '';
-  const reference = counts.reference === false ? ` No reference file for region "${plan.region}" yet (references/legal/${plan.region}.md): the agents hold to inventing no claims, and the finish says so.` : '';
+  const reference = counts.reference === false ? ` No reference for region "${plan.region}" yet (references/legal/${plan.region}/): the agents hold to inventing no claims, and the finish says so.` : '';
   console.log(`check-plan: ok. ${counts.pages} pages (${counts.kept} at their own address, ${counts.new} at a new one), ${counts.merged} merged into another page, ${counts.redirected} redirects.${preview}${after}${reference}`);
 }

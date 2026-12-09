@@ -1,21 +1,32 @@
 #!/usr/bin/env node
 /**
- * Drafts the mechanical half of a site's foundation from what the run already holds, so nobody copies it by hand:
+ * Drafts the mechanical half of the files every page shares, from what the run already holds, so nobody copies it by
+ * hand:
  *
  *   src/content/business.ts   the phone, email, address, social profiles, logo, reviews and enquiry form, from
  *                             capture/inventory.json, plan.json and reviews.json
+ *   src/content/data.ts       the menu (the plan's navServices, then the services page, and the links the original's
+ *                             header carries to another site for a job other than booking) and the footer's links
+ *                             (every page a visitor may want, legal pages included), labelled with the original's link
+ *                             words
+ *   src/content/related.ts    four cards a page: the plan's pinned pages, then the most relevant others. None for
+ *                             home, the contact page or a services page whose cards list every service
  *   src/app/theme.css         the plan's two brand colours as token values, each pair of text and ground at 4.5:1
  *   src/app/layout.tsx        the plan's two typefaces
  *   public/images/<logo>      the plan's logo file
+ *
+ * The plan step runs it once plan.json passes its check, then checks and settles the draft. In a preview, the menu
+ * and the related cards name built pages only, and the footer adds the legal stubs.
  *
  * It is a draft. Each value is copied, not judged: check it against the capture. What a script cannot decide is
  * written as TODO, which is not a value, so the typecheck fails until every one is settled. It prints each TODO and
  * each value to check with its reason, the theme's contrast, and the weights each face has in next/font.
  *
- * Once business.ts exists, the foundation is written: business.ts, theme.css and layout.tsx are left as they are
- * (a full build carrying on from a preview keeps its design). Only the logo is copied again.
+ * Once business.ts exists, the shared files are written: every file is left as it is (a full build carrying on from a
+ * preview keeps its design), and it prints the plan's pages that data.ts and related.ts do not name yet. Only the
+ * logo is copied again.
  *
- *   node scripts/foundation.mjs [--project <folder>] [--force]     --force writes all three again
+ *   node scripts/foundation.mjs [--project <folder>] [--force]     --force writes all five again
  */
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
@@ -282,12 +293,65 @@ const SHORT_FORM = [
 ];
 
 const NETWORKS = { facebook: 'facebook', instagram: 'instagram', youtube: 'youtube', x: 'x', twitter: 'x', linkedin: 'linkedin', tiktok: 'tiktok' };
-const quote = (value) => `'${String(value).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n')}'`;
+const quote = (value) => {
+  const text = String(value).replace(/\\/g, '\\\\').replace(/\n/g, '\\n');
+  return text.includes("'") && !text.includes('"') ? `"${text}"` : `'${text.replace(/'/g, "\\'")}'`;
+};
 const literal = (value, indent = '  ') => {
   if (Array.isArray(value)) return `[${value.map((item) => literal(item, indent)).join(', ')}]`;
   if (value && typeof value === 'object') return `{ ${Object.entries(value).map(([key, item]) => `${/^[a-z_$][\w$]*$/i.test(key) ? key : quote(key)}: ${literal(item, indent)}`).join(', ')} }`;
   return typeof value === 'string' ? quote(value) : String(value);
 };
+
+/**
+ * A Google profile's reviews link without the map pin's coordinates, which can give away a street address the business
+ * does not publish: the path's `@<lat>,<lng>,<zoom>`, and the `!3d<lat>!4d<lng>` pair in its `data=`, each message
+ * around that pair counted down to match. Any other link is kept as it is.
+ */
+export function reviewsLink(url) {
+  let link;
+  try {
+    link = new URL(url);
+  } catch {
+    return url;
+  }
+  if (!/(^|\.)google\.[a-z.]+$/.test(link.hostname)) return url;
+  // `data=` is a flat list of `!<field><type><value>`; a message (`m`) holds the next <value> entries, nested ones too.
+  const parse = (tokens, at, count) => {
+    const nodes = [];
+    while (at < tokens.length && nodes.reduce((sum, node) => sum + node.size, 0) < count) {
+      const token = tokens[at++];
+      const message = /^(\d+)m(\d+)$/.exec(token);
+      if (!message) nodes.push({ token, size: 1 });
+      else {
+        const [children, next] = parse(tokens, at, Number(message[2]));
+        at = next;
+        nodes.push({ field: message[1], children, size: 1 + children.reduce((sum, node) => sum + node.size, 0) });
+      }
+    }
+    return [nodes, at];
+  };
+  const isPin = (node) => node.children?.length === 2 && /^3d/.test(node.children[0].token ?? '') && /^4d/.test(node.children[1].token ?? '');
+  const write = (nodes) =>
+    nodes
+      .filter((node) => !isPin(node))
+      .map((node) => {
+        if (!node.children) return `!${node.token}`;
+        const inner = write(node.children);
+        return `!${node.field}m${inner.split('!').length - 1}${inner}`;
+      })
+      .join('');
+  const segments = link.pathname
+    .split('/')
+    .filter((segment) => !/^@-?\d+(\.\d+)?,-?\d+(\.\d+)?(,[\d.]+[a-z]+)?$/i.test(segment))
+    .map((segment) => {
+      if (!segment.startsWith('data=')) return segment;
+      const tokens = segment.slice('data='.length).split('!').slice(1);
+      return `data=${write(parse(tokens, 0, Infinity)[0])}`;
+    });
+  for (const key of ['ll', 'sll']) link.searchParams.delete(key);
+  return `${link.origin}${segments.join('/')}${link.search}${link.hash}`;
+}
 
 /** business.ts as a draft. `facts` is what the caller read: the plan, the inventory, the reviews and the logo's size. */
 export function businessTs({ plan, inventory, reviews, logo }) {
@@ -336,8 +400,13 @@ export function businessTs({ plan, inventory, reviews, logo }) {
     `  regulatedHealth: ${Boolean(plan.regulatedHealth)},`,
   ];
   if (reviews && !plan.regulatedHealth) {
-    out.push('  // Google reviews, word for word as collected (reviews.json). Give each its `about`: the service or category pages', '  // it is plainly about, read one by one. A review about the business in general has none.', '  reviews: {', `    rating: ${reviews.rating},`, `    count: ${reviews.count},`, `    url: ${quote(reviews.url)},`, '    fiveStar: [');
-    for (const review of reviews.fiveStar ?? []) out.push(`      { author: ${quote(review.author)}, date: ${quote(review.date)}, text: ${quote(review.text)}${review.about?.length ? `, about: ${literal(review.about)}` : ''} },`);
+    out.push('  // Google reviews, word for word as collected (reviews.json). An `about: TODO` is followed by what the review is about,', "  // in its own words: make it the service or category pages that is, read one by one, or delete it where no page is.", '  reviews: {', `    rating: ${reviews.rating},`, `    count: ${reviews.count},`, `    url: ${quote(reviewsLink(reviews.url))},`, '    fiveStar: [');
+    for (const review of reviews.fiveStar ?? []) {
+      // reviews.json gives a review's subject in its own words; its pages are the plan's to name.
+      const said = typeof review.about === 'string' ? review.about.replace(/\s+/g, ' ').trim() : '';
+      const about = said ? `, about: TODO, }, // ${said}` : `${review.about?.length ? `, about: ${literal(review.about)}` : ''} },`;
+      out.push(`      { author: ${quote(review.author)}, date: ${quote(review.date)}, text: ${quote(review.text)}${about}`);
+    }
     out.push('    ],', '  },');
   }
   out.push('  enquiryForm: {');
@@ -361,7 +430,335 @@ export function layoutWithFonts(source, brand) {
     .replace(/const body = \w+\(/, `const body = ${body}(`);
 }
 
-/** Drafts the foundation in `project`. Returns what it wrote, the logo and the TODO lines left, or `missing`. */
+// -- the menu, the footer and the related block -----------------------------------------------------------------
+
+/** An address as a path to compare: no host, no query, no trailing slash. */
+export function pathKey(address) {
+  try {
+    return decodeURI(new URL(address, 'https://site.invalid').pathname).replace(/\/+$/, '') || '/';
+  } catch {
+    return String(address).replace(/[?#].*$/, '').replace(/\/+$/, '') || '/';
+  }
+}
+const lastPart = (path) => pathKey(path).split('/').pop().replace(/\.\w+$/, '');
+const folderOf = (path) => {
+  const parts = pathKey(path).split('/').filter(Boolean);
+  return parts.length >= 2 ? parts[0] : '';
+};
+
+/** Link words as a menu shows them: an all-capitals label in sentence case. */
+export function tidyLabel(text) {
+  const clean = String(text ?? '').replace(/\s+/g, ' ').replace(/[\s:»›→>]+$/, '').trim();
+  if (/[a-z]/.test(clean) || !/[A-Z]/.test(clean)) return clean;
+  return (clean.charAt(0) + clean.slice(1).toLowerCase()).replace(/\bfaq(s?)\b/gi, 'FAQ$1');
+}
+
+const GENERIC = /^(\(no text\)|read more|learn more|more|more info|find out more|see more|view more|view all|click here|here|go)$/i;
+/** A capture line that is one link: its role (`[li]`, `[li, hidden]`), its words, then `-> address`. */
+const LINK_LINE = /^(?:\[[^\]]+\] )?(.+?) -> (\S+)$/;
+
+/**
+ * The words the original links each of its own pages with, in the order first met: path -> words. `texts` are the
+ * capture's text files (shared.txt first, so the menu's words win), `host` the original's.
+ */
+export function linkWords(texts, host) {
+  const words = new Map();
+  let home = false;
+  for (const text of texts) {
+    for (const line of String(text ?? '').split('\n')) {
+      const match = LINK_LINE.exec(line.trim());
+      if (!match) continue;
+      let url;
+      try {
+        url = new URL(match[2]);
+      } catch {
+        continue;
+      }
+      if (!/^https?:$/.test(url.protocol) || url.hostname.replace(/^www\./, '') !== host) continue;
+      const label = tidyLabel(match[1]);
+      const key = pathKey(url.pathname);
+      if (key === '/' && /^home$/i.test(label)) home = true;
+      if (!label || label.length > 40 || GENERIC.test(label) || words.has(key)) continue;
+      words.set(key, label);
+    }
+  }
+  return { words, home };
+}
+
+const SOCIAL = /(^|\.)(facebook|instagram|youtube|twitter|x|linkedin|tiktok|pinterest)\.com$|(^|\.)youtu\.be$/i;
+const BOOKING = /\b(book|booking|bookings|appointments?|reserv\w*)\b/i;
+
+/**
+ * The links the original's header carries to another site for a job other than booking (an online store, gift
+ * cards), in its order: `{ label, href }`. Booking is the header's button, and a social profile the footer's.
+ */
+export function headerLinks(text, host) {
+  const links = [];
+  let header = false;
+  for (const line of String(text ?? '').split('\n')) {
+    const section = /^--- (\w+) ---$/.exec(line.trim());
+    if (section) header = section[1] === 'header';
+    const match = header && LINK_LINE.exec(line.trim());
+    if (!match) continue;
+    let url;
+    try {
+      url = new URL(match[2]);
+    } catch {
+      continue;
+    }
+    const label = tidyLabel(match[1]);
+    if (!/^https?:$/.test(url.protocol) || url.hostname.replace(/^www\./, '') === host || SOCIAL.test(url.hostname)) continue;
+    if (!label || label.length > 40 || GENERIC.test(label) || BOOKING.test(label) || links.some((link) => link.href === match[2])) continue;
+    links.push({ label, href: match[2] });
+  }
+  return links;
+}
+
+// By the last part of a page's path, or its label written as one.
+const LEGAL = /(^|-)(privacy|terms|disclaimer|accessibility|refunds?|returns)(-|$)|polic(y|ies)|^legal(-|$)/i;
+const CONTACT = /^(contact(-?(us|me))?|get-in-touch|enquir(e|y|ies))$/i;
+const HUB = /^(our-)?(services|treatments|therapies|what-we-do)$/i;
+const slug = (text) => String(text ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+
+/**
+ * The plan's pages, each with what the menu, the footer and the related block need: its label, and whether it is the
+ * contact page, the services page (`hub`), a legal page or a page of a group; and the original's header links to
+ * other sites (`outside`). `capture` holds site-map.json (`map`) and the text files the original's link words come
+ * from (`texts`: shared.txt, then the home page's).
+ */
+export function sitePages(plan, { map = null, texts = [] } = {}) {
+  const host = new URL(plan.site).hostname.replace(/^www\./, '');
+  const { words, home } = linkWords(texts.slice(0, 1), host);
+  const more = linkWords(texts.slice(1), host).words;
+  const records = new Map();
+  for (const record of map?.pages ?? []) for (const address of [record.url, record.servedAt].filter(Boolean)) records.set(pathKey(address), record);
+  const menuOrder = [...words.keys()];
+  // A title's own part, not the one most titles carry (the business's name).
+  const parts = (title) => String(title ?? '').split(/\s+[|–—-]\s+/).map((part) => part.trim()).filter(Boolean);
+  const carried = new Map();
+  for (const record of map?.pages ?? []) for (const part of new Set(parts(record.title))) carried.set(part, (carried.get(part) ?? 0) + 1);
+  const titleOf = (record) => parts(record?.title).find((part) => carried.get(part) <= Math.max(2, (map?.pages ?? []).length * 0.3)) ?? '';
+  const pages = (plan.pages ?? []).filter((page) => typeof page.path === 'string').map((page, at) => {
+    const key = pathKey(page.path);
+    const record = records.get(key) ?? (page.from ?? []).map((address) => records.get(pathKey(address))).find(Boolean);
+    const fromPath = lastPart(page.path).replace(/[-_]+/g, ' ');
+    const label = page.name || words.get(key) || more.get(key) || titleOf(records.get(key)) || (fromPath ? fromPath.charAt(0).toUpperCase() + fromPath.slice(1) : 'Home');
+    return {
+      path: page.path,
+      kind: page.kind,
+      stub: Boolean(page.stub),
+      blocks: page.blocks ?? [],
+      at,
+      label,
+      group: Boolean(record?.group),
+      isNew: !records.has(key),
+      menu: menuOrder.indexOf(key),
+      contact: page.kind === 'page' && CONTACT.test(lastPart(page.path)),
+      legal: page.kind === 'page' && (LEGAL.test(lastPart(page.path)) || LEGAL.test(slug(label))),
+    };
+  });
+  const services = pages.filter((page) => page.kind === 'service');
+  for (const page of pages) {
+    const under = services.filter((service) => pathKey(service.path).startsWith(`${pathKey(page.path)}/`)).length;
+    page.hub = page.kind === 'page' && !page.contact && (HUB.test(lastPart(page.path)) || under >= 2);
+  }
+  return { pages, home, outside: headerLinks(texts.find((text) => /^--- header ---$/m.test(text ?? '')), host) };
+}
+
+const navLink = (page) => ({ label: page.label, href: page.path });
+const lower = (label) => label.split(' ').map((word) => (/^[A-Z0-9&'’-]{2,}$/.test(word) ? word : word.charAt(0).toLowerCase() + word.slice(1))).join(' ');
+
+/**
+ * The menu: the plan's navServices, then the services page; the other pages the original's menu links, in its order;
+ * the original's header links to another site, unless the menu names that job already; contact last.
+ */
+export function menuDraft({ pages, home, outside = [] }, plan) {
+  const shown = pages.filter((page) => !page.stub && !page.group);
+  const find = (path) => shown.find((page) => pathKey(page.path) === pathKey(path));
+  const hub = shown.find((page) => page.hub);
+  const listed = (plan.navServices ?? []).map(find).filter(Boolean);
+  const nav = home ? [{ label: 'Home', href: '/' }] : [];
+  if (listed.length) nav.push({ label: hub?.label ?? 'Services', href: hub?.path ?? '#services', items: [...listed.map(navLink), ...(hub ? [{ label: `All ${lower(hub.label)}`, href: hub.path }] : [])] });
+  else if (hub) nav.push(navLink(hub));
+  const top = shown.filter((page) => page.kind === 'page' && !listed.includes(page) && !page.hub && !page.contact && !page.legal && (page.menu !== -1 || page.isNew));
+  top.sort((a, b) => (a.menu === -1 ? Infinity : a.menu) - (b.menu === -1 ? Infinity : b.menu) || a.at - b.at);
+  const contact = shown.filter((page) => page.contact).map(navLink);
+  nav.push(...top.map(navLink));
+  const named = new Set([...nav, ...contact].flatMap((item) => [item, ...(item.items ?? [])]).map((item) => slug(item.label)));
+  nav.push(...outside.filter((link) => !named.has(slug(link.label))), ...contact);
+  return nav;
+}
+
+/** The footer's links: every service, navServices first, then every other page, home first, contact and the legal pages last. */
+export function footerDraft({ pages }, plan, nav) {
+  // In a preview, a stub is linked only where it is a legal page.
+  const shown = pages.filter((page) => !page.group && (!page.stub || page.legal));
+  const navAt = (page) => {
+    const at = nav.findIndex((item) => item.href === page.path);
+    return at === -1 ? Infinity : at;
+  };
+  const find = (path) => shown.find((page) => !page.stub && pathKey(page.path) === pathKey(path));
+  const listed = (plan.navServices ?? []).map(find).filter(Boolean);
+  const services = [...new Set([...listed, ...shown.filter((page) => page.kind === 'service' && !page.stub)])];
+  const hub = shown.find((page) => page.hub);
+  const others = shown.filter((page) => !services.includes(page) && !(services.length && page === hub));
+  const last = (page) => (page.kind === 'home' ? 0 : page.legal ? 3 : page.contact ? 2 : 1);
+  others.sort((a, b) => last(a) - last(b) || navAt(a) - navAt(b) || a.at - b.at);
+  const columns = [];
+  if (services.length) columns.push({ label: hub?.label ?? 'Services', links: [...services.map(navLink), ...(hub ? [{ label: `All ${lower(hub.label)}`, href: hub.path }] : [])] });
+  columns.push({ label: null, links: others.map((page) => (page.kind === 'home' ? { label: 'Home', href: page.path } : navLink(page))) });
+  return columns;
+}
+
+const wordSet = (text) => new Set(String(text ?? '').toLowerCase().match(/[a-z0-9]{4,}/g) ?? []);
+
+/**
+ * The related block's plan: four cards a page, the plan's pinned pages first, then the pages that share its folder or
+ * its words, the menu's services before other services, then the hub and the other pages; contact and legal pages
+ * last. None for home, the contact page or a services page whose cards list every service. Built pages only.
+ */
+export function relatedDraft({ pages }, plan) {
+  const linkable = pages.filter((page) => !page.stub && page.kind !== 'home');
+  const find = (path) => linkable.find((page) => pathKey(page.path) === pathKey(path));
+  const pinned = [...new Set((plan.pinned ?? []).map(find).filter(Boolean))];
+  const nav = (plan.navServices ?? []).map(pathKey);
+  const tier = (page) => (nav.includes(pathKey(page.path)) ? 0 : page.kind === 'service' ? 1 : page.hub ? 2 : 3);
+  const rank = (page) => tier(page) * 10000 + (tier(page) === 0 ? nav.indexOf(pathKey(page.path)) : page.at);
+  // A word most pages carry (the trade, the town) tells nothing.
+  const carried = new Map();
+  const own = new Map(linkable.map((page) => [page, wordSet(`${page.label} ${page.path}`)]));
+  for (const set of own.values()) for (const word of set) carried.set(word, (carried.get(word) ?? 0) + 1);
+  const score = (page, other) => {
+    const shared = [...own.get(page)].filter((word) => own.get(other).has(word) && carried.get(word) <= Math.max(2, linkable.length / 2)).length;
+    return (folderOf(page.path) && folderOf(page.path) === folderOf(other.path) ? 3 : 0) + 2 * Math.min(shared, 3);
+  };
+  const by = {};
+  const none = [];
+  for (const page of linkable) {
+    const skip = page.contact ? 'the contact page' : page.hub && page.blocks.includes('cards') ? 'its cards list every service' : null;
+    if (skip) {
+      none.push(`${page.path} (${skip})`);
+      continue;
+    }
+    const rest = linkable
+      .filter((other) => other !== page && !pinned.includes(other))
+      .map((other) => ({ other, late: other.contact || other.legal ? 1 : 0, score: score(page, other) }))
+      .sort((a, b) => a.late - b.late || b.score - a.score || rank(a.other) - rank(b.other))
+      .map((entry) => entry.other);
+    by[page.path] = [...pinned.filter((other) => other !== page), ...rest].slice(0, 4).map((other) => other.path);
+  }
+  const topics = Object.fromEntries([...new Set(Object.values(by).flat())].map((path) => [path, lower(find(path).label).replace(/ and /gi, ' & ')]));
+  return { topics, by, none };
+}
+
+const objectLines = (entries, indent) => entries.map(([key, value]) => `${indent}${quote(key)}: ${literal(value)},`);
+
+/** data.ts as a draft: the menu and the footer's links copied, and what needs the business's words left as TODO. */
+export function dataTs({ nav, columns, hub, social, badges, signup }) {
+  const linkLine = (link, indent) => `${indent}{ label: ${quote(link.label)}, href: ${quote(link.href)} },`;
+  const out = [
+    "import { defineSite, type SiteSettings } from '@/lib/site-content';",
+    '',
+    "import { business } from './business';",
+    "import { related } from './related';",
+    '',
+    '/**',
+    ' * DRAFT, written by `npm run foundation` from plan.json and the capture. The menu and the footer\'s links are',
+    " * copied, not judged: check each against the original's. A line that says TODO is not a value, so the typecheck",
+    ' * fails until it is settled. Delete this note when the file is checked.',
+    ' */',
+    'const settings: SiteSettings = {',
+    "  // The plan's navServices, then the services page; then the other pages the original's menu links, in its order, contact last. Each label is the original's link words, else the page's name or title: short, saying where it goes.",
+    '  nav: [',
+  ];
+  for (const item of nav) {
+    if (/^https?:/.test(item.href)) out.push("    // The original's header links here for a job other than booking: keep a way in as easy to find, or say why not in plan.json's owner.");
+    if (!item.items) {
+      out.push(linkLine(item, '    '));
+      continue;
+    }
+    out.push('    {', `      label: ${quote(item.label)},`, `      href: ${quote(item.href)},`, '      items: [', ...item.items.map((link) => linkLine(link, '        ')), '      ],', '    },');
+  }
+  out.push(
+    '  ],',
+    '  footer: {',
+    "    blurb: TODO, // what the business does and where, in a sentence or two of its own facts",
+    '    // Every page a visitor may want, legal pages included. In a preview, the built pages and the legal stubs.',
+    '    columns: [',
+  );
+  for (const column of columns) {
+    out.push('      {', column.label ? `        label: ${quote(column.label)},` : "        label: TODO, // this column's heading, in the site's words (\"The clinic\", \"Company\")", '        links: [', ...column.links.map((link) => linkLine(link, '          ')), '        ],', '      },');
+  }
+  out.push('    ],');
+  if (social) out.push("    social: true, // the inventory's social profiles: business.ts lists them");
+  if (badges) out.push(`    // photos.txt has ${badges} badge${badges === 1 ? '' : 's'}: footer.badges, and enquiry.badges where the original shows them by its form.`);
+  if (signup) out.push("    // The plan places a newsletter sign-up: footer.signup, in the original's words.");
+  out.push(
+    '  },',
+    '  services: {',
+    "    kicker: TODO, // the trust line over every service page's h1: the business's strongest reason to trust it that is true of every service",
+    ...(hub ? [`    crumb: { name: ${quote(hub.label)}, path: ${quote(hub.path)} },`] : []),
+    '  },',
+    '  panel: {',
+    "    title: TODO, // the call panel's heading, beside a page's words (\"Talk to a plumber\")",
+    '  },',
+    '  enquiry: {',
+    "    title: TODO, // the enquiry band's invitation on a fixed page; a service page's is \"Ask us about <its menuLabel>\"",
+    "    text: TODO, // the line under it: what the form asks for, and no promise the original does not make",
+    '  },',
+    '};',
+    '',
+    'export const site = defineSite({ business, settings, related });',
+    '',
+  );
+  return out.join('\n');
+}
+
+/** related.ts as a draft. */
+export function relatedTs({ topics, by, none }) {
+  return [
+    "import type { RelatedSettings } from '@/lib/site-content';",
+    '',
+    '/** DRAFT, written by `npm run foundation` from plan.json. Delete this note when the file is checked. */',
+    'export const related: RelatedSettings = {',
+    "  // Each card's page, by its menu label in lower case: the block's heading lists them (\"Hot water systems, gas fitting and the team\"). A name keeps its capitals.",
+    '  topics: {',
+    ...objectLines(Object.entries(topics), '    '),
+    '  },',
+    "  // Four cards a page: the plan's pinned pages, then those sharing its folder or words, the menu's services first.",
+    `  // None for home${none.length ? `, ${none.join(', ')}` : ''}: give none to a page whose own cards list every service.`,
+    '  by: {',
+    ...objectLines(Object.entries(by), '    '),
+    '  },',
+    '};',
+    '',
+  ].join('\n');
+}
+
+/** The menu, the footer and the related block, drafted from the plan and the capture in `project`. */
+export function sharedDraft(project, plan, inventory) {
+  const at = (...parts) => join(project, ...parts);
+  const text = (file) => (existsSync(at(file)) ? readFileSync(at(file), 'utf8') : '');
+  const map = existsSync(at('capture/site-map.json')) ? JSON.parse(text('capture/site-map.json')) : null;
+  const homeFile = (map?.pages ?? []).find((record) => pathKey(record.url) === '/')?.file;
+  const site = sitePages(plan, { map, texts: [text('capture/shared.txt'), homeFile ? text(`capture/${homeFile}`) : ''] });
+  const nav = menuDraft(site, plan);
+  const columns = footerDraft(site, plan, nav);
+  const related = relatedDraft(site, plan);
+  const badges = text('photos.txt').split('\n').filter((line) => line.split(' | ')[2]?.trim() === 'badge').length;
+  const signup = (plan.jobs ?? []).some((job) => job.new && /newsletter|sign[- ]?up|subscribe/i.test(`${job.job} ${job.new}`));
+  return {
+    data: dataTs({ nav, columns, hub: site.pages.find((page) => page.hub && !page.stub), social: (inventory.socials ?? []).some((entry) => NETWORKS[String(entry.network ?? '').toLowerCase()] && isProfile(entry.url)), badges, signup }),
+    related: relatedTs(related),
+    linked: [...new Set(columns.flatMap((column) => column.links.map((link) => link.href)))],
+    carded: Object.keys(related.by),
+  };
+}
+
+/** The paths `source` does not name, quoted as a path is. */
+export const unnamed = (source, paths) => paths.filter((path) => !source.includes(`'${path}'`) && !source.includes(`"${path}"`));
+
+/** Drafts the shared files in `project`. Returns what it wrote, the logo and the TODO lines left, or `missing`. */
 export function draft(project, { force = false } = {}) {
   const at = (...parts) => join(project, ...parts);
   const read = (file) => JSON.parse(readFileSync(at(file), 'utf8'));
@@ -381,10 +778,14 @@ export function draft(project, { force = false } = {}) {
   const logo = { src: `/images/${logoFile}`, width: size.width ?? 0, height: size.height ?? 0 };
 
   const kept = existsSync(at('src/content/business.ts')) && !force;
+  const inventory = read('capture/inventory.json');
+  const shared = sharedDraft(project, plan, inventory);
   if (!kept) {
     mkdirSync(at('src/content'), { recursive: true });
-    writeFileSync(at('src/content/business.ts'), businessTs({ plan, inventory: read('capture/inventory.json'), reviews: existsSync(at('reviews.json')) ? read('reviews.json') : null, logo }));
-    wrote.push('src/content/business.ts');
+    writeFileSync(at('src/content/business.ts'), businessTs({ plan, inventory, reviews: existsSync(at('reviews.json')) ? read('reviews.json') : null, logo }));
+    writeFileSync(at('src/content/data.ts'), shared.data);
+    writeFileSync(at('src/content/related.ts'), shared.related);
+    wrote.push('src/content/business.ts', 'src/content/data.ts', 'src/content/related.ts');
     writeFileSync(at('src/app/theme.css'), themeCss(plan.brand));
     wrote.push('src/app/theme.css');
     if (existsSync(at('src/app/layout.tsx'))) {
@@ -392,17 +793,28 @@ export function draft(project, { force = false } = {}) {
       wrote.push('src/app/layout.tsx');
     }
   }
-  const source = existsSync(at('src/content/business.ts')) ? readFileSync(at('src/content/business.ts'), 'utf8') : '';
-  const todo = (source.match(/: TODO,/g) ?? []).length;
-  const notes = draftNotes(source, { todoOnly: kept });
+  // Each content file's TODOs and values to check; once written, its TODOs alone, and the plan's pages it does not name.
+  const files = ['business.ts', 'data.ts', 'related.ts'].map((name) => {
+    const source = existsSync(at('src/content', name)) ? readFileSync(at('src/content', name), 'utf8') : '';
+    const left = !kept ? [] : name === 'data.ts' ? unnamed(source, shared.linked) : name === 'related.ts' ? unnamed(source, shared.carded) : [];
+    return { name, todo: (source.match(/: TODO,/g) ?? []).length, notes: draftNotes(source, { todoOnly: kept }), unnamed: source ? left : [] };
+  });
   const weights = !kept && wrote.includes('src/app/layout.tsx') ? fontWeights(project, [plan.brand.headingFont, plan.brand.bodyFont]) : null;
   const fonts = weights ? fontSummary(weights, askedWeights(readFileSync(at('src/app/layout.tsx'), 'utf8')), plan.brand) : null;
-  return { wrote, kept, logo: logoFile, sized: Boolean(size.width), todo, notes, theme: kept ? null : themeSummary(plan.brand), fonts };
+  return { wrote, kept, logo: logoFile, sized: Boolean(size.width), files, theme: kept ? null : themeSummary(plan.brand), fonts };
+}
+
+/** What a person reads of one content file: its TODOs, what to check, and the plan's pages it does not name yet. */
+export function fileReport({ name, todo, notes, unnamed: left }) {
+  const head = todo ? `${name}: ${todo} TODO to settle (the typecheck fails until each is)` : `${name}: no TODO left`;
+  const missing = !left.length ? '' : name === 'related.ts' ? `. No cards yet for ${left.join(', ')}` : `. It links none of ${left.join(', ')}: the menu and the footer may want them`;
+  const tail = notes.length ? (missing ? '. To check:' : ', and what to check:') : '.';
+  return [`${head}${missing}${tail}`, ...notes.map((note) => `  ${note}`)];
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (process.argv.includes('--help')) {
-    console.log('usage: node scripts/foundation.mjs [--project <folder>] [--force]   drafts business.ts, theme.css and the fonts from the plan and the inventory');
+    console.log('usage: node scripts/foundation.mjs [--project <folder>] [--force]   drafts business.ts, data.ts, related.ts, theme.css and the fonts from the plan and the capture');
     process.exit(0);
   }
   const flag = process.argv.indexOf('--project');
@@ -411,10 +823,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     console.error(`foundation: ${done.missing} is missing`);
     process.exit(2);
   }
-  const what = done.kept ? 'src/content/business.ts exists, so it, theme.css and layout.tsx are left as they are (--force writes them again)' : `drafted ${done.wrote.join(', ')}`;
+  const what = done.kept ? 'src/content/business.ts exists, so every file is left as it is (--force writes them again)' : `drafted ${done.wrote.join(', ')}`;
   const lines = [`foundation: ${what}; logo copied to public/images/${done.logo}${done.sized ? '' : ' (its size is not in the capture: set width and height)'}.`];
-  const settle = `business.ts: ${done.todo} TODO to settle (the typecheck fails until each is)${done.notes.length ? ', and what to check:' : '.'}`;
-  lines.push(done.todo || done.notes.length ? settle : 'business.ts: no TODO left.', ...done.notes.map((note) => `  ${note}`));
+  for (const file of done.files) lines.push(...fileReport(file));
   if (done.theme) lines.push(`theme.css: ${done.theme}`);
   if (done.fonts) lines.push(`layout.tsx: ${done.fonts}`);
   console.log(lines.join('\n'));

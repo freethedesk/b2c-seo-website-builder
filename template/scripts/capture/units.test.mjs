@@ -115,6 +115,15 @@ test('a page is read whole, whatever tags hold its words', () => {
   assert.ok(!text.includes('not page text'));
 });
 
+test('an email address Cloudflare hides is read as the address, and its link as a mailto: link', () => {
+  // hello@acme.test, coded with the key 1a.
+  const coded = '1a727f7676755a7b79777f346e7f696e';
+  const page = readPage(`<body><main><p>Email: <a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="${coded}">[email&#160;protected]</a></p>
+    <p><a href="/cdn-cgi/l/email-protection#${coded}">Email us now</a> or <span data-cfemail="zz">[email protected]</span></p></main></body>`, 'https://x.test/');
+  assert.deepEqual(page.pieces.map((piece) => piece.text), ['Email: hello@acme.test', 'Email us now or [email protected]']);
+  assert.deepEqual(page.links, ['Email us now -> mailto:hello@acme.test', 'hello@acme.test -> mailto:hello@acme.test']);
+});
+
 test('boxes side by side are separate words, and styled letters are one word', () => {
   const text = (html) => readPage(`<body>${html}</body>`, 'https://x.test/').pieces.map((piece) => piece.text);
   assert.deepEqual(text('<a href="/r/"><span>5.0</span><span>by our clients</span><span>Read reviews</span></a>'), ['5.0 by our clients Read reviews']);

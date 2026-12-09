@@ -53,11 +53,11 @@ Either makes a project folder and works through these stages in it:
 |---|---|
 | Capture | Lists every address, saves each page's words, images and documents, and finds the logo |
 | Inventory | Lists what the site does: forms, booking systems, downloads, maps, contact details |
-| Plan | Decides the new site's pages and addresses, the redirects, where every form and download ends up, and the brand direction. A check fails a plan that loses a page or a job |
-| Foundation | Writes what every page shares: the business's facts, the menu and footer, the theme and fonts |
+| Plan | Decides the new site's pages and addresses, the redirects, where every form and download ends up, and the brand direction; a check fails a plan that loses a page or a job. Then writes what every page shares: the business's facts, the menu and footer, the theme and fonts |
+| Custom components | Only where the plan names one: builds what the library has no block for, such as a class timetable, beside the writers |
 | Write | Writes the pages from the business's own words, several writers at once |
 | Build and look | Builds the site, runs the checks, then looks at the pages on a phone and a desktop and fixes what it sees |
-| Fact check | Ties every claim on the new site to the original's words. A check fails any quote it cannot find |
+| Fact check | Starts while the build looks. Ties every claim on the new site to the original's words and makes the clear-cut fixes, leaving what the owner must confirm. A check fails any quote it cannot find |
 | Hand-over | Tells you what the business must confirm, the decisions the plan made, what is not done, and the redirects for the host |
 | Legal pass (optional) | Offered at the end of a full build, and skipped unless you say yes. Works out which laws in the business's country reach its site, reads them that day from official sources, and lists concerns by number: the rule's exact words, a suggested change and the source. You pick which to apply. Not legal advice: it never says a site complies |
 
@@ -82,7 +82,33 @@ name is drawn as a wordmark.
 
 ## Install
 
-Not published yet.
+In Claude Code (2.1.275 or later):
+
+```
+/plugin install seo-website-redesign --marketplace ethanbetts63/seo-website-redesign
+```
+
+Or in two steps: `/plugin marketplace add ethanbetts63/seo-website-redesign`, then
+`/plugin install seo-website-redesign@seo-website-redesign`.
+
+**Updates:** a new version reaches you when its version number changes. Turn on auto-update for this marketplace in
+`/plugin` (Marketplaces), or run `/plugin marketplace update seo-website-redesign`, then `/reload-plugins`.
+
+## Settings
+
+Change these in `/plugin`: open the plugin on the Installed tab and choose **Configure**, or run
+`/plugin configure seo-website-redesign@seo-website-redesign`. They are also rows in `/config`. A change applies from
+the next session.
+
+| Setting | Default | What it does |
+|---|---|---|
+| Agents at once | 5 | The most agents a run has going at the same time, such as writers and fact-check parts. Claude Code allows at least 20; `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` raises that |
+| Model per step | none | `step=model` pairs, such as `write=sonnet, fact-check=opus`. Steps: `photos`, `plan`, `components`, `write`, `build`, `fact-check`, `legal`. A step not listed uses its agent's own model |
+| Effort per step | none | `step=effort` pairs (`low`, `medium`, `high`, `xhigh`, `max`), such as `plan=high`. A step not listed runs at its usual effort |
+| Preview page cap | 10 | The most pages a preview builds. The others wait for the full build |
+| Legal pass | offer | At the end of a full build: `offer` it (the answer defaults to no), run it `always`, or `never` |
+| Google reviews through Chrome | use | `use` reads the business's Google reviews in your browser when a browser tool such as Claude in Chrome is connected, `ask` asks you first, `skip` leaves them out |
+| Default country | none | Two letters (`au`, `us`, `uk`, `nz`; `eu` for an EU member state), for a site that doesn't make the business's country clear. With none, the plan picks the likeliest and the run asks you |
 
 ## What's in this repo
 
@@ -90,10 +116,10 @@ Not published yet.
 |---|---|
 | `.claude-plugin/` | The plugin manifest |
 | `commands/` | The slash commands: the instructions Claude follows. `redesign` for a whole site, `preview` for its main pages (start here), `new-site` for a business with no site |
-| `agents/` | The specialist agents: `photos`, `plan`, `foundation`, `write`, `build`, `fact-check`, and the optional `legal` pass |
+| `agents/` | The specialist agents: `photos`, `reviews`, `plan`, `components`, `write`, `build`, `fact-check`, and the optional `legal` pass |
 | `hooks/` | The hook that records each agent's token counts and times, for the estimate |
 | `scripts/` | `new-project.mjs`, which starts a project from the template (`--update <folder>` brings an older project's tools up to date), and the hook's script. Every other tool lives in `template/scripts/`, so it shares the site's one install |
-| `references/` | What the agents read during a run: the catalogue of checks, what a business's site may say in its country (`legal/`: Australia, the USA, the UK and the EU) and the style rules. Licensed CC BY 4.0 |
+| `references/` | What the agents read during a run: the catalogue of checks, what a business's site may say in its country (`legal/`: Australia, the USA, the UK and the EU, each an index and a file a section), the style rules, and the snippet the reviews step runs in the browser. Licensed CC BY 4.0 |
 | `template/` | The starter project every redesigned site is built from: the component library, the capture tool, the checks and the docs (`template/docs/`) |
 
 ## The template

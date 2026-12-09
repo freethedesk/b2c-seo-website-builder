@@ -11,6 +11,7 @@ import {
   LIBRARIES, LOGIN_TEXT, MAP_HOSTS, NOT_EMAIL, NOT_VISITOR, NOT_PHONE_BEFORE, NOT_PROFILE, PHONE, PLACEHOLDER, PO_BOX, SOCIAL_HOSTS,
   SHOPIFY_APPS, SPAM_TRAP, STATES, STOP, TRAP_LABEL,
 } from './inventory-lists.mjs';
+import { cloudflareEmail } from './read.mjs';
 
 export const THIN_WORDS = 150;
 const EMPTY_WORDS = 30;
@@ -68,18 +69,7 @@ const closest = (node, names) => ancestors(node).find((parent) => names.includes
 
 const rot13 = (text) => text.replace(/[a-z]/gi, (c) => String.fromCharCode(((c.charCodeAt(0) & 31) + 12) % 26 + 1 + (c.charCodeAt(0) & 96)));
 
-/** An address Cloudflare's email protection hid: the first byte is the key the rest are XORed with. */
-export function cloudflareEmail(hexed) {
-  const key = parseInt(hexed.slice(0, 2), 16);
-  if (Number.isNaN(key)) return '';
-  let out = '';
-  for (let i = 2; i + 2 <= hexed.length; i += 2) {
-    const code = parseInt(hexed.slice(i, i + 2), 16);
-    if (Number.isNaN(code)) return '';
-    out += String.fromCharCode(code ^ key);
-  }
-  return out;
-}
+export { cloudflareEmail };
 
 /** Every schema.org PostalAddress in a JSON-LD document, as one line. */
 function postalAddresses(node, out = []) {

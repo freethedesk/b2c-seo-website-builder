@@ -55,22 +55,22 @@ changing the sizes in `tokens.css`, run `npm run tokens:text-scale`.
 | Section rhythm | `py-section`, `py-section-tall`, `py-section-half` | a page section's own padding |
 | Radius | `rounded-*` | `2xs`, `xs`, `sm`, `md`, `lg`, `pill`, `circle` |
 | Shadow | `shadow-*` | `xs`, `s`, `m`, `l`, `xl` |
-| Weight | `font-*` | `normal`, `medium`, `semibold`, `control`, `strong`, `heavy`, `black` |
+| Weight | `font-*` | `normal` 400, `medium` 500, `semibold` 600, `control` and `strong` 700, `heavy` 800, `black` 900 |
 | Page rail | `site-shell` | the gutter and the content width, in one class |
 
 Other fixed values: `--tap-min` (44px, the smallest touch target), `--header-height` and `--header-height-lg`.
 
 ## Colour roles
 
-| Family | Roles |
-|---|---|
-| Surfaces | `surface-page`, `surface-muted`, `surface-tint`, `surface-tint-strong`, `surface-dark`, `surface-dark-soft`, `surface-dark-hover`, `surface-inverse` |
-| Text | `text-primary`, `text-secondary`, `text-control`, `text-muted`, `text-subtle`, `text-action`, `text-on-dark`, `text-on-dark-muted`, `text-on-dark-subtle`, `text-on-brand` |
-| Links in prose | `--link`, `--link-hover` |
-| Borders | `border-default`, `border-strong`, `border-focus`, `border-on-dark`, `border-on-dark-strong` |
-| Action and accent | `action-primary`, `accent`, `accent-on-dark`, `--eyebrow-accent` |
-| Feedback | `surface-`, `border-`, `fill-` and `text-` with `success`, `warning`, `danger` or `info` |
-| Focus | `--focus-ring`, `--ring-field` |
+| Family | Roles | Where they show |
+|---|---|---|
+| Surfaces | `surface-page`, `surface-muted`, `surface-tint`, `surface-tint-strong`, `surface-dark`, `surface-dark-soft`, `surface-dark-hover`, `surface-inverse` | `page`: the page, the header, the footer, cards and fields. `muted`: every other band, and the heroes under `--site-hero-bg`. `tint`: a hovered menu row, a table's head in prose. `tint-strong`: the `tint` band, a photo tile before it loads. `dark`: the info bar, the enquiry band, the call panel, the `dark` band, a closing tile. `dark-soft`, `dark-hover`: a card on a dark band. `inverse`: no library part; a custom one may use it |
+| Text | `text-primary`, `text-secondary`, `text-control`, `text-muted`, `text-subtle`, `text-action`, `text-on-dark`, `text-on-dark-muted`, `text-on-dark-subtle`, `text-on-brand` | `primary`: headings and body copy. `muted`: leads, labels, the footer. `subtle`: a person's note. `action`: phone numbers, the trail, a kicker. `on-dark-muted`: text on a dark band. `on-dark-subtle`: the info bar's separators. `on-brand`: text on the action colour |
+| Links in prose | `--link`, `--link-hover` | links in a page's words |
+| Borders | `border-default`, `border-strong`, `border-focus`, `border-on-dark`, `border-on-dark-strong` | `strong`: form fields |
+| Action and accent | `action-primary`, `accent`, `accent-on-dark`, `--eyebrow-accent` | `action-primary`: buttons, the menu's arrows. `accent`: the kicker's marker, the home hero's rule and the corner behind its photo, an inner hero's bottom edge, the questions' +, a rating's star. `accent-on-dark`: icons on a dark band. `--eyebrow-accent`: a kicker's words (default `text-action`) |
+| Feedback | `surface-`, `border-`, `fill-` and `text-` with `success`, `warning`, `danger` or `info` | |
+| Focus | `--focus-ring`, `--ring-field` | |
 
 As a class, the family comes after the property: `bg-surface-page`, `text-text-primary`, `border-border-default`.
 The doubled word is deliberate.
@@ -91,7 +91,7 @@ Beyond colours, a theme sets:
 
 | Setting | What it does | Default |
 |---|---|---|
-| `--font-body`, `--font-heading` | the two typefaces, loaded with next/font in `layout.tsx` | Arial |
+| `--font-body`, `--font-heading` | the two typefaces, loaded with next/font in `layout.tsx`: each with the weights the site uses that the face has (`npm run foundation` lists them). A variable face may leave `weight` out and loads its whole range | Arial |
 | `--weight-heavy`, `--weight-black` | heading weight | 800, 900 |
 | `--action-primary`, `--text-on-brand` | the filled button and its text | blue, white |
 | `--site-hero-size`, `--site-title-size` | the home h1 and every other page's h1 | the hero and display sizes |

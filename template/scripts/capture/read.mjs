@@ -30,6 +30,32 @@ const FORMATTING = new Set([
 
 export const squash = (text) => text.replace(/\s+/g, ' ').trim();
 
+/** An address Cloudflare's email protection hid: the first byte is the key the rest are XORed with. */
+export function cloudflareEmail(hexed) {
+  const key = parseInt(hexed.slice(0, 2), 16);
+  if (Number.isNaN(key)) return '';
+  let out = '';
+  for (let i = 2; i + 2 <= hexed.length; i += 2) {
+    const code = parseInt(hexed.slice(i, i + 2), 16);
+    if (Number.isNaN(code)) return '';
+    out += String.fromCharCode(code ^ key);
+  }
+  return out;
+}
+
+/** Cloudflare's email protection, undone: each address as a visitor sees it, and each link to it a mailto: link. */
+function showEmails($) {
+  $('[data-cfemail]').each((_, el) => {
+    const address = cloudflareEmail(el.attribs['data-cfemail']);
+    if (address.includes('@')) $(el).text(address);
+  });
+  $('a[href*="/cdn-cgi/l/email-protection"]').each((_, a) => {
+    const coded = a.attribs.href.split('#')[1] || a.attribs['data-cfemail'] || $(a).find('[data-cfemail]').attr('data-cfemail') || '';
+    const address = cloudflareEmail(coded);
+    if (address.includes('@')) a.attribs.href = `mailto:${address}`;
+  });
+}
+
 /* Hidden when the page opens, as far as its own markup says: a pop-up, a closed panel, a slide waiting its turn. */
 const HIDING = /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)/i;
 const hides = (node) => node.attribs.hidden !== undefined || HIDING.test(node.attribs.style ?? '');
@@ -266,9 +292,11 @@ function readFlow($, base, styled = new Map()) {
  * Everything one page says: `{ title, description, pieces, imageAlts, links, embeds, form, words, $ }`.
  * `drawn` is what the page showed once its scripts ran (drawn.mjs): its notices become pieces of their own
  * (`notice`) where the page as served lacks their words, and its background pictures are tied to the boxes they sit on.
+ * An email address Cloudflare hides is read as the address.
  */
 export function readPage(html, url, drawn = null) {
   const $ = cheerio.load(html);
+  showEmails($);
   const title = squash($('head > title').first().text() || $('title').not('svg title').first().text());
   const description = $('meta[name="description" i]').attr('content') ?? '';
 

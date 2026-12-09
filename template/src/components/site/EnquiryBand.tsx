@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 import { EnquiryForm } from '@/components/site/EnquiryForm';
 import { Icon } from '@/components/site/icons';
-import { ButtonRow, HEADING_FACE } from '@/components/site/sections';
+import { ButtonRow, HEADING_FACE, type ButtonLink } from '@/components/site/sections';
 import { bookingAction, bookingLink, phoneLines, type Business } from '@/lib/business';
 import { cn } from '@/lib/utils';
 
@@ -19,6 +19,7 @@ export function EnquiryBand({
   title,
   text,
   booking = true,
+  pageAction,
   defaultValues,
   id = 'enquiry',
   heading = true,
@@ -39,6 +40,8 @@ export function EnquiryBand({
   note?: string;
   /** False where the page already leads with the booking system (a contact page that embeds it). */
   booking?: boolean;
+  /** The page's own main action (a shop's "Shop online"): first and filled, with the booking button outlined after it. */
+  pageAction?: ButtonLink;
   /**
    * Answers the form starts with, by field name, where the page already knows them: a department's own name as the
    * topic of a shop's form ({ topic: 'Karaoke' }). Absent: every field starts blank.
@@ -50,7 +53,11 @@ export function EnquiryBand({
   if (!business.enquiryForm) return null;
   const link = bookingLink(business);
   const action = bookingAction(business);
-  const book = booking && link?.external && !action.callFirst ? link : undefined;
+  const book = booking && link?.external && !action.callFirst && link.href !== pageAction?.href ? link : undefined;
+  const buttons: ButtonLink[] = [
+    ...(pageAction ? [{ ...pageAction, kind: 'onDarkPrimary' as const }] : []),
+    ...(book ? [{ href: book.href, label: action.label, icon: action.icon, kind: pageAction ? ('onDark' as const) : ('onDarkPrimary' as const) }] : []),
+  ];
   const Title = heading ? 'h2' : 'p';
   return (
     <section id={id} data-area="enquiry" className="bg-surface-page py-section">
@@ -61,9 +68,9 @@ export function EnquiryBand({
               {title}
             </Title>
             <p className="mt-0 mb-l text-lead text-text-on-dark-muted">{text}</p>
-            {book && (
+            {buttons.length > 0 && (
               <div className="mb-l">
-                <ButtonRow buttons={[{ href: book.href, label: action.label, icon: action.icon, kind: 'onDarkPrimary' }]} />
+                <ButtonRow buttons={buttons} />
               </div>
             )}
             <Alternatives business={business} />

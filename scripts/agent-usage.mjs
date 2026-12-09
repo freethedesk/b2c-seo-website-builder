@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 /**
  * The plugin's SubagentStop hook (hooks/hooks.json). When one of this plugin's agents stops while a run is under way,
- * it appends one line to the project's run-agents.jsonl: the agent, its start and end, its replies, its tokens
- * (input, cache write, cache read, output) and its model, read from the agent's own transcript
- * (`agent_transcript_path`), each reply counted once. It also names the main session's transcript (`session`), from
- * which `npm run log` counts the main session's usage. It reads only token counts and times.
+ * it appends one line to the project's run-agents.jsonl: the agent, its start and end (once it has been resumed, the
+ * spans it worked, without the waits between), its replies, its tokens (input, cache write, cache read, output) and
+ * its model, read from the agent's own transcript (`agent_transcript_path`), each reply counted once. It also names
+ * the main session's transcript (`session`), from which `npm run log` counts the main session's usage. It reads only
+ * token counts and times.
  *
  * The project is the folder holding run.json: found from the folders the agent's prompt names, else from where it
  * runs. An agent from outside this plugin, or one with no run under way, is left alone.
@@ -76,17 +77,25 @@ export async function record(input, plugin = pluginName()) {
   const type = String(input?.agent_type ?? '');
   if (!type.startsWith(`${plugin}:`) || !input.agent_transcript_path || !existsSync(input.agent_transcript_path)) return null;
   // Loaded here, so that even a missing file is a quiet exit 0.
-  const { currentRun, readRun, usageOf } = await import('../template/scripts/run-log.mjs');
+  const { agentLines, currentRun, readRun, spansOf, usageOf } = await import('../template/scripts/run-log.mjs');
   const project = findProject(input, opening(input.agent_transcript_path));
   const current = project && currentRun(readRun(project));
   if (!current) return null;
   const { replies, input: tokensIn, cacheWrite, cacheRead, output, started, ended, model } = usageOf(input.agent_transcript_path);
+  // Resumed since it last stopped: the wait between is not work, so its spans are kept apart.
+  const before = input.agent_id ? agentLines(project).find((line) => line.id === input.agent_id) : null;
+  let spans = before?.spans;
+  if (before?.ended && ended > before.ended) {
+    const again = usageOf(input.agent_transcript_path, { since: new Date(Date.parse(before.ended) + 1).toISOString() }).started;
+    spans = [...spansOf(before), [again ?? ended, ended]];
+  }
   const line = {
     run: current.number,
     agent: type.slice(plugin.length + 1),
     id: input.agent_id ?? null,
     started,
     ended,
+    ...(spans ? { spans } : {}),
     replies,
     input: tokensIn,
     cacheWrite,

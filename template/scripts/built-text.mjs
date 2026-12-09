@@ -22,7 +22,7 @@
  *                  (no `revise`) and the same words as at the last check (.built/pages/) was checked then, so it leaves
  *                  the index, the copies and figures.txt. One whose words changed since is read again
  *   --changed      only the pages whose words changed since the last check (.built/pages/): after a change to a site
- *                  already checked, such as the legal pass's
+ *                  already checked, such as the build's look or the legal pass. It says whether the shared lines changed
  *   --parts <n>    more than n pages to check: split them into parts of n at most, each read by its own fact check.
  *                  .built/pairs/part-<k>.txt lists a part's pairs, its copies' sentences and its pages' figures
  *   --project <folder>   the project (default: the folder this script is in)
@@ -72,13 +72,14 @@ const pages = files.map((file) => {
 }).sort((a, b) => a.path.localeCompare(b.path));
 
 const out = join(project, '.built');
-// Each page's words at the last check, before they are written again.
+// Each page's words at the last check, and the shared lines, before they are written again.
 const before = new Map();
 if ((onlyNew || onlyChanged) && existsSync(join(out, 'index.json'))) {
   for (const [path, file] of Object.entries(JSON.parse(readFileSync(join(out, 'index.json'), 'utf8')))) {
     if (existsSync(join(out, file))) before.set(key(path), readFileSync(join(out, file), 'utf8'));
   }
 }
+const sharedBefore = existsSync(join(out, 'shared.txt')) ? readFileSync(join(out, 'shared.txt'), 'utf8') : '';
 rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, 'pages'), { recursive: true });
 const shared = sharedLines(pages);
@@ -99,7 +100,8 @@ const same = (page) => before.get(key(page.path)) === texts.get(key(page.path))?
 const unchanged = (page) => page.carried && !page.revise && same(page);
 const checked = (plan?.pages ?? []).filter((page) => !page.stub && !(onlyNew && unchanged(page)) && !(onlyChanged && same(page)));
 const changed = onlyNew ? checked.filter((page) => page.carried && !page.revise && texts.has(key(page.path))).length : 0;
-if (shared.size) writeFileSync(join(out, 'shared.txt'), tidy(renderShared(pages, shared, 'the built site')));
+const sharedText = shared.size ? tidy(renderShared(pages, shared, 'the built site')) : '';
+if (sharedText) writeFileSync(join(out, 'shared.txt'), sharedText);
 writeFileSync(join(out, 'index.json'), `${JSON.stringify(index, null, 1)}\n`);
 // Each page of the plan beside its sources. With --parts, an original is printed once in each part that names it.
 const partOf = new Map(checked.filter((page) => texts.has(key(page.path))).map((page, at) => [page.path, partSize ? Math.floor(at / partSize) + 1 : 1]));
@@ -146,7 +148,7 @@ console.log(
   `built-text: ${pages.length} pages -> .built/${shared.size ? ' (shared lines in .built/shared.txt)' : ''}${pairs ? `, ${pairs.text}` : ''}` +
     `${figures === null ? '' : `, ${figures.length} figures not in the capture (.built/figures.txt)`}` +
     `${onlyNew ? `, ${(plan?.pages ?? []).filter((page) => !page.stub).length - checked.length} carried pages left out (--new)${changed ? `, ${changed} carried pages read again: their words changed` : ''}` : ''}` +
-    `${onlyChanged ? `, ${checked.length} pages changed since the last check (--changed)` : ''}` +
+    `${onlyChanged ? `, ${checked.length} pages changed since the last check (--changed), ${sharedText === sharedBefore ? 'the shared lines as they were' : 'the shared lines changed'}` : ''}` +
     `${partSize ? (partCount > 1 ? `. ${partCount} parts: .built/pairs/part-1.txt to part-${partCount}.txt` : '. One part: no split') : ''}`,
 );
 
@@ -264,13 +266,17 @@ function writeFigures() {
   const digits = new Set([...captured.matchAll(/[+(\d][\d ()+-]{7,}\d/g)].map((match) => match[0].replace(/\D/g, '').replace(/^61/, '0')));
   const money = (text) => text.replace(/\$\s+/g, '$').replace(/(\d),(\d{3})/g, '$1$2').replace(/\.00\b/g, '');
   const moneyText = money(haystack);
+  // A figure keeps the spaces and the "+" inside it: "4 + weeks", "4+ weeks" and "4+weeks" are one figure, as are
+  // "10 %" and "10%".
+  const tight = (text) => text.replace(/(\d)\s*\+\s*/g, '$1+').replace(/(\d\+?)\s+(?=[a-z%])/g, '$1');
+  const tightText = tight(haystack);
   const KINDS = [
     ['phone', /(?:\+61\s?|\(?0)[2-478]\)?(?:[\s-]?\d){8}\b|\b1[38]00(?:[\s-]?\d){6}\b|\b13(?:[\s-]?\d){4}\b/g, (f) => digits.has(f.replace(/\D/g, '').replace(/^61/, '0'))],
     ['email', /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, (f) => haystack.includes(plain(f))],
     ['price', /\$\s?\d{1,3}(?:,\d{3})+(?:\.\d{2})?|\$\s?\d+(?:\.\d{2})?/g, (f) => moneyText.includes(money(plain(f))) || feedPrices.has(`$${Number(f.replace(/[$,\s]/g, ''))}`)],
-    ['percentage', /\b\d+(?:\.\d+)?\s?%/g, (f) => haystack.includes(plain(f)) || haystack.includes(plain(f).replace(/\s?%/, ' per cent'))],
+    ['percentage', /\b\d+(?:\.\d+)?\s?%/g, (f) => tightText.includes(tight(plain(f))) || haystack.includes(plain(f).replace(/\s?%/, ' per cent'))],
     ['year', /\b(?:19[5-9]\d|20[0-4]\d)\b/g, (f) => haystack.includes(f)],
-    ['duration', /\b\d+\+?\s?(?:minutes?|mins?|hours?|hrs?|days?|weeks?|months?|years?|yrs?)\b/gi, (f) => haystack.includes(plain(f))],
+    ['duration', /\b\d+(?:\s?\+)?\s?(?:minutes?|mins?|hours?|hrs?|days?|weeks?|months?|years?|yrs?)\b/gi, (f) => tightText.includes(tight(plain(f)))],
   ];
   const found = [];
   const pagesOfPlan = checked.map((entry) => [entry.path, texts.get(key(entry.path))?.text]).filter(([, text]) => text);
