@@ -9,6 +9,7 @@ import { ButtonRow, HEADING_FACE, type ButtonLink } from '@/components/site/sect
 import type { PhotoTile, Picture } from '@/lib/site-helpers';
 import { ASPECT, focusStyle, isLandscape, phoneShape, ratioOf, type CutShape, type Focus, type Shape } from '@/lib/photo-shape';
 import { focusRingClassName } from '@/lib/controlState';
+import { outside } from '@/lib/outside';
 import { cn } from '@/lib/utils';
 
 /**
@@ -170,30 +171,31 @@ export interface TileLink {
 /**
  * Needs in the customer's words, each to the page that answers it ("What does your garden need?"): two across on a
  * phone, four from lg when the tiles fill rows of four, else three. `closing` adds a dark last tile (to the services
- * hub), to make the count fill the rows.
+ * hub), to make the count fill the rows. A tile to another site opens in a new tab, nofollow, with ↗ for its arrow.
  */
 export function PickerTiles({ items, closing }: { items: TileLink[]; closing?: TileLink }) {
   const total = items.length + (closing ? 1 : 0);
+  const arrow = (href: string) => (outside(href).rel ? '\u2197' : '\u2192');
   const tile =
     'group flex min-h-[var(--tap-min)] h-full w-full items-start justify-between gap-s rounded-md border border-l-[3px] p-s transition-[border-color,box-shadow] duration-200 hover:shadow-s sm:p-m';
   return (
     <ul className={cn('m-0 grid list-none grid-cols-2 gap-s p-0', total % 4 === 0 ? 'lg:grid-cols-4' : 'lg:grid-cols-3')}>
       {items.map((item) => (
         <li key={item.label} className="flex">
-          <Link href={item.href} className={cn(tile, 'border-border-default border-l-accent bg-surface-page hover:border-border-strong', focusRingClassName)}>
+          <Link href={item.href} {...outside(item.href)} className={cn(tile, 'border-border-default border-l-accent bg-surface-page hover:border-border-strong', focusRingClassName)}>
             <span className="min-w-0 text-body-sm leading-snug font-strong text-text-primary sm:text-body">{item.label}</span>
             <span aria-hidden="true" className="text-text-action transition-transform group-hover:translate-x-3xs">
-              &rarr;
+              {arrow(item.href)}
             </span>
           </Link>
         </li>
       ))}
       {closing && (
         <li className="flex">
-          <Link href={closing.href} className={cn(tile, 'border-surface-dark border-l-accent bg-surface-dark', focusRingClassName)}>
+          <Link href={closing.href} {...outside(closing.href)} className={cn(tile, 'border-surface-dark border-l-accent bg-surface-dark', focusRingClassName)}>
             <span className="min-w-0 text-body-sm leading-snug font-strong text-text-on-dark sm:text-body">{closing.label}</span>
             <span aria-hidden="true" className="text-accent-on-dark transition-transform group-hover:translate-x-3xs">
-              &rarr;
+              {arrow(closing.href)}
             </span>
           </Link>
         </li>
