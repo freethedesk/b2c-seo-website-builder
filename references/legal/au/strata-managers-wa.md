@@ -4,7 +4,7 @@ Professional strata managers in WA have requirements under the strata laws, but 
 
 ### Licensing
 - **Rule:** Strata managers are not required to be licensed in WA.
-- **On the site:** never "licensed" strata manager, even where the original site says it. "Registered" only as the business states it, naming what with, for the owner to confirm.
+- **On the site:** never "licensed" strata manager; where the original site says it, it is flagged. "Registered" only as the business states it, naming what with, for the owner to confirm.
 - **Source:** Landgate, The role of strata managers fact sheet (version 3, 14 November 2023): https://www.landgate.wa.gov.au/siteassets/documents/strata-and-community-titles/strata-titles/learn-about-strata/the-role-of-strata-managers---fact-sheet.pdf (read 2026-12-09)
 
 ### What the law asks of a strata manager

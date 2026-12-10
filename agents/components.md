@@ -38,8 +38,8 @@ routes in `src/app/page.tsx` and `src/app/[...path]/page.tsx`.
 - An add-on (a chat, a calculator, an alert sign-up) is built whole and works as on the original, with its own
   words. Only sending waits for the site to go live: a send says nothing was sent and offers the phone and email
   (`ChatButton` does this for a chat).
-- Its content comes from the capture, word for word where it is a fact (a price, a time, a name). Wording the
-  region's rules forbid is softened, and you list each change.
+- Its content comes from the capture, word for word where it is a fact (a price, a time, a name). The business's
+  wording that the region's rules touch stays as it is, and you list it for the fact check, which flags it.
 - Name a photo as `/images/<file>` and a document as `/resources/<file>`, with the file's name in
   `capture/images/` or `capture/resources/`: the build step copies in what the site names.
 - One that lists a shop's products marks its wrapper `data-area="products"`, so `check:photos` takes photos alike
@@ -61,7 +61,7 @@ Write, for the steps after you, only what `plan.json` and your components don't 
 with nothing to say:
 
 - `.handoff/components-for-build.txt`: what the build must check or finish;
-- `.handoff/components-for-fact-check.txt`: each wording you softened, with the original's words.
+- `.handoff/components-for-fact-check.txt`: each wording the region's rules touch, with its component.
 
 Then hand back, in about ten lines: done or not, the components written, each case the docs didn't cover, anything
 the run must act on, and any problem with these instructions or the tools.

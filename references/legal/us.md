@@ -1,6 +1,6 @@
 # United States: what a business's website must and must not say
 
-Checked: 2026-12-09. Not legal advice: the rules as published, summarised so a redesign stays clear of them. A breach on the original site is not permission to copy it. Federal rules apply everywhere; where a state sets the rule this file says so and uses California as the example. Other states are not covered.
+Checked: 2026-12-09. Not legal advice: the rules as published, summarised so a redesign stays clear of them. A breach in the business's own words stays on the site, flagged for the owner with the **On the site** wording as the safer choice; the redesign's own words never break a rule. Federal rules apply everywhere; where a state sets the rule this file says so and uses California as the example. Other states are not covered.
 
 ## Sections
 

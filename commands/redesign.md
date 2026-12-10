@@ -50,7 +50,7 @@ default.
    `src/content/business.ts`, the pages and `claims.json` exist).
 2. **Map the site.** `npm run capture -- map <address>`. It lists every address, sorts them into one-off pages and
    groups, and saves a few pages of each group. If it finds almost nothing, say so and stop. Where it finds more
-   than 20 pages, say a preview (`/seo-website-redesign:preview`) is the cheaper first look, and carry on unless the
+   than 20 pages, say a preview (`/b2c-seo-website-builder:preview`) is the cheaper first look, and carry on unless the
    person stops you.
 3. **Decide the groups.** With no groups, skip this. Otherwise show the person each group (its pattern, how many
    pages, how alike they are) with your recommendation, and ask what to do with each: rebuild all of it, leave it
@@ -106,11 +106,15 @@ default.
        `apply-findings` or a resumed hand-back: the fact check decides the fixes, not you. Then run `npm run check`
        and `npm run check:look` once, and `npm run built-text -- --checked`: it records the words as checked. `--new`
        and `--changed` compare with the words last recorded, and no other run moves them.
-14. **Finish.** `npm run -s log -- done`. Tell the person where the site is and how to see it (`npm run serve`).
-    Then: what the business has to confirm (the `confirm` entries in `claims.json`, and what the fact check left
-    for the owner), the decisions the plan made, what was left out, what is not done (the form sends nothing, every
-    page is `noindex`, nothing is measured until a GA4 ID is set in `business.ts`, the redirects are a list for the
-    host), and the problems the agents reported.
+14. **Finish.** `npm run -s log -- done`. Open the site for the person as the preview command's step 11 does; where a
+    server this session started is still running, it serves the new build, so give its address again. Tell them
+    where the site is. Then the flags, numbered: each `confirm` entry in `claims.json` with `safer`, in a line: the
+    claim, its pages, the rule it may break, and the safer wording. The site keeps the business's own words; a number
+    the person picks takes its safer wording, made as step 15 makes a change. Then: what the business has to confirm
+    (the other `confirm` entries, and what the fact check left for the owner), the decisions the plan made, what was
+    left out, and the problems the agents reported. Then run `npm run -s launch-guide` and say, in a line or two: the
+    site stays a preview (not indexed, the form sends nothing) until it goes live, and `LAUNCH.md` in the project
+    folder is its going-live guide, step by step, for them or their own agent.
     Where `check:plan` found no reference for the business's country, say there is none yet: the site was held
     to inventing no claims, not to that country's rules.
 15. **The legal pass**, at the very end of a full build, never in a preview. The setting decides
@@ -134,16 +138,16 @@ default.
 
 ## Carry on from a preview
 
-The full build keeps what the preview made (the capture, the plan, the design, the built pages and their fact
-check) and builds the rest. The steps above apply, with these changes. Tell each agent the run carries on from a
-preview. A new site's preview (`"fromScratch": true` in its plan) has no site to save: skip 2 and 3, and tell each
-agent the run is a new site.
+The full build keeps what the preview made (the capture, the plan, the design and the built pages), builds the rest,
+and fact-checks every page: a preview has no fact check. The steps above apply, with these changes. Tell each agent
+the run carries on from a preview. A new site's preview (`"fromScratch": true` in its plan) has no site to save: skip
+2 and 3, and tell each agent the run is a new site.
 
 1. **Update the tools.** `node "${CLAUDE_PLUGIN_ROOT}/scripts/new-project.mjs" --update <folder>`, and fix any type
    error it lists. Work in the folder from here on: `npm run -s log -- start full-build`, and, unless that says the
-   run carries on, empty `.handoff/`: the preview's hand-offs are done with. Where a site was captured,
-   `npm run capture -- reread` reads its saved pages again with the updated capture. Where it says the run carries
-   on, go on from the first step not yet done.
+   run carries on, move the preview's `*-for-fact-check.txt` hand-offs into `.handoff/preview/` and empty the rest of
+   `.handoff/`. Where a site was captured, `npm run capture -- reread` reads its saved pages again with the updated
+   capture. Where it says the run carries on, go on from the first step not yet done.
 2. **The groups.** `npm run -s estimate -- --together ${user_config.agents_at_once}` prints what is left and what
    each undecided group would add. Decide those groups as step 3 says, with each one's estimate. The estimate gives
    the capture's date: keep the capture unless the person asks for a fresh one.
@@ -155,7 +159,8 @@ agent the run is a new site.
    pages `check:plan` counts as carried, revised and new, and the stubs that became redirects.
 5. **Components, write, build:** steps 10 to 12. The writers' batches hold the new and revised pages. The
    components step runs only where a `custom` component is new, or a new page places one.
-6. **Fact check**, as step 13, starting with `npm run built-text -- --new --parts 25 --checked`: it leaves out the
-   carried pages whose words have not changed since the preview's check.
+6. **Fact check** of every page, the preview's too, as step 13, starting with
+   `npm run built-text -- --new --parts 25 --checked` (it leaves out only the carried pages an older preview checked
+   and left as they were). Hand it `.handoff/preview/*-for-fact-check.txt` as well.
 7. **Finish**, as step 14. Then `npm run -s log` prints what the full build used beside its estimate: tell the
    person both. Then the legal pass, step 15.

@@ -9,7 +9,7 @@ Beauty salons, skin clinics, cosmetic injectors, laser and tattoo studios.
 
 ### Prescription medicines ("Botox")
 - **Rule:** Most cosmetic injectables contain prescription-only (Schedule 4) substances, which cannot be advertised to the public. The TGA says this reaches brand names, acronyms, nicknames, hashtags and substitute terms ("wrinkle reducing injections", "anti-wrinkle", "dermal fillers", "lip injections"). It adds that price lists for them are likely to break the Act. A clinic may promote the kinds of consultation it offers.
-- **On the site:** no "Botox", "anti-wrinkle", "filler" or similar term, in text, headings, page names or image text, and no prices for them, even where the original site has them. Write "cosmetic consultations" or the business's own consultation names, listed for the owner.
+- **On the site:** no "Botox", "anti-wrinkle", "filler" or similar term, in text, headings, page names or image text, and no prices for them. Where the original site has them, they are flagged, with "cosmetic consultations" or the business's own consultation names as the safer wording.
 - **Source:** Therapeutic Goods Act 1989 s42DL(10): https://www.legislation.gov.au/C2004A03952/latest/text (vol. 2, compilation 89); TGA guidance, Advertising health services that involve therapeutic goods: https://www.tga.gov.au/resources/guidance/advertising-health-services-involve-therapeutic-goods; TGA, Advertising health services and cosmetic injections FAQ: https://www.tga.gov.au/products/regulations-all-products/advertising/specialised-advertising-issues-and-topics/advertising-health-services-and-cosmetic-injections-frequently-asked-questions-and-answers (read 2026-12-09)
 
 ### Cosmetic or therapeutic claims

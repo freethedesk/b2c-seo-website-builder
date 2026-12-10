@@ -46,9 +46,10 @@ Every page reads as the business's own live site. Nothing on it says how it was 
    source states stays as written.
 2. **Nothing a page says is lost.** Every fact on each `from` page is on your page, or in your hand-off for the
    fact check with the reason.
-3. **The region's rules**, as your brief gives them. A maker's claim is credited to the brand ("L'Oréal describes
-   INOA as…"); a health or skin-treatment claim is dropped, not credited. For regulated health: no testimonials, no
-   promises ("may help", never "will fix"), no superlatives about the business, no fear.
+3. **The region's rules**, as your brief gives them. For regulated health: no testimonials, and in your own words no
+   promises ("may help", never "will fix"), no superlatives about the business, no fear. A claim the business itself
+   makes that a rule touches (a health or maker's claim, "guaranteed", "best") stays in its own words: list it for
+   the fact check, which flags it for the owner.
 4. **The business's own spelling** of its language, programs and products. Fix typos and keyword stuffing.
 5. **About the subject, write freely:** what the service is and why it matters, signs you need it, what affects the
    job or its cost, how the work usually goes, local conditions, upkeep, and the questions customers ask. Put it in
@@ -100,6 +101,9 @@ Every page reads as the business's own live site. Nothing on it says how it was 
     do not invent it: the check is one you could not meet.
 17. **A legal page** (privacy, terms, returns, shipping) keeps its own words, whole and in its order: fix typos
     only. Anything in it that reads as a template's leftover or disagrees with another page goes to the fact check.
+    A privacy page the plan marks `"written"` has no original: write a short, plain one from the shared files' facts
+    alone: what each form asks for (`enquiryForm`, a sign-up), that it is used to reply, and who to contact (the
+    business's name, email, phone). No law named, no promise the business has not made.
 
 **In a preview**, each built page is written in full; a page the plan marks `stub` is not built. Link a stub by
 name where the words call for it: the link opens a page that says so. Give it no card, no picker item and no button.

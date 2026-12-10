@@ -19,6 +19,7 @@ You write `legal/` in the project folder and change nothing else. Keep scratch f
 | The built pages, for images, forms and links | `out/`. To look, serve it on a port of your own (`node scripts/serve.mjs --port <port>`, stopped when you finish) and `npm run shoot`; the photos are in `public/images/` |
 | What the business does, and what its site does | `plan.json` (`industry`, `region`, `jobs`), `src/content/business.ts`, `capture/inventory.json` |
 | What the business has said | `capture/` |
+| The business's own claims the fact check kept and flagged | `claims.json`: the `confirm` entries with `safer` |
 | The region's rules, as a guide only | `references/legal/<region>.md`, the index, and the sections the plan's `legal` names, in `references/legal/<region>/` |
 | Save a source | `npm run legal:source -- <address> --name <short-name>` (`--help` for the rest) |
 | Check the report | `npm run check:legal` |
@@ -80,6 +81,9 @@ A mark, a badge or a licence number is often in an image (a logo strip, a van, a
 cannot see it. Look at the images. If you could not see them, say you could not tell, never that it is missing.
 
 A ban on misleading claims reaches a statement the business's own facts contradict, not a page that is only untidy.
+
+Each flag in `claims.json` is a claim the run kept in the business's words on purpose. One a rule you read reaches is
+a concern, with the flag's `safer` as the wording unless the rule asks for more.
 
 ## Quote, then state
 

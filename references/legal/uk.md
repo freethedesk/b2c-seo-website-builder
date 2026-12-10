@@ -1,6 +1,6 @@
 # United Kingdom: what a business's website must and must not say
 
-Checked: 2026-12-09. Not legal advice: the rules as published, summarised so a redesign stays clear of them. A breach on the original site is not permission to copy it. The rules apply across England, Wales, Scotland and Northern Ireland unless a rule names a part of the UK. "Always unfair" marks a practice banned in all circumstances by Schedule 20 of the Digital Markets, Competition and Consumers Act 2024 (DMCC Act), in force from 6 April 2025. The CAP Code is the advertising code the ASA applies; a rule that rests on it or on a regulator's guidance says so.
+Checked: 2026-12-09. Not legal advice: the rules as published, summarised so a redesign stays clear of them. A breach in the business's own words stays on the site, flagged for the owner with the **On the site** wording as the safer choice; the redesign's own words never break a rule. The rules apply across England, Wales, Scotland and Northern Ireland unless a rule names a part of the UK. "Always unfair" marks a practice banned in all circumstances by Schedule 20 of the Digital Markets, Competition and Consumers Act 2024 (DMCC Act), in force from 6 April 2025. The CAP Code is the advertising code the ASA applies; a rule that rests on it or on a regulator's guidance says so.
 
 ## Sections
 

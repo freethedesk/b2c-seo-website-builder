@@ -43,7 +43,7 @@ headings, body, buttons, lists, FAQ answers, the footer and the structured data.
 then its sources, so most claims meet their sentence in the same file. An original page is printed once, in the
 first pair that names it. Open three or four pairs per reply, as separate Read calls: a command that prints many at
 once is cut short and has to be read twice. Search the rest of the capture (`grep -rn`) only for a claim its pair does
-not settle. A preview's stubs say nothing of the business and are not read.
+not settle.
 
 A claim that shared parts put on many pages is checked once. A line of `shared.txt` can be several short items
 run together (the strip above the header): read each on its own, as a visitor would.
@@ -51,7 +51,7 @@ run together (the strip above the header): read each on its own, as a visitor wo
 Then `pairs/copies.txt`: the pages carried mostly word for word, each with only the sentences its sources do not hold
 (a sentence with a typo or a dash fixed counts as held; one with a figure changed or a "not" dropped does not). Check
 those sentences, and open a copy's pair only to settle one. In a regulated-health business, read each copy's pair
-whole: the region's rules apply to the original's own words too.
+whole: the region's rules apply to the original's own words too, and you flag them (step 3).
 
 Then `.built/figures.txt`: each figure in it is a finding, or one its source gives another way (settle it from the
 pair).
@@ -106,13 +106,16 @@ done: write nothing. Write only what is wrong or uncertain. A `conflict` or `inf
 | `unsupported` | No sentence in the capture says it. | A finding: the page, the site's words, and `cut` or the nearest supported rewrite with its quote. |
 | `conflict` | The business's own pages disagree. | The ledger entry with the safer value, and an entry in `confirm`. |
 | `inferred` | Kept on a reasonable reading the owner should confirm. | The ledger entry, and an entry in `confirm`. |
-| `rule` | It breaks one of the region's rules, even where the original says it. | A finding with the rule and the rewrite. |
+| `rule` | Words the writers added break one of the region's rules. | A finding with the rule and the rewrite. |
 | `lost` | A job or a fact of the original that the new site dropped without the plan naming it. | A finding: what, and where it belongs. |
 
 A rewrite you give reads as the business's own live site, as every page does: it drops or softens the words the source does not bear.
 
-A maker's claim is credited to the brand ("L'Oréal describes INOA as…"), or it is a finding (`rule`) with that
-rewrite. A health or skin-treatment claim is a finding (`rule`) to cut, credited or not.
+The business's own words that break one of the region's rules (a health claim, a "guaranteed" result, an unbacked
+"best") stay as the site has them: no finding. Flag each in `confirm`: `what`, the claim as the site has it; `pages`;
+`why`, the rule it may break and its section; `safer`, a wording the owner can choose; and its `source` and `quote`.
+A maker's claim the business repeats is flagged too, its `safer` crediting the brand ("L'Oréal describes INOA
+as…"); a health or skin-treatment claim's `safer` cuts it.
 
 An `alt` or a caption the photo does not bear out is a finding (`unsupported`) with the words that match the photo,
 and has no ledger entry.
@@ -123,10 +126,11 @@ review's author, the page, and `cut` for that path), with no ledger entry.
 
 ## 4. Write
 
-- `claims.json`: `{ "claims": [conflict and inferred entries], "confirm": [{ "what", "why", "was"? }] }`. A claim the
-  region's rules keep for the owner to confirm goes in `confirm`, and so does each of the plan's `risks` (its
-  conflicting facts) the owner must settle. Word each entry so it still holds once your findings are applied: the
-  finish lists them.
+- `claims.json`: `{ "claims": [conflict and inferred entries], "confirm": [{ "what", "why", "was"? }] }`, and each flag
+  as step 3 gives it. A claim the region's rules keep for the owner to confirm goes in `confirm`, and so does each of
+  the plan's `risks` (its conflicting facts) the owner must settle. Word each entry so it still holds once your
+  findings are applied: the finish lists them. A privacy page the plan marks `"written"` is checked for its facts
+  only (the forms' fields, the contact details); one `confirm` entry naming its path asks the owner to check the policy.
 - `fact-check.json`: `{ "checked": "<date>", "pages": n, "claims": n, "findings": [{ "verdict", "page", "site",
   "source", "quote", "edits" }] }`, each fix as step 5 says. `pages` counts the pages checked (pairs and copies),
   `claims` the claims checked, written down or not.
@@ -140,12 +144,12 @@ Each finding's fix is in the content (`src/content/`), never in the library (`sr
 - restore a lost fact where it belongs;
 - tone an overstated or unsupported claim down to its source, or cut it;
 - correct a wrong alt, and take a page out of the `about` of a review that is not about it;
-- cut or reword a claim the region's rules forbid.
+- cut or reword words the writers added that the region's rules forbid.
 
-The business's own words are never changed for the owner to confirm: a claim its source words the same way, and an
-`inferred` one, stays as the site has it, and its `confirm` entry only asks. Only words the writers added take the
-safer wording now: their `confirm` entry asks the question and keeps the words the site had, with their page
-(`was`), so the owner can restore them.
+The business's own words are never changed for the owner to confirm, nor for a rule: a claim its source words the
+same way, and an `inferred` one, stays as the site has it, and its `confirm` entry only asks. Only words the writers
+added take the safer wording now: their `confirm` entry asks the question and keeps the words the site had, with
+their page (`was`), so the owner can restore them.
 
 Write each fix as `edits`, the exact text to replace: `[{ "file": "src/content/...", "old": "...", "new": "..." }]`.
 `old` is the words as the file has them (one `grep -rnF` for all your findings finds them), the fewest that occur
@@ -170,7 +174,7 @@ edits, then run `npm run apply-findings` (it makes only the edits not yet made) 
 ## Hand back
 
 The steps after you read the site and `claims.json`: write no hand-off file. Hand back, in about ten lines: the
-counts (pages checked, claims checked, findings by verdict, edits written, fixes made by hand); the last lines of
-`check:claims`, and of `apply-findings` where you ran it; each fix the content could not take, and why; and any
+counts (pages checked, claims checked, findings by verdict, flags, edits written, fixes made by hand); the last lines
+of `check:claims`, and of `apply-findings` where you ran it; each fix the content could not take, and why; and any
 problem with these instructions or the tools.
 What the owner must confirm is in `claims.json`: don't repeat it.

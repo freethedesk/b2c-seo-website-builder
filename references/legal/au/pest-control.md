@@ -7,7 +7,7 @@
 
 ### Safety and green claims
 - **Rule:** No one may claim, expressly or impliedly, that a chemical product is natural, organic, safe, harmless, non-toxic, non-poisonous, non-injurious or environment-friendly. Such a claim is allowed only with a qualification the APVMA would accept as justified. Nor may anyone claim that the APVMA or a government recommends a product, or that the APVMA guarantees its safety.
-- **On the site:** pesticides are not "safe", "non-toxic", "harmless", "eco-friendly", "pet safe" or "chemical-free", even where the original site says so. No "APVMA-recommended" or "government-approved". A qualified comparison the business states ("water based treatments tend to be more environmentally friendly") stays as worded, hedge included, for the owner to confirm. It is never strengthened.
+- **On the site:** pesticides are not "safe", "non-toxic", "harmless", "eco-friendly", "pet safe" or "chemical-free"; where the original site says so, it is flagged. No "APVMA-recommended" or "government-approved". A qualified comparison the business states ("water based treatments tend to be more environmentally friendly") stays as worded, hedge included, for the owner to confirm. It is never strengthened.
 - **Source:** Agricultural and Veterinary Chemicals Code s89(1)(b)–(e) (Schedule to the Agricultural and Veterinary Chemicals Code Act 1994): https://www.legislation.gov.au/C2004A04723/latest/text (compilation 34) (read 2026-12-09)
 
 ### Products, warranties and standards

@@ -1,6 +1,6 @@
 # Australia: what a business's website must and must not say
 
-Checked: 2026-12-09. Every **Source** was read on that date at the address given. A rule no source supports is under "Not yet sourced" at the end. The ACCC's website and several state legislation registers refuse automated reads. So the consumer-law rules cite the Act itself and WA Consumer Protection, and the National Law is cited as Ahpra quotes it. The state rules below are WA's; other states are not yet checked. Not legal advice: the rules as published, summarised so a redesign stays clear of them. A breach on the original site is not permission to copy it.
+Checked: 2026-12-09. Every **Source** was read on that date at the address given. A rule no source supports is under "Not yet sourced" at the end. The ACCC's website and several state legislation registers refuse automated reads. So the consumer-law rules cite the Act itself and WA Consumer Protection, and the National Law is cited as Ahpra quotes it. The state rules below are WA's; other states are not yet checked. Not legal advice: the rules as published, summarised so a redesign stays clear of them. A breach in the business's own words stays on the site, flagged for the owner with the **On the site** wording as the safer choice; the redesign's own words never break a rule.
 
 ## Sections
 

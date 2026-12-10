@@ -13,7 +13,7 @@ look right.
 | Read | Where |
 |---|---|
 | The plan's pages, blocks, jobs and custom components | `npm run -s brief -- build` (`plan.json` for the rest) |
-| What fails the build, a custom component, the checks, and the tools with their options | `npm run -s docs -- components "components: Rules" "What fails the build" "A custom component" "Not indexed by default" "components: Checks" "A redesign's own files and tools"` |
+| What fails the build, a custom component, the checks, and the tools with their options | `npm run -s docs -- components "components: Rules" "What fails the build" "A custom component" "Preview or live" "components: Checks" "A redesign's own files and tools"` |
 | The theme | `docs/token-contract.md` |
 | The style rules | `references/style.md` |
 | The original, for facts | `capture/` |

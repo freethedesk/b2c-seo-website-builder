@@ -47,7 +47,7 @@
 
 ### Chiropractors: "Dr" and "specialist"
 - **Rule:** Chiropractic has no specialist registration. A chiropractor cannot use "specialist", "specialises", "specialised" or "specialty", whatever their training. "I have a particular interest in…" is acceptable. A chiropractor called "Dr" is named as a chiropractor: "Dr McKenzie (chiropractor)".
-- **On the site:** "spine specialists", "specialises in" and the like become "a particular interest in", listed for the owner. Every "Dr" carries "chiropractor" beside the name.
+- **On the site:** "spine specialists", "specialises in" and the like are flagged, with "a particular interest in" as the safer wording. Every "Dr" carries "chiropractor" beside the name; one the business shows without it is flagged.
 - **Source:** Ahpra guidance, Chiropractic examples: https://www.ahpra.gov.au/Resources/Advertising-hub/Resources-for-advertisers/Chiropractic-examples; Ahpra advertising guidelines 4.1.4.b, g (read 2026-12-09)
 
 ### Dentists: "Dr", specialists and interests

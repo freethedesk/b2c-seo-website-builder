@@ -104,12 +104,13 @@ default.
    plan from them and write the shared files, and run `npm run check:plan`. Tell the person the pages, the brand
    direction, and what the plan learned from the competitors.
 
-7. **Preview.** The preview command's steps 8 to 11: components, write, build and look, fact check.
+7. **Preview.** The preview command's steps 8 to 10: components, write, build and look. No fact check: the full
+   build checks every page.
 
-8. **Review.** `npm run -s log -- done`, then `npm run -s estimate -- --together ${user_config.agents_at_once}`. Tell
-   the person where the preview is and how to see it (`npm run serve`), which pages are built, what the business has
-   to confirm, and how long the full build should take. Ask them to approve it or say what to change. What they say
-   goes in `capture/answers.txt`.
+8. **Review.** `npm run -s log -- done`, then `npm run -s estimate -- --together ${user_config.agents_at_once}`. Open
+   the preview for the person, as the preview command's step 11 does. Tell them where it is, which pages are built,
+   what the business has to confirm (the plan's `risks`), and how long the full build should take. Ask them to
+   approve it or say what to change. What they say goes in `capture/answers.txt`.
 
 9. **Full build.** The redesign command's "Carry on from a preview", up to its finish (step 10 here). The plan takes
    in the person's changes: a page they named gets a `revise` saying what to change, and a change to the look or the
@@ -117,5 +118,6 @@ default.
 
 10. **Finish**, as the redesign command's step 14, with one change: there is no old site to compare with, so the
     report says why the site is built the way it is, from the plan's `learned`, each pointing at what the ranking
-    competitors do. A site with no domain yet says so. Then the legal pass, as the redesign command's step 15
+    competitors do. A site with no domain yet says so: the domain is bought first, in the business's name, and
+    `npm run -s launch-guide` run again once `business.ts` has it. Then the legal pass, as the redesign command's step 15
     says.

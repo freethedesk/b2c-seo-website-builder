@@ -8,7 +8,7 @@ the redirects and the groups' plans.
 - **Built:** the home page; the contact page; the page about the business; the services page, where the site has
   one; every other page the original menu's top level names; the `pinned` and `navServices` pages; and every page
   the new home page's blocks link to. No more than your instructions allow a preview: where that is too many, keep
-  the pages a customer opens first. Legal pages are stubs.
+  the pages a customer opens first. Legal pages are stubs, the privacy page too.
 - **A stub** is `{ "path", "kind", "from", "name", "stub": true }`: its `name` is what a menu would call it. Every
   one-off page the capture saved that is neither built nor folded into a built page is one, a draft or a duplicate
   too. A new page's stub may leave `from` out.

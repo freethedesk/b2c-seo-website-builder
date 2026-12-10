@@ -1,6 +1,6 @@
 # European Union: what a business's website must and must not say
 
-Checked: 2026-12-09. Not legal advice: the rules as published, summarised so a redesign stays clear of them. A breach on the original site is not permission to copy it. Most rules below are directives, which each member state writes into its own law and may add to; check the country's version. The UK is outside the EU and not covered.
+Checked: 2026-12-09. Not legal advice: the rules as published, summarised so a redesign stays clear of them. A breach in the business's own words stays on the site, flagged for the owner with the **On the site** wording as the safer choice; the redesign's own words never break a rule. Most rules below are directives, which each member state writes into its own law and may add to; check the country's version. The UK is outside the EU and not covered.
 
 ## Sections
 

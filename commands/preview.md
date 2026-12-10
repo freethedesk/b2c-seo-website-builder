@@ -6,8 +6,8 @@ argument-hint: "[site address] [folder]"
 # Preview a redesign
 
 You run one preview, from a site's address to the built main pages. A preview is the
-redesign in small: the same capture, plan, checks and fact check, on the pages a customer opens first. You run the
-scripts yourself and hand each agent step to its agent.
+redesign in small: the same capture, plan and checks, on the pages a customer opens first, with no fact check: the
+full build checks every page. You run the scripts yourself and hand each agent step to its agent.
 
 The site and folder: `$ARGUMENTS` (an address, then optionally a folder name). With no address, ask one question:
 "Do you have an existing website you want to improve?" Yes: ask for its address, and carry on with no other
@@ -40,7 +40,7 @@ default.
 - No link in a preview opens the site it previews. A page that is not built lists the built pages closest to it.
   A link to any other site carries `rel="nofollow"`. `npm run check:links` fails on either.
 - Mark each step as you start it, from step 2 on: `npm run -s log -- <step>`, the step named in a word
-  (`capture`, `components`, `fact-check`). The run's times go in `run.json`, and the estimate for the full build is
+  (`capture`, `components`, `build`). The run's times go in `run.json`, and the estimate for the full build is
   made from them.
 - Run at most ${user_config.agents_at_once} agents at once. Where a step has more, start the next as one hands back.
 
@@ -66,10 +66,12 @@ default.
 10. **Build and look.** Once the writers and the components agent are done, hand the `build` agent the
     `.handoff/*-for-build.txt` files. Run `npm run check` and `npm run check:look` yourself only where its hand-back
     reports one failing.
-11. **Fact check**, beside the build's look: all of the redesign command's step 13.
-12. **Finish.** `npm run -s log -- done`, then `npm run -s estimate -- --together ${user_config.agents_at_once}`.
-    Tell the person where the preview is and how to see it (`npm run serve`). Then: which pages are built, what the
-    business has to confirm (the `confirm` entries in `claims.json`, and what the fact check left for the owner), the
-    decisions the plan made, what is not done (the form sends nothing, every page is `noindex`, the pages not built
-    yet, the redirects are a list for the host), and the problems the agents reported. End with the offer `estimate`
-    printed, as it is.
+11. **Finish.** `npm run -s log -- done`, then `npm run -s estimate -- --together ${user_config.agents_at_once}`.
+    Run `npm run -s serve -- --open` in the background: it serves on 4400 or the next free port and opens the
+    browser once the site answers. Tell the person where the preview is, the address it printed, and how to stop it
+    (its `stop:` line). Then: which pages are built, what the business has to confirm (the plan's `risks`), the
+    business's own claims a rule touches, kept in its words (the `.handoff/*-for-fact-check.txt` files list them; the
+    full build flags each with a safer wording), the decisions the plan made, what is not done (no fact check yet,
+    the form sends nothing, every page is `noindex`, the pages not built yet, the redirects are a list for the host),
+    and the problems the agents reported. Say in one line that a preview isn't meant to go live: build the full
+    site, then follow its going-live guide. End with the offer `estimate` printed, as it is.

@@ -124,6 +124,9 @@ name a case they don't cover in your hand-back. Change none of those folders, no
   Markdown in its label (`read our [privacy policy](/privacy/)`). A note the original opens from such a link
   (`hidden x2` in the capture) is not a hint: it goes on the page the link goes to, word for word, through
   `.handoff/plan-for-writers.txt`.
+- **The privacy page.** Every site has one, its entry marked `privacy`. The original's own policy is `"kept"`, with
+  its page in `from`. With none, `"written"`: a new page (`/privacy/`), a plain policy from the business's own facts,
+  which the owner checks. `business.ts`'s `privacy` is its path: every form and the footer link it.
 - **The home page** opens on what the business does and where, with call and book in reach. Then its `blocks`, drawn
   in the order you list them: its reviews first, where the run collected them, to sit straight under the hero; proof
   (years, team, licences or registrations, `badges`); a picker of needs in customers' words under a heading that
@@ -184,7 +187,9 @@ name a case they don't cover in your hand-back. Change none of those folders, no
     { "path": "/sports-physio/", "kind": "service", "from": ["https://www.example.com/sports-physio/"],
       "purpose": "...", "words": 500, "thin": true, "checks": ["page-per-service", "title-says-what"],
       "blocks": ["steps", "faqs"], "photo": "treatment-room.webp",
-      "photoWhy": "off subject: the original's opening photo is of the street", "photos": ["taping-a-knee.webp"] }
+      "photoWhy": "off subject: the original's opening photo is of the street", "photos": ["taping-a-knee.webp"] },
+    { "path": "/privacy-policy/", "kind": "page", "from": ["https://www.example.com/privacy-policy/"],
+      "purpose": "...", "privacy": "kept" }
   ],
   "redirects": [ { "from": "/classes/", "to": "/clinical-pilates/#classes", "why": "..." } ],
   "groups": [ { "id": "tag", "decision": "none", "plan": "...", "redirectTo": "/blog/" } ],

@@ -17,4 +17,5 @@ rules of your instructions. Don't start again.
 - `writerBatches` hold the new and revised pages only.
 - The facts, the theme and the fonts are settled: `npm run foundation` leaves every shared file as it is, and names
   the pages `data.ts` and `related.ts` leave out. Add them to the menu, the footer and `related.ts`, and give the
-  reviews about new service pages their `about`.
+  reviews about new service pages their `about`. A preview with no privacy page gets one now, and `business.ts` its
+  `privacy`.
