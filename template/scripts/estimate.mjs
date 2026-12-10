@@ -9,14 +9,14 @@
  * figures: writing at its rate a page, the build and the fact check by fits across 24 runs. n = R + 2 pages are
  * written (the hubs and the home page are revised too); each new page kind (K: a folder of three or more pages with
  * none built) adds a custom component. A preview has no fact check, so the full build checks every page, except after
- * an older, checked preview. The main session adds its share (s, 0.25 until measured); the result is shown from -30%
- * to +50%.
+ * an older, checked preview. The main session adds its share (s, 0.25 until measured): where other runs shared that
+ * session, only the preview's part of it (run-log's settleMain). The result is shown from -30% to +50%.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { agentLines, currentRun, linesOfRun, OLDER_STEPS, STEPS, usageByStep } from './run-log.mjs';
+import { agentLines, currentRun, linesOfRun, OLDER_STEPS, settleMain, STEPS, usageByStep } from './run-log.mjs';
 
 /** The constants: fitted across 24 service-site runs (agents' tokens in millions, minutes). Set again after three carry-ons. */
 export const FIT = {
@@ -47,8 +47,10 @@ const folder = (path) => {
   return parts.length >= 2 ? parts[0] : null;
 };
 
+export const previewNumber = (record) => (record?.runs ? record.runs.map((run) => run.kind).lastIndexOf('preview') + 1 : 0);
+
 export function previewFigures(record, lines, savedNow = 0) {
-  const number = record?.runs ? record.runs.map((run) => run.kind).lastIndexOf('preview') + 1 : 0;
+  const number = previewNumber(record);
   if (!number) return null;
   const run = record.runs[number - 1];
   const used = usageByStep(run, linesOfRun(record, number, lines));
@@ -69,6 +71,8 @@ export function previewFigures(record, lines, savedNow = 0) {
     captureSeconds: seconds,
     agents: used.agents / 1e6,
     main: used.main ? used.main / 1e6 : null,
+    // Where other runs shared the main session: `main` is the preview's share of `mainWhole`, `together` runs at most.
+    ...(used.together ? { mainWhole: used.mainWhole / 1e6, together: used.together } : {}),
     minutesTotal: used.minutes,
   };
 }
@@ -209,7 +213,8 @@ export function offer(result, { figures, map, folder: where }) {
   const capture = capturedOn(map);
   const used = Math.round(figures?.minutesTotal ?? 0);
   const took = used < 90 ? `${used} minutes` : `${Math.floor(used / 60)} hours ${used % 60} minutes`;
-  const from = result.measured ? `From what this preview used (${Math.round(figures.agents + (figures.main ?? 0))}M tokens, ${took})` : 'From typical runs';
+  const shared = figures?.together ? `; of the main session, which ${figures.together} runs shared, only this preview's share counts` : '';
+  const from = result.measured ? `From what this preview used (${Math.round(figures.agents + (figures.main ?? 0))}M tokens, ${took}${shared})` : 'From typical runs';
   const lines = [`**Next: the full site.** This preview built ${result.built} of the site's ${result.built + result.stubs} pages.`];
   if (!base.pages && !result.groups.length) {
     lines.push('Nothing is left to build: the preview is the whole site.');
@@ -258,6 +263,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     process.exit(2);
   }
   const record = read('run.json');
+  // A preview recorded before shares were worked out at `done`: worked out here, not written back.
+  if (previewNumber(record)) settleMain(project, record, previewNumber(record));
   const figures = previewFigures(record, agentLines(project), (map.pages ?? []).filter((page) => page.state === 'saved').length);
   const result = estimate({ plan, map, figures, together });
   const words = offer(result, { figures, map, folder: currentRun(record)?.run.kind === 'full-build' ? null : project });
@@ -269,7 +276,11 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       made: new Date().toISOString(),
       measured: result.measured,
       share: round(result.share),
-      preview: { built: result.built, stubs: result.stubs, ...(figures?.measured ? { tokens: round(figures.agents + (figures.main ?? 0)), minutes: Math.round(figures.minutesTotal) } : {}) },
+      preview: {
+        built: result.built, stubs: result.stubs,
+        ...(figures?.measured ? { tokens: round(figures.agents + (figures.main ?? 0)), minutes: Math.round(figures.minutesTotal), main: round(figures.main ?? 0) } : {}),
+        ...(figures?.measured && figures.together ? { mainWhole: round(figures.mainWhole), together: figures.together } : {}),
+      },
       base: {
         pages: result.base.pages, write: result.base.write, check: result.base.check, kinds: result.base.kinds, capture: result.base.capture,
         tokens: steps(result.base.tokens), agents: round(result.base.agents), total: round(result.base.total), low: round(result.base.low), high: round(result.base.high),

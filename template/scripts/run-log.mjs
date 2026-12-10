@@ -3,12 +3,13 @@
  * The run record (run.json): when each step started and what the run used, so a preview can estimate the full build
  * and a full build can be set beside its estimate. Agents' usage comes from run-agents.jsonl, a line per agent stop
  * from the SubagentStop hook (scripts/agent-usage.mjs; an agent's last line counts), the main session's from its
- * transcript. It reads only token counts and times.
+ * transcript. Where other runs used the same main session at the same time, a run counts only its share of it
+ * (settleMain). It reads only token counts and times.
  *
  *   npm run -s log -- start <kind> | <step> | wait <step> | done      (none: the last run's report)
  */
-import { closeSync, existsSync, openSync, readFileSync, readSync, renameSync, statSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /** The agent steps, by agent. `components` runs only where the plan names a custom component. */
@@ -21,13 +22,13 @@ const FIELDS = { input: 'input_tokens', cacheWrite: 'cache_creation_input_tokens
 export const tokensOf = (usage) => KINDS.reduce((sum, kind) => sum + (usage?.[kind] ?? 0), 0);
 
 /**
- * Each reply (a message id) counted once, from `since` on. `main` skips a subagent's lines, which older transcripts
- * kept in the main file.
+ * Each reply (a message id) counted once, from `since` on (to `until`, where given). `main` skips a subagent's lines,
+ * which older transcripts kept in the main file. `each(time, counts)` is told of every reply counted.
  */
-export function usageOf(file, { since = '', from = 0, last = null, main = false } = {}) {
+export function usageOf(file, { since = '', until = null, from = 0, last = null, main = false, each = null } = {}) {
   const out = { replies: 0, input: 0, cacheWrite: 0, cacheRead: 0, output: 0, started: null, ended: null, model: null, offset: from, last };
   if (!file || !existsSync(file)) return out;
-  if (from > statSync(file).size) return usageOf(file, { since, main });
+  if (from > statSync(file).size) return usageOf(file, { since, until, main, each });
   const models = new Map();
   const seen = new Set([last]);
   const fd = openSync(file, 'r');
@@ -38,7 +39,7 @@ export function usageOf(file, { since = '', from = 0, last = null, main = false 
     // The line's own time follows its message, so a time inside the message comes first: the last one is the line's.
     const key = line.lastIndexOf('"timestamp":"');
     const time = key === -1 ? null : line.slice(key + 13, line.indexOf('"', key + 13));
-    if (!time || time < since || (main && line.includes('"isSidechain":true'))) return;
+    if (!time || time < since || (until && time > until) || (main && line.includes('"isSidechain":true'))) return;
     out.started ??= time;
     out.ended = time;
     // Most lines carry no usage: only those are parsed.
@@ -54,7 +55,9 @@ export function usageOf(file, { since = '', from = 0, last = null, main = false 
     seen.add(message.id);
     out.last = message.id;
     out.replies++;
-    for (const kind of KINDS) out[kind] += Number(message.usage[FIELDS[kind]]) || 0;
+    const counts = Object.fromEntries(KINDS.map((kind) => [kind, Number(message.usage[FIELDS[kind]]) || 0]));
+    for (const kind of KINDS) out[kind] += counts[kind];
+    each?.(time, counts);
     if (message.model) models.set(message.model, (models.get(message.model) ?? 0) + 1);
   };
   try {
@@ -136,9 +139,12 @@ export function usageByStep(run, lines) {
   const beside = besideMinutes(lines.filter((line) => line.agent === 'fact-check'), lines.filter((line) => line.agent === 'build'));
   if (beside) steps['fact-check'].beside = beside;
   const agents = Object.values(steps).reduce((sum, step) => sum + step.tokens, 0);
-  const main = (run.main ?? []).reduce((sum, session) => sum + tokensOf(session), 0);
+  // The main session: this run's share of it, where other runs shared it (`together`: the most at once).
+  const main = (run.main ?? []).reduce((sum, session) => sum + tokensOf(session.shared ?? session), 0);
+  const together = Math.max(1, ...(run.main ?? []).map((session) => session.shared?.runs ?? 1));
+  const shared = together > 1 ? { mainWhole: (run.main ?? []).reduce((sum, session) => sum + tokensOf(session), 0), together } : {};
   const end = run.finished ?? [run.steps?.at(-1)?.at, ...lines.map((line) => line.ended)].filter(Boolean).sort().at(-1);
-  return { steps, agents, main, minutes: minutes(run.started, end) };
+  return { steps, agents, main, ...shared, minutes: minutes(run.started, end) };
 }
 
 /** Stamped with its number, or, for a line with none, inside the run's times. */
@@ -162,7 +168,83 @@ function refreshMain(project, record, number) {
   if (!run.main.length) delete run.main;
 }
 
-const now = () => new Date().toISOString();
+/** An unfinished run, its last one, counts as under way this long after its last mark or agent stop. */
+const QUIET = 60;
+
+/** A run's times: to its `done`; unfinished, to the next run's start, or QUIET minutes past its last sign of work. */
+function windowOf(record, index, lines) {
+  const run = record.runs[index];
+  if (run.finished) return [run.started, run.finished];
+  if (record.runs[index + 1]?.started) return [run.started, record.runs[index + 1].started];
+  const last = [run.started, ...(run.steps ?? []).map((step) => step.at), ...lines().map((line) => line.ended)].filter(Boolean).sort().at(-1);
+  return [run.started, new Date(Date.parse(last) + QUIET * 60000).toISOString()];
+}
+
+/**
+ * The other runs that used a main session, with the sessions and their times: this project's other runs, and those of
+ * the folders beside it, where a batch of runs from one session sits.
+ */
+export function runsBeside(project, record, number) {
+  const out = [];
+  const add = (folder, other, skip) => {
+    let all;
+    const lines = () => (all ??= agentLines(folder));
+    (other?.runs ?? []).forEach((run, index) => {
+      if (index === skip || !run?.started) return;
+      const own = () => linesOfRun(other, index + 1, lines());
+      const sessions = new Set([...(run.main ?? []).map((entry) => entry.transcript), ...(run.finished ? [] : own().map((line) => line.session))].filter(Boolean));
+      if (sessions.size) out.push({ sessions, window: windowOf(other, index, own) });
+    });
+  };
+  const here = resolve(project);
+  add(here, record, number - 1);
+  let names = [];
+  try {
+    names = readdirSync(dirname(here), { withFileTypes: true });
+  } catch {
+    /* No folder to look in: this project's runs only. */
+  }
+  for (const name of names) {
+    const folder = join(dirname(here), name.name);
+    if (name.isDirectory() && folder !== here && existsSync(join(folder, 'run.json'))) add(folder, readRun(folder), -1);
+  }
+  return out;
+}
+
+/**
+ * Where other runs used the same main session at the same time (a batch of previews from one session), each of its
+ * replies in this run's times is split equally among the runs under way when it was made, and the entry's `shared`
+ * holds this run's part, with `runs`, the most at once. A run alone in its session keeps the whole, with no `shared`.
+ * Worked out at `done`; a finished run's share stays as it was then.
+ */
+export function settleMain(project, record, number, until = record?.runs?.[number - 1]?.finished ?? now()) {
+  const run = record?.runs?.[number - 1];
+  if (!run?.main?.length) return false;
+  const beside = runsBeside(project, record, number).filter(({ window: [from, to] }) => from <= until && to >= run.started);
+  for (const entry of run.main) {
+    if ((entry.shared && run.finished) || !existsSync(entry.transcript ?? '')) continue;
+    const others = beside.filter((other) => other.sessions.has(entry.transcript)).map((other) => other.window);
+    const part = { runs: 1, input: 0, cacheWrite: 0, cacheRead: 0, output: 0 };
+    if (others.length) {
+      usageOf(entry.transcript, {
+        since: run.started,
+        until,
+        main: true,
+        each: (time, counts) => {
+          const together = 1 + others.filter(([from, to]) => from <= time && time <= to).length;
+          part.runs = Math.max(part.runs, together);
+          for (const kind of KINDS) part[kind] += counts[kind] / together;
+        },
+      });
+    }
+    if (part.runs > 1) entry.shared = { runs: part.runs, ...Object.fromEntries(KINDS.map((kind) => [kind, Math.round(part[kind])])) };
+  }
+  return run.main.some((entry) => entry.shared);
+}
+
+function now() {
+  return new Date().toISOString();
+}
 
 export function start(project, kind, at = now()) {
   const record = readRun(project) ?? { plugin: null, runs: [] };
@@ -214,6 +296,7 @@ export function finish(project, at = now()) {
   };
   refreshMain(project, record, current.number);
   current.run.finished = at;
+  settleMain(project, record, current.number);
   writeRun(project, record);
   return current;
 }
@@ -225,10 +308,12 @@ export function report(project) {
   const record = readRun(project);
   const run = record?.runs?.at(-1);
   if (!run) return 'log: no run recorded (run.json)';
+  settleMain(project, record, record.runs.length); // for the report only: a run under way, or one recorded before shares
   const used = usageByStep(run, linesOfRun(record, record.runs.length, agentLines(project)));
+  const main = used.main ? `${M(used.main)}${used.together ? `, its share of ${M(used.mainWhole)}, as ${used.together} runs shared it` : ''}` : 'not recorded';
   const steps = Object.entries(used.steps).map(([step, entry]) => `${step} ${M(entry.tokens)}, ${span(entry.minutes)}${entry.beside ? ` (${span(entry.beside)} beside the build)` : ''}${entry.agents > 1 ? ` (${entry.agents} agents)` : ''}`);
   const lines = [
-    `log: run ${record.runs.length} (${run.kind}), ${run.finished ? 'finished' : 'not finished'}: ${span(used.minutes)}, ${used.agents ? `${M(used.agents + used.main)} tokens (agents ${M(used.agents)}, main session ${used.main ? M(used.main) : 'not recorded'})` : 'no agent usage recorded'}`,
+    `log: run ${record.runs.length} (${run.kind}), ${run.finished ? 'finished' : 'not finished'}: ${span(used.minutes)}, ${used.agents ? `${M(used.agents + used.main)} tokens (agents ${M(used.agents)}, main session ${main})` : 'no agent usage recorded'}`,
     ...(steps.length ? [`  ${steps.join('; ')}`] : []),
   ];
   const estimate = run.kind === 'full-build' && existsSync(join(project, 'estimate.json')) ? JSON.parse(readFileSync(join(project, 'estimate.json'), 'utf8')) : null;

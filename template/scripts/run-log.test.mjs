@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { appendFileSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -96,4 +96,51 @@ test('waiting for a mark another agent makes: it ends once that mark is the late
   assert.equal(done, null, 'the look before the build does not count');
   mark(project, 'look', '2026-12-08T01:09:00.000Z');
   assert.deepEqual(await waiting, { step: 'look', at: '2026-12-08T01:09:00.000Z' });
+});
+
+test("the main session: a run alone keeps the whole; runs beside it in the same session split each reply among those under way", () => {
+  const said = (id, time, output) => JSON.stringify({ type: 'assistant', message: { id, usage: { output_tokens: output } }, timestamp: time });
+  const at = (minute) => new Date(Date.parse('2026-12-08T01:00:00.000Z') + minute * 60000).toISOString();
+  const begin = (folder, session, minute = 0) => {
+    mkdirSync(folder);
+    start(folder, 'preview', at(minute));
+    writeFileSync(join(folder, 'run-agents.jsonl'), `${JSON.stringify({ run: 1, agent: 'photos', id: 'p', started: at(minute + 1), ended: at(minute + 5), replies: 1, input: 0, cacheWrite: 0, cacheRead: 1e6, output: 0, session })}\n`);
+    mark(folder, 'photos', at(minute + 6)); // the session is known from here
+    return folder;
+  };
+
+  // Alone: the whole session from its start to its done, as before; no share.
+  const lone = mkdtempSync(join(tmpdir(), 'run-log-'));
+  const own = join(lone, 'main.jsonl');
+  writeFileSync(own, `${said('m0', at(-10), 900)}\n`);
+  const alone = begin(join(lone, 'site'), own);
+  appendFileSync(own, `${said('m1', at(10), 300)}\n${said('m2', at(35), 200)}\n`);
+  finish(alone, at(40));
+  const [whole] = readRun(alone).runs[0].main;
+  assert.deepEqual([whole.output, whole.shared], [500, undefined]);
+  assert.equal(usageByStep(readRun(alone).runs[0], []).main, 500);
+  assert.doesNotMatch(report(alone), /share/);
+
+  // Three previews from one session, in one folder, started together and finished at 30, 40 and 50 minutes.
+  const batch = mkdtempSync(join(tmpdir(), 'run-log-'));
+  const session = join(batch, 'main.jsonl');
+  writeFileSync(session, `${said('m0', at(-10), 900)}\n`); // before the runs
+  const [a, b, c] = ['a', 'b', 'c'].map((name) => begin(join(batch, name), session));
+  begin(join(batch, 'other-session'), join(batch, 'other.jsonl')); // the same times, another session: no share
+  const stale = begin(join(batch, 'left'), session, -70); // left unfinished an hour before: no share
+  appendFileSync(session, `${said('m1', at(10), 300)}\n`); // three runs under way: 100 each
+  finish(a, at(30));
+  appendFileSync(session, `${said('m2', at(35), 200)}\n`); // two: 100 each
+  finish(b, at(40));
+  appendFileSync(session, `${said('m3', at(45), 100)}\n`); // c alone
+  finish(c, at(50));
+
+  const parts = [a, b, c].map((folder) => readRun(folder).runs[0].main[0]);
+  assert.deepEqual(parts.map((entry) => entry.output), [300, 500, 600], 'each reply in its times, whole');
+  assert.deepEqual(parts.map((entry) => [entry.shared.output, entry.shared.runs]), [[100, 3], [200, 3], [300, 3]]);
+  assert.equal(parts.reduce((sum, entry) => sum + entry.shared.output, 0), 600, 'the shares add up to the session');
+  const used = usageByStep(readRun(c).runs[0], []);
+  assert.deepEqual([used.main, used.mainWhole, used.together], [300, 600, 3]);
+  assert.match(report(a), /1\.0M tokens \(agents 1\.0M, main session 0\.0M, its share of 0\.0M, as 3 runs shared it\)/);
+  assert.equal(readRun(stale).runs[0].finished, undefined);
 });

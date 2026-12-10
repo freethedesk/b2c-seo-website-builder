@@ -12,7 +12,7 @@ const NOW = ['photos', 'plan', 'write', 'build', 'fact-check'];
  * A preview as its files hold it: `built` paths, one-off `stubs`, and `groups` of { id, pattern, decision, saved,
  * listed, stubs }; with its run record built from tokens (millions) and minutes by step, as its agents used them.
  */
-function preview({ built, stubs, groups = [], steps = OLDER, tokens, minutes, factRuns = 1, saved, captureSeconds, previewMinutes, beside = 0 }) {
+function preview({ built, stubs, groups = [], steps = OLDER, tokens, minutes, factRuns = 1, saved, captureSeconds, previewMinutes, beside = 0, main }) {
   const plan = { preview: true, pages: [], groups: groups.map((group) => ({ id: group.id, decision: group.planDecision ?? group.decision, plan: '...' })) };
   const map = { captured: '2026-12-07T02:00:00.000Z', groups: [], pages: [] };
   for (const path of built) {
@@ -39,6 +39,7 @@ function preview({ built, stubs, groups = [], steps = OLDER, tokens, minutes, fa
       kind: 'preview', started: at(0), finished: at(previewMinutes),
       steps: [{ step: 'capture', at: at(1) }, { step: 'logo', at: at(1 + (saved * captureSeconds) / 60) }],
       pages: { built: built.length, stubs: stubs.length, saved },
+      ...(main ? { main } : {}),
     }],
   };
   // One step after another, from minute 10; the fact check `beside` minutes before the build ends.
@@ -177,6 +178,21 @@ test('a preview with no fact check: the full build checks every page, the built 
   assert.deepEqual([after.tokens.write, after.tokens.build, after.minutes.write], [before.tokens.write, before.tokens.build, before.minutes.write]);
   const words = offer(estimate(now), { figures: now.figures, map: now.map, folder: '/x' });
   assert.match(words, /keeps the capture \(from 7 December 2026\), the plan, the design and the built pages, builds the 28 pages left, and fact-checks all 40 pages\./);
+});
+
+test("a main session that other runs shared: only the preview's share counts, and the offer says so", () => {
+  const session = (cacheRead, shared) => [{ transcript: '/s.jsonl', replies: 40, input: 0, cacheWrite: 0, cacheRead, output: 0, ...(shared ? { shared } : {}) }];
+  const alone = preview({ ...painterRun, main: session(15e6) });
+  const batch = preview({ ...painterRun, main: session(15e6, { runs: 3, input: 0, cacheWrite: 0, cacheRead: 5e6, output: 0 }) });
+  assert.deepEqual([alone.figures.main, alone.figures.together], [15, undefined]);
+  assert.deepEqual([batch.figures.main, batch.figures.mainWhole, batch.figures.together], [5, 15, 3]);
+  const [whole, part] = [estimate(alone), estimate(batch)];
+  range(whole.share, 0.47, 0.49); // 15M of the agents' 31.3M
+  range(part.share, 0.15, 0.17); // 5M
+  assert.equal(part.base.agents, whole.base.agents, 'the agents the same');
+  range(part.base.total / whole.base.total, 0.78, 0.79); // 1.16 / 1.48
+  assert.match(offer(whole, { figures: alone.figures, map: alone.map, folder: '/x' }), /From what this preview used \(46M tokens, 40 minutes\), it should take/);
+  assert.match(offer(part, { figures: batch.figures, map: batch.map, folder: '/x' }), /From what this preview used \(36M tokens, 40 minutes; of the main session, which 3 runs shared, only this preview's share counts\), it should take/);
 });
 
 test('nothing left to build, no usage recorded, and a catalogue from a feed', () => {
