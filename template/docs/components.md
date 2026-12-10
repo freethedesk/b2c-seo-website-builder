@@ -96,6 +96,10 @@ links and photos can name it.
 Frontmatter text is plain: no Markdown, no links. FAQ answers (`faqs`, and a `faqs` block's `items`) are the
 exception: they take Markdown links, and no other Markdown.
 
+Every link to another site opens in a new tab with `rel="nofollow noopener"`: the library's links get it from
+`outside(href)` (`src/lib/outside.ts`), and a Markdown link gets it by itself. One written as HTML, or in a custom
+component, spreads `{...outside(href)}` or writes the two itself. `npm run check:links` fails one without nofollow.
+
 **What the library adds around the words.** The hero: the `kicker` over the h1 (a service page's is `data.ts`'s
 `services.kicker` unless it sets its own), then Call and the main button (`buttons: false` drops them; a button to the
 page it is on is left off). The body: beside the call panel on a service page, and on a fixed page unless
@@ -135,14 +139,17 @@ Every block takes `after`: `hero`, or a body section's h2 id. `cards`, `photos`,
 photos, and drop their `title`, `lead`, `link`, `id` and `band`. Any other block placed there breaks the body: the
 sections before it, the block in its own band, then the sections after it (the call panel stays beside the first
 part). A contact line is `{ label, key }` for a fact of `business.ts` (`phone`, `email`, `facebook`, `instagram`,
-`youtube`, `linkedin`, `x`, `tiktok`) or `{ label, value, href? }`.
+`youtube`, `linkedin`, `x`, `tiktok`) or `{ label, value, href? }`. The `contact` block draws no `business.address`:
+it shows an address only from `business.locations` (one location will do) or as a written line (`{ label, value }`).
 
 **A photo's frame.** `shape` is `own` (the photo's own shape, never cut), `1/1`, `4/5`, `3/4`, `4/3`, `3/2` or
 `16/9`. `focus` is the part a cut keeps: `center`, `top`, `upper`, `lower`, `bottom`, `left`, `right`, or `"30% 20%"`
 (across, down). A landscape photo in a hero, a split or a person's frame beside a bio is shown whole unless a
 `shape` is set; a portrait one is framed (inner hero 1:1, split and person 4:5). On a phone a tall frame becomes a
 strip (16:9 in a hero, 3:2 in a split). Grids and cards default to 4:3, and a person's card to 4:5. These replace
-`object-position` rules in `theme.css`.
+`object-position` rules in `theme.css`. On the home page `imageFocus` is the part kept by the phone's 2:1 strip (5:2
+from 640px) and the 4:3 frame (`imageShape`) beside the words from 1024px; default `lower`. A photo under 640px both
+ways is never cut.
 
 ### Settings
 
@@ -171,7 +178,7 @@ sending is not. Shopify Inbox is made for Shopify's own storefront, so test it o
 **Badges** (`footer.badges`, `enquiry.badges`: `{ label?, items: [{ file, alt, href? }] }`, `BadgeRow`): a
 membership, health funds accepted, an award, as the original shows them: small in the footer under the blurb, and in
 the enquiry band and the contact block beside the form. A page with a `badges` block of its own leaves out the
-enquiry band's.
+enquiry band's. A badge file is WebP, PNG or JPEG, never SVG: the build reads each one's size and fails on an SVG.
 
 The menu, the footer, the other settings and the related block: "The shared parts", below.
 
