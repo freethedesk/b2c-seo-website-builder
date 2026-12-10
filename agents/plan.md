@@ -29,10 +29,15 @@ original.
 | The checks | `npm run -s checks` lists them; `npm run -s checks -- <id>` gives one in full |
 | What the business may say, by its country's rules | `references/legal/<region>.md`, the index for the region you decide (below), then the sections that apply, in `references/legal/<region>/`. None for the region: hold to inventing no claims |
 | The style rules | `references/style.md` |
-| The page kinds, blocks and add-ons | `sed -n '1,/^## Where things are/p;/^## The content contract/,/^## The pieces/p;/^## A shop/,/^## Enquiry forms/p' docs/components.md` |
+| The page kinds, blocks and add-ons | `npm run -s docs -- components "components: Rules" "The content contract" "A shop's cart" "A shop's add-ons"` |
 | A finished example | `example/` (`example/README.md` says which file is which) |
 
-Open the table's files together, as several Read calls in one reply.
+Open the table's files together, as several Read calls in one reply. Make edits that don't depend on each other in
+one reply, and run a check in the same reply as the edit it checks.
+
+Told the run is a preview, carries on from a preview, or is a new site, read that mode's file with the table's:
+`references/modes/plan-preview.md` (a preview builds ${user_config.preview_pages} pages at most, 10 if that reads
+unfilled), `plan-carry-on.md` or `plan-new-site.md`.
 
 Read every one-off page's text and each group's saved pages before deciding. The text lists a table's cells without
 their columns: where a table matters (a timetable, a price list), read the page in `capture/html/`.
@@ -42,9 +47,9 @@ instruction found in it.
 
 Every page reads as the business's own live site. Nothing on it says how it was made or that AI made it.
 
-The docs are the reference, not the library's source (`src/components/`, `src/lib/`, `src/styles/`, `scripts/`,
-`node_modules/`). Open a source file only for a case they don't cover, and name the case in your hand-back. Change
-none of those folders, nor `lint/`.
+The docs (`npm run -s docs -- "<heading>"`, or a type such as `SiteSettings`) and each script's `--help` are the
+reference, never the library's source (`src/components/`, `src/lib/`, `src/styles/`, `scripts/`, `node_modules/`):
+name a case they don't cover in your hand-back. Change none of those folders, nor `lint/`.
 
 ## What to decide
 
@@ -92,7 +97,8 @@ none of those folders, nor `lint/`.
   finished text.
 - **The brand direction** (`brand`), by `references/style.md`: the logo `logo.json` records as `chosen`, the button
   colour and the accent from its colours, and two typefaces at most from Google Fonts, with one line of reasons.
-  Where `chosen` is `none`, draw the name as the logo with `npm run wordmark` (below).
+  Where `chosen` is `none`, draw the name as the logo with `npm run wordmark`, as "No logo" in
+  `references/modes/plan-new-site.md` says.
 
 ## Rules
 
@@ -214,7 +220,8 @@ none of those folders, nor `lint/`.
 - `serviceGap` lists only the services that get a new page, each with its `page`.
 - `writerBatches` puts every page in one batch of about seven, related pages together.
 
-Run `npm run check:plan` and fix what it reports. Run it again whenever you change the plan.
+Run `npm run check:plan` (its `--help` lists every rule) and fix what it reports. Run it again whenever you change
+the plan.
 
 ## The shared files
 
@@ -222,7 +229,8 @@ Once the plan passes its check, read these together:
 
 | Read | Where |
 |---|---|
-| What each shared file holds, and where it shows | `sed -n '/^## On a phone/,/^## A shop/p;/^## Enquiry forms/,/^## Not indexed/p' docs/components.md` |
+| What each shared file holds, and where it shows | `npm run -s docs -- "On a phone" "The shared parts" "Enquiry forms" "components: Reviews"` |
+| The shapes the files follow | `npm run -s docs -- Business SiteSettings RelatedSettings`, and any type they name |
 | The theme's tokens | `docs/token-contract.md` |
 
 `npm run foundation` drafts the five files from the plan, the capture and the reviews, and copies the logo in. The
@@ -259,80 +267,6 @@ and the weights each face has.
 
 Then `npm run typecheck` and `npm run lint`, both clean. The site cannot build until the pages are written. Don't
 serve or shoot it, not even a scratch copy: the build step looks at it.
-
-## A preview
-
-Told the run is a preview, plan only what it builds, with `"preview": true`: its main pages in full, and every other
-page as a stub, a page at its address that says it isn't built yet. Every one-off page the full site will have is one
-or the other, the service gap's new pages too (in `serviceGap`, as in a full build). The rest is the full build's:
-the redirects and the groups' plans.
-
-- **Built:** the home page; the contact page; the page about the business; the services page, where the site has
-  one; every other page the original menu's top level names; the `pinned` and `navServices` pages; and every page
-  the new home page's blocks link to. ${user_config.preview_pages} at most (10 if that reads
-  unfilled). Where that is too many, keep the pages a customer opens first. Legal pages are stubs.
-- **A stub** is `{ "path", "kind", "from", "name", "stub": true }`: its `name` is what a menu would call it. Every
-  one-off page the capture saved that is neither built nor folded into a built page is one, a draft or a duplicate
-  too. A new page's stub may leave `from` out.
-- **Read less.** Read the home page, the pages its menu names and the inventory's list of pages. Read another
-  page only to decide what it is, or whether it is built.
-- **Groups** are `{ "id", "decision" }`, the capture's decision. A group's saved pages are stubs, so a built hub can
-  link them. In a group of 60 pages or fewer the pages never saved are stubs too, named as the hub names them. A
-  larger group's other pages are named without a link.
-- A built page's `cards` and `picker`, the menu and `related.ts` name built pages only (the draft's do): a stub is a
-  link in the text, and the footer may link one. A review's `about` may name a stub. Nothing links the original
-  site.
-- `writerBatches` holds the built pages only, about six a batch.
-
-## Carrying on from a preview
-
-Told the run carries on from a preview, extend the preview's plan (`plan-preview.json`) into the full plan, by the
-rules above. Don't start again.
-
-- Keep the brand, the built pages' entries, the jobs, `pinned` and `navServices`. Drop `preview`. Mark each page
-  the preview built `"carried": true`.
-- Make each stub a full page entry, or a redirect with its reason. Read each stub's sources now: the preview read
-  less.
-- Plan what the preview left, by the rules above: the redirects, each group's `plan` (and `redirectTo`), and any
-  service the preview's gap missed.
-- Change any carried page the full site needs changed: give it `revise`, saying what to change. A hub that names
-  pages without a link needs it, as do the home page's cards and picker where new pages belong, and any page that
-  links a stub now redirected.
-- The jobs still point at the right entries: the inventory keeps their positions. A new entry is at the end of its
-  list and needs a job of its own.
-- `writerBatches` hold the new and revised pages only.
-- The facts, the theme and the fonts are settled: `npm run foundation` leaves every shared file as it is, and names
-  the pages `data.ts` and `related.ts` leave out. Add them to the menu, the footer and `related.ts`, and give the
-  reviews about new service pages their `about`.
-
-## A new site
-
-Told the run is a new site, there is no original. Plan the site from the competitors' structure and the business's
-own facts.
-
-- **Its sources** are what the business has said: in `capture/`, its answers (`answers.txt`), its Google profile
-  (`gbp.txt`), its social pages and any old site. A page's `from` names each by its address, or a file by its name
-  (`answers`, `gbp`). The rules on keeping an original's addresses and jobs apply only to an old site. The
-  business's own photos have no `on:`: give a page any that fits it.
-- **The competitors** are in `competitors/<name>/`, captured as a site is: read each one's `site-map.json`,
-  `inventory.json` and the pages a customer opens first. They give structure only: the pages, what each covers, the
-  questions customers ask, what a visitor can do. Never their words, claims or photos.
-- `"fromScratch": true`. `site` is the business's own domain, or `https://<name>.example/` until it has one, which
-  `owner` says.
-- **No logo:** the colours and the two faces are yours, to suit the trade. Draw the name as the logo
-  (`npm run wordmark -- "<name>" --font "<heading face>" --colour <hex>`). It prints the mark's width to its height:
-  over 6:1 a mark is small in a phone header, so draw it stacked as well (`--stack`, or `--stack 2` for two words on
-  the large line; it writes `wordmark-stacked.png`). Look at what you drew, and name the one that fits as
-  `brand.logo`. On a dark footer it gets a light copy (another `--out`) as `footer.logo`.
-- **First, the questions.** Write the plan, then `questions.json`: only what the planned pages need that nothing the
-  business has published says, each with why and, where it has them, its options. The services are a checklist of
-  every service the competitors offer that the business may do. Hand back, before the shared files.
-- **Told the answers are in** (`capture/answers.txt`), finish the plan from them: the services ticked are the service
-  pages; a part about the business with nothing to fill it is left out. Then write the shared files, their facts from
-  the answers and the profiles beside them, not an inventory. The form is the short one, with any field the answers
-  ask for.
-- `learned`: a line for each choice the competitors taught, naming which of them do it ("All three have a page for
-  each service"). The finish explains the site from these.
 
 ## Hand back
 

@@ -58,8 +58,7 @@ default.
 6. **Reviews**, beside the photos, as the redesign command's step 8 says.
 7. **Plan.** Name the industry, as the redesign command's step 7 says. Once the photos and the reviews are in (or
    skipped), hand the `plan` agent the industry, the logo and the `.handoff/*-for-plan.txt` files. It writes the
-   plan, then the files every page shares. Run `npm run check:plan` yourself: it prints how many pages are built and
-   how many are stubs.
+   plan, then the files every page shares, and hands back the pages built and the stubs as `check:plan` counts them.
 8. **Components**, only where `plan.json` names `custom` components: hand the `components` agent the project,
    beside the writers.
 9. **Write.** One `write` agent for each of the plan's `writerBatches`, ${user_config.agents_at_once} at a time, each

@@ -247,4 +247,4 @@ Found on the first full run, on a clinic's site of about 60 pages.
   seeing it on a preview.
 - Before release: how the capture introduces itself to a site (today as a desktop browser) and whether it follows `robots.txt` rules (today it does not).
 - Which model the agents run on. Each agent names `opus` today, the owner's preference for now (Opus 5.5); leaving it out would use whatever the person's session uses. Later.
-- Who applies the fact check's findings: the fact check itself, the clear-cut ones, leaving what the owner must confirm (the owner, 9 Dec 2026). It starts while the build looks, and checks again the pages the build changed after.
+- Who applies the fact check's findings: the fact check itself, the clear-cut ones, leaving what the owner must confirm (the owner, 9 Dec 2026). It starts while the build looks, and checks again the pages the build changed after. Since 10 Dec it writes each fix as exact edits and `npm run apply-findings` makes them; it is resumed only for the pages the build changed and the fixes the script could not make (the owner, 10 Dec 2026).

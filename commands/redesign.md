@@ -98,12 +98,14 @@ default.
        Where `built-text` printed more than one part, hand one agent each part, ${user_config.agents_at_once} at a
        time.
     3. Where it was told the build was still looking: once both have handed back, `npm run built-text -- --changed`,
-       and resume each fact check (SendMessage) with what that printed. It checks the pages that changed, then
-       makes its fixes.
-    4. With parts, `npm run check:claims -- --merge`. Check that each hand-back has `check:claims` and `check:page`
-       passing: the fact check makes the fixes, not you. Then run `npm run check` and `npm run check:look` once, and
-       `npm run built-text -- --checked`: it records the words as checked. `--new` and `--changed` compare with the
-       words last recorded, and no other run moves them.
+       then `npm run apply-findings`: it makes each fix the fact check wrote as edits, runs `check:page` and
+       `check:claims`, and lists what it could not make. Resume a fact check (SendMessage) only where `--changed`
+       listed pages of its part, or `apply-findings` listed a fix of its own, with what they printed. It checks those
+       pages, then makes what is left.
+    4. With parts, `npm run check:claims -- --merge`. Check that `check:claims` and `check:page` passed last, in
+       `apply-findings` or a resumed hand-back: the fact check decides the fixes, not you. Then run `npm run check`
+       and `npm run check:look` once, and `npm run built-text -- --checked`: it records the words as checked. `--new`
+       and `--changed` compare with the words last recorded, and no other run moves them.
 14. **Finish.** `npm run -s log -- done`. Tell the person where the site is and how to see it (`npm run serve`).
     Then: what the business has to confirm (the `confirm` entries in `claims.json`, and what the fact check left
     for the owner), the decisions the plan made, what was left out, what is not done (the form sends nothing, every
