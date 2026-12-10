@@ -4,6 +4,7 @@ import type { NavItem } from '@/components/layout/navigation';
 import type { Business } from '@/lib/business';
 import { loadCollection, type Entry } from '@/lib/content';
 import { MEASUREMENT_ID } from '@/lib/measure';
+import { isOwnPath } from '@/lib/paths';
 import { focusSchema, shapeSchema } from '@/lib/photo-shape';
 import { imageFile, siteHelpers, splitH2, type SiteOptions } from '@/lib/site-helpers';
 import { firstSentence, relatedFor, type RelatedBlock, type RelatedPage, type RelatedPlan } from '@/lib/related';
@@ -28,11 +29,14 @@ const BAR_LABEL = 16;
 /** A photo under the body section (h2 id) it illustrates; `focus`, the part its tile keeps. */
 const sectionPhoto = z.object({ file: z.string(), alt: z.string(), section: z.string(), focus: focusSchema.optional() }).strict();
 
-/** A contact line: a written `value` (with `href` to link it: a second number's tel:), or a fact of business.ts by `key`. */
+/**
+ * A contact line: a written `value` (with `href` to link it: a second number's tel:, a text line's sms:), or a fact of
+ * business.ts by `key` (`address`: linked to `mapLink` where set).
+ */
 export const detailSchema = z
   .object({
     label: z.string(),
-    key: z.enum(['phone', 'email', 'facebook', 'instagram', 'youtube', 'linkedin', 'x', 'tiktok']).optional(),
+    key: z.enum(['phone', 'email', 'address', 'facebook', 'instagram', 'youtube', 'linkedin', 'x', 'tiktok']).optional(),
     value: z.string().optional(),
     href: z.string().optional(),
   })
@@ -418,7 +422,7 @@ export function defineSite({ business, settings, related }: { business: Business
 
   function check({ entries, byKey, alts }: NonNullable<typeof cache>) {
     const known = (to: string, from: string) => {
-      if (/^(https?:|mailto:|tel:|sms:|#)/.test(to)) return;
+      if (!isOwnPath(to)) return;
       if (!byKey.has(pathKey(to))) throw new Error(`${from}: links ${to}, no page of the site`);
     };
     const analyticsId = business.live?.analyticsId;

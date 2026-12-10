@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { checkPlan, legalSections, pathOf } from './check-plan.mjs';
+import { checkPlan, legalSections, pathOf, servedFile } from './check-plan.mjs';
 
 const site = 'https://www.example.com';
 const record = (path, extra = {}) => ({ url: `${site}${path}`, group: null, state: 'saved', ...extra });
@@ -61,6 +62,21 @@ test('a page, a job or a group cannot be lost', () => {
   lost((plan) => plan.jobs.pop(), /addons\[0\] \(Tawk\.to\) is in the inventory but no job covers it/);
   lost((plan) => plan.groups.pop(), /group "blog" \(30 pages\) is not in "groups"/);
   lost((plan) => (plan.groups[0].decision = 'all'), /the capture says "none", the plan says "all"/);
+});
+
+test('a redirect may go to a file the site serves, such as an old PDF address to its copy in public/; never to a missing one', () => {
+  const project = mkdtempSync(join(tmpdir(), 'plan-'));
+  for (const file of ['capture/resources/price-list.pdf', 'public/forms/intake.pdf', 'capture/other/notes.pdf']) {
+    mkdirSync(join(project, file, '..'), { recursive: true });
+    writeFileSync(join(project, file), '%PDF');
+  }
+  const to = (target) => checkPlan({ plan: { ...good(), redirects: [...good().redirects, { from: '/old/price-list.pdf', to: target, why: 'the same file' }] }, map, inventory, checkIds: new Set(['first-phone-screen', 'page-per-service']), served: (path) => servedFile(project, path) }).problems;
+  assert.deepEqual(to('/resources/price-list.pdf'), [], 'npm run assemble copies it into public/');
+  assert.deepEqual(to('/forms/intake.pdf'), []);
+  assert.deepEqual(to('/resources/missing.pdf'), ['redirect /old/price-list.pdf: goes to /resources/missing.pdf, which is not a page of the plan or a file the site serves']);
+  assert.match(to('/other/notes.pdf').join(), /not a page of the plan or a file the site serves/, 'assemble copies only images and resources');
+  assert.match(to('/forms').join(), /not a page of the plan or a file the site serves/, 'a folder is no file');
+  rmSync(project, { recursive: true, force: true });
 });
 
 test('a plan names only what exists', () => {

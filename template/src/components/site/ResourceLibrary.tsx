@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 
 import { focusFieldClassName } from '@/lib/controlState';
+import { outside } from '@/lib/outside';
 
 export interface ResourceGroup {
   group: string;
@@ -46,6 +47,7 @@ export function ResourceLibrary({ groups }: { groups: ResourceGroup[] }) {
                     href={item.href}
                     target="_blank"
                     rel="noopener"
+                    {...outside(item.href)}
                     className="flex min-h-[var(--tap-min)] items-center gap-xs text-body text-text-primary hover:text-text-action"
                   >
                     <span className="rounded-xs border border-border-danger px-2xs text-caption font-heavy text-text-danger">PDF</span>

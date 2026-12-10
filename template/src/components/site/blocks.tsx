@@ -671,21 +671,31 @@ export interface AreaPlace {
   href?: string;
 }
 
+/** On a phone a linked list's rows are a tap high and touch, so a finger on one suburb doesn't catch the next. */
+const TAP_ROW = 'flex min-h-[var(--tap-min)] items-center lg:min-h-0 lg:items-start';
+
 function PlaceList({ places, columns }: { places: AreaPlace[]; columns: string }) {
+  const linked = places.some((place) => place.href);
   return (
-    <ul className={cn('m-0 grid list-none gap-x-l gap-y-xs p-0', columns)}>
-      {places.map((place) => (
-        <li key={place.name} className="flex items-start gap-xs text-body text-text-secondary">
-          <Icon.pin className="mt-3xs size-4 shrink-0 text-text-action" aria-hidden="true" />
-          {place.href ? (
-            <Link href={place.href} className="font-strong text-text-action underline-offset-4 hover:underline">
-              {place.name}
-            </Link>
-          ) : (
-            <span>{place.name}</span>
-          )}
-        </li>
-      ))}
+    <ul className={cn('m-0 grid list-none gap-x-l p-0', linked ? 'lg:gap-y-xs' : 'gap-y-xs', columns)}>
+      {places.map((place) => {
+        const pin = <Icon.pin className={cn('size-4 shrink-0 text-text-action', linked ? 'lg:mt-3xs' : 'mt-3xs')} aria-hidden="true" />;
+        return (
+          <li key={place.name} className={cn('flex items-start gap-xs text-body text-text-secondary', linked && TAP_ROW)}>
+            {place.href ? (
+              <Link href={place.href} className={cn('gap-xs font-strong text-text-action underline-offset-4 hover:underline', TAP_ROW)}>
+                {pin}
+                {place.name}
+              </Link>
+            ) : (
+              <>
+                {pin}
+                <span>{place.name}</span>
+              </>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }

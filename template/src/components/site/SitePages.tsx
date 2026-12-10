@@ -208,6 +208,11 @@ function contactLine(site: Site, d: Detail): ContactLine {
     if (!business.email) throw new Error(`${site.slug}: a contact line wants the email; business.ts has none`);
     return { label: d.label, value: business.email, href: `mailto:${business.email}` };
   }
+  if (d.key === 'address') {
+    const { street, suburb, state, postcode } = business.address;
+    const value = [street, `${suburb} ${state} ${postcode}`.trim()].filter(Boolean).join(', ');
+    return { label: d.label, value, ...(business.mapLink ? { href: business.mapLink } : {}) };
+  }
   if (d.key) {
     const to = business.social?.[d.key];
     if (!to) throw new Error(`${site.slug}: no ${d.key} link in business.ts`);

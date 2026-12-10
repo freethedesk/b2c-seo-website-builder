@@ -183,8 +183,8 @@ export function LocationBlock({ business, title }: { business: Business; title: 
           <li className="flex gap-s">
             <Icon.pin className="mt-3xs size-5 shrink-0 text-text-action" aria-hidden="true" />
             <span>
-              {street || business.mapLink ? (
-                <a href={business.mapLink ?? '#'} target="_blank" rel="nofollow noopener" className="font-strong text-text-primary hover:text-text-action">
+              {business.mapLink ? (
+                <a href={business.mapLink} target="_blank" rel="nofollow noopener" className="font-strong text-text-primary hover:text-text-action">
                   {place}
                 </a>
               ) : (

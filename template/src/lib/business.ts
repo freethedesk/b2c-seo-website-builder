@@ -79,6 +79,10 @@ export interface Business {
   locations?: Location[];
   geo?: { lat: number; lng: number };
   mapEmbed?: string;
+  /**
+   * The address on Google Maps (the original's own link where it has one): the info bar, the footer, the contact panel
+   * and a contact line `{ key: 'address' }` link the address to it, in a new tab, nofollow.
+   */
   mapLink?: string;
   hours: OpeningHours[];
   timeZone: string;

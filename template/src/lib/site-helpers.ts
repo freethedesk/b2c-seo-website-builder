@@ -6,7 +6,7 @@ import { marked } from 'marked';
 import type { ButtonLink } from '@/components/site/sections';
 import { bookingAction, bookingLink, type Business } from '@/lib/business';
 import type { Focus } from '@/lib/photo-shape';
-import { siteAsset, siteHref, prefixHtml } from '@/lib/paths';
+import { isOwnPath, siteAsset, siteHref, prefixHtml } from '@/lib/paths';
 import { liveUrl } from '@/lib/schema';
 import type { FaqItem } from '@/types/FaqItem';
 
@@ -117,7 +117,7 @@ export function siteHelpers(business: Business, options: SiteOptions = {}) {
   }
 
   function href(p: string): string {
-    return siteHref(S, /^(https?:|mailto:|tel:|sms:|#)/.test(p) ? p : linkPath(p));
+    return siteHref(S, isOwnPath(p) ? linkPath(p) : p);
   }
 
   function crumb(name: string, p: string) {

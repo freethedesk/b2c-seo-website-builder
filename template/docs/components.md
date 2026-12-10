@@ -98,8 +98,9 @@ Frontmatter text is plain: no Markdown, no links. FAQ answers (`faqs`, and a `fa
 exception: they take Markdown links, and no other Markdown.
 
 Every link to another site opens in a new tab with `rel="nofollow noopener"`: the library's links get it from
-`outside(href)` (`src/lib/outside.ts`), and a Markdown link gets it by itself. One written as HTML, or in a custom
-component, spreads `{...outside(href)}` or writes the two itself. `npm run check:links` fails one without nofollow.
+`outside(href)` (`src/lib/outside.ts`), and a Markdown link gets it by itself. One in a custom component is a `Link`,
+which adds both, or spreads `{...outside(href)}`; one written as HTML writes the two itself. Lint fails a component's
+`<a>` to another site or a new tab without nofollow, and `npm run check:links` any link in the build without it.
 
 **What the library adds around the words.** The hero: the `kicker` over the h1 (a service page's is `data.ts`'s
 `services.kicker` unless it sets its own), then Call and the main button (`buttons: false` drops them; a button to the
@@ -139,9 +140,10 @@ Every block takes `after`: `hero`, or a body section's h2 id. `cards`, `photos`,
 `service-area` and `custom` placed after a section sit inside the body's column, under that section and its
 photos, and drop their `title`, `lead`, `link`, `id` and `band`. Any other block placed there breaks the body: the
 sections before it, the block in its own band, then the sections after it (the call panel stays beside the first
-part). A contact line is `{ label, key }` for a fact of `business.ts` (`phone`, `email`, `facebook`, `instagram`,
-`youtube`, `linkedin`, `x`, `tiktok`) or `{ label, value, href? }`. The `contact` block draws no `business.address`:
-it shows an address only from `business.locations` (one location will do) or as a written line (`{ label, value }`).
+part). A contact line is `{ label, key }` for a fact of `business.ts` (`phone`, `email`, `address`, `facebook`,
+`instagram`, `youtube`, `linkedin`, `x`, `tiktok`) or `{ label, value, href? }` (`href` a `tel:`, `sms:`, `mailto:`
+or another site's address). `address` is `business.address` on one line, linked to `business.mapLink` where set.
+The `contact` block shows the address only as such a line or from `business.locations` (one location will do).
 
 **A photo's frame.** `shape` is `own` (the photo's own shape, never cut), `1/1`, `4/5`, `3/4`, `4/3`, `3/2` or
 `16/9`. `focus` is the part a cut keeps: `center`, `top`, `upper`, `lower`, `bottom`, `left`, `right`, or `"30% 20%"`
@@ -332,7 +334,7 @@ left empty.
 | `bookingAction?` | that button's `{ label, icon, callFirst?, barLabel? }`: icon `calendar`, `quote` or `pin` | absent: "Book online", a calendar, before Call. `callFirst`: Call is the filled button. `barLabel`: the bottom bar's words, about 14 characters at most |
 | `address` | `{ street, suburb, state, postcode, note? }`: `street` empty where the site shows none; `note` a post office box | the info bar, the footer (with no street, the locality under "Contact"), the map block, the markup. `note` shows only in a location's card and `LocationBlock` |
 | `locations?` | every location, the main one too: `{ name, address, phone?, phoneHref?, hours?, geo?, mapLink? }` | "On a phone" |
-| `geo?`, `mapEmbed?`, `mapLink?` | the place, its map's embed address and its link | the `map` block, a `service-area` map, directions |
+| `geo?`, `mapEmbed?`, `mapLink?` | the place, its map's embed address and its link (the original's own Google Maps link where it has one) | the `map` block, a `service-area` map, directions; `mapLink` links the address in the info bar, the footer, the contact panel and a contact line `{ key: address }` |
 | `hours` | rows of `{ days, dayCodes, opens?, closes?, label, appointment? }`: `days` and `label` as a person reads them ("Monday to Friday", "7am – 5pm"), `dayCodes` from `Mon` to `Sun`, `opens` and `closes` as `HH:MM`; `[]` for none | the info bar, the footer, the markup. A row without times is a closed day, unless `appointment: true` |
 | `timeZone` | `Australia/Perth` and the like | `LocationBlock`'s open-now line |
 | `social?` | profile addresses: `facebook`, `instagram`, `youtube`, `x`, `linkedin`, `tiktok` | the footer, with `footer.social: true`; a contact line, by `key` |
@@ -356,9 +358,9 @@ phone) and draws no link of its own: its `href` is only a key, so the list holds
 
 Top to bottom: the sign-up box (`footer.signup`); the logo (`footer.logo`, else the business's), the `blurb`, the
 social links and the badges; the link `columns` (`{ label, links: [{ label, href }] }`); a column made from the
-facts: the address under `addressLabel` ("Visit", or "Contact" with no street), the hours, each phone line and the
-email, and the licences; then "© <year> <name>.", with the privacy page where no column links it. The columns hold
-links only.
+facts: the address under `addressLabel` ("Visit", or "Contact" with no street), linked to `mapLink` where set, the
+hours, each phone line and the email, and the licences; then "© <year> <name>.", with the privacy page where no
+column links it. The columns hold links only.
 
 ### The other settings
 

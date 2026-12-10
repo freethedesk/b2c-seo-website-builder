@@ -71,6 +71,12 @@ export const SPACE_MAX_WIDTH = String.raw`(^|\s|:)max-w-(4xs|s|m|ml|l|xl-half)(\
 export const SPACE_MAX_WIDTH_MESSAGE =
   'max-w-s, max-w-m and max-w-l are the space scale here (12px, 16px, 24px), not widths. Use a measure (max-w-copy, max-w-measure-tight, max-w-measure-wide) or a Tailwind width (max-w-xs 20rem, max-w-sm 24rem, max-w-md 28rem, max-w-lg 32rem, max-w-xl 36rem).';
 
+/** An `<a>` that opens a new tab or names another site, with no rel="nofollow" and no spread (`{...outside(href)}`). */
+export const OUTSIDE_LINK = String.raw`JSXOpeningElement[name.name='a']:not(:has(JSXSpreadAttribute)):not(:has(JSXAttribute[name.name='rel'] Literal[value=/nofollow/])):matches(:has(JSXAttribute[name.name='target']), :has(JSXAttribute[name.name='href'] Literal[value=/^https?:/]), :has(JSXAttribute[name.name='href'] TemplateElement[value.raw=/^https?:/]))`;
+
+export const OUTSIDE_LINK_MESSAGE =
+  'A link to another site opens in a new tab with rel="nofollow noopener", or check:links fails it: draw it with `Link` from \'@/components/common/Link\', which adds both, or spread {...outside(href)} from \'@/lib/outside\'.';
+
 /** One rule key: flat config replaces a rule's options across config objects, so split blocks drop all but the last. */
 export const designSystemSelectors = [
   { selector: `Literal[value=/${RAW_COLOUR}/]`, message: RAW_COLOUR_MESSAGE },
@@ -119,6 +125,7 @@ export const designSystemSelectors = [
   },
   { selector: `Literal[value=/${SPACE_MAX_WIDTH}/]`, message: SPACE_MAX_WIDTH_MESSAGE },
   { selector: `TemplateElement[value.raw=/${SPACE_MAX_WIDTH}/]`, message: SPACE_MAX_WIDTH_MESSAGE },
+  { selector: OUTSIDE_LINK, message: OUTSIDE_LINK_MESSAGE },
 ];
 
 export function designSystemNoRestrictedSyntax() {

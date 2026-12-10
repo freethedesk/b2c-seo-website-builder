@@ -3,7 +3,7 @@
  * Checks plan.json against the capture, so a plan can't quietly lose a page or a job. `--help` lists what fails;
  * agents/plan.md has the plan's shape.
  */
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -39,8 +39,9 @@ Checks plan.json against the capture, photos.txt, the references and plan-previe
   A stub    in a plan that is not a preview, or in a writer batch.
   Carried   "carried" in a preview or on a stub; "revise" not a sentence, or on a page not carried; a page of
             plan-preview.json neither a page nor a redirect; one it built not "carried"; one it left a stub "carried".
-  Redirects with no "from" path, "to" or "why"; listed twice; also a page; to a redirected address (a chain) or to no
-            page of the plan.
+  Redirects with no "from" path, "to" or "why"; listed twice; also a page; to a redirected address (a chain), or to
+            neither a page of the plan nor a file the site serves (in public/, or in capture/images/ or
+            capture/resources/, which npm run assemble copies there).
   Nothing lost  a saved one-off address (or a page of a group rebuilt whole) that is no page, source or redirect; an
             address folded into another page (a "from") with no redirect to it (not in a preview); in a full build, an
             address that failed or was over the limit, not redirected or named in "risks" or "owner"; a listed address
@@ -86,7 +87,7 @@ export function openingPhotos(text) {
   return openers;
 }
 
-export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => true, photosText = null, previewPlan = null, named = new Set(), regions = null, links = null }) {
+export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => true, served = () => false, photosText = null, previewPlan = null, named = new Set(), regions = null, links = null }) {
   const problems = [];
   const list = (key) => (Array.isArray(plan[key]) ? plan[key] : (problems.push(`"${key}" is missing or is not a list`), []));
   const pages = list('pages');
@@ -189,7 +190,7 @@ export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => t
     if (typeof redirect.to !== 'string' || /^https?:\/\//i.test(redirect.to)) continue;
     const to = pathOf(redirect.to.split('#')[0] || '/');
     if (redirected.has(to)) problems.push(`redirect ${redirect.from}: goes to ${redirect.to}, which is itself redirected (a chain)`);
-    else if (!paths.has(to) && !inRebuiltGroup(to)) problems.push(`redirect ${redirect.from}: goes to ${redirect.to}, which is not a page of the plan`);
+    else if (!paths.has(to) && !inRebuiltGroup(to) && !served(to.split('?')[0])) problems.push(`redirect ${redirect.from}: goes to ${redirect.to}, which is not a page of the plan or a file the site serves`);
   }
 
   // Nothing disappears: every one-off address, and every page of a group rebuilt whole, is a page, a page's source
@@ -333,6 +334,13 @@ export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => t
   };
 }
 
+/** A file at this path once npm run assemble has run: in public/, or a document or photo it copies from capture/. */
+export function servedFile(project, path) {
+  const file = path.replace(/^\/+/, '');
+  const at = (dir) => existsSync(resolve(project, dir, file)) && statSync(resolve(project, dir, file)).isFile();
+  return Boolean(file) && (at('public') || (/^(images|resources)\//.test(file) && at('capture')));
+}
+
 export function legalSections(folder) {
   const regions = new Map();
   if (!folder || !existsSync(folder)) return regions;
@@ -374,6 +382,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     inventory: read(resolve(capture, 'inventory.json'), 'run "npm run inventory" first'),
     checkIds: new Set(read(catalogue ?? resolve(here, '../references/catalogue.json')).checks.map((check) => check.id)),
     fileExists: (file) => existsSync(resolve(dirname(planFile), file)),
+    served: (path) => servedFile(dirname(planFile), path),
     photosText: existsSync(resolve(dirname(planFile), 'photos.txt')) ? readFileSync(resolve(dirname(planFile), 'photos.txt'), 'utf8') : null,
     previewPlan: existsSync(resolve(dirname(planFile), 'plan-preview.json')) ? read(resolve(dirname(planFile), 'plan-preview.json')) : null,
     named: new Set(namedSources(capture).keys()),

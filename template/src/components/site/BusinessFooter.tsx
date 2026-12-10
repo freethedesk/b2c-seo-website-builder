@@ -3,6 +3,7 @@ import { Fragment, type ReactNode } from 'react';
 
 import { SiteFooter, type FooterColumn } from '@/components/layout/SiteFooter';
 import { phoneLines, type Business } from '@/lib/business';
+import { outside } from '@/lib/outside';
 import { siteHref } from '@/lib/paths';
 
 interface FooterLinks {
@@ -39,23 +40,30 @@ export function BusinessFooter({
   const { street, suburb, state, postcode } = business.address;
   const privacyListed = columns.some((col) => col.links.some((l) => pathKey(l.href) === pathKey(business.privacy)));
   // A business with no published street (a service-area business) gives its locality alone, under "Contact".
+  const place = street ? (
+    <>
+      {street}
+      <br />
+      {suburb} {state} {postcode}
+    </>
+  ) : (
+    <>
+      {suburb} {state}
+      {/* A locality with its postcode ("Baldivis 6171") keeps it; with none, nothing is added. */}
+      {postcode && ` ${postcode}`}
+    </>
+  );
   const visit: FooterColumn = {
     label: addressLabel ?? (street ? 'Visit' : 'Contact'),
     children: (
       <div className="grid gap-s text-text-muted">
         <p className="m-0">
-          {street ? (
-            <>
-              {street}
-              <br />
-              {suburb} {state} {postcode}
-            </>
+          {business.mapLink ? (
+            <a href={business.mapLink} {...outside(business.mapLink)} className="block font-strong text-text-primary hover:text-text-action">
+              {place}
+            </a>
           ) : (
-            <>
-              {suburb} {state}
-              {/* A locality with its postcode ("Baldivis 6171") keeps it; with none, nothing is added. */}
-              {postcode && ` ${postcode}`}
-            </>
+            place
           )}
         </p>
         {business.hours.length > 0 && (
