@@ -111,7 +111,7 @@ Found on the first full run, on a clinic's site of about 60 pages.
 
 ## Search Console and analytics
 
-- **Optional inputs, later.** A run works on the public site alone. With the site's Search Console data it can do better: which pages get clicks, which searches each page wins and must keep serving, and old addresses that still get traffic and need redirects. Exported files first, which need no sign-in; a direct connection later.
+- **Optional inputs, later (the owner, 10 Dec 2026).** A run works on the public site alone, but businesses often have Search Console data, and when the person can give access it should shape the build. The plan keeps the addresses and words of pages that earn impressions and clicks, and redirects old addresses that still get traffic. Writers get the searches people actually use; without them, writers have failed the `customer-words` check. Pages that show often but are rarely clicked get their titles looked at first. How to read it (the person's export, an API key, or the browser with their sign-in) is not decided.
 - **Proof afterwards, later.** The same data after launch shows whether the redesign worked.
 - **Analytics in the new site: built** (see Going live and backends). The template knows where the call button, the form and the booking link are, so every site measures them the same way.
 
@@ -155,6 +155,10 @@ Found on the first full run, on a clinic's site of about 60 pages.
 
 ## Going live and backends
 
+- **The goal (the owner, 10 Dec 2026).** Someone with no web development skills runs one command and has the site
+  built in under an hour and live in under two, on as few tokens as possible.
+- **Levels by token budget (to decide).** A run may need levels set by the person's token budget, from a lean run to a
+  thorough one. This ties to the open question of whether a preview needs the full fact check.
 - **A redesign is a preview until it goes live.** It is not indexed, and its forms send nothing.
 - **The switches sit in the site's own facts file** (`src/content/business.ts`, the `live` block), beside the hours and the address. Nothing secret goes there, because every value ends up in the pages. A private key lives on the host.
 - **Two switches.**
@@ -163,6 +167,23 @@ Found on the first full run, on a clinic's site of about 60 pages.
 - **Built into every full build, live or not (the owner, 8 Dec 2026; not built):** the sitemap, `robots.txt`, `llms.txt` and a web app manifest, written for the business's real address. `llms.txt` stays though Google ignores it: it costs nothing, and other AI tools may read it. Until live mode, the pages' no-index mark is what keeps the site out of search.
 - **The build refuses a half-set live site.** Live mode with no form destination, or no real address, fails the build.
 - **The switch changes what is built, not what is published.** Putting the site on the real address stays a separate, deliberate step.
+- **The host: Cloudflare (decided 10 Dec 2026).** It is free for business use; it reads a plain redirects file, and the
+  plan's redirects are already a list; its functions run the enquiry form; Turnstile, the spam fallback, is built in;
+  and the domain's DNS can sit in the same account. Vercel's free plan is for personal, non-commercial use only. The
+  plugin supports one host properly, not several loosely.
+- **A `launch` command (decided 10 Dec 2026, not built).** Run once a full build is done.
+  - *Before the switch:* it checks the build is complete and ready to go live, and reads the domain's current DNS
+    records.
+  - *The person's part:* the going-live checklist (below).
+  - *After launch:* every old address leads to the right page, the sitemap loads, no page is no-index, a test enquiry
+    arrives, and the analytics events fire.
+  - *Run again,* it re-checks a live site.
+  - *The order:* a private GitHub repo connected to Cloudflare; the site staged on the host's free address, still
+    no-index; live mode on; the domain attached; the checks above; Search Console (verify, send the sitemap, request
+    indexing); the old site kept for a few weeks before its hosting is cancelled.
+- **The email trap is a hard check.** Many small businesses get their email from the company that hosts their old
+  site. `launch` reads the domain's DNS first, lists the email records (MX, SPF, DKIM), and won't go ahead with the
+  switch until they are carried over. It also says not to cancel the old hosting until email has moved.
 - **Measuring, built.** With the ID set, every page loads Google's tag and sends an event for a press on a phone number, an email address, a map link or a booking button (each with where on the page it was), for a sent enquiry and for a newsletter sign-up. No event carries what a visitor typed. With no ID nothing is loaded or sent. Creating the property and marking the events as key events are steps in the owner's own Google account. Still to do: a shop's product views and add to cart, joining a sale on Shopify's checkout to the visit, and a consent banner for a site outside Australia.
 - **The newsletter sign-up.** The footer's sign-up box is built and sends nothing. Each site records where its original's form posts (`footer.signup.send`), and going live switches the box to post there, so the list stays on the service the business already uses. For a Shopify shop that is a plain form post to the shop's own address, with no key and no server. Unproven: it has not been run against a shop, and three things are unknown (whether the shop accepts a post from another site, what the visitor sees afterwards, and whether it still works once the shop sits behind our pages). A test shop would settle them.
 - **Where an enquiry goes (decided 8 Dec 2026, not built).** The form posts to a small function on the host. It runs
@@ -172,12 +193,42 @@ Found on the first full run, on a clinic's site of about 60 pages.
 - **Spam (decided 8 Dec 2026, not built).** Every form gets a honeypot (a hidden field only a bot fills in) and a time
   check (sent within a few seconds of the page opening is a bot); the function also checks lengths, required fields
   and links. No limit per sender for now: it needs a shared counter the function does not have. If spam gets through
-  on a site, an invisible challenge (such as Cloudflare Turnstile) is switched on for that site.
-- **A going-live checklist (the owner, 8 Dec 2026).** The plugin cannot open accounts, make keys or change DNS. A run
-  ends with a list of what only the person can set up, each item saying what does not work until it is done and
+  on a site, an invisible challenge (Turnstile, built into Cloudflare) is switched on for that site.
+- **A going-live checklist (the owner, 8 Dec 2026).** The plugin cannot open accounts, make keys or change DNS.
+  `launch` gives a list of what only the person can set up, each item saying what does not work until it is done and
   roughly how to do it; their own agent does the rest. For example: the email-sending account and its DNS records,
   its key on the host, the analytics property, Search Console, each outside service's connection, the domain.
+- **Help offer, said twice only.** At the start of a run the person is told the plugin will walk them through hosting,
+  or they can arrange for FreeTheDesk to do it for them. It is not mentioned again until `launch`, after the full
+  build: many users are web developers who won't need it.
+- **Ownership.** The business owns its domain and accounts. Someone helping is added as a member of the business's
+  Cloudflare account, rather than hosting the site in their own.
 - **Anything that needs a backend.** The enquiry form needs somewhere to send to. Other kinds of site will need more, such as products for a business that sells them. These should be designed together.
+
+## Owner editing
+
+- **A small admin, for the full build only (agreed, not built).** Never in a preview, and the last step: it comes after
+  going live, since it needs the site in a repo and on a host. A Git-based editor (such as Pages CMS or Decap CMS)
+  edits the site's own files, with no database.
+- **What gets a box:** anything that changes often, shows in more than one place, or must be exactly right.
+- **The first set:**
+  - an announcement bar with start and end dates, which replaces the info bar above the menu while it is on;
+  - holiday closures;
+  - everyday facts (hours, phone, address);
+  - prices per service: fixed, "from", a range or "on enquiry", with a short note such as "incl. GST";
+  - specials;
+  - team members.
+- **How the fields are found (decided).** The standard ones (hours, phone, address, closures, the announcement bar)
+  come from the data files the components already read, which a preview has too. The writers mark the rest in the full
+  build, by the rule above (to be added to `write.md`): each in its own pages or hand-off, since they run at the same
+  time, and a script merges them into the admin file. No agent sweeps the whole site. Writers will likely mark too
+  much, so a later audit of the admin file trims it and tidies how it is organised.
+- **Page text:** one text editor per page. Page addresses are locked, and the search title has a length counter.
+- **Out of reach:** design controls, layout, and turning pages on or off. Those stay a developer or Claude Code job.
+- **Safety:** the checks run on every save before it goes live, and a daily rebuild ends dated items.
+- **An editing guide, later.** Every site carries a short instructions file for any Claude: where the facts live, which
+  checks to run, and what not to touch. With the checks gating every change, "ask Claude to change X" works for
+  anything, and gets more useful as AI tools reach more owners.
 
 ## To decide
 
