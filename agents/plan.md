@@ -211,7 +211,7 @@ none of those folders, nor `lint/`.
 - A group left out (`none`) names the page its addresses go to (`redirectTo`). `npm run assemble` writes a redirect
   for each of them, so do not list them in `redirects`.
 - A page that failed to save, or was past the capture's page limit (`over-limit`), is redirected or named in `risks`.
-- `serviceGap` lists only the services that get a new page.
+- `serviceGap` lists only the services that get a new page, each with its `page`.
 - `writerBatches` puts every page in one batch of about seven, related pages together.
 
 Run `npm run check:plan` and fix what it reports. Run it again whenever you change the plan.
@@ -263,8 +263,9 @@ serve or shoot it, not even a scratch copy: the build step looks at it.
 ## A preview
 
 Told the run is a preview, plan only what it builds, with `"preview": true`: its main pages in full, and every other
-page as a stub, a page at its address that says it isn't built yet. The rest is the full build's: the redirects, the
-groups' plans and the service-gap pages it doesn't build.
+page as a stub, a page at its address that says it isn't built yet. Every one-off page the full site will have is one
+or the other, the service gap's new pages too (in `serviceGap`, as in a full build). The rest is the full build's:
+the redirects and the groups' plans.
 
 - **Built:** the home page; the contact page; the page about the business; the services page, where the site has
   one; every other page the original menu's top level names; the `pinned` and `navServices` pages; and every page
@@ -272,14 +273,15 @@ groups' plans and the service-gap pages it doesn't build.
   unfilled). Where that is too many, keep the pages a customer opens first. Legal pages are stubs.
 - **A stub** is `{ "path", "kind", "from", "name", "stub": true }`: its `name` is what a menu would call it. Every
   one-off page the capture saved that is neither built nor folded into a built page is one, a draft or a duplicate
-  too.
+  too. A new page's stub may leave `from` out.
 - **Read less.** Read the home page, the pages its menu names and the inventory's list of pages. Read another
   page only to decide what it is, or whether it is built.
 - **Groups** are `{ "id", "decision" }`, the capture's decision. A group's saved pages are stubs, so a built hub can
   link them. In a group of 60 pages or fewer the pages never saved are stubs too, named as the hub names them. A
   larger group's other pages are named without a link.
 - A built page's `cards` and `picker`, the menu and `related.ts` name built pages only (the draft's do): a stub is a
-  link in the text, and the footer may link one. Nothing links the original site.
+  link in the text, and the footer may link one. A review's `about` may name a stub. Nothing links the original
+  site.
 - `writerBatches` holds the built pages only, about six a batch.
 
 ## Carrying on from a preview
@@ -291,8 +293,8 @@ rules above. Don't start again.
   the preview built `"carried": true`.
 - Make each stub a full page entry, or a redirect with its reason. Read each stub's sources now: the preview read
   less.
-- Plan what the preview left, by the rules above: the redirects, each group's `plan` (and `redirectTo`), and the
-  service gap.
+- Plan what the preview left, by the rules above: the redirects, each group's `plan` (and `redirectTo`), and any
+  service the preview's gap missed.
 - Change any carried page the full site needs changed: give it `revise`, saying what to change. A hub that names
   pages without a link needs it, as do the home page's cards and picker where new pages belong, and any page that
   links a stub now redirected.

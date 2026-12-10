@@ -229,17 +229,21 @@ test("a page's source may be what the business said outside a site, named by its
   assert.match(check().join('\n'), /page \/gas-fitting\/: "from" names an address the capture does not have: facebook/);
 });
 
-test("a preview plans what it builds and the stubs; the redirects, the groups' plans and the service-gap pages are the full build's", () => {
+test("a preview plans what it builds and the stubs, the service gap's new pages too; the redirects and the groups' plans are the full build's", () => {
   const checkIds = new Set(['first-phone-screen', 'page-per-service']);
-  // Built: home and hot water, which folds in the old hot water page. Contact is a stub. No redirect, no group plan,
-  // no gas fitting page, and the page that failed is not named.
+  // Built: home and hot water, which folds in the old hot water page. Contact is a stub, and so is gas fitting, a
+  // page the original never had, with no source. No redirect, no group plan, and the page that failed is not named.
   const lean = () => {
     const plan = good();
     plan.preview = true;
     delete plan.redirects;
     plan.groups = [{ id: 'blog', decision: 'none' }];
-    plan.pages = [plan.pages[0], plan.pages[1], { path: '/contact/', kind: 'page', from: [`${site}/contact/`], name: 'Contact', stub: true }];
-    plan.serviceGap = [];
+    plan.pages = [
+      plan.pages[0],
+      plan.pages[1],
+      { path: '/gas-fitting/', kind: 'service', name: 'Gas fitting', stub: true },
+      { path: '/contact/', kind: 'page', from: [`${site}/contact/`], name: 'Contact', stub: true },
+    ];
     plan.navServices = ['/hot-water/'];
     plan.writerBatches = [['/', '/hot-water/']];
     plan.risks = [];
@@ -247,11 +251,22 @@ test("a preview plans what it builds and the stubs; the redirects, the groups' p
   };
   const ok = checkPlan({ plan: lean(), map, inventory, checkIds });
   assert.deepEqual(ok.problems, []);
-  assert.deepEqual([ok.counts.pages, ok.counts.stubs, ok.counts.redirected], [3, 1, 0]);
+  assert.deepEqual([ok.counts.pages, ok.counts.stubs, ok.counts.new, ok.counts.redirected], [4, 2, 1, 0]);
   // Every page the capture saved is still built, a stub or a source.
   const lost = lean();
   lost.pages.pop();
   assert.deepEqual(checkPlan({ plan: lost, map, inventory, checkIds }).problems, [`${site}/contact/ is in the capture but not in the plan: make it a page, a stub or a source ("from")`]);
+  // So is every new page the full build will have: the service gap is planned, and each of its pages is in the plan.
+  const problems = (change) => {
+    const plan = lean();
+    change(plan);
+    return checkPlan({ plan, map, inventory, checkIds }).problems;
+  };
+  assert.deepEqual(problems((plan) => plan.pages.splice(2, 1)), ['serviceGap "gas fitting" names /gas-fitting/, which is not a page of the plan: build it, or make it a stub']);
+  assert.deepEqual(problems((plan) => delete plan.serviceGap), ['"serviceGap" is missing: a preview plans the service gap too, each new page built or a stub ([] where every service has a page)']);
+  assert.deepEqual(problems((plan) => delete plan.serviceGap[0].page), ['serviceGap "gas fitting": "page" is missing: the path of its new page']);
+  // Only a stub may have no source: a built page still lists its sources, or none.
+  assert.deepEqual(problems((plan) => delete plan.pages[1].from), ['page /hot-water/: "from" must be a list (empty where no page of the original has its words)', `${site}/old-hot-water/ is in the capture but not in the plan: make it a page, a stub or a source ("from")`]);
   // A group's decision is still the capture's.
   const regrouped = lean();
   regrouped.groups[0].decision = 'all';

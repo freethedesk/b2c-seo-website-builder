@@ -7,9 +7,10 @@
  * names every photo a page shows (`photo`, `photos`): none opens another page. An FAQ page has no `faqs` block.
  *
  * A preview's plan (`"preview": true`) builds only the main pages. Each other page is a stub (`"stub": true`, with
- * a `name`): it keeps its address and its sources, is in no writer batch, and is built as a page that says it is
- * not built yet. The rest is the full build's: a preview needs no redirect, no group's `plan` or `redirectTo`, and
- * no address the capture did not save.
+ * a `name`): it keeps its address and its sources (a new page's stub may have none), is in no writer batch, and is
+ * built as a page that says it is not built yet. The service gap is planned as in a full build, each entry naming
+ * its page, built or a stub, so no new page is left out. The rest is the full build's: a preview needs no redirect,
+ * no group's `plan` or `redirectTo`, and no address the capture did not save.
  *
  * A full build carrying on from a preview keeps the preview's plan as plan-preview.json. Every page the preview had
  * is still a page or a redirect, and each page it built is `"carried": true`. A carried page is in no writer batch
@@ -123,7 +124,9 @@ export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => t
     if (page.carried && (plan.preview || page.stub)) problems.push(`${label}: "carried" marks a page a preview built, in the full build's plan`);
     if (page.revise !== undefined && (!page.carried || typeof page.revise !== 'string' || !page.revise.trim())) problems.push(`${label}: "revise" says what to change in a carried page`);
     if (page.stub ? !page.name : !page.purpose) problems.push(`${label}: ${page.stub ? '"name" is missing (what a menu would call the page)' : '"purpose" is missing'}`);
-    for (const address of Array.isArray(page.from) ? page.from : (problems.push(`${label}: "from" must be a list (empty where no page of the original has its words)`), [])) {
+    // A new page's stub may have no source at all.
+    const from = Array.isArray(page.from) ? page.from : page.stub && page.from === undefined ? [] : (problems.push(`${label}: "from" must be a list (empty where no page of the original has its words)`), []);
+    for (const address of from) {
       // A named source (capture/<name>.txt: the owner's answers, the Google profile) is no address of the site.
       if (!captured.has(pathOf(address)) && named.has(sourceName(address))) continue;
       if (!captured.has(pathOf(address))) problems.push(`${label}: "from" names an address the capture does not have: ${address}`);
@@ -254,7 +257,13 @@ export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => t
   for (const path of plan.pinned ?? []) built(path, '"pinned"');
   for (const path of plan.navServices ?? []) built(path, '"navServices"');
   if ((plan.navServices ?? []).length > 5) problems.push('"navServices" lists more than five pages');
-  for (const gap of plan.serviceGap ?? []) if (gap.page) known(gap.page, `serviceGap "${gap.service}"`);
+  // Each service that gets a new page names it, and the page is in the plan: in a preview, built or a stub.
+  if (plan.preview && !plan.fromScratch && !Array.isArray(plan.serviceGap)) problems.push('"serviceGap" is missing: a preview plans the service gap too, each new page built or a stub ([] where every service has a page)');
+  for (const gap of Array.isArray(plan.serviceGap) ? plan.serviceGap : []) {
+    const label = `serviceGap "${gap.service}"`;
+    if (typeof gap.page !== 'string' || !gap.page) problems.push(`${label}: "page" is missing: the path of its new page`);
+    else if (!paths.has(pathOf(gap.page))) problems.push(`${label} names ${gap.page}, which is not a page of the plan${plan.preview ? ': build it, or make it a stub' : ''}`);
+  }
   // Each custom component names the pages that place it and its block's id and title, so the writers place the block
   // while the components step writes the component.
   const placed = new Set();

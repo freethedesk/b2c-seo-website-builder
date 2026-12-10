@@ -44,6 +44,33 @@ test('a stub page links built pages and the home page, and never the original si
   assert.doesNotMatch(text, /https?:/);
 });
 
+test('a stub for a page the original never had, with no source, gets its page and the built pages closest to it', () => {
+  const root = project({
+    'plan.json': {
+      preview: true,
+      pages: [
+        { path: '/', kind: 'home', from: [] },
+        { path: '/services/', kind: 'page', from: [] },
+        { path: '/gutters/', kind: 'service', from: [] },
+        { path: '/about/', kind: 'page', from: [] },
+        { path: '/roof-repairs/', kind: 'service', name: 'Roof repairs', stub: true },
+      ],
+    },
+    'src/content/pages/home.md': '---\ntitle: "Home"\npath: "/"\n---\nBody.\n',
+    'src/content/pages/services.md': '---\ntitle: "Our services"\npath: "/services/"\n---\n- [Roof repairs](/roof-repairs/)\n',
+    'src/content/services/gutters.md': '---\ntitle: "Gutter cleaning"\npath: "/gutters/"\n---\nBody.\n',
+    'src/content/pages/about.md': '---\ntitle: "About us"\npath: "/about/"\n---\nBody.\n',
+  });
+  try {
+    assert.equal(assemble(root).stubs, 1);
+    const text = readFileSync(join(root, 'src/content/pages/stub-roof-repairs.md'), 'utf8');
+    assert.match(text, /^h1: "Roof repairs"$/m);
+    assert.match(text, /The closest pages:\n\n- \[Our services\]\(\/services\/\)\n- \[Gutter cleaning\]\(\/gutters\/\)\n/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('a rerun keeps a stub page changed since assemble wrote it, rewrites the rest, and --force rewrites it too', () => {
   const plan = (more = []) => ({
     pages: [
