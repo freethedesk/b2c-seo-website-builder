@@ -85,6 +85,28 @@ test('after a change to a checked site, only the pages whose words changed are r
   assert.match((await run('node', [script, '--project', root, '--changed'])).stdout, /0 pages changed since the last check \(--changed\), the shared lines changed/);
 });
 
+test('lines that only moved change no page, and the words as checked stay until --checked records new ones', async () => {
+  const root = project();
+  const edit = (file, from, to) => writeFileSync(join(root, file), readFileSync(join(root, file), 'utf8').replace(from, to));
+  const built = ['out/index.html', 'out/a/index.html', 'out/b/index.html', 'out/c/index.html'];
+  for (const file of built) edit(file, '<footer>Call 08 9000 0000</footer>', '<footer><p>Call 08 9000 0000</p></footer>');
+  // /b/ repeats the line every page shares in its own words.
+  edit('out/b/index.html', '<p>Gas fitting from $120.</p>', '<p>Gas fitting from $120.</p><p>Call 08 9000 0000</p><p>Licensed gas fitters.</p>');
+  assert.match((await run('node', [script, '--project', root, '--checked'])).stdout, /recorded as checked/);
+  // The shared line moves from the footer to the top of every page, and two of /b/'s own lines swap.
+  for (const file of built) edit(file, '<footer><p>Call 08 9000 0000</p></footer>', '<footer></footer>');
+  for (const file of built) edit(file, '<main>', '<main><p>Call 08 9000 0000</p>');
+  edit('out/b/index.html', '<p>Gas fitting from $120.</p><p>Call 08 9000 0000</p><p>Licensed gas fitters.</p>', '<p>Licensed gas fitters.</p><p>Gas fitting from $120.</p><p>Call 08 9000 0000</p>');
+  assert.match((await run('node', [script, '--project', root, '--changed'])).stdout, /0 pages changed since the last check \(--changed\), the shared lines as they were/);
+  // A real change is found, and found again on a second run: the words as checked are kept.
+  edit('out/c/index.html', 'Gas heaters, serviced.', 'Gas heaters, serviced and repaired.');
+  for (let time = 0; time < 2; time++) {
+    assert.match((await run('node', [script, '--project', root, '--changed'])).stdout, /1 pages changed since the last check/);
+  }
+  await run('node', [script, '--project', root, '--checked']);
+  assert.match((await run('node', [script, '--project', root, '--changed'])).stdout, /0 pages changed since the last check/);
+});
+
 test('a figure keeps the spaces and the "+" inside it', async () => {
   const root = project();
   writeFileSync(join(root, 'capture/pages/b.txt'), '[p] Gas fitting. Service - 4 + weeks $120. Rates rise 10 % after 8 weeks.\n');

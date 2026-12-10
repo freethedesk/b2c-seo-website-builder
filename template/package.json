@@ -36,7 +36,7 @@
     "wordmark": "node scripts/wordmark.mjs",
     "stock": "node scripts/stock.mjs",
     "test": "node --test \"scripts/**/*.test.mjs\"",
-    "check": "npm run lint && npm run typecheck && npm run check:text-scale && npm run build && npm run check:links && npm run check:photos"
+    "check": "node scripts/check-all.mjs"
   },
   "dependencies": {
     "@tailwindcss/postcss": "^4.3.5",

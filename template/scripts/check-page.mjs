@@ -5,6 +5,8 @@
  *
  *   node scripts/check-page.mjs <file.md> [<file.md> ...]
  *
+ * A file that is not a page (data.ts) is skipped, and said so: the typecheck and the build check it.
+ *
  * For each file:
  *   - its frontmatter passes the content contract (src/lib/site-content.ts);
  *   - `sections` matches the body's headings, and every photo and `after` names a body section;
@@ -132,6 +134,11 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const links = capturedLinks(join(project, 'capture'));
   let failed = 0;
   for (const file of files) {
+    // A page is a .md file: data.ts and the other shared files are checked by the typecheck and the build.
+    if (!file.endsWith('.md')) {
+      console.log(`skip ${file}: not a page file (.md); npm run typecheck checks it`);
+      continue;
+    }
     const problems = existsSync(file) ? checkPage({ file: resolve(file), raw: readFileSync(file, 'utf8'), schemas, plan, fileExists, links }) : ['no such file'];
     if (problems.length) failed += 1;
     console.log(`${problems.length ? 'FAIL' : 'ok  '} ${file}${problems.map((line) => `\n       - ${line}`).join('')}`);

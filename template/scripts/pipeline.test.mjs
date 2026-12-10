@@ -105,7 +105,7 @@ test('a full plan after a preview leaves no stub behind, and redirects the stubs
 
 test('assemble writes the redirects and copies what the site names from the capture', () => {
   const root = project({
-    'plan.json': { redirects: [{ from: '/old/', to: '/new/#part', why: 'Merged.' }] },
+    'plan.json': { redirects: [{ from: '/old/', to: '/new/#part', why: 'Merged.' }], brand: { logo: 'brand/logo.png' } },
     'src/content/pages/home.md': '---\nimage: /images/team.webp\n---\nSee [the guide](/resources/Guide%20One.pdf). ![x](/images/lost.webp)\n',
     'src/content/business.ts': "export const logo = { src: '/images/logo.png' };\n",
     'capture/images/team.webp': 'team',
@@ -118,7 +118,7 @@ test('assemble writes the redirects and copies what the site names from the capt
   assert.equal(done.redirects, 1);
   assert.deepEqual(JSON.parse(readFileSync(join(root, 'src/content/redirects.json'), 'utf8')).redirects, [{ from: '/old/', to: '/new/#part', why: 'Merged.' }]);
   assert.deepEqual(done.copied.sort(), ['images/team.webp', 'resources/Guide One.pdf']);
-  assert.equal(readFileSync(join(root, 'public/images/logo.png'), 'utf8'), 'the site’s own logo', 'a file already in public/ is left alone');
+  assert.equal(readFileSync(join(root, 'public/images/logo.png'), 'utf8'), 'the site’s own logo', "the plan's logo from outside the capture is left alone");
   assert.ok(!existsSync(join(root, 'public/images/unused.webp')), 'only what the site names is copied');
   assert.deepEqual(done.missing, ['/images/lost.webp (named in src/content/pages/home.md)']);
 });

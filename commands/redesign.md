@@ -93,15 +93,17 @@ default.
 13. **Fact check**, beside the build's look.
     1. Wait in the background for the build's `look` mark (`npm run -s log -- wait look`): it makes it once its
        checks first pass, before it looks. If the build hands back first, stop the wait.
-    2. `npm run -s log -- fact-check`, then `npm run built-text -- --parts 25`. Hand the `fact-check` agent the
-       project and the `.handoff/*-for-fact-check.txt` files, told the build is still looking if it is. Where
-       `built-text` printed more than one part, hand one agent each part, ${user_config.agents_at_once} at a time.
+    2. `npm run -s log -- fact-check`, then `npm run built-text -- --parts 25 --checked`. Hand the `fact-check`
+       agent the project and the `.handoff/*-for-fact-check.txt` files, told the build is still looking if it is.
+       Where `built-text` printed more than one part, hand one agent each part, ${user_config.agents_at_once} at a
+       time.
     3. Where it was told the build was still looking: once both have handed back, `npm run built-text -- --changed`,
        and resume each fact check (SendMessage) with what that printed. It checks the pages that changed, then
        makes its fixes.
     4. With parts, `npm run check:claims -- --merge`. Check that each hand-back has `check:claims` and `check:page`
        passing: the fact check makes the fixes, not you. Then run `npm run check` and `npm run check:look` once, and
-       `npm run built-text`: `.built/` keeps the words as checked, for a later carry-on.
+       `npm run built-text -- --checked`: it records the words as checked. `--new` and `--changed` compare with the
+       words last recorded, and no other run moves them.
 14. **Finish.** `npm run -s log -- done`. Tell the person where the site is and how to see it (`npm run serve`).
     Then: what the business has to confirm (the `confirm` entries in `claims.json`, and what the fact check left
     for the owner), the decisions the plan made, what was left out, what is not done (the form sends nothing, every
@@ -151,7 +153,7 @@ agent the run is a new site.
    pages `check:plan` counts as carried, revised and new, and the stubs that became redirects.
 5. **Components, write, build:** steps 10 to 12. The writers' batches hold the new and revised pages. The
    components step runs only where a `custom` component is new, or a new page places one.
-6. **Fact check**, as step 13, starting with `npm run built-text -- --new --parts 25`: it leaves out the carried
-   pages whose words have not changed since the preview's check.
+6. **Fact check**, as step 13, starting with `npm run built-text -- --new --parts 25 --checked`: it leaves out the
+   carried pages whose words have not changed since the preview's check.
 7. **Finish**, as step 14. Then `npm run -s log` prints what the full build used beside its estimate: tell the
    person both. Then the legal pass, step 15.

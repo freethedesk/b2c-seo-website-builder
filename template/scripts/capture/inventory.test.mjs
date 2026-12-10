@@ -77,6 +77,15 @@ test('small readers', () => {
   assert.equal(bookingSystem('https://sandselectrical.com.au/'), null, '"cal.com" must be a whole part of the host');
 });
 
+test("a street address printed in a page's text is read, with its suburb, state and postcode, whatever its street type", () => {
+  const contact = readHtml(frame('Contact', '<h1>Contact us</h1><p>Address: 6 Banksia Approach, Halls Head WA 6210 Phone: 0412 345 678</p>'), `${site}contact/`);
+  const inventory = buildInventory([...pages().slice(0, 3), contact], { site });
+  assert.deepEqual(inventory.contact.addresses.map((entry) => [entry.address, entry.pages]), [
+    ['12 Smith St, Mandurah, WA 6210', ['(all pages)']],
+    ['6 Banksia Approach, Halls Head WA 6210', [`${site}contact/`]],
+  ]);
+});
+
 test("an address WordPress's Email Encoder hid is read, in both its forms", () => {
   const written = `<h1>Contact us</h1><p><a href="javascript:;" class="mail-link"><span id="eeb-1-2"></span><script type="text/javascript">document.getElementById("eeb-1-2").innerHTML = decodeURIComponent("%68%65%6c%6c%6f%40%61%63%6d%65%2e%74%65%73%74");</script><noscript>*protected email*</noscript></a></p>`;
   const coded = `<h1>Contact us</h1><p><a href="javascript:;" data-enc-email="wbof[at]npzr.grfg">Email us</a></p>`;

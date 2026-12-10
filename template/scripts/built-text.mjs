@@ -19,13 +19,18 @@
  * A preview's stubs (plan.json pages with "stub": true) say nothing of the business and are left out.
  *
  *   --new          only the new and changed pages: a page carried from a preview (`carried`) with nothing to change
- *                  (no `revise`) and the same words as at the last check (.built/pages/) was checked then, so it leaves
- *                  the index, the copies and figures.txt. One whose words changed since is read again
- *   --changed      only the pages whose words changed since the last check (.built/pages/): after a change to a site
- *                  already checked, such as the build's look or the legal pass. It says whether the shared lines changed
+ *                  (no `revise`) and the same words as at the last check was checked then, so it leaves the index, the
+ *                  copies and figures.txt. One whose words changed since is read again
+ *   --changed      only the pages whose words changed since the last check: after a change to a site already checked,
+ *                  such as the build's look or the legal pass. It says whether the shared lines changed
+ *   --checked      records these words as the last check's (.built/checked.json), for a later --new or --changed to
+ *                  compare with. No other run moves them: without a record, the last run's .built/pages/ stand in
  *   --parts <n>    more than n pages to check: split them into parts of n at most, each read by its own fact check.
  *                  .built/pairs/part-<k>.txt lists a part's pairs, its copies' sentences and its pages' figures
  *   --project <folder>   the project (default: the folder this script is in)
+ *
+ * A page's words are the same when it has the same lines, in any order, leaving aside the lines every page shares
+ * (as checked or now): a shared part that moved, or a line that came to be shared, changes no page.
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
@@ -39,12 +44,13 @@ import { namedSources, sourceName } from './capture/sources.mjs';
 const option = (name) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : null);
 const project = resolve(option('--project') ?? fileURLToPath(new URL('..', import.meta.url)));
 if (process.argv.includes('--help')) {
-  console.log('usage: node scripts/built-text.mjs [--root <build>] [--new | --changed] [--parts <n>]   writes .built/ from the built site (default out/)');
+  console.log('usage: node scripts/built-text.mjs [--root <build>] [--new | --changed] [--checked] [--parts <n>]   writes .built/ from the built site (default out/)');
   process.exit(0);
 }
 const root = resolve(project, option('--root') ?? 'out');
 const onlyNew = process.argv.includes('--new');
 const onlyChanged = process.argv.includes('--changed');
+const record = process.argv.includes('--checked');
 const partSize = Number(option('--parts')) || 0;
 if (!existsSync(root)) {
   console.error(`built-text: no build at ${root} (run: npm run build)`);
@@ -72,14 +78,23 @@ const pages = files.map((file) => {
 }).sort((a, b) => a.path.localeCompare(b.path));
 
 const out = join(project, '.built');
-// Each page's words at the last check, and the shared lines, before they are written again.
+// Each page's words at the last check, and the shared lines: as recorded (--checked), else as the last run wrote them.
+const CHECKED = join(out, 'checked.json');
+const recorded = existsSync(CHECKED) ? readFileSync(CHECKED, 'utf8') : null;
 const before = new Map();
-if ((onlyNew || onlyChanged) && existsSync(join(out, 'index.json'))) {
-  for (const [path, file] of Object.entries(JSON.parse(readFileSync(join(out, 'index.json'), 'utf8')))) {
-    if (existsSync(join(out, file))) before.set(key(path), readFileSync(join(out, file), 'utf8'));
+let sharedBefore = '';
+if (recorded) {
+  const last = JSON.parse(recorded);
+  for (const [path, text] of Object.entries(last.pages ?? {})) before.set(key(path), text);
+  sharedBefore = last.shared ?? '';
+} else {
+  if (existsSync(join(out, 'index.json'))) {
+    for (const [path, file] of Object.entries(JSON.parse(readFileSync(join(out, 'index.json'), 'utf8')))) {
+      if (existsSync(join(out, file))) before.set(key(path), readFileSync(join(out, file), 'utf8'));
+    }
   }
+  sharedBefore = existsSync(join(out, 'shared.txt')) ? readFileSync(join(out, 'shared.txt'), 'utf8') : '';
 }
-const sharedBefore = existsSync(join(out, 'shared.txt')) ? readFileSync(join(out, 'shared.txt'), 'utf8') : '';
 rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, 'pages'), { recursive: true });
 const shared = sharedLines(pages);
@@ -94,14 +109,36 @@ for (const page of pages) {
   index[page.path] = `pages/${name}.txt`;
   texts.set(key(page.path), { name, text });
 }
+const sharedText = shared.size ? tidy(renderShared(pages, shared, 'the built site')) : '';
+if (sharedText) writeFileSync(join(out, 'shared.txt'), sharedText);
 // The plan's pages the fact check reads: not a stub; with --new not a carried page left as it was; with --changed
 // not a page whose words are as they were at the last check.
-const same = (page) => before.get(key(page.path)) === texts.get(key(page.path))?.text;
+const furniture = new Set([...sharedBefore.split('\n'), ...sharedText.split('\n')]);
+const sharedNote = /^The lines most of the site's pages share/;
+const linesOf = (text, leave = new Set()) => {
+  const counts = new Map();
+  for (const line of text.split('\n')) {
+    if (!line.trim() || /^--- .* ---$/.test(line) || sharedNote.test(line) || leave.has(line)) continue;
+    counts.set(line, (counts.get(line) ?? 0) + 1);
+  }
+  return counts;
+};
+const sameLines = (a, b, leave) => {
+  const [x, y] = [linesOf(a, leave), linesOf(b, leave)];
+  return x.size === y.size && [...x].every(([line, n]) => y.get(line) === n);
+};
+const same = (page) => {
+  const [was, now] = [before.get(key(page.path)), texts.get(key(page.path))?.text];
+  return was === undefined || now === undefined ? was === now : sameLines(was, now, furniture);
+};
 const unchanged = (page) => page.carried && !page.revise && same(page);
 const checked = (plan?.pages ?? []).filter((page) => !page.stub && !(onlyNew && unchanged(page)) && !(onlyChanged && same(page)));
 const changed = onlyNew ? checked.filter((page) => page.carried && !page.revise && texts.has(key(page.path))).length : 0;
-const sharedText = shared.size ? tidy(renderShared(pages, shared, 'the built site')) : '';
-if (sharedText) writeFileSync(join(out, 'shared.txt'), sharedText);
+if (record || recorded) {
+  const pagesNow = Object.fromEntries(pages.map((page) => [page.path, texts.get(key(page.path)).text]));
+  const note = 'Each page\'s words and the shared lines as the last fact check had them (npm run built-text -- --checked): --new and --changed compare with these.';
+  writeFileSync(CHECKED, record ? `${JSON.stringify({ note, pages: pagesNow, shared: sharedText }, null, 1)}\n` : recorded);
+}
 writeFileSync(join(out, 'index.json'), `${JSON.stringify(index, null, 1)}\n`);
 // Each page of the plan beside its sources. With --parts, an original is printed once in each part that names it.
 const partOf = new Map(checked.filter((page) => texts.has(key(page.path))).map((page, at) => [page.path, partSize ? Math.floor(at / partSize) + 1 : 1]));
@@ -148,7 +185,8 @@ console.log(
   `built-text: ${pages.length} pages -> .built/${shared.size ? ' (shared lines in .built/shared.txt)' : ''}${pairs ? `, ${pairs.text}` : ''}` +
     `${figures === null ? '' : `, ${figures.length} figures not in the capture (.built/figures.txt)`}` +
     `${onlyNew ? `, ${(plan?.pages ?? []).filter((page) => !page.stub).length - checked.length} carried pages left out (--new)${changed ? `, ${changed} carried pages read again: their words changed` : ''}` : ''}` +
-    `${onlyChanged ? `, ${checked.length} pages changed since the last check (--changed), ${sharedText === sharedBefore ? 'the shared lines as they were' : 'the shared lines changed'}` : ''}` +
+    `${onlyChanged ? `, ${checked.length} pages changed since the last check (--changed), ${sameLines(sharedText, sharedBefore) ? 'the shared lines as they were' : 'the shared lines changed'}` : ''}` +
+    `${record ? ', recorded as checked' : ''}` +
     `${partSize ? (partCount > 1 ? `. ${partCount} parts: .built/pairs/part-1.txt to part-${partCount}.txt` : '. One part: no split') : ''}`,
 );
 

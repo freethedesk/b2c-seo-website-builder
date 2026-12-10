@@ -7,7 +7,7 @@
  *   - a preview's stubs (plan.json pages with "stub": true) are each written as a page that says it isn't built yet
  *     and lists the built pages closest to it, never a link to the original site (src/content/pages/stub-*.md);
  *   - every image and document the site names (/images/x.webp, /resources/y.pdf) is copied from capture/ into
- *     public/, unless public/ already has it.
+ *     public/, unless public/ already has the same file: one changed or replaced in capture/ is copied again.
  *
  * A rerun rewrites each stub page as the plan now has it, except one changed since assemble wrote it: that is kept,
  * and named. What it wrote is recorded in .look/assembled.json; a stub page with no record is kept if it differs from
@@ -21,7 +21,7 @@
  */
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const KINDS = ['images', 'resources'];
@@ -125,14 +125,15 @@ const stubFile = (path) => `stub-${path.replace(/^\/+|\/+$/g, '').replace(/[^a-z
 /** Where assemble records the stub pages it wrote, to tell a page changed since from one it may rewrite. */
 export const RECORD = '.look/assembled.json';
 const digest = (text) => createHash('sha256').update(text).digest('hex');
+const sameFile = (a, b) => statSync(a).size === statSync(b).size && readFileSync(a).equals(readFileSync(b));
 
 /** `force` rewrites stub pages changed since assemble wrote them, which a run otherwise keeps. */
 export function assemble(project, { force = false } = {}) {
   const at = (...parts) => join(project, ...parts);
-  const done = { redirects: 0, stubs: 0, kept: [], removedChanged: [], copied: [], missing: [], onlyPublic: [] };
+  const done = { redirects: 0, stubs: 0, kept: [], removedChanged: [], copied: [], updated: [], missing: [], onlyPublic: [] };
 
-  if (existsSync(at('plan.json'))) {
-    const plan = JSON.parse(readFileSync(at('plan.json'), 'utf8'));
+  const plan = existsSync(at('plan.json')) ? JSON.parse(readFileSync(at('plan.json'), 'utf8')) : null;
+  if (plan) {
     const redirects = (plan.redirects ?? []).map(({ from, to, why }) => ({ from, to, ...(why ? { why } : {}) }));
     // A group left out names one page for all its addresses (`redirectTo`): each address is a redirect of its own.
     const map = existsSync(at('capture/site-map.json')) ? JSON.parse(readFileSync(at('capture/site-map.json'), 'utf8')) : { pages: [] };
@@ -214,18 +215,22 @@ export function assemble(project, { force = false } = {}) {
       if (!wanted.has(`${kind}/${name}`)) wanted.set(`${kind}/${name}`, file.slice(project.length + 1));
     }
   }
+  // The plan's logo from outside capture/images/ is copied in by `npm run foundation`: its copy is not the capture's.
+  const logo = typeof plan?.brand?.logo === 'string' ? plan.brand.logo.replace(/^\.\//, '') : '';
+  const foundations = logo && !logo.startsWith('capture/images/') ? `images/${basename(logo)}` : null;
   for (const [path, namedIn] of wanted) {
-    if (existsSync(at('public', path))) {
-      if (existsSync(at('capture')) && !existsSync(at('capture', path))) done.onlyPublic.push(path);
-      continue;
-    }
+    const inPublic = existsSync(at('public', path));
+    if (inPublic && path === foundations) continue;
     if (!existsSync(at('capture', path))) {
-      done.missing.push(`/${path} (named in ${namedIn})`);
+      if (!inPublic) done.missing.push(`/${path} (named in ${namedIn})`);
+      else if (existsSync(at('capture'))) done.onlyPublic.push(path);
       continue;
     }
+    // The capture's copy is the one kept: one changed or replaced there since it was copied is copied again.
+    if (inPublic && sameFile(at('capture', path), at('public', path))) continue;
     mkdirSync(dirname(at('public', path)), { recursive: true });
     copyFileSync(at('capture', path), at('public', path));
-    done.copied.push(path);
+    (inPublic ? done.updated : done.copied).push(path);
   }
   return done;
 }
@@ -237,9 +242,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   }
   const flag = process.argv.indexOf('--project');
   const project = resolve(flag === -1 ? '.' : process.argv[flag + 1]);
-  const { redirects, stubs, kept, removedChanged, copied, missing, onlyPublic } = assemble(project, { force: process.argv.includes('--force') });
+  const { redirects, stubs, kept, removedChanged, copied, updated, missing, onlyPublic } = assemble(project, { force: process.argv.includes('--force') });
   const count = (kind) => copied.filter((path) => path.startsWith(`${kind}/`)).length;
   console.log(`assemble: ${redirects} redirects written, ${stubs ? `${stubs} stub page${stubs === 1 ? '' : 's'} written, ` : ''}${count('images')} images and ${count('resources')} documents copied into public/`);
+  if (updated.length) console.log(`assemble: copied again, changed in capture/ since: ${updated.join(', ')}`);
   if (kept.length) console.log(`assemble: kept ${kept.length} stub page${kept.length === 1 ? '' : 's'} changed since assemble wrote ${kept.length === 1 ? 'it' : 'them'} (--force rewrites): ${kept.join(', ')}`);
   if (removedChanged.length) console.log(`assemble: removed changed stub pages the plan no longer has: ${removedChanged.join(', ')}`);
   if (onlyPublic.length) console.log(`assemble: named, in public/ but not in capture/, so a fresh public/ would lose ${onlyPublic.length === 1 ? 'it' : 'them'}: ${onlyPublic.join(', ')}. Keep a copy in capture/ at the same path.`);

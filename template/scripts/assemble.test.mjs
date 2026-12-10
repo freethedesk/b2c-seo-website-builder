@@ -117,3 +117,21 @@ test('a file the site names that is in public/ but not in the capture is listed,
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('a photo changed or replaced in the capture since it was copied is copied again; one the same is left', () => {
+  const root = project({
+    'src/content/pages/home.md': '---\nimage: /images/van.webp\n---\n![x](/images/team.webp)\n',
+    'capture/images/van.webp': 'the new van',
+    'public/images/van.webp': 'the old van',
+    'capture/images/team.webp': 'team',
+    'public/images/team.webp': 'team',
+  });
+  try {
+    const done = assemble(root);
+    assert.deepEqual([done.copied, done.updated], [[], ['images/van.webp']]);
+    assert.equal(readFileSync(join(root, 'public/images/van.webp'), 'utf8'), 'the new van');
+    assert.deepEqual(assemble(root).updated, [], 'a rerun has nothing to copy');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

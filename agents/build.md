@@ -31,10 +31,10 @@ Every page reads as the business's own live site. Nothing on it says how it was 
 ## Build
 
 1. `npm run assemble`: it writes the redirects from the plan, a page for each stub of a preview, and copies in
-   every photo and document the pages name. Fix each name it cannot find (a typo, or a file that was never
-   captured). A rerun keeps a stub page you changed, and names it (`-- --force` rewrites it). A photo you crop or
-   derive goes in `capture/images/` under a name of its own, never only in `public/`: `assemble` copies it in, and
-   a fresh `public/` would lose it.
+   every photo and document the pages name, again whenever the capture's copy changes. Fix each name it cannot
+   find (a typo, or a file that was never captured). A rerun keeps a stub page you changed, and names it
+   (`-- --force` rewrites it). A photo you crop or derive goes in `capture/images/` under a name of its own, never
+   only in `public/`: `assemble` copies it in, and a fresh `public/` would lose it.
 2. `npm run check` (lint, typecheck, build, links and section links, ids used twice, a photo shown twice on a
    page), until clean. Fix what it reports in the content, the theme or a custom component. Never in the library
    (`src/components/`, `src/lib/`, `src/styles/`, `lint/`, `scripts/`), and never by removing content or a check.

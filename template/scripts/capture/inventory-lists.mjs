@@ -78,21 +78,27 @@ export const NOT_EMAIL = /\.(png|jpe?g|gif|webp|svg)$|@(\d+x|sentry|example\.|do
 const STREET_TYPES =
   'Street|St|Road|Rd|Avenue|Ave|Drive|Dr|Place|Pl|Court|Ct|Crescent|Cres|Way|Highway|Hwy|Parade|Pde|Boulevard|Blvd|' +
   'Lane|Ln|Terrace|Tce|Close|Cl|Circuit|Cct|Grove|Gr|Loop|Mews|Rise|Retreat|Esplanade|Esp|Square|Sq|Gardens|Gdns|' +
-  'Vista|View|Promenade|Link|Entrance|Turn|Bend|Ramble|Concourse|Mall';
-export const STATES = 'WA|NSW|VIC|QLD|SA|TAS|NT|ACT|Western Australia|New South Wales|Victoria|Queensland|South Australia|Tasmania';
+  'Vista|View|Promenade|Link|Entrance|Turn|Bend|Ramble|Concourse|Mall|Approach|Alley|Arcade|Boulevarde|Brace|Chase|' +
+  'Circle|Cove|Crest|Elbow|Freeway|Fwy|Gateway|Glade|Glen|Grange|Haven|Heights|Hts|Junction|Landing|Lookout|Meander|' +
+  'Outlook|Parkway|Pkwy|Pass|Pathway|Quay|Ridge|Spur|Strip|Track|Trail|Vale|Walk|Wharf|Wynd';
+const STATE_CODES = 'WA|NSW|VIC|QLD|SA|TAS|NT|ACT';
+export const STATES = `${STATE_CODES}|Western Australia|New South Wales|Victoria|Queensland|South Australia|Tasmania`;
+/* The suburb (up to three words, never the state's code), the state and the postcode: "Mandurah WA 6210". */
+const PLACE =
+  `(?:[,\\s]+(?!(?:${STATE_CODES})\\b)[A-Z][A-Za-z']+(?:\\s+(?!(?:${STATE_CODES})\\b)[A-Z][A-Za-z']+){0,2})?` +
+  `(?:[,\\s]+(?:${STATES}))?(?:[,\\s]+\\d{4})?`;
 export const ADDRESS = new RegExp(
   `\\b(?:(?:Unit|Suite|Shop|Level|Lot)\\s*\\d+[A-Za-z]?[,/\\s]+)?\\d+[A-Za-z]?(?:\\s*[/-]\\s*\\d+[A-Za-z]?)?\\s+` +
-    `(?:[A-Z][A-Za-z']+\\s+){1,3}(?:${STREET_TYPES})\\.?\\b` +
-    `(?:[,\\s]+(?:[A-Z][A-Za-z']+\\s?){1,3})?(?:[,\\s]+(?:${STATES}))?(?:[,\\s]+\\d{4})?`,
+    `(?:[A-Z][A-Za-z']+\\s+){1,3}(?:${STREET_TYPES})\\.?\\b${PLACE}`,
   'g',
 );
-export const PO_BOX = new RegExp(`\\b(?:PO|P\\.O\\.|Post Office) Box \\d+(?:[,\\s]+(?:[A-Z][A-Za-z']+\\s?){1,3})?(?:[,\\s]+(?:${STATES}))?(?:[,\\s]+\\d{4})?`, 'gi');
+export const PO_BOX = new RegExp(`\\b(?:PO|P\\.O\\.|Post Office) Box \\d+${PLACE}`, 'gi');
 /* A street address names its state or postcode: "3 Day Turn" and "24 Hour Way" do not. */
 export const HAS_PLACE = new RegExp(`\\b(${STATES})\\b|\\b\\d{4}$`);
 export const ABBREVIATIONS = {
   st: 'street', rd: 'road', ave: 'avenue', dr: 'drive', pl: 'place', ct: 'court', cres: 'crescent', hwy: 'highway',
   pde: 'parade', blvd: 'boulevard', ln: 'lane', tce: 'terrace', cl: 'close', cct: 'circuit', gr: 'grove',
-  esp: 'esplanade', sq: 'square', gdns: 'gardens',
+  esp: 'esplanade', sq: 'square', gdns: 'gardens', fwy: 'freeway', hts: 'heights', pkwy: 'parkway',
 };
 
 /* Menu and heading words that are never a service. */

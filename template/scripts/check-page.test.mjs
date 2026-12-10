@@ -1,5 +1,6 @@
 // A page file checked on its own, against the real content contract.
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -90,4 +91,10 @@ test("a page's own main button is the plan's, to a built page or a link the capt
   // The contract's own limits: the bar's words, and buttons left on.
   assert.deepEqual(checkShop(shop({ action: { label: 'Shop our skincare online', href: store } })), [`frontmatter "action": the phone's bottom bar fits 16 characters: give a shorter barLabel`]);
   assert.deepEqual(checkShop(shop({ buttons: false })), ['frontmatter "buttons": a page with an action shows its buttons: drop buttons: false']);
+});
+
+test('a file that is not a page, such as data.ts, is skipped rather than failed', () => {
+  const script = fileURLToPath(new URL('./check-page.mjs', import.meta.url));
+  const out = execFileSync('node', [script, 'src/content/data.ts'], { encoding: 'utf8' });
+  assert.match(out, /^skip src\/content\/data\.ts: not a page file/);
 });
