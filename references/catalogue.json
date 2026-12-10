@@ -1417,21 +1417,6 @@
    ]
   },
   {
-   "id": "no-auto-slider",
-   "name": "The first screen's headline, offer and contact are not in an auto-rotating slider",
-   "should": "The first screen of the home page and of each service page carries its headline, offer and contact as content that stays put, not in a slider that turns by itself.",
-   "why": "A slider hides all but its first message, and visitors skip what looks like an ad.",
-   "measure": "The enquiry rate on those pages; no tested size",
-   "strength": "medium",
-   "where": "site",
-   "sources": [
-    "https://www.nngroup.com/articles/designing-effective-carousels/",
-    "https://www.nngroup.com/articles/auto-forwarding/",
-    "https://www.nngroup.com/articles/fancy-formatting-looks-like-an-ad/",
-    "https://www.gwern.net/doc/economics/advertising/2017-browne.pdf"
-   ]
-  },
-  {
    "id": "desktop-menu-shows-key-pages",
    "name": "On desktop the main navigation shows the pages that matter most",
    "should": "At desktop width the main navigation shows the pages that matter most, the main services among them; the rest may sit behind a menu icon.",

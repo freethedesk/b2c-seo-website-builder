@@ -23,7 +23,7 @@ A cloner copies a site as it is, layout problems and SEO problems included. This
 
 ## The evidence
 
-The checks come from a catalogue of 105 rules, in [references/catalogue.json](references/catalogue.json). Every rule lists its sources and is graded high, medium or low by the strength of the evidence behind it. Sources include Google's own Search documentation, published split tests (SearchPilot, Semrush), local search research (Sterling Sky, BrightLocal), and usability research (Nielsen Norman Group, Baymard Institute).
+The checks come from a catalogue of 104 rules, in [references/catalogue.json](references/catalogue.json). Every rule lists its sources and is graded high, medium or low by the strength of the evidence behind it. Sources include Google's own Search documentation, published split tests (SearchPilot, Semrush), local search research (Sterling Sky, BrightLocal), and usability research (Nielsen Norman Group, Baymard Institute).
 
 A grade is an honest label, not a promise. Many of the strongest studies were run on large sites, and results on a small site can differ. The plan names the checks each page rests on, so you can look up a choice's grade and decide what to keep.
 
