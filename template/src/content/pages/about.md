@@ -1,6 +1,6 @@
 ---
 # EXAMPLE CONTENT. A fixed page with its body across the page (panel: false), a photo under one section, the
-# logos placed after the licences section (inside the body), then the people band.
+# logos placed after the licences section (inside the body), then the people band: a card each.
 title: About
 path: /about/
 metaTitle: "About Example Plumbing & Gas | Perth Plumber"
@@ -28,6 +28,7 @@ blocks:
         href: https://www.example.com/trade-group
       - file: /images/badge-award.png
         alt: Example Safety Award
+  # A card each. A person with no photo has none; a `bio` in place of the `line`s draws each photo beside it.
   - type: people
     id: team
     title: The people you will deal with
@@ -37,16 +38,15 @@ blocks:
         image: /images/owner.png
         imageAlt: "Example photo: the owner, a made-up plumber"
         focus: upper
-        bio: |
-          Example text. On a real site, the owner's own words: how they started, what they still do on the tools,
-          and what they want a customer to know.
-
-          A second paragraph, as the original has it. See [how we work](/services/#how-we-work).
+        line: Example text. One short line in the business's own words.
       - name: Alex Sample
         role: Gas fitter
         image: /images/plumber.png
         imageAlt: "Example photo: a made-up gas fitter"
-        bio: Example text. One or two lines in the business's own words about what this person does.
+        line: Example text. What this person does, as the original says it.
+      - name: Jo Example
+        role: Office and bookings
+        line: Example text. The original has no photo of Jo.
 ---
 
 <h2 id="who-we-are">Who we are</h2>

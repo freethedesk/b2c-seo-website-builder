@@ -125,7 +125,7 @@ Each has a `type`, and may have an `id` and a `band` (`page` or `muted`; not `re
 | `cart` | `link` (back to the products), `shipping?` (the shipping calculator: below) | a shop's cart: lines, quantities, subtotal, Check out |
 | `wishlist` | `link`, `share?` (the words of a share-by-email link) | the saved products, each with Add to cart and Remove |
 | `account` | `action` (`sign-in` or `create`), `fields` (`{ label, type, required?, autocomplete? }`), `button`, `title?`, `text?`, `forgot?`, `aside?`, `link?` | the original's sign-in or create-account form, sending nothing |
-| `people` | `people` (`{ name, role?, image?, imageAlt?, focus?, bio? }`), `title?`, `lead?`, `shape?` | each person's photo beside their name, role and bio (`bio` is Markdown: paragraphs and links) |
+| `people` | `people` (`{ name, role?, image?, imageAlt?, focus?, line?, bio? }`), `title?`, `lead?`, `shape?` | a card each: the photo over the name, role and `line` (one short line, 120 characters at most), four across from a laptop. A person with no photo gets a card of words, never a stand-in face. Where anyone has a `bio` (Markdown: paragraphs and links), each photo beside the name, role and bio instead |
 | `badges` | `items` (`{ file, alt, href? }`), `label?`, `title?`, `lead?` | small logos in a row, each at its own size; `href` opens in a new tab, nofollow |
 | `service-area` | `areas` (a name, or `{ name, href }`) or `groups` (`{ title, areas }`), `map?` (`true`: the business's map; or an embed address), `note?`, `title?`, `lead?` | the suburbs served, in columns, beside the map from a laptop up |
 | `custom` | `name`, `title?`, `settings?` | a custom component, by name (below) |
@@ -139,9 +139,10 @@ part). A contact line is `{ label, key }` for a fact of `business.ts` (`phone`, 
 
 **A photo's frame.** `shape` is `own` (the photo's own shape, never cut), `1/1`, `4/5`, `3/4`, `4/3`, `3/2` or
 `16/9`. `focus` is the part a cut keeps: `center`, `top`, `upper`, `lower`, `bottom`, `left`, `right`, or `"30% 20%"`
-(across, down). A landscape photo in a hero, a split or a person's frame is shown whole unless a `shape` is set; a
-portrait one is framed (inner hero 1:1, split and person 4:5). On a phone a tall frame becomes a strip (16:9 in a
-hero, 3:2 in a split). Grids and cards default to 4:3. These replace `object-position` rules in `theme.css`.
+(across, down). A landscape photo in a hero, a split or a person's frame beside a bio is shown whole unless a
+`shape` is set; a portrait one is framed (inner hero 1:1, split and person 4:5). On a phone a tall frame becomes a
+strip (16:9 in a hero, 3:2 in a split). Grids and cards default to 4:3, and a person's card to 4:5. These replace
+`object-position` rules in `theme.css`.
 
 ### Settings
 
@@ -201,7 +202,8 @@ image file.
 | `Steps` | `blocks.tsx` | `steps`, `title` ('p') |
 | `ContactLines`, `CallPanel` | `blocks.tsx` | `items`; `title`, `line?`, `buttons`, `email?` |
 | `ContactSplit`, `MapSplit`, `SplitText` | `blocks.tsx` | the form beside the details (`details.extra` under them); the map beside a line; words beside a photo (`shape?`, `focus?`) |
-| `People` | `blocks.tsx` | `people` (`{ name, role?, image?, focus?, bio? }`, bio as html), `shape?`, `name` ('h3'), `narrow` (false) |
+| `People` | `blocks.tsx` | `people` (`{ name, role?, image?, focus?, line?, bio? }`, bio as html), `shape?`, `name` ('h3'), `narrow` (false): `PeopleCards` unless anyone has a bio |
+| `PeopleCards` | `blocks.tsx` | `people`, `shape` ('4/5'), `name` ('h3'), `narrow` (false: three across at most) |
 | `BadgeRow` | `blocks.tsx` | `badges` (`{ src, alt, width, height, href? }`), `label?`, `onDark` (false), `small` (false) |
 | `ServiceArea` | `blocks.tsx` | `places?` or `groups?`, `map?` (`{ embed, title }`), `note?`, `group` ('h3'), `narrow` (false) |
 | `LocationList` | `blocks.tsx` | `locations` (`{ name, address, note?, phone?, hours, mapLink? }`) |

@@ -551,17 +551,20 @@ export interface PersonCard {
   image?: Picture;
   /** The part of the photo the frame keeps. */
   focus?: Focus;
+  /** One short line, under the role. */
+  line?: string;
   /** The bio as html, for the prose sheet. */
   bio?: string;
 }
 
 /**
- * People, each photo beside their name, role and bio: one across the band (the owner), or two across from lg (a
- * team). On a phone the photo sits over the words. A portrait photo is 4:5 and a landscape one keeps its own shape,
- * unless `shape` sets the frame for all; a person's `focus` is the part kept. `name` is the names' tag: h3 under a
- * heading, h2 where the band has none. `narrow`: inside an article column, one across.
+ * People: a card each (`PeopleCards`), unless anyone has a bio. Then each photo beside their name, role and bio: one
+ * across the band (the owner), or two across from lg. On a phone the photo sits over the words. A portrait photo is
+ * 4:5 and a landscape one keeps its own shape, unless `shape` sets the frame for all; a person's `focus` is the part
+ * kept. `name` is the names' tag: h3 under a heading, h2 where the band has none. `narrow`: inside an article column.
  */
 export function People({ people, shape, name = 'h3', narrow = false }: { people: PersonCard[]; shape?: Shape; name?: 'h2' | 'h3'; narrow?: boolean }) {
+  if (!people.some((person) => person.bio)) return <PeopleCards people={people} shape={shape} name={name} narrow={narrow} />;
   const Name = name;
   const one = people.length === 1 || narrow;
   return (
@@ -590,6 +593,7 @@ export function People({ people, shape, name = 'h3', narrow = false }: { people:
             <div className="min-w-0">
               <Name className="m-0 text-title-sm leading-tight font-heavy tracking-(--site-heading-tracking) text-text-primary">{person.name}</Name>
               {person.role && <p className="mt-2xs mb-0 text-label font-strong tracking-label-eyebrow text-text-action uppercase">{person.role}</p>}
+              {person.line && <p className="mt-s mb-0 text-body text-text-secondary">{person.line}</p>}
               {person.bio && (
                 <div className="mt-m">
                   <Prose html={person.bio} />
@@ -599,6 +603,46 @@ export function People({ people, shape, name = 'h3', narrow = false }: { people:
           </li>
         );
       })}
+    </ul>
+  );
+}
+
+/**
+ * A team as cards: each photo over their name, role and one short line. Two across on a phone, three from sm and four
+ * from lg (three at most in an article column, `narrow`). Every photo is cut to one frame, 4:5 unless `shape` sets
+ * another (`own` keeps each whole), and a person's `focus` is the part kept. A person with no photo is a card of words
+ * under an accent edge, as tall as its words: never a stand-in face. `name` is the names' tag: h3 under a heading, h2 where the band has none.
+ */
+export function PeopleCards({ people, shape = '4/5', name = 'h3', narrow = false }: { people: PersonCard[]; shape?: Shape; name?: 'h2' | 'h3'; narrow?: boolean }) {
+  const Name = name;
+  return (
+    <ul className={cn('m-0 grid list-none grid-cols-2 gap-s p-0 sm:grid-cols-3 sm:gap-l', !narrow && 'lg:grid-cols-4')}>
+      {people.map((person) => (
+        <li
+          key={person.name}
+          className={cn(
+            'overflow-hidden rounded-lg border border-border-default bg-surface-page',
+            !person.image && 'self-start border-t-[3px] border-t-accent',
+          )}
+        >
+          {person.image && (
+            <Image
+              src={person.image.src}
+              alt={person.image.alt}
+              width={person.image.width}
+              height={person.image.height}
+              sizes={narrow ? '(min-width: 640px) 14rem, 45vw' : '(min-width: 1024px) 18rem, (min-width: 640px) 30vw, 45vw'}
+              style={focusStyle(person.focus)}
+              className={cn('block w-full bg-surface-muted object-cover', ASPECT.base[shape])}
+            />
+          )}
+          <div className="grid gap-3xs p-s sm:p-m">
+            <Name className="m-0 text-lead leading-snug font-heavy tracking-(--site-heading-tracking) text-text-primary">{person.name}</Name>
+            {person.role && <p className="m-0 text-body-sm font-strong text-text-action">{person.role}</p>}
+            {person.line && <p className="mt-2xs mb-0 text-body-sm text-text-muted">{person.line}</p>}
+          </div>
+        </li>
+      ))}
     </ul>
   );
 }

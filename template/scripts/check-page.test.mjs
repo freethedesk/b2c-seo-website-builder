@@ -39,6 +39,14 @@ test('a block may sit straight under the hero, and a person or a logo names a fi
   assert.deepEqual(check('/x/src/content/services/drains.md', service({ blocks })), ['/images/alex.webp: no such file in public/ or the capture', '/images/badge.png: no such file in public/ or the capture']);
 });
 
+test('a person on a card has a name, maybe a role, a photo and one short line; a person with no photo needs no alt', () => {
+  const people = (list) => check('/x/src/content/services/drains.md', service({ blocks: [{ type: 'people', people: list }] }));
+  assert.deepEqual(people([{ name: 'Sam', role: 'Owner', image: '/images/drain.webp', imageAlt: 'Sam at work', line: 'On the tools since 2004.' }, { name: 'Jo', role: 'Office', line: 'Books the jobs.' }, { name: 'Kim' }]), []);
+  assert.deepEqual(people([{ name: 'Jo', line: 'x'.repeat(121) }]), ['frontmatter "blocks.0.people.0.line": one short line: 120 characters at most, or a bio']);
+  assert.deepEqual(people([{ name: 'Jo', line: 'Books the jobs.', bio: 'Jo has run the office since 2010.' }]), ['frontmatter "blocks.0.people.0": a person has a line or a bio, not both']);
+  assert.deepEqual(people([{ name: 'Sam', image: '/images/drain.webp' }]), ['frontmatter "blocks.0.people.0": a person with a photo has an imageAlt']);
+});
+
 test('each kind of slip is named', () => {
   assert.deepEqual(check('/x/src/content/services/drains.md', service({ colour: 'blue', order: 'first' })), [
     'frontmatter "order": Invalid input: expected number, received string',

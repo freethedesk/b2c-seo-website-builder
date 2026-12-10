@@ -278,6 +278,7 @@ function personCards(site: Site, block: Extract<Block, { type: 'people' }>): Per
     name: p.name,
     role: p.role,
     ...(p.image ? { image: site.helpers.smallPic(p.image, p.imageAlt ?? ''), focus: p.focus } : {}),
+    ...(p.line ? { line: p.line } : {}),
     ...(p.bio ? { bio: site.helpers.md(p.bio) } : {}),
   }));
 }

@@ -132,6 +132,8 @@ none of those folders, nor `lint/`.
 - **Library first.** Plan each page from the page kinds and blocks in `docs/components.md`. A custom component
   (`custom`) only where the content has no block that fits, or a distinctive part of the original would be lost.
   The `components` step writes it, beside the writers.
+- **Staff.** A page that lists the business's people (a team or about page) gets a `people` block: a card each, not
+  paragraphs.
 - **Checks.** Each page lists the checks that shaped it (`checks`), by id. Not every check: the ones a decision
   rests on. `enquiry-step-on-page` only where an enquiry or a booking is the page's job, never with an `action`.
 - **Each page's opening photo** (`photo`), from `photos.txt`. The photo the original page opened with (`opens:`) is

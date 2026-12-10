@@ -65,7 +65,13 @@ const photoRef = z.union([
 /** Every block: an id for #links, its band, and its place (`after` a body section's h2 id, or `hero`). */
 const at = { id: z.string().optional(), band: band.optional(), after: z.string().optional() };
 
-/** A person: their name, role, photo and bio (Markdown, so the checks read it as the page's words). */
+/** The most a person's `line` holds: one short line on a card. */
+export const PERSON_LINE = 120;
+
+/**
+ * A person: their name, role, photo, and one short `line` (a card) or a `bio` (Markdown, so the checks read it as
+ * the page's words).
+ */
 const person = z
   .object({
     name: z.string(),
@@ -73,10 +79,12 @@ const person = z
     image: z.string().optional(),
     imageAlt: z.string().optional(),
     focus: focusSchema.optional(),
+    line: z.string().max(PERSON_LINE, `one short line: ${PERSON_LINE} characters at most, or a bio`).optional(),
     bio: z.string().optional(),
   })
   .strict()
-  .refine((p) => !p.image || Boolean(p.imageAlt?.trim()), 'a person with a photo has an imageAlt');
+  .refine((p) => !p.image || Boolean(p.imageAlt?.trim()), 'a person with a photo has an imageAlt')
+  .refine((p) => !(p.line && p.bio), 'a person has a line or a bio, not both');
 
 /** A small logo (a membership, a health fund, an award): its file, its alt, and the issuer's page it may link. */
 export const badgeSchema = z
@@ -206,7 +214,10 @@ export const blockSchema = z.discriminatedUnion('type', [
       link: link.optional(),
     })
     .strict(),
-  /** People: each photo beside their name, role and bio (a team, or the owner). `shape` frames every photo. */
+  /**
+   * People: a card each, the photo over their name, role and `line` (a team); where anyone has a `bio`, each photo
+   * beside their name, role and bio instead (the owner, a practitioner's profile). `shape` frames every photo.
+   */
   z
     .object({ type: z.literal('people'), ...at, title: z.string().optional(), lead: z.string().optional(), people: z.array(person).min(1), shape: shapeSchema.optional() })
     .strict(),

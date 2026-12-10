@@ -82,7 +82,9 @@ Every page reads as the business's own live site. Nothing on it says how it was 
 11. **Blocks:** the plan's `blocks` for the page, in its order. A block is a band of its own under the body, or
     sits under a body section (`after: <h2 id>`) or straight under the hero (`after: hero`): choose what reads in
     order. A `custom` block is a component the `components` step writes beside you: place it as the plan's
-    `custom` entry for your page names it (`name`, `id`, `title`, `settings`), and do not write its content.
+    `custom` entry for your page names it (`name`, `id`, `title`, `settings`), and do not write its content. A
+    `people` block comes from the capture only: each name, role and `line` the business's own, never an invented role
+    or bio. Each photo is that person's own, from `photos.txt`; a person with none has none.
 12. **FAQs** where the plan gives the page a `faqs` block: three to five questions customers ask, answered by rules
     1 and 5, written as the page's own `faqsTitle` and `faqs` and placed by a bare `- type: faqs` where the plan
     lists the block. A page whose subject is its questions keeps every one, as headings with the answer first, not
