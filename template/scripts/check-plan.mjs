@@ -46,6 +46,47 @@ const LETS_GO = /^\s*(words|not theirs|off subject|poor)\b/i;
 /** The last part of an FAQ page's path: a page whose subject is its questions. */
 const FAQ_PAGE = /^(faqs?|frequently-asked-questions|questions)$/i;
 
+export const HELP = `usage: npm run check:plan -- [--capture capture] [--plan plan.json]
+Checks plan.json against the capture, photos.txt, the references and plan-preview.json. It fails:
+  The plan  "site", "industry", "regulatedHealth" (true or false), "pages", "jobs", "writerBatches" and "redirects"
+            (a preview may leave it out) missing; "region" not two lower-case letters (uk, not gb; eu for a member
+            state); "legal" missing where the region has a reference, naming a section it lacks, or leaving out
+            every-business; "legal" set where the region has none; brand.logo not a file; brand.action or accent not
+            #rrggbb; brand.headingFont, bodyFont or why missing.
+  A page    a path not starting with /, or two pages at one path; "kind" not home, page or service; not one home, at
+            /, or a home that is a stub; no "purpose" (a stub: no "name"); "from" not a list (a stub may leave it out)
+            or naming an address the capture lacks (capture/<name>.txt by its name is fine); a check the catalogue
+            lacks (npm run -s checks); a block not below; reviews in a regulated-health plan; a "faqs" block on an
+            FAQ page; "photo" or "photos" not in capture/images/; a photo opening two pages, or another page's opening
+            photo among "photos"; a page not opening with its original's opening photo (from photos.txt's opens:,
+            unless small, no, or the banner of more than three pages) where "photoWhy" does not begin with words,
+            not theirs, off subject or poor.
+            Blocks: ${BLOCKS.join(', ')}.
+  A stub    in a plan that is not a preview, or in a writer batch.
+  Carried   "carried" in a preview or on a stub; "revise" not a sentence, or on a page not carried; a page of
+            plan-preview.json neither a page nor a redirect; one it built not "carried"; one it left a stub "carried".
+  Redirects with no "from" path, "to" or "why"; listed twice; also a page; to a redirected address (a chain) or to no
+            page of the plan.
+  Nothing lost  a saved one-off address (or a page of a group rebuilt whole) that is no page, source or redirect; an
+            address folded into another page (a "from") with no redirect to it (not in a preview); in a full build, an
+            address that failed or was over the limit, not redirected or named in "risks" or "owner"; a listed address
+            not saved yet.
+  Groups    a group of the capture not in "groups", or with another "decision"; outside a preview, no "plan", or a
+            group left out ("none") whose "redirectTo" is no page.
+  Jobs      no "job"; "covers" not a list of inventory entries that exist (forms[0], booking[1], downloads, logins,
+            maps, addons); "new" neither a place nor null with a "dropped" reason; an inventory entry no job covers
+            (an add-on with "visitor": false needs none).
+  Lists     "pinned" or "navServices" naming no page, or a stub; more than five "navServices"; in a redesign's
+            preview, no "serviceGap" ([] where every service has a page); a gap entry with no "page", or one that is
+            not a page of the plan.
+  Custom    "name" not PascalCase; no "why", "id" or "title"; "pages" empty, naming no page, or a stub; a page with a
+            custom block that no entry lists.
+  Action    on a page not of kind page or a stub; not { "label", "href" }; an href that is not a page of the plan
+            (not a stub) or a link the capture holds; with the check enquiry-step-on-page.
+  Batches   a page in no writer batch or in two; a path no page has; a carried page with no "revise" in one.
+On success it prints the counts: pages, kept and new addresses, merged, redirects; a preview's built and stubs;
+carried, revised and to write; and a region with no reference yet.`;
+
 /** An address as a path to compare: no host, no trailing slash, no anchor. */
 export function pathOf(address) {
   try {
@@ -334,7 +375,7 @@ export function legalSections(folder) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (process.argv.includes('--help')) {
-    console.log('usage: node scripts/check-plan.mjs [--capture capture] [--plan plan.json]   checks the plan against the capture, photos.txt and plan-preview.json');
+    console.log(HELP);
     process.exit(0);
   }
   const option = (name, fallback) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : fallback);

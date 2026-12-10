@@ -17,6 +17,13 @@ import { fileURLToPath } from 'node:url';
 
 const PROJECT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const USAGE = 'usage: node scripts/serve.mjs [--port 4400] [--root out] [--redirects src/content/redirects.json]   serves the build, with its redirects, until stopped';
+const HELP = `${USAGE}
+Serves the build (npm run build first) at http://localhost:<port>/, as a static host would:
+  /x/ and /x are x/index.html, or x.html where there is one; anything else is 404.html, with a 404.
+  Each old address in the redirects file answers 301 to its new one. It matches with or without its last slash;
+  one written with a query (/?quote=c) matches only that query. Every answer is noindex.
+  It runs until stopped: start it in the background, on a port of your own, and stop it when done
+  (pkill -f "serve.mjs --port <port>"). A port in use fails with a line saying so: pick another.`;
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
   '.txt': 'text/plain', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
@@ -108,7 +115,7 @@ export function serve({ root, port = 4400, redirects = [] }) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (process.argv.includes('--help') || process.argv.includes('-h')) {
-    console.log(USAGE);
+    console.log(HELP);
     process.exit(0);
   }
   const value = (name, fallback) => {

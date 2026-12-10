@@ -7,6 +7,8 @@
  * Each run keeps its profile and Chrome's temp files in a folder of its own in the project's `.look/` (ignored by
  * git), never in the system's temp folder, and the folder is removed when Chrome closes. A folder left by a run that
  * was killed is removed by the next run.
+ *
+ * Run on its own, it prints an expression's value on a page at each width asked: `--help` says how.
  */
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readlinkSync, rmSync, statSync } from 'node:fs';
@@ -206,4 +208,66 @@ export async function close({ chrome, profile, onExit }, conn = null) {
   await sleep(300);
   removeRun(profile);
   if (onExit) process.removeListener('exit', onExit);
+}
+
+export const HELP = `usage: node scripts/chrome.mjs <url> --eval "<expression>" [--width 390[,1024,...]] [--wait 300]
+Loads the page in headless Chrome at each width and prints the expression's value as JSON, a line a width: a probe of
+a size, an overflow or what a selector finds, with no script of your own. Under 1024px wide it is a phone (2x, mobile),
+else a desktop; the default is 1440. --wait: milliseconds after the page loads. A promise is awaited.
+  node scripts/chrome.mjs http://localhost:4751/ --width 390,1024 --eval "document.querySelector('header').offsetHeight"
+For more than an expression, a script of your own in .look/:
+  import { launch, connect, close, sleep } from '../scripts/chrome.mjs';
+  const run = await launch(); const conn = await connect(run.wsUrl);
+  conn.send(method, params, sessionId) sends a DevTools command; conn.once(event, sessionId, timeout) waits for one;
+  conn.on(listener) hears every event; await close(run, conn) ends Chrome and removes its folder.
+Chrome is found at CHROME, else its standard install. Each run keeps its profile in .look/ and removes it when done.`;
+
+/** The value of `expression` on `url` at each width: [{ width, value }] or [{ width, error }]. */
+export async function evaluate(url, expression, { widths = [1440], wait = 300 } = {}) {
+  const run = await launch();
+  let conn = null;
+  try {
+    conn = await connect(run.wsUrl);
+    const { targetId } = await conn.send('Target.createTarget', { url: 'about:blank' });
+    const { sessionId } = await conn.send('Target.attachToTarget', { targetId, flatten: true });
+    await conn.send('Page.enable', {}, sessionId);
+    const results = [];
+    for (const width of widths) {
+      const phone = width < 1024;
+      await conn.send('Emulation.setDeviceMetricsOverride', { width, height: phone ? 844 : 900, deviceScaleFactor: phone ? 2 : 1, mobile: phone }, sessionId);
+      const loaded = conn.once('Page.loadEventFired', sessionId);
+      await conn.send('Page.navigate', { url }, sessionId);
+      await loaded;
+      await sleep(wait);
+      const { result, exceptionDetails } = await conn.send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId);
+      results.push(exceptionDetails ? { width, error: exceptionDetails.exception?.description?.split('\n')[0] ?? exceptionDetails.text } : { width, value: result.value });
+    }
+    return results;
+  } finally {
+    await close(run, conn);
+  }
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const args = process.argv.slice(2);
+  const option = (name, fallback) => (args.includes(name) ? args[args.indexOf(name) + 1] : fallback);
+  const url = args.find((arg, i) => !arg.startsWith('--') && !['--eval', '--width', '--wait'].includes(args[i - 1]));
+  const expression = option('--eval');
+  if (args.includes('--help') || args.includes('-h') || !url || !expression) {
+    console.log(HELP);
+    process.exit(args.includes('--help') || args.includes('-h') ? 0 : 2);
+  }
+  const widths = String(option('--width', '1440')).split(',').map(Number);
+  if (widths.some((width) => !Number.isInteger(width) || width < 200)) {
+    console.error('chrome: --width is a width in pixels, or several with commas (390,1024)');
+    process.exit(2);
+  }
+  try {
+    const results = await evaluate(url, expression, { widths, wait: Number(option('--wait', 300)) });
+    for (const { width, value, error } of results) console.log(`${width}: ${error ? `error: ${error}` : JSON.stringify(value)}`);
+    if (results.some((result) => result.error)) process.exitCode = 1;
+  } catch (error) {
+    console.error(`chrome: ${error.message}`);
+    process.exit(1);
+  }
 }

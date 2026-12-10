@@ -26,6 +26,7 @@
     "assemble": "node scripts/assemble.mjs",
     "foundation": "node scripts/foundation.mjs",
     "brief": "node scripts/brief.mjs",
+    "docs": "node scripts/docs.mjs",
     "built-text": "node scripts/built-text.mjs",
     "check:claims": "node scripts/check-claims.mjs",
     "legal:source": "node scripts/legal-source.mjs",

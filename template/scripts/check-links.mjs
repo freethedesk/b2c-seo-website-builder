@@ -61,7 +61,14 @@ export function pageFile(root, path) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (process.argv.includes('--help')) {
-    console.log('usage: node scripts/check-links.mjs [--root <build>]   every link, file, section link and redirect of the build (default out/) resolves; no id twice on a page');
+    console.log(`usage: npm run check:links -- [--root <build>]   the build, default out/ (npm run build first)
+Fails:
+  - an internal href or src with no file in the build;
+  - an old address in src/content/redirects.json that goes to no page;
+  - a link to a section (#prices, /services/#gas, or an old address redirected to one) whose page has no such id;
+  - one id on two elements of a page;
+  - in a preview (plan.json "preview"), a link to the site it previews;
+  - a link to any other site without rel="nofollow".`);
     process.exit(0);
   }
   const rootAt = process.argv.indexOf('--root');

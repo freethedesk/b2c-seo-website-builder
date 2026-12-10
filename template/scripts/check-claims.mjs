@@ -9,7 +9,7 @@
  *                                    "quote": "Walk-ins are welcome on weekdays.", "pages": ["/", "/contact/"],
  *                                    "verdict": "conflict" | "inferred" } ],
  *                      "confirm": [ { "what": "...", "why": "...", "was"?: "the words the site had, and their page" } ] }
- *   fact-check.json  { "findings": [ { "verdict", "page", "site", "source", "quote", "fix" } ] }
+ *   fact-check.json  { "findings": [ { "verdict", "page", "site", "source", "quote", "edits" | "fix" } ] }   (apply-findings.mjs makes the edits)
  *
  * A page's quote may also come from what it shows only through a form or a script: its form's options and buttons
  * (the page's data file, and drawn.json for a form its scripts draw), and a slideshow's captions, kept only in its
@@ -29,6 +29,20 @@ import { fileURLToPath } from 'node:url';
 import * as cheerio from 'cheerio';
 
 import { namedSources, sourceName } from './capture/sources.mjs';
+
+export const HELP = `usage: npm run check:claims -- [--project <folder>] [--part <k> | --merge]
+Every quote in claims.json, and in each finding of fact-check.json that names a source, is in that source.
+  source   a captured page's address exactly as capture/index.json lists it, or the name of a text the run saved as
+           capture/<name>.txt (answers, gbp, facebook), with a field if you like (gbp:hours). A line most pages share
+           is quoted from any page that has it: shared.txt is not a source. Nor is a PDF in capture/resources/ yet.
+  quote    matched in the page's whole text: its title and description, every line and alt, its form's lines, the
+           fields of a form its scripts draw (drawn.json), and a slideshow's captions (its saved HTML). Case, runs of
+           space, curly quotes, dashes and a space before punctuation never decide a match; every other character does.
+  claims   each entry has id (once), claim, source, quote and verdict: conflict or inferred (a supported claim has no
+           entry). With any entry, "confirm" is not empty; each of its entries has what and why.
+  --part <k>  checks claims-<k>.json and fact-check-<k>.json.
+  --merge     folds every part into claims.json (kept entries stay) and fact-check.json, removes the part files, then
+              checks the result.`;
 
 /** The ledger holds only what the owner must settle. */
 const VERDICTS = ['conflict', 'inferred'];
@@ -167,7 +181,7 @@ export function mergeParts(project) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (process.argv.includes('--help')) {
-    console.log('usage: node scripts/check-claims.mjs [--project <folder>] [--part <k> | --merge]   every quote in claims.json and fact-check.json is in its source');
+    console.log(HELP);
     process.exit(0);
   }
   const option = (name) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : null);

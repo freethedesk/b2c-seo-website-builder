@@ -24,6 +24,20 @@ import { marked } from 'marked';
 
 import { capturedLinks, linkKey } from './capture/links.mjs';
 
+export const HELP = `usage: npm run check:page -- <file.md> [<file.md> ...]
+Checks page files without building, so a writer can check a page while others write theirs. Several files at once.
+A file that is not a page (data.ts) is skipped: npm run typecheck checks it. For each page:
+  - a page of kind service is in src/content/services/, any other in src/content/pages/;
+  - its frontmatter passes the content contract (npm run -s docs -- "The content contract"): a key it does not list fails;
+  - every body h2 has an id, and \`sections\` lists them in the body's order; each photo's \`section\` and each block's
+    \`after\` names a body h2 (or \`after: hero\`);
+  - every photo, badge and person's image has an alt; each file is named /images/<file> or /resources/<file>, and is in
+    public/ or the capture;
+  - every link to a page goes to a page of the plan, not to an address the plan redirects;
+  - its path is a page of the plan;
+  - its \`action\` is the plan's: to a page that is not a stub, or a link the capture holds;
+  - metaTitle is 60 characters at most, metaDescription 155; the h1 is not empty.
+The build checks the whole site afterwards (npm run -s docs -- "What fails the build").`;
 export const WRITE_TO = { metaTitle: 60, metaDescription: 155 };
 const key = (path) => path.split('#')[0].split('?')[0].replace(/(.)\/$/, '$1');
 const FILE = /^\/(images|resources)\//;
@@ -119,7 +133,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const project = resolve(fileURLToPath(new URL('..', import.meta.url)));
   const files = process.argv.slice(2).filter((arg) => !arg.startsWith('--'));
   if (process.argv.includes('--help')) {
-    console.log('usage: node scripts/check-page.mjs <file.md> [<file.md> ...]   checks pages against the content contract and the plan, without building');
+    console.log(HELP);
     process.exit(0);
   }
   if (!files.length) {

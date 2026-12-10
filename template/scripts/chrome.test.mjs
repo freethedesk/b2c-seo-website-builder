@@ -2,10 +2,11 @@
 // never the system's temp folder, removed when it closes; a folder left by a run that was killed goes at the next run.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readlinkSync, rmSync, symlinkSync, utimesSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readlinkSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { hostname, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { chromePath, close, launch, runFolder, sweep } from './chrome.mjs';
 
@@ -56,4 +57,25 @@ test('Chrome runs with its profile and temp files in the folder it is given, and
   assert.deepEqual(readdirSync(under), []);
   assert.equal(process.listenerCount('exit'), listeners);
   rmSync(under, { recursive: true, force: true });
+});
+
+test('run on its own, it prints an expression on a page at each width, and an error as one', { skip: !chromePath(), timeout: 60_000 }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'probe-'));
+  writeFileSync(join(dir, 'index.html'), '<meta name="viewport" content="width=device-width"><header style="height:77px">x</header>');
+  const script = fileURLToPath(new URL('./chrome.mjs', import.meta.url));
+  const url = pathToFileURL(join(dir, 'index.html')).href;
+  const run = spawnSync(process.execPath, [script, url, '--width', '390,1440', '--eval', "[document.querySelector('header').offsetHeight, innerWidth, devicePixelRatio]"], { encoding: 'utf8' });
+  assert.equal(run.status, 0, run.stderr);
+  assert.equal(run.stdout, '390: [77,390,2]\n1440: [77,1440,1]\n');
+  const wrong = spawnSync(process.execPath, [script, url, '--eval', 'nothing.here'], { encoding: 'utf8' });
+  assert.equal(wrong.status, 1);
+  assert.match(wrong.stdout, /^1440: error: ReferenceError: nothing is not defined/);
+  rmSync(dir, { recursive: true, force: true });
+});
+
+test('--help says how to probe a page, and how to use it from a script', () => {
+  const run = spawnSync(process.execPath, [fileURLToPath(new URL('./chrome.mjs', import.meta.url)), '--help'], { encoding: 'utf8' });
+  assert.equal(run.status, 0);
+  assert.match(run.stdout, /--eval "<expression>"/);
+  assert.match(run.stdout, /import \{ launch, connect, close, sleep \}/);
 });
