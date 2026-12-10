@@ -16,7 +16,7 @@ const CONTACT_LINE = 'flex min-h-[var(--tap-min)] items-center gap-3xs lg:block 
 
 /**
  * The shell's SiteFooter, composed for a business: brand blurb, link columns, then a visit column built from the
- * facts. `extra` sits under the blurb: accreditation logos, licence numbers.
+ * facts, its licence numbers last. `extra` sits under the blurb: the social links and accreditation logos.
  */
 export function BusinessFooter({
   business,
@@ -93,6 +93,17 @@ export function BusinessFooter({
             </span>
           )}
         </p>
+        {business.licences?.length ? (
+          <p className="m-0">
+            {/* Each licence or registration as the original writes it, after its own label where it gives one. */}
+            {business.licences.map((licence) => (
+              <span key={licence.number} className="block">
+                {licence.label && `${licence.label}: `}
+                {licence.number}
+              </span>
+            ))}
+          </p>
+        ) : null}
       </div>
     ),
   };

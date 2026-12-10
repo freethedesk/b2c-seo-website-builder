@@ -7,8 +7,9 @@ import * as cheerio from 'cheerio';
 
 import {
   ABBREVIATIONS, ADDONS, ADDRESS, ADMIN_LOGIN, BOOKING_HOSTS, BOOK_TEXT, BUILDER_HANDLES, CREDIT, DOC_EXT, DOC_HOSTS, EMAIL,
-  FORM_HOSTS, FRAME_NAMES, FRAME_ROLES, GENERIC, GENERIC_START, HAS_PLACE, HIDDEN_STYLE, LOGIN_HOSTS, LOGIN_PATH,
-  LIBRARIES, LOGIN_TEXT, MAP_HOSTS, NOT_EMAIL, NOT_VISITOR, NOT_PHONE_BEFORE, NOT_PROFILE, PHONE, PLACEHOLDER, PO_BOX, SOCIAL_HOSTS,
+  FORM_HOSTS, FRAME_NAMES, FRAME_ROLES, GENERIC, GENERIC_START, HAS_PLACE, HIDDEN_STYLE, LICENCE_NUMBER, LICENCE_PREFIX,
+  LICENCE_WORD, LOGIN_HOSTS, LOGIN_PATH, LIBRARIES, LOGIN_TEXT, MAP_HOSTS, NOT_EMAIL, NOT_VISITOR, NOT_PHONE_BEFORE,
+  NOT_PROFILE, PHONE, PLACEHOLDER, PO_BOX, SOCIAL_HOSTS,
   SHOPIFY_APPS, SPAM_TRAP, STATES, STOP, TRAP_LABEL,
 } from './inventory-lists.mjs';
 import { cloudflareEmail } from './read.mjs';
@@ -503,10 +504,58 @@ export function normalPhone(raw) {
 const normalAddress = (raw) =>
   raw.toLowerCase().replace(/[^\p{L}\p{N}_\s/-]/gu, ' ').split(/\s+/).filter(Boolean).map((word) => ABBREVIATIONS[word] ?? word).join(' ').replace('western australia', 'wa');
 
+/* What may sit between a licence's word and its number ("Licence No: ", "BRN # "); a line ending so runs on. */
+const LICENCE_GAP = /[\s:#.\u2013-]*(?:\b(?:no|nos|number)\b[\s:#.\u2013-]*)?$/i;
+const LICENCE_RUNS_ON = /(?:[:#]|\b(?:no\.?|number|licen[cs]es?|registration|BRN|REC|QBCC))\s*$/i;
+const LABEL_WORD = /^(?:&|\p{L}[\p{L}'\u2019&.-]*)$/u;
+const NOT_LABEL = new Set(['&', 'a', 'all', 'an', 'and', 'are', 'by', 'full', 'fully', 'hold', 'holds', 'i', 'is', 'my', 'our', 'the', 'under', 'us', 'we', 'with']);
+const capital = (word) => /^\p{Lu}/u.test(word);
+
+/**
+ * The licence and registration numbers in a page's text (`lines`), each `{ number, label?, as_written }` as the page
+ * writes it. A number after a word for one takes the words before it as its label ("Electrical Contractor Licence
+ * EC1234", "BRN: 4321"), unless a lower-case word comes between ("registered and insured"); a year straight after the
+ * word is not one ("Registered 2019"). With no such word, only a trade's own prefix counts ("EC1234"), unlabelled.
+ */
+export function findLicences(lines) {
+  // A line that ends on the word or a colon runs on to the next: "BRN:" and "4321" are often two pieces of text.
+  const text = lines.reduce((out, line) => (out ? `${out}${LICENCE_RUNS_ON.test(out) ? ' ' : ' | '}${line}` : line), '');
+  const found = [];
+  for (const match of text.matchAll(LICENCE_NUMBER)) {
+    const number = match[0];
+    const segment = text.slice(0, match.index).split('|').pop();
+    const gap = LICENCE_GAP.exec(segment)[0];
+    const run = [];
+    for (const word of segment.slice(0, segment.length - gap.length).split(/\s+/).filter(Boolean).reverse()) {
+      if (run.length === 5 || !LABEL_WORD.test(word)) break;
+      run.unshift(word);
+    }
+    const at = run.findIndex((word) => LICENCE_WORD.test(word) && (!/^(brn|rec|qbcc)$/i.test(word) || word === word.toUpperCase()));
+    const named = at !== -1 && run.slice(at + 1).every(capital) && !(/^(19|20)\d\d$/.test(number) && !/[:#]|\bno\b|number/i.test(gap));
+    if (named) {
+      let from = Math.max(0, at - 3);
+      while (from < at && (NOT_LABEL.has(run[from].toLowerCase()) || (!capital(run[from]) && run.slice(from + 1).some(capital)))) from += 1;
+      const label = run.slice(from).join(' ');
+      found.push({ number, label, as_written: `${label}${gap}${number}` });
+    } else if (LICENCE_PREFIX.test(number)) {
+      const piece = squash(`${segment}${text.slice(match.index).split('|')[0]}`);
+      const spot = piece.indexOf(number);
+      found.push({ number, as_written: piece.length > 80 ? squash(piece.slice(Math.max(0, spot - 40), spot + number.length + 40)) : piece });
+    }
+  }
+  return found;
+}
+
 function collectContact(pages) {
-  const [phones, emails, addresses] = [new Map(), new Map(), new Map()];
+  const [phones, emails, addresses, licences] = [new Map(), new Map(), new Map(), new Map()];
   for (const page of pages) {
     const url = page.url;
+    for (const licence of findLicences(page.allLines)) {
+      const entry = add(licences, licence.number.replace(/[\s-]/g, '').toUpperCase(), url, { number: licence.number });
+      if (licence.label) entry.label ??= licence.label;
+      entry.as_written ??= [];
+      if (entry.as_written.length < 3 && !entry.as_written.includes(licence.as_written)) entry.as_written.push(licence.as_written);
+    }
     for (const { href } of page.links) {
       const scheme = href.split(':', 1)[0].toLowerCase();
       if (['tel', 'fax', 'callto'].includes(scheme)) {
@@ -557,7 +606,7 @@ function collectContact(pages) {
     addresses.delete(key);
   }
   const byPages = (bucket) => [...bucket.values()].map(({ texts, ...entry }) => entry).sort((a, b) => b.pages.length - a.pages.length);
-  return { phones: byPages(phones), emails: byPages(emails), addresses: byPages(addresses) };
+  return { phones: byPages(phones), emails: byPages(emails), addresses: byPages(addresses), licences: byPages(licences) };
 }
 
 function tokens(text) {

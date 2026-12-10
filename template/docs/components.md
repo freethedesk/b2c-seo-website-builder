@@ -316,6 +316,7 @@ left empty.
 | `phone`, `phoneHref` | the main number as written, and as a link (`tel:+61...`) | every Call button: the header, the heroes, the call panel, the phone's bottom bar |
 | `phones?` | each line as the original labels it: `{ label, number, href, header?, kind? }` | the footer, and the enquiry band as "Call <label> <number>" (`kind: 'call'`: "Call <number>"; `kind: 'text'`, an `sms:` line: "Text <number>"). Two or more with `header: true`: the header ("On a phone") |
 | `email?` | the business's own mailbox | the footer, the call panel, the enquiry band |
+| `licences?` | each licence or registration number the original shows, as it writes it: `{ label?, number }`, `label` in its own words ("Electrical contractor licence"), absent where it gives the number alone. One the capture lacks is left out | the footer, under the contact details; the trust line (`services.kicker`) may name one |
 | `bookingUrl?` | where the main button goes: a booking system (in a new tab), or a page of the site (`/contact/#enquiry`) | the header, the heroes, the bottom bar. Without it the heroes have Call alone and the header's button is "Contact us", to `/contact-us/` |
 | `bookingAction?` | that button's `{ label, icon, callFirst?, barLabel? }`: icon `calendar`, `quote` or `pin` | absent: "Book online", a calendar, before Call. `callFirst`: Call is the filled button. `barLabel`: the bottom bar's words, about 14 characters at most |
 | `address` | `{ street, suburb, state, postcode, note? }`: `street` empty where the site shows none; `note` a post office box | the info bar, the footer (with no street, the locality under "Contact"), the map block, the markup. `note` shows only in a location's card and `LocationBlock` |
@@ -343,7 +344,7 @@ phone) and draws no link of its own: its `href` is only a key, so the list holds
 Top to bottom: the sign-up box (`footer.signup`); the logo (`footer.logo`, else the business's), the `blurb`, the
 social links and the badges; the link `columns` (`{ label, links: [{ label, href }] }`); a column made from the
 facts: the address under `addressLabel` ("Visit", or "Contact" with no street), the hours, each phone line and the
-email; then "© <year> <name>." The columns hold links only.
+email, and the licences; then "© <year> <name>." The columns hold links only.
 
 ### The other settings
 

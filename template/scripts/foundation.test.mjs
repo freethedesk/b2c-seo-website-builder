@@ -287,3 +287,18 @@ test("the business.ts draft leaves a review's own words for the plan to turn int
   assert.match(ts, /text: 'Always kind\.' \},$/m);
   assert.match(ts, /text: 'Fixed our tap\.', about: \['\/services\/taps\/'\] \},$/m);
 });
+
+test('the business.ts draft lists the licences the capture shows, as written, to check; data.ts offers one to the trust line', () => {
+  const plan = { site: 'https://www.acme.example/', regulatedHealth: false, jobs: [] };
+  const licences = [
+    { number: 'EC1234', label: 'Electrical Contractor Licence', as_written: ['Electrical Contractor Licence EC1234'], pages: ['(all pages)'] },
+    { number: 'PL 5678', as_written: ['Plumbing and gas PL 5678'], pages: ['https://www.acme.example/about/'] },
+  ];
+  const ts = businessTs({ plan, inventory: { contact: { licences } }, reviews: null, logo: { src: '/images/logo.png', width: 400, height: 100 } });
+  assert.match(ts, /^ {2}licences: \[\{ label: 'Electrical Contractor Licence', number: 'EC1234' \}, \{ number: 'PL 5678' \}\], \/\/ as written: "Electrical Contractor Licence EC1234"; "Plumbing and gas PL 5678"\./m);
+  assert.ok(draftNotes(ts).some((note) => note.startsWith('check licences: as written:')));
+  // None found, none written: a number the capture lacks is never guessed.
+  assert.doesNotMatch(businessTs({ plan, inventory: {}, reviews: null, logo: { src: '/images/logo.png', width: 400, height: 100 } }), /licences/);
+  assert.match(dataTs({ nav: [], columns: [], licences: 2 }), /kicker: TODO, .*such as a licence in business\.ts's licences$/m);
+  assert.doesNotMatch(dataTs({ nav: [], columns: [] }), /licence/);
+});

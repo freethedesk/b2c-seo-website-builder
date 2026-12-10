@@ -81,6 +81,7 @@ const lines = [
   `  phones: ${phones.slice(0, 4).map((phone) => phone.number + (phone.tap_to_call ? '' : ' (not tap-to-call)')).join(', ') || 'none'}`,
   `  emails: ${contact.emails.slice(0, 4).map((entry) => entry.email).join(', ') || 'none'}`,
   `  addresses: ${contact.addresses.length}${contact.addresses.length ? ` (${contact.addresses[0].address})` : ''}`,
+  `  licences: ${contact.licences.slice(0, 4).map((entry) => entry.as_written[0]).join(', ') || 'none'}`,
   `  named services (a heuristic): ${services.length}, ${services.filter((entry) => entry.page).length} with a page; without: ${services.filter((entry) => !entry.page).slice(0, 6).map((entry) => entry.name).join(', ')}`.slice(0, 300),
 ];
 if (phones.length > 1 || contact.emails.length > 1 || contact.addresses.length > 1) lines.push('  more than one phone, email or address: check contact for conflicts');

@@ -229,18 +229,20 @@ typecheck fails until you have). It prints each `TODO` and value to check with i
 and the weights each face has.
 
 1. **`src/content/business.ts`.** Every fact comes from the capture; one you cannot find is left out, never guessed.
+   `licences` are the licence and registration numbers the original shows, each as written, labelled in its words.
    The map is the place the original's map shows (`inventory.json`'s `maps`). A site that shows days but no times
    has `hours: []`, and the days are a contact line. Then the main button, each review's `about` and the enquiry
    form, as decided above: the draft's form is the first one a job covers, so check it is the contact page's.
    `logo` is the plan's logo in `public/images/`, at its real width and height.
 2. **`src/content/data.ts`.** The draft's menu and footer hold the plan's pages, labelled with the original's link
-   words: check them against the original's, each label short and saying where it goes. `services.kicker`, over
-   every service page's h1, is the site's trust line: the business's strongest reason to trust it that is true of
-   every service (how long it has traded, a licence or registration), in its own facts, with the one search word
-   those headings lack (often the trade). Not the trade and the place again. Where a job places a newsletter sign-up,
-   `footer.signup` is the original's own heading, line and button label, and its `send` records where the original's
-   form posts (the address in full, its name for the email field, its hidden fields, from the saved HTML), kept for
-   going live. The original's badges are `footer.badges`, and `enquiry.badges` where it shows them by its form.
+   words: check them against the original's, each label short and saying where it goes. `services.kicker`, over every
+   service page's h1, is the site's trust line: the business's strongest reason to trust it that is true of every
+   service (how long it has traded, a licence or registration from `licences`), in its own facts, with the one search
+   word those headings lack (often the trade). Not the trade and the place again. Where a job places a newsletter
+   sign-up, `footer.signup` is the original's own heading, line and button label, and its `send` records where the
+   original's form posts (the address in full, its name for the email field, its hidden fields, from the saved HTML),
+   kept for going live. The original's badges are `footer.badges`, and `enquiry.badges` where it shows them by its
+   form.
 3. **`src/content/related.ts`.** The draft gives each page four cards: the `pinned` pages, then those that share its
    folder or its words. Change a page's cards where another page is plainly more relevant; a small site fills them
    from whatever pages it has (gallery, about, FAQs, contact) rather than leave one empty. Each topic is the noun

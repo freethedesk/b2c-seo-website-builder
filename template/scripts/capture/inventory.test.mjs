@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { bookingSystem, buildInventory, cloudflareEmail, keepPositions, normalPhone, readHtml } from './inventory.mjs';
+import { bookingSystem, buildInventory, cloudflareEmail, findLicences, keepPositions, normalPhone, readHtml } from './inventory.mjs';
 
 const frame = (title, body) => `<html><head><title>${title}</title></head><body>
 <header><nav><ul><li><a href="/hot-water/">Hot Water Systems</a></li><li><a href="/blocked-drains/">Blocked Drains</a></li><li><a href="/contact/">Contact</a></li></ul></nav></header>
@@ -54,6 +54,7 @@ test('the inventory lists what a visitor can do and how to reach the business', 
   assert.equal(inventory.contact.phones.length, 3, 'the licence number is not a phone number');
   assert.deepEqual(inventory.contact.emails.map((entry) => entry.email), ['hello@acme.test']);
   assert.deepEqual(inventory.contact.addresses.map((entry) => entry.address), ['12 Smith St, Mandurah, WA 6210']);
+  assert.deepEqual(inventory.contact.licences, [{ number: 'PL 1234 5678', pages: ['(all pages)'], label: 'Licence', as_written: ['Licence PL 1234 5678'] }]);
 
   assert.deepEqual(inventory.pages.map((page) => [new URL(page.url).pathname, page.h1[0], page.thin]), [
     ['/', 'Plumbers in Mandurah', false], ['/hot-water/', 'Hot water systems', false], ['/blocked-drains/', 'Blocked drains', false], ['/contact/', 'Contact us', true],
@@ -183,4 +184,22 @@ test("a page's own repeat of a line most pages share still counts as its words",
   const pages = [page('a/', '<p>One</p>'), page('b/', '<p>Two</p>'), page('c/', '<p>Three</p>'), page('d/', '<p>Closed</p><p>Closed</p>')];
   buildInventory(pages, { site });
   assert.equal(pages[3].body, 'd/ Closed Closed', "the shared hours are left out once each, the page's own lines stay");
+});
+
+test("a licence or registration number is read as the page writes it, with the business's own words for it", () => {
+  const read = (...lines) => findLicences(lines).map(({ number, label, as_written: written }) => [number, label, written]);
+  assert.deepEqual(read('We hold Electrical Contractor Licence EC1234'), [['EC1234', 'Electrical Contractor Licence', 'Electrical Contractor Licence EC1234']]);
+  assert.deepEqual(read('Plumbing licence PL 5678 | Gas licence GF 012345'), [['PL 5678', 'Plumbing licence', 'Plumbing licence PL 5678'], ['GF 012345', 'Gas licence', 'Gas licence GF 012345']]);
+  // A label and its number in two pieces of text ("BRN:" in bold) are one.
+  assert.deepEqual(read('BRN:', '4321'), [['4321', 'BRN', 'BRN: 4321']]);
+  assert.deepEqual(read("Painter's Registration: 1111", 'QBCC Licence No. 1234567', 'VBA registration DB-U 12345'), [
+    ['1111', "Painter's Registration", "Painter's Registration: 1111"],
+    ['1234567', 'QBCC Licence', 'QBCC Licence No. 1234567'],
+    ['DB-U 12345', 'VBA registration', 'VBA registration DB-U 12345'],
+  ]);
+  assert.deepEqual(read('(ABN 12345678901, dealer licence MD12345, repairer licence MRB6789)'), [['MD12345', 'dealer licence', 'dealer licence MD12345'], ['MRB6789', 'repairer licence', 'repairer licence MRB6789']]);
+  // With no word for it, a trade's own prefix is a licence, unlabelled, and the words around it are kept to check.
+  assert.deepEqual(read('Electrical Contractors EC5555 — Est. 1990'), [['EC5555', undefined, 'Electrical Contractors EC5555 — Est. 1990']]);
+  // Prices, phone numbers, years, business numbers and the word in passing are none.
+  assert.deepEqual(read('No motorcycle licence required $3,890', 'registered and insured. Call 0412 345 678', 'Registered since 1998', 'Licence 2019', 'ABN: 12 345 678 901', 'WA Licence Guide', '1300 123 456'), []);
 });

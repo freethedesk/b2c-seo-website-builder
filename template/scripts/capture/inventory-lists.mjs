@@ -63,6 +63,15 @@ export const MAP_HOSTS = /(google\.[a-z.]+\/maps|maps\.google\.|goo\.gl\/maps|ma
 /* Australian phone numbers: mobiles and landlines (with or without +61), 1300/1800 and 13 xx xx. */
 export const PHONE = /(?<![\d/.-])(?:\(?(?:\+?61|0)\)?[\s.-]?\(?[23478]\)?(?:[\s.-]?\d){8}|1[38]00(?:[\s.-]?\d){6}|13[\s.-]\d{2}[\s.-]?\d{2})(?![\d/-])/g;
 export const NOT_PHONE_BEFORE = /(abn|acn|arbn|lic(ence|ense)?|reg(istration)?|no\.?|ec|pl|bsb|account|acc)\W{0,6}$/i;
+/*
+ * Licence and registration numbers as written: letters before the digits, a second group of digits, a letter after
+ * ("EC1234", "PL 5678", "DB-U 12345", "123456C"); never part of a price, a date or a longer number. A number counts
+ * after a word for one (`LICENCE_WORD`: "Electrical Contractor Licence", "BRN:", "Lic. No."), or with a trade's own
+ * prefix and no such word (`LICENCE_PREFIX`: WA's electrical, plumbing, gas and building licences, Victoria's REC).
+ */
+export const LICENCE_NUMBER = /(?<![\w$.,/-])(?:[A-Z]{1,4}(?:-[A-Z])?[ -]?)?\d{3,8}(?: \d{3,5}(?! ?\d))?[A-Z]?(?![\w-]|[.,/]\d)/g;
+export const LICENCE_WORD = /^(licen[cs]es?|lic\.?|registration|registered|reg\.?|BRN|REC|QBCC|ARCtick)$/i;
+export const LICENCE_PREFIX = /^(EC|EW|PL|GF|BC|REC)[ -]?\d/;
 export const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 export const NOT_EMAIL = /\.(png|jpe?g|gif|webp|svg)$|@(\d+x|sentry|example\.|domain\.|email\.com$|yourdomain|wixpress|sentry-next)/i;
 

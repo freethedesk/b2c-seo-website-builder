@@ -3,8 +3,8 @@
  * Drafts the mechanical half of the files every page shares, from what the run already holds, so nobody copies it by
  * hand:
  *
- *   src/content/business.ts   the phone, email, address, social profiles, logo, reviews and enquiry form, from
- *                             capture/inventory.json, plan.json and reviews.json
+ *   src/content/business.ts   the phone, email, licences, address, social profiles, logo, reviews and enquiry form,
+ *                             from capture/inventory.json, plan.json and reviews.json
  *   src/content/data.ts       the menu (the plan's navServices, then the services page, and the links the original's
  *                             header carries to another site for a job other than booking) and the footer's links
  *                             (every page a visitor may want, legal pages included), labelled with the original's link
@@ -371,6 +371,7 @@ export function businessTs({ plan, inventory, reviews, logo }) {
   const covered = (plan.jobs ?? []).filter((job) => job.new).flatMap((job) => job.covers ?? []).map((ref) => /^forms\[(\d+)\]$/.exec(ref)?.[1]).filter(Boolean);
   const form = (inventory.forms ?? [])[Number(covered[0] ?? 0)];
   const fields = form ? formFields(form) : [];
+  const licences = inventory.contact?.licences ?? [];
   const note = (text) => ` // ${text}`;
   const out = [
     "import type { Business } from '@/lib/business';",
@@ -388,6 +389,9 @@ export function businessTs({ plan, inventory, reviews, logo }) {
     ...(phones.length > 1 ? [`  // The inventory has ${phones.length} numbers (${phones.map((phone) => phone.number).join(', ')}): the first is used. Which is the main one? More than one line: \`phones\`.`] : []),
     ...(emails[0] ? [`  email: ${quote(mainEmail(emails))},`] : []),
     ...(emails.length > 1 ? [`  // The inventory has ${emails.length} emails (${emails.map((entry) => entry.email).join(', ')}): the business's own mailbox is used where one is named, else the first.`] : []),
+    ...(licences.length
+      ? [`  licences: ${literal(licences.map(({ label, number }) => (label ? { label, number } : { number })))},${note(`as written: ${licences.map((entry) => `"${entry.as_written?.[0] ?? entry.number}"`).join('; ')}. Keep each that is the business's own, its label in the site's words; delete the rest`)}`]
+      : []),
     `  bookingUrl: TODO,${note("the main thing a visitor does: a booking system's address where the site has one, else '/<contact page>/#enquiry'")}`,
     `  bookingAction: TODO,${note("{ label: 'Get a quote', icon: 'quote', callFirst: true, barLabel: 'Quote' } for a trade; 'calendar' for a booking system")}`,
     `  address: ${literal(address)},${note(written ? `as written: "${written}". Check the split` : 'the inventory found no street address: fill it from the capture, or leave the parts empty where the site shows none')}`,
@@ -654,7 +658,7 @@ export function relatedDraft({ pages }, plan) {
 const objectLines = (entries, indent) => entries.map(([key, value]) => `${indent}${quote(key)}: ${literal(value)},`);
 
 /** data.ts as a draft: the menu and the footer's links copied, and what needs the business's words left as TODO. */
-export function dataTs({ nav, columns, hub, social, badges, signup }) {
+export function dataTs({ nav, columns, hub, social, badges, signup, licences = 0 }) {
   const linkLine = (link, indent) => `${indent}{ label: ${quote(link.label)}, href: ${quote(link.href)} },`;
   const out = [
     "import { defineSite, type SiteSettings } from '@/lib/site-content';",
@@ -696,7 +700,7 @@ export function dataTs({ nav, columns, hub, social, badges, signup }) {
   out.push(
     '  },',
     '  services: {',
-    "    kicker: TODO, // the trust line over every service page's h1: the business's strongest reason to trust it that is true of every service",
+    `    kicker: TODO, // the trust line over every service page's h1: the business's strongest reason to trust it that is true of every service${licences ? ", such as a licence in business.ts's licences" : ''}`,
     ...(hub ? [`    crumb: { name: ${quote(hub.label)}, path: ${quote(hub.path)} },`] : []),
     '  },',
     '  panel: {',
@@ -748,7 +752,15 @@ export function sharedDraft(project, plan, inventory) {
   const badges = text('photos.txt').split('\n').filter((line) => line.split(' | ')[2]?.trim() === 'badge').length;
   const signup = (plan.jobs ?? []).some((job) => job.new && /newsletter|sign[- ]?up|subscribe/i.test(`${job.job} ${job.new}`));
   return {
-    data: dataTs({ nav, columns, hub: site.pages.find((page) => page.hub && !page.stub), social: (inventory.socials ?? []).some((entry) => NETWORKS[String(entry.network ?? '').toLowerCase()] && isProfile(entry.url)), badges, signup }),
+    data: dataTs({
+      nav,
+      columns,
+      hub: site.pages.find((page) => page.hub && !page.stub),
+      social: (inventory.socials ?? []).some((entry) => NETWORKS[String(entry.network ?? '').toLowerCase()] && isProfile(entry.url)),
+      badges,
+      signup,
+      licences: (inventory.contact?.licences ?? []).length,
+    }),
     related: relatedTs(related),
     linked: [...new Set(columns.flatMap((column) => column.links.map((link) => link.href)))],
     carded: Object.keys(related.by),

@@ -63,6 +63,12 @@ export interface Business {
   phones?: PhoneLine[];
   email?: string;
   /**
+   * The licence and registration numbers the original shows ("EC1234", "PL 5678", "BRN: 4321"), each as it writes
+   * it: the footer lists them under the contact details, and the trust line (`services.kicker`) may name one. A
+   * number the capture lacks is left out, never guessed. Absent: none.
+   */
+  licences?: Licence[];
+  /**
    * The business's own booking system, linked and never copied; or, with no booking system, a page of the site
    * (`/contact/`), written as the live site's path. Components read it through `bookingLink`.
    */
@@ -145,6 +151,14 @@ export interface Location {
   hours?: OpeningHours[];
   geo?: { lat: number; lng: number };
   mapLink?: string;
+}
+
+/** A licence or registration: "Electrical contractor licence", "EC1234". */
+export interface Licence {
+  /** The business's own words for it. Absent where the original gives the number alone. */
+  label?: string;
+  /** As the original writes it: "PL 5678". */
+  number: string;
 }
 
 /** One of a business's labelled numbers: "Sales", "0491 570 157", "tel:+61491570157". */

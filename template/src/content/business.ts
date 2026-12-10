@@ -19,6 +19,11 @@ export const business: Business = {
     { label: 'Mobile', number: '0491 570 156', href: 'tel:+61491570156', header: true },
   ],
   email: 'hello@example.com',
+  // Licence numbers as the original writes them, each with its own words for it. Made up: no such licence exists.
+  licences: [
+    { label: 'Plumbing contractor licence', number: 'PL 0000' },
+    { label: 'Gas fitting licence', number: 'GF 000000' },
+  ],
   // No booking system: the quote button goes to the contact page's form. Call first: a plumber is phoned.
   bookingUrl: '/contact/#enquiry',
   bookingAction: { label: 'Get a quote', icon: 'quote', callFirst: true, barLabel: 'Quote' },

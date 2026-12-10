@@ -161,11 +161,11 @@ visitor can do there. It uses no network.
 | `booking` | Outside booking and quoting systems, linked or embedded |
 | `downloads`, `logins`, `maps`, `socials` | Documents, client logins, maps and social profiles, with the pages each is on. A map a builder draws from the place the page names (a Duda or Squarespace map) has its `place` |
 | `addons` | Outside scripts and embeds that do something on a page: a chat, a shipping calculator, a pay-later line, back-in-stock alerts, a reviews widget, share buttons, video. Each has its `kind`, and `visitor: false` for tracking and cookie banners. A Shopify theme's named apps are read too, and Shopify Inbox's button words and greeting (`label`, `greeting`). Unknown ones are listed by host |
-| `contact` | Phone numbers (and whether each can be tapped to call), emails and street addresses |
+| `contact` | Phone numbers (and whether each can be tapped to call), emails, street addresses, and licence or registration numbers (`licences`: each `number` and `as_written`, with its `label` where the site words one: "Electrical Contractor Licence EC1234", "BRN: 4321"; a trade's prefix alone, "EC1234", has none) |
 | `named_services` | Names from menus, headings and lists, and the page that seems to be about each. A heuristic to judge, not a verdict. A name with no page is a candidate for a new page |
 
-A list of pages that names every page is written `["(all pages)"]`. Phone numbers and addresses are read in
-Australian formats for now.
+A list of pages that names every page is written `["(all pages)"]`. Phone numbers, addresses and licences are read
+in Australian formats for now.
 
 Where the capture drew a page (`drawn.json`), its drawn forms, maps and chat buttons are added where the page as
 served had none: a drawn form that matches one the page already has is that form.
