@@ -134,10 +134,12 @@ Make each finding's fix in the content (`src/content/`; `grep -rn` finds the wor
 - correct a wrong alt, and take a page out of the `about` of a review that is not about it;
 - cut or reword a claim the region's rules forbid.
 
-Anything the owner must confirm takes the safer wording now. Its `confirm` entry asks the question and keeps the
-words the site had, with their page (`was`), so the owner can restore them. A fix the content cannot take goes in
-your hand-back. Then run `npm run check:page -- <each page file you changed>` and `npm run check:claims` until both
-pass.
+The business's own words are never changed for the owner to confirm: a claim its source words the same way, and an
+`inferred` one, stays as the site has it, and its `confirm` entry only asks. Only words the writers added take the
+safer wording now: their `confirm` entry asks the question and keeps the words the site had, with their page
+(`was`), so the owner can restore them. A fix the content cannot take goes in your hand-back. Then run
+`npm run check:page -- <each page file you changed>` (`npm run typecheck` for `data.ts`) and `npm run check:claims`
+until both pass.
 
 ## Beside the build
 
