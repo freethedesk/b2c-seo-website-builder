@@ -88,7 +88,8 @@ Every page reads as the business's own live site. Nothing on it says how it was 
     lists the block. A page whose subject is its questions keeps every one, as headings with the answer first, not
     as a block.
 13. **`metaTitle`** 60 characters or fewer, **`metaDescription`** 155 or fewer (the build allows a little more:
-    write to these). Where a title cannot hold what the page is, the place and the business's name, drop the name.
+    write to these). The title ends with the business's name, set apart, where it fits; where it doesn't, what
+    the page is and the place come first and the name is left out.
 14. **Photos** are `/images/<name>` for a file in `capture/images/` (the build copies in what you name). The page
     opens on the plan's `photo` and shows every other photo the plan names for it. Choose the rest from
     `photos.txt`, which says what each shows, its size and the pages it was on: the page's own (`on:`) first; sharp

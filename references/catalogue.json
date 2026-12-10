@@ -245,8 +245,8 @@
   },
   {
    "id": "title-brand",
-   "name": "The title keeps the brand name, at the start or the end",
-   "should": "Every title carries the business's name, at the start or the end and set apart from the rest, without repeating words the title already has.",
+   "name": "The title ends with the business's name, where it fits",
+   "should": "Each title ends with the business's name where it fits, set apart from the rest and without repeating words the title already has. Where it doesn't fit, what the page is and the place come first, and leaving the name out is fine.",
    "why": "Searchers click names they recognise, and Google adds the brand back to many titles that drop it.",
    "measure": "Search Console CTR on the changed pages; dropping the brand cost about 6% in a split test",
    "strength": "low",
