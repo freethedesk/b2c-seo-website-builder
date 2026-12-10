@@ -26,7 +26,6 @@ Open another file only for what the brief doesn't settle:
 
 | What | Where |
 |---|---|
-| A photo the brief doesn't list | `photos.txt` |
 | A finished example | one page and one service in `example/content/` |
 | A check in full | `npm run -s checks -- <id>` |
 | Write | `src/content/pages/<name>.md` (home and fixed pages) or `src/content/services/<name>.md` (`kind: service`), named after the last part of the path, less an ending such as `.html` (`home.md` for `/`) |
@@ -84,23 +83,18 @@ Every page reads as the business's own live site. Nothing on it says how it was 
     order. A `custom` block is a component the `components` step writes beside you: place it as the plan's
     `custom` entry for your page names it (`name`, `id`, `title`, `settings`), and do not write its content. A
     `people` block comes from the capture only: each name, role and `line` the business's own, never an invented role
-    or bio. Each photo is that person's own, from `photos.txt`; a person with none has none.
+    or bio.
 12. **FAQs** where the plan gives the page a `faqs` block: three to five questions customers ask, answered by rules
     1 and 5, written as the page's own `faqsTitle` and `faqs` and placed by a bare `- type: faqs` where the plan
-    lists the block. A page whose subject is its questions keeps every one, as headings with the answer first, not
-    as a block.
+    lists the block.
 13. **`metaTitle`** 60 characters or fewer, **`metaDescription`** 155 or fewer (the build allows a little more:
     write to these). The title ends with the business's name, set apart, where it fits; where it doesn't, what
     the page is and the place come first and the name is left out.
-14. **Photos** are `/images/<name>` for a file in `capture/images/` (the build copies in what you name). The page
-    opens on the plan's `photo` and shows every other photo the plan names for it. Choose the rest from
-    `photos.txt`, which says what each shows, its size and the pages it was on: the page's own (`on:`) first; sharp
-    at the size it is shown (`small` only as a tile; never `no` or another page's opening photo); and a section
-    about a person shows that person's photo where there is one. A `badge` goes only in a `badges` block the plan
-    lists, a `document` is never a photo, and a photo marked `brand:` is used only credited to that brand. Frame a
-    photo with `shape` and `focus` (`imageShape` and `imageFocus` in the hero), as the plan's `photoWhy` says. Write
-    each alt from the list's words, where you place the photo, and leave the page key `alts` out. Open a file only
-    where the list does not say enough to write its alt.
+14. **Photos:** the plan's. The page opens on its `photo` and shows its `photos`, and no others, as
+    `/images/<name>` (the build copies them in). Frame a photo with `shape` and `focus` (`imageShape` and
+    `imageFocus` in the hero), as the plan's `photoWhy` says. Write each alt from `photos.txt`'s words, where you
+    place the photo, and leave the page key `alts` out. Open a file only where the list does not say enough to write
+    its alt.
 15. **A service's `order`** is the one your brief gives it.
 16. **Follow the page's checks** (`checks` in the plan). Where one needs a fact about the business the capture lacks,
     do not invent it: the check is one you could not meet.
@@ -115,8 +109,7 @@ Never link the original site.
 make the change it names, and list each change for the fact check.
 
 **In a new site**, a `from` that is a name is a file of `capture/` (`answers`, the owner's answers; `gbp`, the
-Google profile), in your brief as a page. The business's own photos have no `on:`: use any that fits the page.
-Nothing comes from `competitors/`.
+Google profile), in your brief as a page. Nothing comes from `competitors/`.
 
 A link to another site written as HTML carries `rel="nofollow noopener"`. A Markdown link gets it by itself.
 

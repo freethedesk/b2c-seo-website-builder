@@ -152,6 +152,27 @@ test('a page keeps the photo its original opened with, unless it fails a test th
   assert.deepEqual(check((plan) => { plan.pages[3].photo = 'front.webp'; plan.pages[1].photo = 'van.webp'; }), []);
 });
 
+test("the plan names every photo a page shows, none another page's opening photo, and gives an FAQ page no faqs block", () => {
+  const photos = (plan) => {
+    plan.pages[0].photo = 'front.webp';
+    plan.pages[1].photos = ['van.webp', 'tap.webp'];
+  };
+  assert.deepEqual(run(photos).problems, []);
+  const wrong = (change, pattern) => assert.match(run((plan) => (photos(plan), change(plan))).problems.join('\n'), pattern);
+  wrong((plan) => plan.pages[1].photos.push('front.webp'), /page \/hot-water\/: "photos" names front\.webp, which opens \//);
+  wrong((plan) => (plan.pages[1].photos = 'van.webp'), /page \/hot-water\/: "photos" is a list/);
+  const missing = checkPlan({ plan: (() => { const plan = good(); photos(plan); return plan; })(), map, inventory, checkIds: new Set(['first-phone-screen', 'page-per-service']), fileExists: (file) => !file.endsWith('tap.webp') });
+  assert.deepEqual(missing.problems, ['page /hot-water/: "photos" names a file that is not in capture/images/: tap.webp']);
+  // A page whose subject is its questions has them as its headings.
+  const faq = (path) => run((plan) => {
+    plan.pages.push({ path, kind: 'page', from: [], purpose: 'the questions customers ask', blocks: ['faqs'] });
+    plan.writerBatches[1].push(path);
+  }).problems;
+  assert.deepEqual(faq('/faqs/'), ['page /faqs/: a page whose subject is its questions has them as its headings, not a "faqs" block']);
+  assert.deepEqual(faq('/frequently-asked-questions.html'), ['page /frequently-asked-questions.html: a page whose subject is its questions has them as its headings, not a "faqs" block']);
+  assert.deepEqual(faq('/water-heater-faqs-guide/'), []);
+});
+
 test('a full build after a preview keeps every page of the preview, carries what it built, and writes only what changes', () => {
   // The preview built the home page and hot water; gas fitting and contact were stubs.
   const previewPlan = good();

@@ -127,13 +127,15 @@ none of those folders, nor `lint/`.
 - **Reviews** are planned only where the run collected them, and never for regulated health. A service page may
   carry the block as well as the home page. Give each review its `about` in `business.ts`: the paths of the service
   pages (a shop's category pages too) it is plainly about, because it names that service, job or product. The draft
-  marks each `about: TODO` with the reviewer's words for it. Read each one: never match by a keyword. A review about the business in general has none, and so does one you are unsure
-  of. Each page leads its carousel with the reviews about it.
+  marks each `about: TODO` with the reviewer's words for it. Read each one: never match by a keyword. A review about
+  several jobs, separated by "; ", gets every one of those pages. A review about the business in general has none,
+  and so does one you are unsure of. Each page leads its carousel with the reviews about it.
 - **Library first.** Plan each page from the page kinds and blocks in `docs/components.md`. A custom component
   (`custom`) only where the content has no block that fits, or a distinctive part of the original would be lost.
   The `components` step writes it, beside the writers.
 - **Staff.** A page that lists the business's people (a team or about page) gets a `people` block: a card each, not
   paragraphs.
+- **FAQs.** A page whose subject is its questions (an FAQ page) gets no `faqs` block: its questions are its headings.
 - **Checks.** Each page lists the checks that shaped it (`checks`), by id. Not every check: the ones a decision
   rests on. `enquiry-step-on-page` only where an enquiry or a booking is the page's job, never with an `action`.
 - **Each page's opening photo** (`photo`), from `photos.txt`. The photo the original page opened with (`opens:`) is
@@ -157,11 +159,11 @@ none of those folders, nor `lint/`.
   `hero` that shows its subject, from its own sources where one fits, else a `body` photo at least 900px wide. No
   file opens two pages. A page with no photo that fits has none: a service page with none is the exception, not
   the rule.
-- **Every other photo you name for a page** (a split's, a person's, a section's) is sharp at the size it is shown
-  (`small` only as a tile). The original page's own images come first, and a section about a person shows that
-  person's photo where one exists. The writers use the photos you name. A `badge` is shown only in a badge row (a
-  `badges` block, or the footer's or the enquiry band's), a `document` is never a photo, and a photo marked
-  `brand:` is used only credited to that brand.
+- **Every other photo a page shows** (`photos`: a split's, a person's, a section's). The writers show these and no
+  others. Each is sharp at the size it is shown (`small` only as a tile), never one marked `no` or another page's
+  `photo`. The original page's own images come first. A person's photo is their own: one with none has none. A
+  `badge` is shown only in a badge row (a `badges` block, or the footer's or the enquiry band's), a `document` is
+  never a photo, and a photo marked `brand:` is used only credited to that brand.
 
 ## plan.json
 
@@ -176,7 +178,7 @@ none of those folders, nor `lint/`.
     { "path": "/sports-physio/", "kind": "service", "from": ["https://www.example.com/sports-physio/"],
       "purpose": "...", "words": 500, "thin": true, "checks": ["page-per-service", "title-says-what"],
       "blocks": ["steps", "faqs"], "photo": "treatment-room.webp",
-      "photoWhy": "off subject: the original's opening photo is of the street" }
+      "photoWhy": "off subject: the original's opening photo is of the street", "photos": ["taping-a-knee.webp"] }
   ],
   "redirects": [ { "from": "/classes/", "to": "/clinical-pilates/#classes", "why": "..." } ],
   "groups": [ { "id": "tag", "decision": "none", "plan": "...", "redirectTo": "/blog/" } ],
@@ -308,7 +310,8 @@ own facts.
 
 - **Its sources** are what the business has said: in `capture/`, its answers (`answers.txt`), its Google profile
   (`gbp.txt`), its social pages and any old site. A page's `from` names each by its address, or a file by its name
-  (`answers`, `gbp`). The rules on keeping an original's addresses and jobs apply only to an old site.
+  (`answers`, `gbp`). The rules on keeping an original's addresses and jobs apply only to an old site. The
+  business's own photos have no `on:`: give a page any that fits it.
 - **The competitors** are in `competitors/<name>/`, captured as a site is: read each one's `site-map.json`,
   `inventory.json` and the pages a customer opens first. They give structure only: the pages, what each covers, the
   questions customers ask, what a visitor can do. Never their words, claims or photos.

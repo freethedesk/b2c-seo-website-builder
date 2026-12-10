@@ -67,8 +67,8 @@ default.
    none is right, ask the person for the logo file first.
 6. **List what the site does, and what its photos show.** `npm run inventory`. Note any conflict it reports (two
    phone numbers, two addresses). Then `npm run sheet -- --capture`, and hand the `photos` agent the project: it
-   writes `photos.txt`, which the plan and the writers pick photos from without opening them. A shop's product
-   pictures stay off the sheets (`--skip`).
+   writes `photos.txt`, which the plan picks photos from without opening them. A shop's product pictures stay off
+   the sheets (`--skip`).
 7. **Name the industry.** Decide the business's industry from its pages, and whether the index of rules for its
    country (`references/legal/<region>.md`: `au`, `uk`, `us` and `eu` so far) names it. The plan settles the
    country. A regulated health profession sets `regulatedHealth`.

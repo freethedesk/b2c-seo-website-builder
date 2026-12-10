@@ -7,7 +7,8 @@ model: opus
 
 # Describe the original's images, once
 
-The plan and the writers pick photos from your list without opening them. So say plainly what each one shows.
+The plan picks photos from your list, and the writers write their alts from it, without opening them. So say plainly
+what each one shows.
 
 1. `npm run sheet -- --capture` draws every image on numbered sheets in `.look/photo-sheets/`, twenty a sheet, and
    writes `list.txt` there: each number's file, its size, the original pages it is on, the pages it opened (the

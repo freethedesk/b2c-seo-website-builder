@@ -3,7 +3,8 @@
  * Checks plan.json against the capture, so a plan cannot quietly lose a page or a job: every one-off address is a
  * page or a redirect, every form, booking system, download, login, map and add-on a visitor uses has a place or a stated reason to go,
  * and every path, check and block the plan names exists. Each custom component names the pages that place it and its
- * block's id and title, so the writers place the block while the components step writes the component.
+ * block's id and title, so the writers place the block while the components step writes the component. The plan
+ * names every photo a page shows (`photo`, `photos`): none opens another page. An FAQ page has no `faqs` block.
  *
  * A preview's plan (`"preview": true`) builds only the main pages. Each other page is a stub (`"stub": true`, with
  * a `name`): it keeps its address and its sources, is in no writer batch, and is built as a page that says it is
@@ -41,6 +42,8 @@ const HEX = /^#[0-9a-f]{6}$/i;
 const REGION = /^[a-z]{2}$/;
 /** The tests that let a page give up its original's opening photo (agents/plan.md); a small one binds nothing. */
 const LETS_GO = /^\s*(words|not theirs|off subject|poor)\b/i;
+/** The last part of an FAQ page's path: a page whose subject is its questions. */
+const FAQ_PAGE = /^(faqs?|frequently-asked-questions|questions)$/i;
 
 /** An address as a path to compare: no host, no trailing slash, no anchor. */
 export function pathOf(address) {
@@ -129,10 +132,18 @@ export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => t
     for (const id of page.checks ?? []) if (!checkIds.has(id)) problems.push(`${label}: no check is called "${id}"`);
     for (const block of page.blocks ?? []) if (!BLOCKS.includes(block)) problems.push(`${label}: no block is called "${block}"`);
     if (page.blocks?.includes('reviews') && plan.regulatedHealth) problems.push(`${label}: plans reviews, which a regulated health business may not show`);
+    if (page.blocks?.includes('faqs') && FAQ_PAGE.test(path.split('/').pop().replace(/\.\w+$/, ''))) problems.push(`${label}: a page whose subject is its questions has them as its headings, not a "faqs" block`);
     if (page.photo) {
       if (!fileExists(`capture/images/${page.photo}`)) problems.push(`${label}: "photo" names a file that is not in capture/images/: ${page.photo}`);
       else if (photos.has(page.photo)) problems.push(`${label}: "photo" ${page.photo} already opens ${photos.get(page.photo)}`);
       photos.set(page.photo, page.path);
+    }
+  }
+  // A page's other photos: each in the capture, and none another page's opening photo.
+  for (const page of pages.filter((entry) => typeof entry.path === 'string' && entry.photos !== undefined)) {
+    for (const file of Array.isArray(page.photos) ? page.photos : (problems.push(`page ${page.path}: "photos" is a list of files in capture/images/`), [])) {
+      if (!fileExists(`capture/images/${file}`)) problems.push(`page ${page.path}: "photos" names a file that is not in capture/images/: ${file}`);
+      else if (photos.has(file)) problems.push(`page ${page.path}: "photos" names ${file}, which opens ${photos.get(file)}`);
     }
   }
   const homes = pages.filter((page) => page.kind === 'home');
