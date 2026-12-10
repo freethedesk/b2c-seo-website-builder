@@ -54,9 +54,10 @@ Every page reads as the business's own live site. Nothing on it says how it was 
 5. **About the subject, write freely:** what the service is and why it matters, signs you need it, what affects the
    job or its cost, how the work usually goes, local conditions, upkeep, and the questions customers ask. Put it in
    general terms ("a typical check covers…"), never as a promise about this business ("we always…"). No padding:
-   answer what a customer would ask until the page is useful, at about the plan's `words` (a `thin` page is mostly
-   this). Plain, warm and confident, in paragraphs of two to four sentences. A service page's sections are the ones
-   a customer asks for: what it is, who it helps, what a visit involves, what happens next.
+   answer what a customer would ask until the page is useful (a `thin` page is mostly this). The plan's `words` is
+   a loose guide, not a limit: a page runs as long as its original's content needs. Plain, warm and confident, in
+   paragraphs of two to four sentences. A service page's sections are the ones a customer asks for: what it is, who
+   it helps, what a visit involves, what happens next.
 6. **Every heading names its subject, in the words people search.** The h1 names what the page is (the service,
    the person and their role, the topic) and the place. A question people ask is the heading, with the answer in
    the first sentence. One or two search terms a heading: no

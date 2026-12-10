@@ -23,7 +23,7 @@ A cloner copies a site as it is, layout problems and SEO problems included. This
 
 ## The evidence
 
-The checks come from a catalogue of 104 rules, in [references/catalogue.json](references/catalogue.json). Every rule lists its sources and is graded high, medium or low by the strength of the evidence behind it. Sources include Google's own Search documentation, published split tests (SearchPilot, Semrush), local search research (Sterling Sky, BrightLocal), and usability research (Nielsen Norman Group, Baymard Institute).
+The checks come from a catalogue of 105 rules, in [references/catalogue.json](references/catalogue.json). Every rule lists its sources and is graded high, medium or low by the strength of the evidence behind it. Sources include Google's own Search documentation, published split tests (SearchPilot, Semrush), local search research (Sterling Sky, BrightLocal), and usability research (Nielsen Norman Group, Baymard Institute).
 
 A grade is an honest label, not a promise. Many of the strongest studies were run on large sites, and results on a small site can differ. The plan names the checks each page rests on, so you can look up a choice's grade and decide what to keep.
 
@@ -119,7 +119,7 @@ the next session.
 | `agents/` | The specialist agents: `photos`, `reviews`, `plan`, `components`, `write`, `build`, `fact-check`, and the optional `legal` pass |
 | `hooks/` | The hook that records each agent's token counts and times, for the estimate |
 | `scripts/` | `new-project.mjs`, which starts a project from the template (`--update <folder>` brings an older project's tools up to date), and the hook's script. Every other tool lives in `template/scripts/`, so it shares the site's one install |
-| `references/` | What the agents read during a run: the catalogue of checks, what a business's site may say in its country (`legal/`: Australia, the USA, the UK and the EU, each an index and a file a section), the style rules, and the snippet the reviews step runs in the browser. Licensed CC BY 4.0 |
+| `references/` | What the agents read during a run: the catalogue of checks, what a business's site may say in its country (`legal/`: Australia, the USA, the UK and the EU, each an index and a file a section), the style rules, and the snippet the reviews step runs in the browser. Licensed CC BY 4.0, except the snippet, which is MIT |
 | `template/` | The starter project every redesigned site is built from: the component library, the capture tool, the checks and the docs (`template/docs/`) |
 
 ## The template

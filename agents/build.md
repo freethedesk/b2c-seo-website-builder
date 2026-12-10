@@ -48,8 +48,8 @@ Every page reads as the business's own live site. Nothing on it says how it was 
 
 1. Serve the build on a port of your own (`node scripts/serve.mjs --port <port>`, stopped when you finish), then
    `npm run check:look -- --port <port>`: every page on a phone and a desktop, for overflow, broken images, the
-   phone's call button, contrast and the headings. Fix and re-run until it passes. The server applies the plan's
-   redirects: try one.
+   phone's call button, contrast, the headings and crowded tap targets. Fix and re-run until it passes. The server
+   applies the plan's redirects: try one.
 2. Then your own eyes, once `npm run check` is clean, `check:look` passes and every fix they found is made: each
    shot you open is re-read on every later reply, so take none before. Mark that moment once, before the first shot
    (`npm run -s log -- look`): the fact check starts from it, beside you. Shoot one page of every kind on a phone and

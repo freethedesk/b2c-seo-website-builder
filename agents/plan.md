@@ -193,8 +193,9 @@ none of those folders, nor `lint/`.
 - A page's `kind` is `home`, `page` or `service`. Its `purpose` is two sentences at most: what the page covers and
   for whom. The writers read its `from` pages themselves. It states no fact that is not on one of them. `from` is
   the original addresses its words come from. A new page lists the pages that say something about its subject.
-- `words` is the length its writer aims at, set by the page's type: a service page about 400–600 words. `thin: true`
-  marks a page whose sources say too little to reach it: its writer fills it out about the subject.
+- `words` is a loose guide to the page's length, with no upper limit: a service page about 400 words, or as long as
+  its `from` pages' content needs (a 1,000-word original keeps its length). `thin: true` marks a page whose sources
+  say too little to reach it: its writer fills it out about the subject.
 - `custom` names each custom component (`name`, in PascalCase), why, the pages whose `custom` block places it
   (`pages`), and that block's `id` and `title`, with any `settings` it takes. The writers place the block from these
   while the `components` step writes the component. Where a redirect points at the section it draws, the part after

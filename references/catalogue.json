@@ -1084,6 +1084,20 @@
    ]
   },
   {
+   "id": "tap-targets",
+   "name": "Phone tap targets are big enough, or far enough apart",
+   "should": "On a phone, every link, button and form field is at least 48 by 48px, or far enough from the next that a fingertip centred on it doesn't catch that one (Lighthouse's rule). Links inside running text are exempt.",
+   "why": "Small, crowded targets make visitors tap the wrong thing. An accessibility audit item: no test links it to rankings or enquiries.",
+   "measure": null,
+   "strength": "low",
+   "where": "site",
+   "sources": [
+    "https://developer.chrome.com/docs/lighthouse/seo/tap-targets",
+    "https://web.dev/articles/accessible-tap-targets",
+    "https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html"
+   ]
+  },
+  {
    "id": "https-clean",
    "name": "The padlock holds on every page",
    "should": "The certificate is valid, and no page loads any image, script or form over plain http.",

@@ -24,6 +24,8 @@
  *   contrast  axe-core's color-contrast rule alone: each failing element, its text and its ratio.
  *   headings  exactly one h1; no empty h1-h3; no h2/h3 whose text is on every page of the site, or on every page of a
  *             template (3+ pages under one path prefix): a template label, not a heading.
+ *   tap-targets  on the phone, a link, button or field under 48x48px with another within a fingertip of it
+ *             (scripts/tap-targets.mjs, Lighthouse's rule). Links in running text are left out.
  *
  * And one warning, which never fails the run:
  *
@@ -45,6 +47,7 @@ import { fileURLToPath } from 'node:url';
 
 import { chromePath, close, connect, launch, sleep } from './chrome.mjs';
 import { DEAD_SPACE, deadSpace } from './dead-space.mjs';
+import { TAP_TARGETS, tapTargets } from './tap-targets.mjs';
 
 const FRONTEND = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const DEVICES = {
@@ -57,7 +60,7 @@ const PHONE_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
 const CONCURRENCY = 6;
 const TOP_LINES = 25;
-const CHECKS = ['overflow', 'images', 'phone', 'contrast', 'headings'];
+const CHECKS = ['overflow', 'images', 'phone', 'contrast', 'headings', 'tap-targets'];
 
 function usage(message) {
   if (message) console.error(`check-look: ${message}`);
@@ -77,8 +80,8 @@ function arg(name) {
 
 if (process.argv.includes('--help') || process.argv.includes('-h')) {
   console.log(`usage: node scripts/check-look.mjs [--root <build>] [--port <n>] | --url <https://site/>  [--only <checks>] [--json <out.json>]
-Every page on a 390px phone and a 1440px desktop: overflow, images, phone, contrast, headings; dead space warned at
-1440 and 1024. All results in .look/look.json.
+Every page on a 390px phone and a 1440px desktop: overflow, images, phone, contrast, headings; tap targets on the
+phone; dead space warned at 1440 and 1024. All results in .look/look.json.
 --port <n>  check the build already served there (npm run serve -- --port <n>), else serve it there; default: a free port`);
   process.exit(0);
 }
@@ -459,6 +462,7 @@ async function checkPage(conn, origin, page, deviceName) {
       await evaluate(send, sessionId, AXE_SOURCE);
       found.contrast = await evaluate(send, sessionId, CONTRAST);
     } else found.contrast = { failures: [], incomplete: 0, unclear: [] };
+    if (device.mobile && runs('tap-targets')) found.tapTargets = await evaluate(send, sessionId, `(${tapTargets.toString()})(${JSON.stringify(TAP_TARGETS)})`);
     found.network = [...failed.values()];
     if (deviceName === 'desktop' && runs('dead-space')) {
       // Dead space at 1440, then on the same page narrowed to a tablet, where columns still sit side by side but the
@@ -641,7 +645,14 @@ for (const group of groups) {
   }
 }
 
-// 6. Dead space: a warning to look at and judge, never a failure. Each place once, with what it measured at each width.
+// 6. Tap targets, on the phone. Keyed by the pair's places, not text: one crowded card style is one finding.
+each((page, device, found) => {
+  for (const t of found.tapTargets ?? []) {
+    fail('tap-targets', page, device, `${t.selector}|${t.near.selector}`, `"${t.text}" ${t.width}x${t.height}px is within a fingertip of "${t.near.text}" (${t.selector}; ${t.near.selector})`, { element: t, text: t.text });
+  }
+});
+
+// 7. Dead space: a warning to look at and judge, never a failure. Each place once, with what it measured at each width.
 const warnings = [];
 each((page, _device, found) => {
   for (const d of found.deadSpace ?? []) warnings.push({ check: 'dead-space', page, ...d });
@@ -700,6 +711,8 @@ const summary = {
     : `${totalOf('contrast')} failing elements (page-device hits) in ${distinct('contrast')} colour pairs, on ${pagesWith('contrast')}/${n} pages`)
     + (unclear ? `; ${unclear} elements axe could not judge (text over an image or gradient: check by eye; each in the json's contrastUnclear)` : ''),
   headings: ok('headings') ? 'one h1 per page, no empty or template-label headings' : `${distinct('headings')} distinct problems on ${pagesWith('headings')}/${n} pages`,
+  'tap-targets': ok('tap-targets') ? `no phone tap target under ${TAP_TARGETS.size}px crowds another`
+    : `${distinct('tap-targets')} crowded pairs (${totalOf('tap-targets')} page hits) on ${pagesWith('tap-targets')}/${n} pages: make each ${TAP_TARGETS.size}px, or space them apart`,
   'dead-space': places.size
     ? `${places.size} likely cases on ${new Set(warnings.map((w) => w.page)).size}/${n} pages: look at each and judge (a warning, never a failure)`
     : `no column leaves a large empty area beside its neighbour (at ${DEVICES.desktop.width} and ${TABLET.width})`,

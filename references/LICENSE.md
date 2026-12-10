@@ -6,4 +6,4 @@ Creative Commons Attribution 4.0 International (CC BY 4.0): https://creativecomm
 You may copy, share and adapt them, for any purpose, as long as you give credit: "seo-website-redesign by
 FreeTheDesk (https://freethedesk.com.au)", with a link to the licence and a note of any changes.
 
-The rest of this repository is MIT licensed (see `LICENSE`).
+The rest of this repository is MIT licensed (see `LICENSE`), and so is the code here: `reviews-extract.js`.

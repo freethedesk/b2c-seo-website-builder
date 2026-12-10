@@ -118,7 +118,7 @@ Found on the first full run, on a clinic's site of about 60 pages.
 ## Design direction
 
 - **The logo is fixed, the rest is inspiration.** The logo is used unchanged and the palette is built from its colours. The original site's colours, fonts and look are inspiration, not something to copy.
-- **Style options, later.** Offer several UI styles to choose from.
+- **No design options before building (the owner, 10 Dec 2026).** The plugin does not show two or three looks up front. Fewer choices are better, and an owner cannot judge a layout on SEO or conversion. Colours and fonts sit in one central file, the theme (`src/app/theme.css`), so changing them at the end, on request, is the cheap path.
 - **Steering early, later.** Give the person a chance to steer the design near the start of a run, before the pages are written.
 
 ## Reviews
@@ -131,6 +131,8 @@ Found on the first full run, on a clinic's site of about 60 pages.
   original's wording may be too limiting, since AI keeps a sentence's meaning well when it rewrites it. Today the fact
   check reads every claim but writes down only what is wrong or uncertain, and treats a page carried mostly word for
   word by its changed sentences only (a typo or a dash fixed is no change; a figure or a "not" is).
+- **FAQ markup stays (the owner, 10 Dec 2026).** Google stopped showing FAQ rich results for every site on 7 May
+  2026. The template keeps its FAQPage markup on purpose: it does no harm.
 
 ## Country and legal checks
 
@@ -158,7 +160,7 @@ Found on the first full run, on a clinic's site of about 60 pages.
 - **Two switches.**
   - *Measuring* is switched on by the GA4 measurement ID alone (`live.analyticsId`), so the events can be tested on a preview. Built: see below.
   - *Live mode* (`live.mode: 'live'`) is everything else, and is not built. The no-index mark comes off and the build adds the Search Console verification tag (`live.searchConsole`). The enquiry form and the sign-up box send for real (`live.forms`: where each one sends).
-- **Built into every full build, live or not (the owner, 8 Dec 2026; not built):** the sitemap, `robots.txt`, `llms.txt` and a web app manifest, written for the business's real address. Until live mode, the pages' no-index mark is what keeps the site out of search.
+- **Built into every full build, live or not (the owner, 8 Dec 2026; not built):** the sitemap, `robots.txt`, `llms.txt` and a web app manifest, written for the business's real address. `llms.txt` stays though Google ignores it: it costs nothing, and other AI tools may read it. Until live mode, the pages' no-index mark is what keeps the site out of search.
 - **The build refuses a half-set live site.** Live mode with no form destination, or no real address, fails the build.
 - **The switch changes what is built, not what is published.** Putting the site on the real address stays a separate, deliberate step.
 - **Measuring, built.** With the ID set, every page loads Google's tag and sends an event for a press on a phone number, an email address, a map link or a booking button (each with where on the page it was), for a sent enquiry and for a newsletter sign-up. No event carries what a visitor typed. With no ID nothing is loaded or sent. Creating the property and marking the events as key events are steps in the owner's own Google account. Still to do: a shop's product views and add to cart, joining a sale on Shopify's checkout to the visit, and a consent banner for a site outside Australia.

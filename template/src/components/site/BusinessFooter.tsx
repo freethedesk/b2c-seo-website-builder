@@ -10,6 +10,10 @@ interface FooterLinks {
   links: { href: string; label: string }[];
 }
 
+/** A phone number or email line: a tap's height on a phone, as the footer's links are (`footer-row`), so a finger
+ * on one doesn't catch the next. */
+const CONTACT_LINE = 'flex min-h-[var(--tap-min)] items-center gap-3xs lg:block lg:min-h-0';
+
 /**
  * The shell's SiteFooter, composed for a business: brand blurb, link columns, then a visit column built from the
  * facts. `extra` sits under the blurb: accreditation logos, licence numbers.
@@ -67,9 +71,8 @@ export function BusinessFooter({
         )}
         <p className="m-0">
           {/* Every labelled line when the business has more than one ("Sales", "Service"); else its one number. */}
-          {phoneLines(business).map((line, i) => (
-            <span key={line.href}>
-              {i > 0 && <br />}
+          {phoneLines(business).map((line) => (
+            <span key={line.href} className={CONTACT_LINE}>
               {line.label && `${line.label}: `}
               <a href={line.href} className="font-strong text-text-primary hover:text-text-action">
                 {line.number}
@@ -77,8 +80,7 @@ export function BusinessFooter({
             </span>
           ))}
           {business.email && (
-            <>
-              <br />
+            <span className={CONTACT_LINE}>
               <a href={`mailto:${business.email}`} className="[overflow-wrap:anywhere] hover:text-text-action">
                 {/* A long address wraps after the @ or before a dot, before it is cut mid-word ("…com.a" / "u"). */}
                 {business.email.split(/(?<=@)|(?=\.)/).map((part, i) => (
@@ -88,7 +90,7 @@ export function BusinessFooter({
                   </Fragment>
                 ))}
               </a>
-            </>
+            </span>
           )}
         </p>
       </div>
