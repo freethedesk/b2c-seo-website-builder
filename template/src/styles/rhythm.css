@@ -1,10 +1,6 @@
-/* Even spacing between a page's sections. Every section pads itself above
-   and below, so two neighbours that share a background showed a double gap where a colour change would have split
-   it in two: the second drops its top padding. A hero counts as the colour its class names, so its gradient should
-   end in that colour. And nothing inside a section adds a margin after its last element, so the section's own
-   padding is the whole space.
-
-   Unlayered on purpose: it must beat the py-section and mb-* utilities, which sit in Tailwind's layers. */
+/* Two neighbouring sections on one background would show a double gap: the second drops its top padding. Nothing
+   inside a section adds a margin after its last element. Unlayered on purpose: it must beat the py-section and mb-*
+   utilities in Tailwind's layers. */
 [data-site] main > section.bg-surface-page + section.bg-surface-page,
 [data-site] main > section.bg-surface-muted + section.bg-surface-muted,
 [data-site] main > section.bg-surface-tint + section.bg-surface-tint,

@@ -1,5 +1,3 @@
-// A page with an action of its own (a shop's "Shop online"), drawn by the library: that button leads the hero, the call
-// panel, the enquiry band and the phone's bar, and the site's booking follows it, outlined.
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -26,7 +24,6 @@ const business = { ...example.business, reviews: undefined, phones: undefined, b
 const settings = { nav: [], footer: { blurb: '', columns: [] }, services: { kicker: '' }, panel: { title: 'Talk to us' }, enquiry: { title: 'Ask us', text: 'Ask anything.' } };
 const STORE = 'https://shop.example.com/store?ref=site';
 
-/** A site of these fixed pages (path -> frontmatter to add), each with a body beside the call panel. */
 function site(pages) {
   rmSync(join(root, 'src'), { recursive: true, force: true });
   mkdirSync(join(root, 'src/content/pages'), { recursive: true });
@@ -39,7 +36,6 @@ function site(pages) {
   return defineSite({ business, settings, related: { topics: {} } });
 }
 
-/** Each part's buttons as `<label> <kind>`, the kind read from the library's own button classes. */
 async function buttons(made, path) {
   const page = await contentRoutes(made).Page({ params: Promise.resolve({ path: path.split('/').filter(Boolean) }) });
   const $ = load(renderToStaticMarkup(page));
@@ -57,7 +53,6 @@ test("a page's own action leads every button row on it, and takes booking's plac
     bar: ['Call secondary', 'Shop online primary (new tab)'],
     store: 4,
   });
-  // A page without one is as it was: booking first, Call after it.
   assert.deepEqual(await buttons(made, '/about/'), {
     hero: ['Book online primary (new tab)', 'Call 0491 570 156 secondary'],
     panel: ['Book online onDarkPrimary (new tab)', 'Call 0491 570 156 onDark'],

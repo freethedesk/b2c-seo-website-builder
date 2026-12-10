@@ -1,10 +1,7 @@
 #!/usr/bin/env node
 /**
- * `npm run check`: lint, typecheck, the text scale, the build, then the built site's links and photos. Every step
- * runs, so one failing hides no other: each failure is named as it happens and again at the end, and the run fails
- * if any did. The links and the photos read the build, so a failed build skips them rather than check an old one.
- *
- *   node scripts/check-all.mjs
+ * `npm run check`. Every step runs, so one failure hides no other. Links and photos read the build, so a failed build
+ * skips them rather than check an old one.
  */
 import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
@@ -13,7 +10,6 @@ import { fileURLToPath } from 'node:url';
 export const STEPS = ['lint', 'typecheck', 'check:text-scale', 'build', 'check:links', 'check:photos'];
 const NEED_BUILD = new Set(['check:links', 'check:photos']);
 
-/** Runs each step with `run(step)` (its exit code) and says how each went with `say`. Returns the failed and skipped steps. */
 export function checkAll(run, say = console.log) {
   const failed = [];
   const skipped = [];

@@ -1,26 +1,18 @@
 /**
- * What a page shows once its own scripts have run: the forms, maps, notices, chat buttons and booking widgets that
- * site builders (Squarespace, Wix, Duda) leave out of the page as served and draw in the browser, and the colours the
- * page is drawn in. Each one-off page is opened in a hidden Chrome, after it has been downloaded, and read as a
- * visitor would see it. No AI, a few seconds a page; a page that fails or takes too long is left to the raw reading.
- *
- * The page is a site we do not control. Chrome runs it as a browser runs any page, in a profile of its own that is
- * removed afterwards; its images, video and fonts are not loaded; downloads and pop-up dialogs are refused; and what
- * it hands back is data, capped in size, never instructions.
+ * What a page shows once its own scripts run (forms, maps, notices, chat buttons, booking widgets, colours), which
+ * builders like Squarespace, Wix and Duda leave out of the served HTML. The page is untrusted: Chrome runs it in a
+ * throwaway profile with images, video and fonts blocked and downloads and dialogs refused, and what comes back is
+ * capped data, never instructions.
  */
 import { close, connect, launch, sleep } from '../chrome.mjs';
 import { isPublicUrl } from './net.mjs';
 
-/* Not loaded while a page is read: pictures, video and fonts change nothing the reading looks at. */
 const BLOCKED = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif', 'svg', 'ico', 'mp4', 'webm', 'mov', 'm4v', 'mp3', 'woff', 'woff2', 'ttf', 'otf', 'eot'].flatMap(
   (ext) => [`*.${ext}`, `*.${ext}?*`],
 );
 const DESKTOP = { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false };
 
-/**
- * Runs inside the page (serialised; it can use nothing from this module). Returns plain data: forms, maps, notices,
- * chat buttons, frames and scripts, large background pictures with a selector for the box each sits on, and colours.
- */
+/** Runs inside the page, serialised: it can use nothing from this module. */
 /* eslint-disable no-undef */
 function readThePage() {
   const squash = (text) => String(text ?? '').replace(/\s+/g, ' ').trim();
@@ -33,7 +25,7 @@ function readThePage() {
     return box.width > 1 && box.height > 1;
   };
 
-  /* Any CSS colour as #rrggbb, by painting it: modern colour spaces included. Transparent is null. */
+  /* Any CSS colour as #rrggbb, by painting it; transparent is null. */
   const canvas = document.createElement('canvas');
   canvas.width = 1;
   canvas.height = 1;
@@ -62,7 +54,7 @@ function readThePage() {
     return '#ffffff';
   };
   const tally = (map, key, by = 1) => key && map.set(key, (map.get(key) ?? 0) + by);
-  /* The words a visitor sees in a box, as the site wrote them: no hidden copies, no capitals a stylesheet adds. */
+  /* No hidden copies, and no capitals a stylesheet adds. */
   const seenText = (el) => {
     const parts = [];
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
@@ -71,8 +63,8 @@ function readThePage() {
   };
   const top = (map, most = 5) => [...map].sort((a, b) => b[1] - a[1]).slice(0, most);
 
-  /* A selector for a box, to find the same box in the page as served: its id, else its tag and classes, under its
-     parents' where those alone name more than one. Classes and ids a script makes up as it goes are left out. */
+  /* Its id, else tag and classes, under the parents' where those alone match more than one. Script-made names are left
+       out. */
   const stable = (name) => name && !/\d{5,}|^(yui|ember|react|ng-|js-|is-|has-|active|visible|lazy|loaded|animated|swiper-slide-|slick-)/i.test(name);
   const selectorOf = (el) => {
     const parts = [];
@@ -92,11 +84,9 @@ function readThePage() {
     return parts.join(' > ');
   };
 
-  /* ------------------------------------------------------------------------------------------------ forms */
   const SKIP_TYPES = new Set(['hidden', 'submit', 'button', 'reset', 'image']);
-  /* A spam trap is drawn where no visitor sees it: off the page, see-through, or hidden from screen readers. */
   const trap = (field) => {
-    if (field.closest('[aria-hidden="true"]')) return true;
+    if (field.closest('[aria-hidden="true"]') || field.getAttribute('tabindex') === '-1') return true;
     const box = field.getBoundingClientRect();
     if (box.right <= 0 || box.bottom + scrollY <= 0 || box.left >= document.documentElement.scrollWidth) return true;
     for (let node = field, depth = 0; node && depth < 4; node = node.parentElement, depth++) if (Number(getComputedStyle(node).opacity) < 0.05) return true;
@@ -194,7 +184,6 @@ function readThePage() {
     }
   }
 
-  /* ------------------------------------------------------------------------------------------------- maps */
   const MAP_FRAME = /(google\.[a-z.]+\/maps|maps\.google\.|openstreetmap\.org|api\.mapbox\.com|maps\.apple\.com|bing\.com\/maps|storepoint|mapquest)/i;
   const MAP_BOX = '.gm-style, .mapboxgl-map, .leaflet-container, [data-type="inlineMap"], .inlineMap, .sqs-block-map, .map-block, [class*="google-map" i], [class*="googlemap" i], wix-iframe[title*="map" i]';
   const maps = [];
@@ -233,7 +222,6 @@ function readThePage() {
     if (spot.place || (spot.lat !== null && spot.lng !== null)) maps.push({ how: 'drawn by script', ...spot });
   }
 
-  /* -------------------------------------------- one walk over every box: notices, chat buttons, pictures, colours */
   const NOTICE = /announcement|notice-?bar|site-?notice|promo-?bar|alert-?bar|notification-?bar|top-?banner|marquee/i;
   const CONSENT = /cookie|consent|gdpr|privacy-?banner|cc-window|onetrust|cmp/i;
   const CHAT = /chat|messag|whatsapp|messenger|live-?help|talk to us|ask us/i;
@@ -293,8 +281,7 @@ function readThePage() {
   const covered = [...grounds.values()].reduce((sum, n) => sum + n, 0);
   tally(grounds, groundOf(document.body ?? document.documentElement), Math.max(0, innerWidth * page - covered));
 
-  /* The ground a box is drawn on, as a visitor sees it: whatever is drawn under its edge (its own background, a box
-     laid behind it, or a photo it sits over), else its parents'. */
+  /* Whatever is drawn under the box's edge (its background, a box behind it, a photo), else its parents'. */
   const groundUnder = (el) => {
     el.scrollIntoView({ block: 'center' });
     const box = el.getBoundingClientRect();
@@ -378,7 +365,7 @@ const scroll = (most) => `(async () => {
 const text = (value, most = 300) => String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, most);
 const list = (value, most) => (Array.isArray(value) ? value.slice(0, most) : []);
 
-/** What came back from a page, cut to the shapes and sizes the capture expects: it was written by the page. */
+/** The page wrote this: cut it to the shapes and sizes the capture expects. */
 export function tidyReading(raw) {
   const field = (entry) => ({
     label: text(entry?.label, 160),
@@ -448,12 +435,7 @@ async function readOne({ send, once, on }, url, { settle, timeout }) {
   }
 }
 
-/**
- * Reads each page in `urls` as Chrome draws it. Returns `{ readings, error }`: a Map of address to its reading (or
- * `{ error }` for a page that failed), and `error` when Chrome itself could not be used. `under` is where Chrome's
- * profile goes (the project's .look/); `perPage` is the most one page may take; `settle` the most it waits after
- * loading for the page's scripts to stop drawing.
- */
+/** Returns `{ readings, error }`: address -> reading (or `{ error }`), and `error` when Chrome itself failed. */
 export async function readDrawn(urls, { under = null, perPage = 25_000, settle = 4000, onPage = () => {} } = {}) {
   const readings = new Map();
   let browser;
@@ -503,19 +485,13 @@ export async function readDrawn(urls, { under = null, perPage = 25_000, settle =
   return { readings, error };
 }
 
-/* ------------------------------------------------------------------------------------------- the site's colours */
-
 const add = (map, key, by) => key && map.set(key, (map.get(key) ?? 0) + by);
 const ranked = (map, most = 5) => {
   const total = [...map.values()].reduce((sum, n) => sum + n, 0) || 1;
   return [...map].sort((a, b) => b[1] - a[1]).slice(0, most).map(([key, n]) => [key, Math.round((n / total) * 100) / 100]);
 };
 
-/**
- * The original site's colours from its drawn pages: the header's and the footer's ground and text, the buttons, the
- * links, the headings, the body text and the page grounds, each with its share. The home page counts double: it is
- * the page most visitors see first. `readings` are `{ url, colours }`, home page first.
- */
+/** The home page counts double: most visitors see it first. `readings` are `{ url, colours }`, home page first. */
 export function siteColours(readings) {
   const tallies = { header: new Map(), headerText: new Map(), footer: new Map(), footerText: new Map(), buttons: new Map(), links: new Map(), headings: new Map(), text: new Map(), grounds: new Map() };
   const pages = readings.filter((reading) => reading?.colours);

@@ -24,6 +24,7 @@ const good = () => ({
     { path: '/hot-water/', kind: 'service', from: [`${site}/hot-water/`, `${site}/old-hot-water/`], purpose: 'hot water', checks: ['page-per-service'], blocks: ['faqs'] },
     { path: '/gas-fitting/', kind: 'service', from: [], purpose: 'a service the menu names', checks: ['page-per-service'] },
     { path: '/contact/', kind: 'page', from: [`${site}/contact/`], purpose: 'contact', blocks: ['contact', 'map'] },
+    { path: '/privacy/', kind: 'page', from: [], purpose: 'how the business handles what its form collects', privacy: 'written' },
   ],
   redirects: [{ from: '/old-hot-water/', to: '/hot-water/#prices', why: 'the same service, said twice' }],
   groups: [{ id: 'blog', decision: 'none', plan: 'archive listings', redirectTo: '/' }],
@@ -34,7 +35,7 @@ const good = () => ({
     { job: 'online booking', covers: ['booking[0]'], new: null, dropped: 'the owner closed the account' },
     { job: 'live chat', covers: ['addons[0]'], new: 'the chat button on every page' },
   ],
-  writerBatches: [['/', '/hot-water/'], ['/gas-fitting/', '/contact/']],
+  writerBatches: [['/', '/hot-water/'], ['/gas-fitting/', '/contact/', '/privacy/']],
   risks: ['/gone/ returns 404 on the original'], owner: [],
 });
 const run = (change) => {
@@ -46,13 +47,13 @@ const run = (change) => {
 test('a plan that keeps every page and job passes, with the counts a person is told', () => {
   const { problems, counts } = run();
   assert.deepEqual(problems, []);
-  assert.deepEqual(counts, { pages: 4, kept: 3, new: 1, merged: 1, redirected: 1, stubs: 0, preview: false, carried: 0, revised: 0, reference: null });
+  assert.deepEqual(counts, { pages: 5, kept: 3, new: 2, merged: 1, redirected: 1, stubs: 0, preview: false, carried: 0, revised: 0, reference: null });
   assert.equal(pathOf('https://www.example.com/a/b/?x=1#top'), '/a/b?x=1');
 });
 
 test('a page, a job or a group cannot be lost', () => {
   const lost = (change, pattern) => assert.match(run(change).problems.join('\n'), pattern);
-  lost((plan) => plan.pages.pop() && plan.writerBatches[1].pop(), /\/contact\/ is in the capture but not in the plan/);
+  lost((plan) => plan.pages.splice(3, 1) && plan.writerBatches[1].splice(1, 1), /\/contact\/ is in the capture but not in the plan/);
   lost((plan) => plan.redirects.pop(), /\/old-hot-water is folded into another page, so it needs a redirect/);
   lost((plan) => plan.risks.pop(), /\/gone\/ \(failed: 404\) is not in the plan/);
   lost((plan) => plan.jobs.splice(1, 1), /booking\[0\] \(https:\/\/x\.cliniko\.com\/bookings\) is in the inventory but no job covers it/);
@@ -110,12 +111,13 @@ test('a preview leaves pages as stubs: named, in no writer batch, and never a pa
   const preview = (plan) => {
     plan.preview = true;
     plan.pages[2] = { path: '/gas-fitting/', kind: 'service', from: [], name: 'Gas fitting', stub: true };
+    plan.pages[4] = { path: '/privacy/', kind: 'page', name: 'Privacy policy', stub: true, privacy: 'written' };
     plan.navServices = ['/hot-water/'];
     plan.writerBatches = [['/', '/hot-water/', '/contact/']];
   };
   const ok = run(preview);
   assert.deepEqual(ok.problems, []);
-  assert.equal(ok.counts.stubs, 1);
+  assert.equal(ok.counts.stubs, 2);
   const has = (change, text) => assert.ok(run((plan) => { preview(plan); change(plan); }).problems.some((problem) => problem.includes(text)), text);
   has((plan) => { delete plan.preview; }, 'a stub belongs to a preview');
   has((plan) => { delete plan.pages[2].name; }, '"name" is missing');
@@ -145,7 +147,6 @@ test('a page keeps the photo its original opened with, unless it fails a test th
   assert.deepEqual(check((plan) => { plan.pages[0].photo = 'front.webp'; plan.pages[1].photoWhy = 'words: a price list across the van'; }), []);
   // The hero's frame is no reason to swap: the photo is framed instead.
   assert.match(check((plan) => { plan.pages[0].photo = 'front.webp'; plan.pages[1].photoWhy = 'crop: the van is cut off'; }).join('\n'), /page \/hot-water\/: the original opened with van\.webp/);
-  // A body photo binds as a hero photo does.
   const body = photosText.replace('500x400 | photo | small', '700x500 | photo | body');
   assert.match(check((plan) => { plan.pages[0].photo = 'front.webp'; plan.pages[1].photo = 'van.webp'; }, body).join('\n'), /page \/contact\/: the original opened with tiny\.webp/);
   // A photo that opens another page of the plan is not asked for twice.
@@ -163,7 +164,6 @@ test("the plan names every photo a page shows, none another page's opening photo
   wrong((plan) => (plan.pages[1].photos = 'van.webp'), /page \/hot-water\/: "photos" is a list/);
   const missing = checkPlan({ plan: (() => { const plan = good(); photos(plan); return plan; })(), map, inventory, checkIds: new Set(['first-phone-screen', 'page-per-service']), fileExists: (file) => !file.endsWith('tap.webp') });
   assert.deepEqual(missing.problems, ['page /hot-water/: "photos" names a file that is not in capture/images/: tap.webp']);
-  // A page whose subject is its questions has them as its headings.
   const faq = (path) => run((plan) => {
     plan.pages.push({ path, kind: 'page', from: [], purpose: 'the questions customers ask', blocks: ['faqs'] });
     plan.writerBatches[1].push(path);
@@ -179,11 +179,12 @@ test('a full build after a preview keeps every page of the preview, carries what
   previewPlan.preview = true;
   previewPlan.pages[2] = { path: '/gas-fitting/', kind: 'service', from: [], name: 'Gas fitting', stub: true };
   previewPlan.pages[3] = { path: '/contact/', kind: 'page', from: [`${site}/contact/`], name: 'Contact', stub: true };
+  previewPlan.pages[4] = { path: '/privacy/', kind: 'page', name: 'Privacy policy', stub: true, privacy: 'written' };
   const full = (plan) => {
     plan.pages[0].carried = true;
     plan.pages[0].revise = 'the cards name gas fitting, now built';
     plan.pages[1].carried = true;
-    plan.writerBatches = [['/', '/gas-fitting/', '/contact/']];
+    plan.writerBatches = [['/', '/gas-fitting/', '/contact/', '/privacy/']];
   };
   const check = (change) => {
     const plan = good();
@@ -202,7 +203,6 @@ test('a full build after a preview keeps every page of the preview, carries what
   has((plan) => (plan.pages[2].revise = 'x'), '"revise" says what to change in a carried page');
   has((plan) => (plan.pages[0].revise = ''), '"revise" says what to change in a carried page');
   has((plan) => (plan.preview = true), '"carried" marks a page a preview built');
-  // A stub may become a redirect, never disappear.
   has((plan) => { plan.pages.splice(2, 1); plan.writerBatches[0].splice(1, 1); plan.serviceGap = []; plan.navServices = ['/hot-water/']; }, '/gas-fitting/ was a page of the preview');
   assert.deepEqual(check((plan) => { plan.pages.splice(2, 1); plan.writerBatches[0].splice(1, 1); plan.serviceGap = []; plan.navServices = ['/hot-water/']; plan.redirects.push({ from: '/gas-fitting/', to: '/hot-water/', why: 'one page for both' }); }).problems, []);
 });
@@ -243,6 +243,7 @@ test("a preview plans what it builds and the stubs, the service gap's new pages 
       plan.pages[1],
       { path: '/gas-fitting/', kind: 'service', name: 'Gas fitting', stub: true },
       { path: '/contact/', kind: 'page', from: [`${site}/contact/`], name: 'Contact', stub: true },
+      { path: '/privacy/', kind: 'page', name: 'Privacy policy', stub: true, privacy: 'written' },
     ];
     plan.navServices = ['/hot-water/'];
     plan.writerBatches = [['/', '/hot-water/']];
@@ -251,12 +252,10 @@ test("a preview plans what it builds and the stubs, the service gap's new pages 
   };
   const ok = checkPlan({ plan: lean(), map, inventory, checkIds });
   assert.deepEqual(ok.problems, []);
-  assert.deepEqual([ok.counts.pages, ok.counts.stubs, ok.counts.new, ok.counts.redirected], [4, 2, 1, 0]);
-  // Every page the capture saved is still built, a stub or a source.
+  assert.deepEqual([ok.counts.pages, ok.counts.stubs, ok.counts.new, ok.counts.redirected], [5, 3, 2, 0]);
   const lost = lean();
-  lost.pages.pop();
+  lost.pages.splice(3, 1);
   assert.deepEqual(checkPlan({ plan: lost, map, inventory, checkIds }).problems, [`${site}/contact/ is in the capture but not in the plan: make it a page, a stub or a source ("from")`]);
-  // So is every new page the full build will have: the service gap is planned, and each of its pages is in the plan.
   const problems = (change) => {
     const plan = lean();
     change(plan);
@@ -265,19 +264,16 @@ test("a preview plans what it builds and the stubs, the service gap's new pages 
   assert.deepEqual(problems((plan) => plan.pages.splice(2, 1)), ['serviceGap "gas fitting" names /gas-fitting/, which is not a page of the plan: build it, or make it a stub']);
   assert.deepEqual(problems((plan) => delete plan.serviceGap), ['"serviceGap" is missing: a preview plans the service gap too, each new page built or a stub ([] where every service has a page)']);
   assert.deepEqual(problems((plan) => delete plan.serviceGap[0].page), ['serviceGap "gas fitting": "page" is missing: the path of its new page']);
-  // Only a stub may have no source: a built page still lists its sources, or none.
   assert.deepEqual(problems((plan) => delete plan.pages[1].from), ['page /hot-water/: "from" must be a list (empty where no page of the original has its words)', `${site}/old-hot-water/ is in the capture but not in the plan: make it a page, a stub or a source ("from")`]);
-  // A group's decision is still the capture's.
   const regrouped = lean();
   regrouped.groups[0].decision = 'all';
   assert.match(checkPlan({ plan: regrouped, map, inventory, checkIds }).problems.join('\n'), /the capture says "none", the plan says "all"/);
 
-  // Carrying on, the full plan plans the rest: each is asked for again.
   const full = (change) => {
     const plan = good();
     plan.pages[0].carried = true;
     plan.pages[1].carried = true;
-    plan.writerBatches = [['/gas-fitting/', '/contact/']];
+    plan.writerBatches = [['/gas-fitting/', '/contact/', '/privacy/']];
     change?.(plan);
     return checkPlan({ plan, map, inventory, checkIds, previewPlan: lean() }).problems;
   };
@@ -285,6 +281,24 @@ test("a preview plans what it builds and the stubs, the service gap's new pages 
   assert.match(full((plan) => plan.redirects.pop()).join('\n'), /\/old-hot-water is folded into another page, so it needs a redirect/);
   assert.match(full((plan) => delete plan.groups[0].plan).join('\n'), /group "blog": "plan" is missing/);
   assert.match(full((plan) => plan.risks.pop()).join('\n'), /\/gone\/ \(failed: 404\) is not in the plan/);
+});
+
+test("every site has one privacy page: the original's own, kept, or one written from the business's facts", () => {
+  const wrong = (change, pattern) => assert.match(run(change).problems.join('\n'), pattern);
+  wrong((plan) => delete plan.pages[4].privacy, /no page is the privacy page: mark one "privacy": "written"/);
+  wrong((plan) => (plan.pages[3].privacy = 'kept'), /"privacy" marks \/contact\/ and \/privacy\/: one page is the privacy page/);
+  wrong((plan) => (plan.pages[4].privacy = true), /"privacy" is "kept" \(the original's own policy\) or "written"/);
+  wrong((plan) => (plan.pages[4].kind = 'service'), /the privacy page is of kind "page"/);
+  wrong((plan) => (plan.pages[4].privacy = 'kept'), /"kept" keeps the original's policy, so "from" names its page/);
+  const withPolicy = { ...map, pages: [...map.pages, record('/privacy-policy/')] };
+  const check = (change) => {
+    const plan = good();
+    change(plan);
+    return checkPlan({ plan, map: withPolicy, inventory, checkIds: new Set(['first-phone-screen', 'page-per-service']) }).problems;
+  };
+  assert.match(check(() => {}).join('\n'), /the original has a privacy policy \(\/privacy-policy\): keep it, "privacy": "kept" with it in "from"/);
+  assert.deepEqual(check((plan) => Object.assign(plan.pages[4], { path: '/privacy-policy/', from: [`${site}/privacy-policy/`], privacy: 'kept' }) && (plan.writerBatches[1][2] = '/privacy-policy/')), []);
+  wrong((plan) => (plan.preview = true), /in a preview the privacy page is a stub/);
 });
 
 test("a custom component names the pages that place it and its block's id and title", () => {

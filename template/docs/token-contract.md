@@ -100,7 +100,7 @@ Beyond colours, a theme sets:
 | `--site-marker-size`, `--site-marker-radius` | the marker before a section's kicker | a 7px dot |
 | `--site-cta-on-dark`, `--site-text-on-cta-on-dark` | the filled button on a dark band (the call panel, the enquiry band) | white, the library's blue |
 | `--site-cta-image` | a photo set into `CtaBand`, a part for a custom component; the pages' enquiry band has none | none |
-| `--header-height`, `--header-height-lg` | the sticky header's height, on `:root`: raise both for `header.logoSize: 'tall'` (a 64px logo, 80px from lg) | 68px, 78px |
+| `--header-height`, `--header-height-lg` | the sticky header's height, on `:root`; a `header.logoSize: 'tall'` logo (56px, 64px from lg) fits the default, so leave both | 68px, 78px |
 | `--radius-s`, `--radius-m`, `--radius-l`, `--radius-pill` | corners, and the button's shape | 6px, 8px, 10px, a pill |
 
 A theme may also set tokens for one part of the page, by naming the part:

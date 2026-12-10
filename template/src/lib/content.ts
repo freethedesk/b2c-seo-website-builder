@@ -16,9 +16,8 @@ export interface Entry<T> {
 }
 
 /**
- * One Markdown collection of the site (`src/content/<kind>/*.md`), its frontmatter checked against `schema` at
- * build time so a missing or misspelled field fails the build instead of rendering a blank. The file name is the
- * page's path segment, as on the live site.
+ * Frontmatter is checked against `schema` at build time, so a missing or misspelled field fails the build instead of
+ * rendering blank. The file name is the page's path segment.
  */
 export function loadCollection<S extends z.ZodType>(slug: string, kind: string, schema: S): Entry<z.infer<S>>[] {
   const dir = path.join(CONTENT_ROOT, kind);

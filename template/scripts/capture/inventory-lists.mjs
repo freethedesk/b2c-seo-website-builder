@@ -1,11 +1,6 @@
-/**
- * The names and patterns the inventory recognises: booking systems, social networks, logins, maps, phone numbers
- * and addresses. Phone numbers, states and street types are Australian for now (see the roadmap: country as a fact).
- */
+/** Names and patterns the inventory recognises. Phones, states and street types are Australian for now. */
 
-/* Outside booking, quoting and form systems. A key is a whole part of the host ("nookal" matches
-   bookings.nookal.com; "cal.com" does not match a host that only ends in those letters), with a path where the
-   host is shared. */
+/* A key is a whole part of the host ("nookal" matches bookings.nookal.com), with a path where the host is shared. */
 export const BOOKING_HOSTS = {
   nookal: 'Nookal', cliniko: 'Cliniko', calendly: 'Calendly', halaxy: 'Halaxy', hotdoc: 'HotDoc',
   healthengine: 'HealthEngine', gettimely: 'Timely', fresha: 'Fresha', setmore: 'Setmore',
@@ -46,9 +41,14 @@ export const BUILDER_HANDLES = new Set([
 /* A web designer's or builder's credit line: "Designed and built by ...". */
 export const CREDIT = /\b(website|site|web design|designed|built|developed|powered|hosted|made) (and built )?by\b|designed with|website by/i;
 export const HIDDEN_STYLE = /display:\s*none|visibility:\s*hidden|(left|top):\s*-\d{3,}px/i;
-export const SPAM_TRAP = /(honeypot|hp_|_hp$|hp$|\[hp\]$|_wpcf7|ak_hp|^url-\d+$|^fax_only|^gform_)/i;
-/* A spam trap that says so in its label. */
+export const SPAM_TRAP = /(honeypot|hp_|_hp$|hp$|\[hp\]$|_wpcf7|ak_hp|^url-\d+$|^fax_only|^gform_|^_gotcha$|bot-?field)/i;
+/* A name a spam trap often has, and a real field sometimes: a trap only with no label a visitor sees. */
+export const TRAP_NAME = /^(website|url|homepage|hp)$/i;
 export const TRAP_LABEL = /^leave this( field)? (empty|blank)/i;
+/* Marked by its own or its wrapper's class or id (Gravity Forms' gform_validation_container, Elementor's, Akismet's),
+   or hidden by a class. */
+export const TRAP_MARK = /honeypot|validation_container|akismet-fields|(^|[\s_-])(hp|hpot|bot-?field)([\s_-]|$)|(^|\s)(hidden|d-none|is-hidden|display-none|hide)(\s|$)/i;
+export const TRAP_TEXT = /for validation purposes|should be left (unchanged|empty|blank)|leave this( field)? (empty|blank)/i;
 export const DOC_EXT = /\.(pdf|docx?|xlsx?|pptx?|rtf|odt|ods|csv|zip|txt)$/i;
 export const DOC_HOSTS = /(drive\.google\.com\/file|docs\.google\.com\/(document|spreadsheets|presentation)|dropbox\.com\/(s|scl)\/|onedrive\.live\.com|1drv\.ms)/i;
 
@@ -64,10 +64,8 @@ export const MAP_HOSTS = /(google\.[a-z.]+\/maps|maps\.google\.|goo\.gl\/maps|ma
 export const PHONE = /(?<![\d/.-])(?:\(?(?:\+?61|0)\)?[\s.-]?\(?[23478]\)?(?:[\s.-]?\d){8}|1[38]00(?:[\s.-]?\d){6}|13[\s.-]\d{2}[\s.-]?\d{2})(?![\d/-])/g;
 export const NOT_PHONE_BEFORE = /(abn|acn|arbn|lic(ence|ense)?|reg(istration)?|no\.?|ec|pl|bsb|account|acc)\W{0,6}$/i;
 /*
- * Licence and registration numbers as written: letters before the digits, a second group of digits, a letter after
- * ("EC1234", "PL 5678", "DB-U 12345", "123456C"); never part of a price, a date or a longer number. A number counts
- * after a word for one (`LICENCE_WORD`: "Electrical Contractor Licence", "BRN:", "Lic. No."), or with a trade's own
- * prefix and no such word (`LICENCE_PREFIX`: WA's electrical, plumbing, gas and building licences, Victoria's REC).
+ * Licence numbers as written ("EC1234", "PL 5678", "DB-U 12345", "123456C"), never part of a price, a date or a longer
+ * number. One counts after a word for one (LICENCE_WORD) or with a trade's own prefix (LICENCE_PREFIX).
  */
 export const LICENCE_NUMBER = /(?<![\w$.,/-])(?:[A-Z]{1,4}(?:-[A-Z])?[ -]?)?\d{3,8}(?: \d{3,5}(?! ?\d))?[A-Z]?(?![\w-]|[.,/]\d)/g;
 export const LICENCE_WORD = /^(licen[cs]es?|lic\.?|registration|registered|reg\.?|BRN|REC|QBCC|ARCtick)$/i;
@@ -124,7 +122,7 @@ export const GENERIC_START = new RegExp(
     'expert|the best|best|top|no\\.?\\s?1|number one|\\d+ (star|years?)|free|latest|recent|featured|frequently)\\b',
   'i',
 );
-/* Words that do not tell one service from another. The two place names are from the tool's first city. */
+/* Words that don't tell services apart. The two place names are from the tool's first city. */
 export const STOP = new Set(['and', 'the', 'of', 'for', 'in', 'a', 'an', 'to', '&', 'our', 'your', 'with', 'on', 'at', 'by', 'services', 'service', 'perth', 'wa']);
 
 /* The parts of a page that are the site's frame, by exact id or class: "entry-header" sits inside the content. */
@@ -135,10 +133,8 @@ export const FRAME_NAMES = new Set([
 ]);
 export const PLACEHOLDER = /\b(coming soon|under construction|lorem ipsum|page not found|nothing (was )?found|this page (is|has been) (empty|removed)|content to come)\b/i;
 
-/* Add-ons: outside scripts and embeds that do something on a page. A visitor uses most (a chat, a shipping
-   calculator, a pay-later line, a back-in-stock alert); `tracking` and `consent` only watch or ask. Each pattern is
-   tested against the script's or frame's whole address. A library (jQuery, fonts, a CDN) or the platform itself is
-   not an add-on (LIBRARIES). */
+/* Outside scripts and embeds that do something on a page, tested against the whole address. `tracking` and `consent`
+   only watch or ask. A library or the platform itself is not an add-on (LIBRARIES). */
 export const ADDONS = [
   [/cdn\.shopify\.com\/storefront\/web-components\/chat\.js/, 'Shopify Inbox', 'chat'],
   [/(^|\/\/|\.)tawk\.to\//, 'Tawk.to', 'chat'],
@@ -192,5 +188,4 @@ export const SHOPIFY_APPS = {
   'cbb-shipping-rates': ['Shipping cost calculator', 'shipping calculator'], 'ta-labels-badges': ['Product labels', 'labels'],
   'appikon-back-in-stock': ['Back-in-stock alerts', 'stock alerts'], 'lb-upsell': ['Upsell suggestions', 'upsell'],
 };
-/* An add-on a visitor never uses: the plan need not place it. */
 export const NOT_VISITOR = new Set(['tracking', 'consent']);

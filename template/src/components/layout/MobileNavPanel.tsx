@@ -1,4 +1,3 @@
-/* Component library, shared base. Not edited per site (docs/components.md). */
 import Link from '@/components/common/Link';
 import type { ReactNode } from 'react';
 
@@ -12,18 +11,16 @@ import { focusRingClassName } from '@/lib/controlState';
 import { outside } from '@/lib/outside';
 import { cn } from '@/lib/utils';
 
-/* Open, the outer bars slide 6px onto the middle one and turn into an X. 6px is the bar height plus `gap-3xs`:
-   any other distance and the two strokes cross off-centre. */
+/* Open, the outer bars slide 6px (the bar's height plus `gap-3xs`) onto the middle one, into an X: any other distance
+   crosses off-centre. */
 const BAR = 'h-[2px] w-[19px] bg-text-primary transition-[transform,opacity] duration-200';
 
 /** Shared by every section's `<details>`, which makes them an exclusive accordion: opening one closes the rest. */
 const SECTION_GROUP = 'mobile-nav-section';
 
 /**
- * The full-screen hamburger menu below the `nav` breakpoint. A desktop dropdown becomes a section that expands
- * in place, one open at a time.
- * Native `<details>` throughout, not React state: it works without JavaScript, announces its own state, and leaves
- * the tab order when closed. The panel hangs off the sticky header, so `100%` is the header's height, banner included.
+ * Native `<details>` throughout, not React state: it works without JavaScript, announces its state, and leaves the tab
+ * order when closed. The panel hangs off the sticky header, so `100%` is the header's height.
  */
 export function MobileNavPanel({
   items,
@@ -31,9 +28,8 @@ export function MobileNavPanel({
   children,
 }: {
   items: readonly NavItem[];
-  /** The last row. Apply `mobileNavCtaClassName` to it so the fill is the tap target. */
+  /** Apply `mobileNavCtaClassName` so the fill is the tap target. */
   cta?: ReactNode;
-  /** Extra rows below the CTA — role-specific links, a log-out control. */
   children?: ReactNode;
 }) {
   return (

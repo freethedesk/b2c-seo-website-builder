@@ -6,13 +6,9 @@ import { useEffect } from 'react';
 import { eventForLink, sendEvent } from '@/lib/measure';
 
 /**
- * GA4, for a site whose `business.live.analyticsId` is set: Google's tag on every page, and one listener that sends
- * an event when a visitor presses a phone number, an email address, a map link or the booking button, wherever on
- * the page it is. The two forms send their own (`generate_lead`, `newsletter_signup`). A site with no ID never
- * renders this: no tag, no listener and no request to Google.
- *
- * Each event says where the link was (`area`): the nearest `data-area` above it (`strip`, `hero`, `bar`, `enquiry`,
- * `contact`), else `header`, `footer` or `page`. A custom component names its own with `data-area`.
+ * GA4, only where `business.live.analyticsId` is set: Google's tag, and one listener for presses on a phone number,
+ * email, map link or the booking button. Each event's `area` is the nearest `data-area` above the link, else `header`,
+ * `footer` or `page`; a custom component names its own with `data-area`.
  */
 export function Measure({ id, booking }: { id: string; booking?: string }) {
   useEffect(() => {

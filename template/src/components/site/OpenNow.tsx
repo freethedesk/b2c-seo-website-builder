@@ -63,8 +63,7 @@ function subscribeMinute(onChange: () => void) {
 const currentMinute = () => Math.floor(Date.now() / 60_000);
 const noMinute = () => null;
 
-/** Open now, or when it next opens, kept current while the page is open. A business that publishes no hours gets the
- * fallback and never a "Closed now" worked out from nothing. */
+/** A business that publishes no hours gets the fallback, never a "Closed now" worked out from nothing. */
 export function OpenNow({
   hours,
   timeZone,

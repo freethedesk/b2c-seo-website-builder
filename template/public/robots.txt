@@ -1,3 +1,0 @@
-User-agent: *
-# A preview of a redesign: not indexed until it replaces the live site on the business's own domain.
-Disallow: /

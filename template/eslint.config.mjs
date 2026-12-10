@@ -3,11 +3,8 @@ import nextVitals from 'eslint-config-next/core-web-vitals';
 import nextTypeScript from 'eslint-config-next/typescript';
 import { cssModuleBoundaryImports, designSystemNoRestrictedSyntax } from './lint/design-system.mjs';
 
-/**
- * Next's own rules plus the design-system rules (lint/design-system.mjs), which hold every component to the token
- * contract (docs/token-contract.md). One config object for the rule: flat config replaces, not merges, a rule's
- * options across objects.
- */
+// Next's rules plus lint/design-system.mjs. One config object per rule: flat config replaces a rule's options across
+// objects, it doesn't merge them.
 export default defineConfig([
   ...nextVitals,
   ...nextTypeScript,

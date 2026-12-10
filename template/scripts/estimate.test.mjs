@@ -108,7 +108,7 @@ test("a builder: the blog groups left out, then both rebuilt", () => {
   assert.match(words, /builds the 49 pages left\. From what this preview used \(43M tokens, 56 minutes\), it should take about 70–145M tokens and 1–2¼ hours\. Most of those tokens are cached re-reads\./);
   assert.match(words, /keeps the capture \(from 7 December 2026\)/);
   assert.match(words, /Rebuilding the "blog" group \(\/blog\/\*\) as well \(52 pages, 5 saved so far\) adds about \d+M tokens and/);
-  assert.match(words, /run `\/seo-website-redesign:redesign \/work\/builder`\. A new session costs less/);
+  assert.match(words, /run `\/b2c-seo-website-builder:redesign \/work\/builder`\. A new session costs less/);
   assert.ok(!/\$|dollar|cost [0-9]/i.test(words), 'no money figures');
 });
 
@@ -163,6 +163,22 @@ test("a fact check that started while the preview's build looked: the full build
   range(cost({ R: 1, U: 0, K: 0, B: 12 }, now.figures).minutes['fact-check'], 1.5, 1.7);
 });
 
+test('a preview with no fact check: the full build checks every page, the built ones too, by the fit', () => {
+  const checked = painter();
+  // The painter again, as a preview runs now: no fact check.
+  const now = preview({ ...painterRun, steps: OLDER.slice(0, 5), tokens: painterRun.tokens.slice(0, 5), minutes: painterRun.minutes.slice(0, 5) });
+  assert.deepEqual([now.figures.measured, now.figures.checked, checked.figures.checked], [true, false, true]);
+  const [before, after] = [estimate(checked).base, estimate(now).base];
+  // 28 pages left and 12 built: all 40 checked, in two parts, where after a checked preview the 30 written are.
+  assert.deepEqual([before.check, after.check], [30, 40]);
+  range(after.tokens['fact-check'], 13.1, 13.3); // by the fit: 2.8M a part, 0.19M a page
+  range(after.minutes['fact-check'], 10.3, 10.5); // typical minutes, 8 for the 12 pages, scaled to a part of 25
+  assert.equal(after.minutes.findings - before.minutes.findings, 2);
+  assert.deepEqual([after.tokens.write, after.tokens.build, after.minutes.write], [before.tokens.write, before.tokens.build, before.minutes.write]);
+  const words = offer(estimate(now), { figures: now.figures, map: now.map, folder: '/x' });
+  assert.match(words, /keeps the capture \(from 7 December 2026\), the plan, the design and the built pages, builds the 28 pages left, and fact-checks all 40 pages\./);
+});
+
 test('nothing left to build, no usage recorded, and a catalogue from a feed', () => {
   const { map, figures } = salon();
   const whole = { preview: true, pages: [{ path: '/', kind: 'home', from: [] }, { path: '/about-us/', kind: 'page', from: [] }], groups: [] };
@@ -173,7 +189,8 @@ test('nothing left to build, no usage recorded, and a catalogue from a feed', ()
   const { plan, map: builderMap } = builder();
   const typical = estimate({ plan, map: builderMap, figures: null });
   assert.equal(typical.measured, false);
-  range(typical.base.agents, 12 + 1.6 * 51 - 0.1, 12 + 1.6 * 51 + 0.1);
+  // 12M and 1.6M for each page written, and the fact check of the 10 built pages not written.
+  range(typical.base.agents, 12 + 1.6 * 51 + 0.19 * 10 - 0.1, 12 + 1.6 * 51 + 0.19 * 10 + 0.1);
   assert.match(offer(typical, { figures: null, map: builderMap, folder: '/x' }), /From typical runs, it should take about/);
 
   const shop = painter();

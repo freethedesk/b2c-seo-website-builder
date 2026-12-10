@@ -4,15 +4,12 @@ import { EnquiryForm } from '@/components/site/EnquiryForm';
 import { Icon } from '@/components/site/icons';
 import { ButtonRow, HEADING_FACE, type ButtonLink } from '@/components/site/sections';
 import { bookingAction, bookingLink, phoneLines, type Business } from '@/lib/business';
+import { enquiryEndpoint } from '@/lib/forms';
 import { cn } from '@/lib/utils';
 
 /**
- * Where a site's enquiry form sits (a redesign is never less functional than the live site, so every
- * service page ends with the live site's form and the contact page carries it too). The band closes a service page
- * in place of the CtaBand: a plain invitation on the left with the call and email alternatives (and the business's own
- * booking system first, where it has one), the form on the right; stacked on a phone, where the dark panel runs
- * wall to wall (the page gutter is its padding) so the form's fields get the width. Nothing when the business has
- * no `enquiryForm`.
+ * Closes every service page and sits on the contact page, so a redesign is never less functional than the live site.
+ * Nothing without `enquiryForm`. On a phone the dark panel runs wall to wall so the form's fields get the width.
  */
 export function EnquiryBand({
   business,
@@ -29,25 +26,16 @@ export function EnquiryBand({
   business: Business;
   title: string;
   text: string;
-  /** The band's anchor, where a site's links name another ('enquire'). Default: 'enquiry'. */
   id?: string;
-  /**
-   * False sets the invitation as a label (a `p` in the h2's look) rather than an h2: for a band that closes nearly
-   * every page, where the same words as a heading on each would blur what the page is about. Default: h2.
-   */
+  /** False: the invitation as a label, not an h2: the same heading on nearly every page blurs each page's subject. */
   heading?: boolean;
-  /** One line under the form. Default: none. */
   note?: string;
   /** False where the page already leads with the booking system (a contact page that embeds it). */
   booking?: boolean;
   /** The page's own main action (a shop's "Shop online"): first and filled, with the booking button outlined after it. */
   pageAction?: ButtonLink;
-  /**
-   * Answers the form starts with, by field name, where the page already knows them: a department's own name as the
-   * topic of a shop's form ({ topic: 'Karaoke' }). Absent: every field starts blank.
-   */
+  /** By field name, where the page knows them ({ topic: 'Karaoke' }). */
   defaultValues?: Record<string, string>;
-  /** Small logos under the call and email lines (BadgeRow, on the dark band): health funds accepted, a membership. */
   badges?: ReactNode;
 }) {
   if (!business.enquiryForm) return null;
@@ -82,6 +70,9 @@ export function EnquiryBand({
               businessName={business.name}
               phone={business.phone}
               phoneHref={business.phoneHref}
+              privacy={business.privacy}
+              email={business.email}
+              send={enquiryEndpoint(business)}
               defaultValues={defaultValues}
             />
             {note && <p className="mt-m mb-0 text-body-sm text-text-muted">{note}</p>}
@@ -92,12 +83,11 @@ export function EnquiryBand({
   );
 }
 
-/** A sentence-case page title as the topic of "Ask us about ...": its first letter lowered, unless it starts an acronym. */
+/** Lowers the first letter, unless it starts an acronym. */
 export function asTopic(title: string): string {
   return /^[A-Z][a-z]/.test(title) ? title[0].toLowerCase() + title.slice(1) : title;
 }
 
-/** The form on its own, in a card with a heading, for a contact page's column beside the contact details. */
 export function EnquiryCard({
   business,
   title,
@@ -108,16 +98,10 @@ export function EnquiryCard({
 }: {
   business: Business;
   title: string;
-  /** The card's anchor. Default: 'enquiry'. */
   id?: string;
-  /**
-   * False sets the title as a label (a `p`) over the form, for a page where the form's own h2 sits above the card.
-   * Default: h2.
-   */
+  /** False: the title as a label over the form, where the form's own h2 sits above the card. */
   heading?: boolean;
-  /** One line under the form, as on EnquiryBand. Default: none. */
   note?: string;
-  /** Answers the form starts with, by field name. Default: all blank. */
   defaultValues?: Record<string, string>;
 }) {
   if (!business.enquiryForm) return null;
@@ -133,6 +117,9 @@ export function EnquiryCard({
         businessName={business.name}
         phone={business.phone}
         phoneHref={business.phoneHref}
+        privacy={business.privacy}
+        email={business.email}
+        send={enquiryEndpoint(business)}
         defaultValues={defaultValues}
       />
       {note && <p className="mt-m mb-0 text-body-sm text-text-muted">{note}</p>}
@@ -140,11 +127,10 @@ export function EnquiryCard({
   );
 }
 
-/** Call and email, the ways to ask that do work in a preview. */
+/** The ways to ask that work in a preview too. */
 function Alternatives({ business }: { business: Business }) {
   return (
     <ul className="m-0 grid list-none gap-s p-0 text-body">
-      {/* Each labelled line ("Call Sales 0491 570 157") when the business has more than one; else its one number. */}
       {/* A line with a `kind` (a call line and a text-only line) is worded by it: "Call ...", "Text ...". */}
       {phoneLines(business).map((line) => {
         const kind = 'kind' in line ? line.kind : undefined;

@@ -1,11 +1,5 @@
-/* Shared page rails and vertical rhythm. Components decide their internal
-   layout; pages should not redefine gutters and content widths.
-
-   Declares its own `components` layer rather than being wrapped at the import,
-   because the layer is part of what this file means: it is the one definition
-   of the rail, so a Tailwind utility on the same element is meant to win.
-   Vertical rhythm is tokens, not classes - sections space themselves with
-   py-section / my-section from --space-section. */
+/* Shared page rails. Its own `components` layer: it is the one definition of the rail, so a utility on the same element
+   wins. */
 @layer components {
   .site-shell {
     margin-inline: auto;
@@ -18,7 +12,6 @@
 /* Class lists a page repeats link after link (a menu's), named once so each link carries one short name. A utility
    beside a name beats all of it, its :hover too: a variant with its own states gets its own name. */
 @layer components {
-  /* Site header (components/layout): the desktop row's links and dropdown links, the phone menu's rows. */
   .nav-link {
     @apply text-label font-strong tracking-label-eyebrow text-text-primary uppercase transition-colors duration-200 hover:text-text-secondary;
   }
@@ -35,17 +28,15 @@
     @apply flex min-h-[var(--tap-min)] items-center pr-s pl-l text-body font-strong text-text-secondary transition-colors hover:text-text-primary;
   }
 
-  /* Site footer (components/layout/SiteFooter.tsx): a column's links. Rows are ~19px tall, so below lg they take
-     the tap minimum; overflow-wrap is for long email addresses. */
+  /* A column's links: rows are ~19px tall, so below lg they take the tap minimum; overflow-wrap for long emails. */
   .footer-row {
     overflow-wrap: anywhere;
     @apply flex min-h-[var(--tap-min)] items-center text-text-muted transition-colors hover:text-text-action lg:inline lg:min-h-0;
   }
 }
 
-/* The home hero's --site-hero-bg: a colour, a gradient or a url(), over the muted surface the section carries. The
-   value is tried as a colour and as an image on a layer under the content: whichever it is not, is invalid there and
-   draws nothing. Unset, neither draws, and the muted surface shows. */
+/* --site-hero-bg may be a colour, a gradient or a url(): it is tried as both on a layer under the content, and the one
+   it isn't is invalid there and draws nothing. */
 @layer components {
   .hero-bg {
     position: relative;

@@ -6,7 +6,7 @@ import { site } from '@/content/data';
 
 export const metadata: Metadata = { title: 'Page not found' };
 
-/** An address with no page: says so in the site's own look, with the way home. The export writes it as 404.html. */
+/** The export writes it as 404.html. */
 export default function NotFound() {
   const { helpers } = site;
   return (

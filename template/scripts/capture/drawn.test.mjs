@@ -82,7 +82,6 @@ test("each one-off page is read as Chrome draws it: notices, forms, maps, chat, 
   const drawn = read('drawn.json');
   assert.equal(Object.values(drawn.pages).filter((reading) => !reading.error).length, 4);
 
-  // The notice the script draws is a line of every page, so it is written once, in the shared file.
   assert.match(readFileSync(join(out, 'shared.txt'), 'utf8'), /--- header ---\n\[notice\] Closed 24 to 27 December\.\n/);
   // The banner the stylesheet sets is the home page's picture, where its box sits: before the H1.
   const home = read('pages/home.json').pieces;

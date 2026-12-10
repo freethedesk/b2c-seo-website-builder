@@ -1,4 +1,3 @@
-// The wordmark for a business with no logo: the face asked of Google Fonts, the page Chrome draws, and the drawing.
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -57,7 +56,6 @@ test('the wordmark is a transparent PNG trimmed to its letters, and a face Chrom
   await assert.rejects(wordmark('Harbour', { font: Buffer.from('not a face') }), /could not use the face/);
 });
 
-/** The rows of a PNG that have ink, as bands, each with the columns its ink spans. */
 async function inkBands(png) {
   const { data, info } = await sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const bands = [];

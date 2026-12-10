@@ -1,10 +1,7 @@
 #!/usr/bin/env node
 /**
- * One section of the template's docs, by its heading, so an agent reads the section it needs rather than a whole doc,
- * or greps for a line number and prints a range. A type the library declares (SiteSettings, Business) prints as
- * declared, with its comments: the shape data.ts, related.ts and business.ts follow, without the source around it.
- *
- *   node scripts/docs.mjs [<heading> | <doc> | <doc>: <heading> | <Type>] ...
+ * Prints one section of the template's docs, or a type the library declares with its comments, so an agent reads only
+ * what it needs (`--help`).
  */
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -24,7 +21,6 @@ docs/components.md, docs/capture.md and docs/token-contract.md. Several names pr
              declaration and comments, from src/lib/ or src/components/.
   none       every doc's headings.`;
 
-/** Each doc: name -> { file, lines }. */
 export function readDocs(folder = join(PROJECT, 'docs')) {
   const docs = new Map();
   if (!existsSync(folder)) return docs;
@@ -34,7 +30,6 @@ export function readDocs(folder = join(PROJECT, 'docs')) {
   return docs;
 }
 
-/** A doc's headings, outside code blocks: { at, level, text }. */
 export function headingsOf(lines) {
   const found = [];
   let fenced = false;
@@ -46,7 +41,6 @@ export function headingsOf(lines) {
   return found;
 }
 
-/** The section under a heading: to the next heading of its level or above. */
 function sectionAt(lines, heads, head) {
   const next = heads.find((other) => other.at > head.at && other.level <= head.level);
   return lines.slice(head.at, next ? next.at : undefined).join('\n').trimEnd();
@@ -71,7 +65,6 @@ export function match(name, docs) {
   return { exact: false, hits: [] };
 }
 
-/** A doc's opening (before its first second-level heading) and its headings. */
 export function outline(doc, { lines }) {
   const heads = headingsOf(lines);
   const first = heads.find((head) => head.level > 1);
@@ -89,7 +82,7 @@ function filesUnder(folder) {
   });
 }
 
-/** A type's declaration and the comment above it, from the library's source: { file, text }, or null. */
+/** A type's declaration and the block comment straight above it, which docs prints too. */
 export function typeOf(name, folders = [join(PROJECT, 'src/lib'), join(PROJECT, 'src/components')]) {
   if (!/^[A-Z]\w*$/.test(name)) return null;
   const opening = new RegExp(`^(export\\s+)?(interface|type)\\s+${name}\\b`);
@@ -113,7 +106,6 @@ export function typeOf(name, folders = [join(PROJECT, 'src/lib'), join(PROJECT, 
   return null;
 }
 
-/** What `docs` prints for each name: { out, failed }. */
 export function lookUp(names, { docs = readDocs(), folders } = {}) {
   const out = [];
   let failed = false;

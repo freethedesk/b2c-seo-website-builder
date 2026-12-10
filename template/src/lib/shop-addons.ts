@@ -1,20 +1,11 @@
-/**
- * What a shop's add-ons decide, apart from how they look (ShopAddons.tsx): which labels a product wears, whether an
- * email address or a phone number is one, and the countries a phone number may be from. Nothing here imports, so
- * the tests run it as it is.
- */
-
-/* ------------------------------------------------------------------------------------------------ labels */
+/** What a shop's add-ons decide, apart from their look (ShopAddons.tsx). It imports nothing, so tests run it as is. */
 
 /** Where a product is shown: its own page, or a card on a collection, the home page, a search's results or another page. */
 export type LabelPage = 'product' | 'collection' | 'home' | 'search' | 'other';
 export type LabelTone = 'success' | 'warning' | 'danger' | 'info' | 'dark' | 'brand';
 export type LabelIcon = 'check' | 'weight';
 
-/**
- * One of the original's labels: its words and look, where it sits, and which products wear it. A product wears it
- * when every condition it sets holds.
- */
+/** One of the original's labels. A product wears it when every condition it sets holds. */
 export interface LabelRule {
   /** Its words, as the original's label has them ("in stock"). */
   text: string;
@@ -39,7 +30,6 @@ export interface LabelRule {
   price?: { min?: number; max?: number };
 }
 
-/** A product as the rules read it. */
 export interface Labelled {
   handle: string;
   tags: readonly string[];
@@ -47,7 +37,6 @@ export interface Labelled {
   price: number;
 }
 
-/** A label as a page draws it. */
 export type Label = Pick<LabelRule, 'text' | 'hint' | 'tone' | 'icon' | 'corner'>;
 
 const tagSet = (tags: readonly string[] | undefined) => new Set((tags ?? []).map((t) => t.trim().toLowerCase()));
@@ -63,7 +52,6 @@ function wears(product: Labelled, rule: LabelRule): boolean {
   return true;
 }
 
-/** The labels a product wears on a page, in `place`, in the rules' order. */
 export function labelsFor(product: Labelled, rules: readonly LabelRule[], page: LabelPage, place: LabelRule['place']): Label[] {
   return rules
     .filter((rule) => rule.place === place && rule.pages.includes(page) && wears(product, rule))
@@ -75,17 +63,13 @@ export function ruleTags(rules: readonly LabelRule[]): string[] {
   return [...new Set(rules.flatMap((r) => [...tagSet(r.tags), ...tagSet(r.notTags)]))];
 }
 
-/* ------------------------------------------------------------------------------------------------ checks */
-
-/** An email address: something, an @, a domain with a dot in it. */
 export function isEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(value.trim());
 }
 
 /**
- * A phone number as typed in a country's own way ("0412 345 678"), or with its country code ("+61 412 345 678"): its
- * digits after the country code and the leading 0, or null where it is no phone number. `dial` is the country's code
- * ("61"). A number holds 15 digits at most with its country code (E.164), and at least 6 here.
+ * The digits after the country code and the leading 0, or null. E.164: 15 digits at most with the country code; 6 at
+ * least here.
  */
 export function phoneDigits(value: string, dial: string): string | null {
   const plain = value.trim().replace(/[\s().-]/g, '');
@@ -101,8 +85,6 @@ export function phoneDigits(value: string, dial: string): string | null {
 
 /** "Shipping rate for {location}" with the location put in. */
 export const fillIn = (text: string, values: Record<string, string>) => text.replace(/\{(\w+)\}/g, (whole, key: string) => values[key] ?? whole);
-
-/* ------------------------------------------------------------------------------------------------ countries */
 
 export interface Country {
   /** ISO 3166 code: "AU". */

@@ -13,14 +13,8 @@ import { siteHref } from '@/lib/paths';
 import { focusRingClassName } from '@/lib/controlState';
 
 /**
- * The shell's SiteHeader, composed for a business: its logo, its nav, its phone number, and "Book online" when it
- * has a booking system (else "Contact us"). Nav hrefs are the live site's paths. Where the original's header shows
- * two or more numbers (`phones[].header`), a desktop shows each under its label, and a phone's Call opens a list of
- * them (CallMenu).
- *
- * The buttons are the library's own (BUTTON.primary), not the shell's navCtaClassName: that one is a square
- * uppercase label in white on the action colour, and a site's button wears its brand (an orange pill with navy
- * text, say). SiteHeader takes the button as an element, so the shell needs no change.
+ * The buttons are the library's own (BUTTON.primary), not the shell's navCtaClassName: a site's button wears its brand.
+ * SiteHeader takes the button as an element, so the shell needs no change.
  */
 const mobileCtaClassName = `${BUTTON.primary} mt-m w-full justify-between rounded-md text-lead`;
 
@@ -31,10 +25,7 @@ export function BusinessHeader({
 }: {
   business: Business;
   nav: NavItem[];
-  /**
-   * `tall` for a stacked logo of three short lines, unreadable at the default height: 64px on a phone, 80px on a desktop
-   * (the theme raises --header-height to suit). Default: 40px, 48px from lg.
-   */
+  /** `tall`: a stacked logo of three short lines, 56px on a phone and 64px from lg. Default 40px, 48px from lg. */
   logoSize?: 'default' | 'tall';
 }) {
   const items = nav.map((item) => ({
@@ -60,7 +51,7 @@ export function BusinessHeader({
             width={business.logo.width}
             height={business.logo.height}
             priority
-            className={cn('max-w-full object-contain object-left', logoSize === 'tall' ? 'h-16 w-auto lg:h-20' : 'h-10 w-auto lg:h-12')}
+            className={cn('max-w-full object-contain object-left', logoSize === 'tall' ? 'h-14 w-auto lg:h-16' : 'h-10 w-auto lg:h-12')}
           />
         </Link>
       }
@@ -98,8 +89,7 @@ export function BusinessHeader({
           </a>
         )
       }
-      // A business you can phone always has Call in the phone's nav bar, beside the menu: the
-      // one tap most visitors on a phone came for, with no menu to open first.
+      // Call always sits in the phone's nav bar: the one tap most phone visitors came for.
       mobileActions={
         lines.length ? (
           <CallMenu lines={lines} place="header" />
@@ -122,9 +112,6 @@ export function BusinessHeader({
   );
 }
 
-/** The nav bar's call button on a phone: the phone icon alone in the brand's filled button, a round full-size tap
- * target, so it never crowds a long logo. Its accessible name is on the link. Written out rather
- * than cn(BUTTON.primary, ...): tailwind-merge does not know the custom `px-l` step, so it would keep both paddings
- * and leave the icon no room. */
+/** Written out, not cn(BUTTON.primary, ...): tailwind-merge doesn't know `px-l`, so it would keep both paddings. */
 const mobileCallClassName = `inline-flex size-[var(--tap-min)] shrink-0 items-center justify-center rounded-pill bg-action-primary
   text-text-on-brand shadow-s transition-[background,transform] duration-200 hover:-translate-y-px hover:brightness-105 ${focusRingClassName}`;

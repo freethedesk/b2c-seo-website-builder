@@ -1,25 +1,16 @@
 #!/usr/bin/env node
 /**
- * After a preview: what the full build should take, from what the preview used, and the offer to carry on.
- * Writes estimate.json and prints the offer.
+ * After a preview: what the full build should take, from what the preview used. Writes estimate.json and prints the
+ * offer to carry on.
  *
- *   npm run -s estimate [-- --project <folder>] [--together <n>]
- *
- * The pages left (R) are the preview's stubs, and every page of a group rebuilt whole (`all`) that it did not build.
- * A preview plans no new service page it does not build, and stubs pages the full plan may redirect: R is rough.
- * A group still undecided (`sample`) is offered on its own line, with what rebuilding it adds; a group left out
- * (`none`) adds nothing; a shop's catalogue from its feed (`feed`) is not estimated yet.
- *
- * Each step is scaled from the preview's own figures (run.json and run-agents.jsonl): writing at the preview's rate
- * a page, the build and the fact check by fits across 24 service-site runs, scaled to this site. n = R + 2 pages are
- * written (the hubs and the home page are revised too). A new page kind (K) is a folder of three or more pages left
- * with no page built in it: each adds a custom component, written beside the writers. The full build's plan step is
- * taken as the preview's, which drafted the shared files the full build updates; an older preview, whose shared files
- * were a step of their own (`foundation`), adds their update to its plan. The main session adds its measured share
- * (s, 0.25 until measured). The result is shown from -30% to +50%. With no usage recorded, the figures are typical
- * runs'. Writers and fact-check parts run `--together` at once (the plugin's agents-at-once setting; 5 when not
- * given). The fact check starts while the build looks: its minutes count less those it ran beside the preview's
- * build, and never less than the preview's share past the build.
+ * The pages left (R) are the preview's stubs and the unbuilt pages of groups rebuilt whole. R is rough: a preview plans
+ * no new service page it doesn't build, and stubs pages the full plan may redirect. An undecided group gets a line of
+ * its own; a group left out adds nothing; a shop's feed isn't estimated yet. Each step scales from the preview's own
+ * figures: writing at its rate a page, the build and the fact check by fits across 24 runs. n = R + 2 pages are
+ * written (the hubs and the home page are revised too); each new page kind (K: a folder of three or more pages with
+ * none built) adds a custom component. A preview has no fact check, so the full build checks every page, except after
+ * an older, checked preview. The main session adds its share (s, 0.25 until measured); the result is shown from -30%
+ * to +50%.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -34,7 +25,7 @@ export const FIT = {
   shared: { tokens: 2, minutes: 5 }, // the shared files' update, added to the plan after an older preview (its own step then)
   component: 5, // a custom component, for each new kind of page
   writer: 7, // pages a writer
-  together: 5, // agents at once, unless --together says otherwise
+  together: 5,
   revised: 2, // built pages revised: the home page and a hub
   share: 0.25, // the main session's share, until measured
   low: 0.7,
@@ -42,9 +33,8 @@ export const FIT = {
 };
 /** Typical runs, where a preview recorded no usage: agents 12M + 1.6M a page, and typical minutes. */
 export const TYPICAL = { base: 12, page: 1.6, minutes: { photos: 5, plan: 13, components: 10, write: 9, build: 9, 'fact-check': 8 }, captureSeconds: 6 };
-const NEEDED = ['plan', 'write', 'build', 'fact-check'];
+const NEEDED = ['plan', 'write', 'build'];
 
-/** An address as a path to compare: no host, no trailing slash. */
 function pathOf(address) {
   try {
     return decodeURI(new URL(address, 'https://site.invalid').pathname).replace(/\/+$/, '') || '/';
@@ -57,7 +47,6 @@ const folder = (path) => {
   return parts.length >= 2 ? parts[0] : null;
 };
 
-/** The preview's figures from its run record: tokens (millions) and minutes by step. Null where it recorded no usage. */
 export function previewFigures(record, lines, savedNow = 0) {
   const number = record?.runs ? record.runs.map((run) => run.kind).lastIndexOf('preview') + 1 : 0;
   if (!number) return null;
@@ -73,6 +62,7 @@ export function previewFigures(record, lines, savedNow = 0) {
     tokens: Object.fromEntries([...STEPS, ...OLDER_STEPS].map((name) => [name, step(name).tokens / 1e6])),
     minutes: Object.fromEntries([...STEPS, ...OLDER_STEPS].map((name) => [name, step(name).minutes])),
     older: OLDER_STEPS.some((name) => step(name).agents > 0),
+    checked: step('fact-check').agents > 0, // an older preview, which was fact-checked
     factRuns: step('fact-check').agents,
     factBeside: step('fact-check').beside ?? 0,
     saved,
@@ -83,7 +73,6 @@ export function previewFigures(record, lines, savedNow = 0) {
   };
 }
 
-/** The pages left to build: the stubs outside any group, and each group's pages, with what the full plan decides of it. */
 export function pagesLeft(plan, map) {
   const records = new Map();
   for (const record of map?.pages ?? []) for (const address of [record.url, record.servedAt].filter(Boolean)) records.set(pathOf(address), record);
@@ -109,7 +98,6 @@ export function pagesLeft(plan, map) {
   return { built: built.length, stubs: (plan.pages ?? []).length - built.length, builtPaths, oneOff, groups };
 }
 
-/** New page kinds among the pages left: a folder of three or more with no page built in it. */
 export function newKinds(paths, builtPaths) {
   const builtFolders = new Set([...builtPaths].map(folder).filter(Boolean));
   const counts = new Map();
@@ -117,18 +105,21 @@ export function newKinds(paths, builtPaths) {
   return [...counts].filter(([name, count]) => count >= 3 && !builtFolders.has(name)).length;
 }
 
-/** Tokens (millions, agents) and minutes by step, for R pages left, U to save first and K new kinds. */
+/** Tokens (millions) and minutes by step, for R pages left, U to save first, K new kinds and B built. */
 export function cost({ R, U, K, B }, figures, together = FIT.together) {
   const H = R ? Math.min(FIT.revised, B) : 0;
   const n = R + H;
-  const parts = Math.ceil(n / FIT.fact.pages);
+  // The pages to check: every built page, as a preview has no fact check; after an older, checked preview, the n written.
+  const checkedBefore = Boolean(figures?.checked);
+  const c = checkedBefore ? n : R + B;
+  const parts = Math.ceil(c / FIT.fact.pages);
   const writers = Math.ceil(n / FIT.writer);
   const measured = figures?.measured;
-  const m = measured ? figures.minutes : TYPICAL.minutes;
+  const m = measured ? { ...figures.minutes, 'fact-check': (checkedBefore && figures.minutes['fact-check']) || TYPICAL.minutes['fact-check'] } : TYPICAL.minutes;
   const older = measured && figures.older;
   const write = Math.ceil(writers / together) * m.write * (writers > 2 ? 1.2 : 1);
   // The fact check's minutes past the build's look.
-  const beside = measured ? Math.min(figures.factBeside ?? 0, m['fact-check']) : 0;
+  const beside = measured && checkedBefore ? Math.min(figures.factBeside ?? 0, m['fact-check']) : 0;
   const past = (fact) => (beside ? Math.max(fact - beside, (fact * (m['fact-check'] - beside)) / m['fact-check']) : fact);
   const minutes = {
     capture: (U * (figures?.captureSeconds ?? TYPICAL.captureSeconds)) / 60,
@@ -138,12 +129,12 @@ export function cost({ R, U, K, B }, figures, together = FIT.together) {
     components: K ? Math.max(0, (m.components || TYPICAL.minutes.components) - write) : 0,
     write,
     build: m.build + 0.18 * R,
-    'fact-check': past((Math.ceil(parts / together) * m['fact-check'] * (4.7 + 0.15 * Math.min(FIT.fact.pages, n))) / (4.7 + 0.15 * B)),
-    findings: 10 + 0.2 * n,
+    'fact-check': past((Math.ceil(parts / together) * m['fact-check'] * (4.7 + 0.15 * Math.min(FIT.fact.pages, c))) / (4.7 + 0.15 * B)),
+    findings: 10 + 0.2 * c,
   };
-  if (!measured) return { n, K, tokens: { all: TYPICAL.base + TYPICAL.page * n }, minutes };
+  if (!measured) return { n, K, c, tokens: { all: TYPICAL.base + TYPICAL.page * n + FIT.fact.page * (c - n) }, minutes };
   const t = figures.tokens;
-  const factScale = t['fact-check'] / (FIT.fact.run * Math.max(1, figures.factRuns) + FIT.fact.page * B);
+  const factScale = checkedBefore ? t['fact-check'] / (FIT.fact.run * Math.max(1, figures.factRuns) + FIT.fact.page * B) : 1;
   const buildScale = t.build / (FIT.build.run + FIT.build.page * B);
   const tokens = {
     photos: U && figures.saved ? (t.photos * U) / figures.saved : 0,
@@ -151,17 +142,13 @@ export function cost({ R, U, K, B }, figures, together = FIT.together) {
     components: FIT.component * K,
     write: (n * t.write) / B,
     build: buildScale * (FIT.build.run + FIT.build.page * R),
-    'fact-check': factScale * (FIT.fact.run * parts + FIT.fact.page * n),
+    'fact-check': factScale * (FIT.fact.run * parts + FIT.fact.page * c),
   };
-  return { n, K, tokens, minutes };
+  return { n, K, c, tokens, minutes };
 }
 
 const sum = (values) => Object.values(values).reduce((total, value) => total + value, 0);
 
-/**
- * The estimate: the base (the stubs and the groups already rebuilt whole, or `rebuild` as well), each undecided
- * group's addition, and whether a catalogue was left out.
- */
 export function estimate({ plan, map, figures, rebuild = [], together = FIT.together }) {
   const left = pagesLeft(plan, map);
   const B = Math.max(1, left.built);
@@ -175,7 +162,7 @@ export function estimate({ plan, map, figures, rebuild = [], together = FIT.toge
     const agents = sum(spent.tokens);
     const total = agents * (1 + share);
     const time = sum(spent.minutes);
-    return { pages: R, write: spent.n, kinds: spent.K, capture: U, tokens: spent.tokens, agents, total, low: total * FIT.low, high: total * FIT.high, minutes: spent.minutes, time, timeLow: time * FIT.low, timeHigh: time * FIT.high };
+    return { pages: R, write: spent.n, check: spent.c, kinds: spent.K, capture: U, tokens: spent.tokens, agents, total, low: total * FIT.low, high: total * FIT.high, minutes: spent.minutes, time, timeLow: time * FIT.low, timeHigh: time * FIT.high };
   };
   const base = whole(rebuild);
   const options = left.groups.filter((group) => group.decision === 'sample' && !rebuild.includes(group.id));
@@ -193,8 +180,6 @@ export function estimate({ plan, map, figures, rebuild = [], together = FIT.toge
   };
 }
 
-// -- the words -------------------------------------------------------------------------------------------------
-
 /** Millions of tokens: to the nearest 5 from 20 up, else to the nearest one. */
 export function millions(value) {
   if (value < 1) return 'under 1M';
@@ -210,7 +195,6 @@ const fives = (minutes) => Math.max(5, Math.round(minutes / 5) * 5);
 export function duration(minutes) {
   return minutes < 90 ? `${fives(minutes)} minutes` : `${hours(minutes)} hours`;
 }
-/** A range of times, in the unit its longer end needs. */
 export function durations(low, high) {
   return high < 90 ? `${fives(low)}–${fives(high)} minutes` : `${hours(low)}–${hours(high)} hours`;
 }
@@ -219,7 +203,7 @@ const capturedOn = (map) => {
   return date && !Number.isNaN(date.getTime()) ? date.toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' }) : null;
 };
 
-/** The offer to carry on, in the words a person reads. Once the full build is under way (`where` null), without the way in. */
+/** Once the full build is under way (`where` null), without the way in. */
 export function offer(result, { figures, map, folder: where }) {
   const { base } = result;
   const capture = capturedOn(map);
@@ -231,8 +215,11 @@ export function offer(result, { figures, map, folder: where }) {
     lines.push('Nothing is left to build: the preview is the whole site.');
     return lines.join(' ');
   }
+  const keeps = `It keeps the capture${capture ? ` (from ${capture})` : ''}, the plan, the design`;
   lines.push(
-    `The full build carries on from it. It keeps the capture${capture ? ` (from ${capture})` : ''}, the plan, the design, the built pages and their fact check, and builds the ${base.pages} pages left.`,
+    figures?.checked
+      ? `The full build carries on from it. ${keeps}, the built pages and their fact check, and builds the ${base.pages} pages left.`
+      : `The full build carries on from it. ${keeps} and the built pages, builds the ${base.pages} pages left, and fact-checks all ${base.check} pages.`,
     `${from}, it should take about ${millions(base.low).replace(/M$/, '')}–${millions(base.high)} tokens and ${durations(base.timeLow, base.timeHigh)}. Most of those tokens are cached re-reads.`,
   );
   const paragraphs = [lines.join(' ')];
@@ -240,7 +227,7 @@ export function offer(result, { figures, map, folder: where }) {
     paragraphs.push(`Rebuilding the "${group.id}" group (${group.pattern}) as well (${group.pages} pages, ${group.saved} saved so far) adds about ${millions(group.tokens)} tokens and ${duration(group.minutes)}.`);
   }
   if (result.catalogue) paragraphs.push("The shop's catalogue, built from its feed, is not estimated yet.");
-  if (where) paragraphs.push(`To carry on, run \`/seo-website-redesign:redesign ${where}\`. A new session costs less, because everything it needs is in the folder.`);
+  if (where) paragraphs.push(`To carry on, run \`/b2c-seo-website-builder:redesign ${where}\`. A new session costs less, because everything it needs is in the folder.`);
   return paragraphs.join('\n\n');
 }
 
@@ -284,7 +271,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       share: round(result.share),
       preview: { built: result.built, stubs: result.stubs, ...(figures?.measured ? { tokens: round(figures.agents + (figures.main ?? 0)), minutes: Math.round(figures.minutesTotal) } : {}) },
       base: {
-        pages: result.base.pages, write: result.base.write, kinds: result.base.kinds, capture: result.base.capture,
+        pages: result.base.pages, write: result.base.write, check: result.base.check, kinds: result.base.kinds, capture: result.base.capture,
         tokens: steps(result.base.tokens), agents: round(result.base.agents), total: round(result.base.total), low: round(result.base.low), high: round(result.base.high),
         minutes: steps(result.base.minutes), time: Math.round(result.base.time),
         text: `${millions(result.base.low).replace(/M$/, '')}–${millions(result.base.high)} tokens, ${durations(result.base.timeLow, result.base.timeHigh)}`,

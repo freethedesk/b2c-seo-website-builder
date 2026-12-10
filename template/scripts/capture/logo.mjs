@@ -1,7 +1,4 @@
-/**
- * Finds the images on a page that could be the business's logo and ranks them. The result is a guess for an agent
- * to confirm by eye: the logo is the one part of the brand the new site keeps unchanged.
- */
+/** Ranks a page's images that could be the logo: a guess for an agent to confirm by eye. */
 import { originalOf } from './images.mjs';
 import { absolute, imageSource, squash } from './read.mjs';
 import { bare } from './urls.mjs';
@@ -86,20 +83,13 @@ export function logoCandidates($, pageUrl, siteOrigin) {
   return merged.sort((a, b) => b.score - a.score || a.order - b.order).map(({ order, ...candidate }) => candidate);
 }
 
-/**
- * The logo the tools use, from logo.json: the one someone confirmed by eye (`chosen`), else the capture's guess
- * (`best`). Null when the site has no logo image, or none was found. `{ file, src, confirmed }`.
- */
+/** The logo confirmed by eye (`chosen`), else the capture's guess (`best`), as `{ file, src, confirmed }`; or null. */
 export function logoOf(logo) {
   if (logo?.chosen) return logo.chosen.none ? null : { file: logo.chosen.file ?? null, src: logo.chosen.src ?? null, confirmed: true };
   return logo?.best?.file ? { file: logo.best.file, src: logo.best.src ?? null, confirmed: false } : null;
 }
 
-/**
- * Records what someone saw when they looked: `choice` is a candidate's number in `candidates` (from 1), `best`, a
- * file in capture/images/ (`hasFile` says whether it is there), or `none` when the site has no logo image. Returns
- * logo.json with `chosen` set; throws with what is wrong.
- */
+/** `choice`: a candidate's number (from 1), `best`, a file in capture/images/, or `none`. Throws with what is wrong. */
 export function chooseLogo(logo, choice, { hasFile = () => false, today = new Date().toISOString().slice(0, 10) } = {}) {
   const candidates = logo?.candidates ?? [];
   const pick = String(choice ?? '').trim();

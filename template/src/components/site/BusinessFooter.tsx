@@ -10,14 +10,12 @@ interface FooterLinks {
   links: { href: string; label: string }[];
 }
 
-/** A phone number or email line: a tap's height on a phone, as the footer's links are (`footer-row`), so a finger
- * on one doesn't catch the next. */
+/** A tap's height on a phone, as the footer's links are, so a finger on one doesn't catch the next. */
 const CONTACT_LINE = 'flex min-h-[var(--tap-min)] items-center gap-3xs lg:block lg:min-h-0';
 
-/**
- * The shell's SiteFooter, composed for a business: brand blurb, link columns, then a visit column built from the
- * facts, its licence numbers last. `extra` sits under the blurb: the social links and accreditation logos.
- */
+const pathKey = (path: string) => path.split('#')[0].replace(/\/+$/, '') || '/';
+
+/** The last line links the privacy page (`business.privacy`) where no column does. */
 export function BusinessFooter({
   business,
   blurb,
@@ -30,7 +28,6 @@ export function BusinessFooter({
   blurb: string;
   columns: FooterLinks[];
   extra?: ReactNode;
-  /** A band across the top of the footer: the sign-up box. */
   lead?: ReactNode;
   /** The address column's heading: "Visit" by default, which a business with no shop or showroom overrides. */
   addressLabel?: string;
@@ -40,6 +37,7 @@ export function BusinessFooter({
     links: col.links.map((l) => ({ href: siteHref(business.slug, l.href), label: l.label })),
   }));
   const { street, suburb, state, postcode } = business.address;
+  const privacyListed = columns.some((col) => col.links.some((l) => pathKey(l.href) === pathKey(business.privacy)));
   // A business with no published street (a service-area business) gives its locality alone, under "Contact".
   const visit: FooterColumn = {
     label: addressLabel ?? (street ? 'Visit' : 'Contact'),
@@ -70,7 +68,6 @@ export function BusinessFooter({
           </p>
         )}
         <p className="m-0">
-          {/* Every labelled line when the business has more than one ("Sales", "Service"); else its one number. */}
           {phoneLines(business).map((line) => (
             <span key={line.href} className={CONTACT_LINE}>
               {line.label && `${line.label}: `}
@@ -95,7 +92,6 @@ export function BusinessFooter({
         </p>
         {business.licences?.length ? (
           <p className="m-0">
-            {/* Each licence or registration as the original writes it, after its own label where it gives one. */}
             {business.licences.map((licence) => (
               <span key={licence.number} className="block">
                 {licence.label && `${licence.label}: `}
@@ -127,7 +123,14 @@ export function BusinessFooter({
       lead={lead}
       legal={
         <>
-          © {new Date().getFullYear()} {business.name.replace(/\.$/, '')}.
+          <span>
+            © {new Date().getFullYear()} {business.name.replace(/\.$/, '')}.
+          </span>
+          {!privacyListed && (
+            <a href={siteHref(business.slug, business.privacy)} className="flex min-h-[var(--tap-min)] items-center hover:text-text-action lg:min-h-0">
+              Privacy policy
+            </a>
+          )}
         </>
       }
     />

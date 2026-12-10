@@ -1,18 +1,13 @@
 /**
- * The tap-target part of the look check (scripts/check-look.mjs), on the phone: a link, button or form field under
- * 48x48px that sits so close to another that a fingertip (a 48px square) centred on it covers at least a quarter as
- * much of the other as of itself. The rule is Lighthouse's tap-targets audit. Left out, as there: links inside running
- * text (WCAG exempts them too), a target inside another, two links to the same page, and what a visitor cannot see or
- * reach (hidden, clipped, off the screen's sides, 1px screen-reader text). A fixed or sticky bar is compared only with
- * what is in it: where it sits over the rest depends on the scroll.
- *
- * `tapTargets` runs in the page, scrolled to the top (check-look sends its source to Chrome).
+ * The look check's tap targets (Lighthouse's audit): on the phone, a target under 48x48px so close to another that a
+ * fingertip centred on it covers at least a quarter as much of the other as of itself. Left out, as there: links in
+ * running text, a target inside another, two links to one page, and what can't be seen or reached. A fixed or sticky
+ * bar is compared only with what is in it: where it sits over the rest depends on the scroll.
  */
 
-/** Lighthouse's figures: the fingertip's size and how much of it another target may take. */
 export const TAP_TARGETS = { size: 48, overlap: 0.25 };
 
-/** Runs in the page. Returns each target too close to another: both named, its size, and the overlap. */
+/** Runs in the page, scrolled to the top (check-look sends its source to Chrome). */
 export function tapTargets({ size, overlap }) {
   const html = document.documentElement;
   const vw = html.clientWidth;
@@ -75,7 +70,6 @@ export function tapTargets({ size, overlap }) {
   };
   const contains = (a, b) => b.left >= a.left && b.right <= a.right && b.top >= a.top && b.bottom <= a.bottom;
   const touch = (a, b) => a.left <= b.right && b.left <= a.right && a.top <= b.bottom && b.top <= a.bottom;
-  /** A rect cut to what its clipping ancestors and the screen's sides let show. */
   const shown = (el, rect) => {
     let r = meet(rect, { left: 0, right: vw, top: -Infinity, bottom: Infinity });
     for (let e = el.parentElement; e && e !== document.body && e !== html && r.width > 1 && r.height > 1; e = e.parentElement) {

@@ -4,11 +4,7 @@ import { useEffect } from 'react';
 
 import { useDetailsDismiss } from '@/hooks/useDisclosure';
 
-/**
- * Closes a `<details>` drop-down (CallMenu) on an outside tap, a chosen link and Escape, as the menus do. Escape from
- * inside it hands focus back to its summary, and tabbing out of it closes it. The only client code in the drop-down:
- * the list itself is server markup, and opens without JavaScript.
- */
+/** The drop-down's only client code: the list is server markup and opens without JavaScript. */
 export function DropdownDismiss() {
   const anchor = useDetailsDismiss();
 

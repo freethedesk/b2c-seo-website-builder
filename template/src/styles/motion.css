@@ -1,5 +1,4 @@
-/* The review carousel's marquee (components/site/ReviewCarousel): off for reduced motion,
-   paused under the pointer or keyboard focus. */
+/* Off for reduced motion; paused under the pointer or keyboard focus. */
 @keyframes review-carousel-scroll {
   from {
     transform: translate3d(0, 0, 0);

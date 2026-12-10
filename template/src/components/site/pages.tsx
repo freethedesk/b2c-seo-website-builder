@@ -9,7 +9,6 @@ import { OpenNow } from '@/components/site/OpenNow';
 import { bookingAction, bookingLink, type Business } from '@/lib/business';
 import { cn } from '@/lib/utils';
 
-/** An inner page's opening: the trail, then the heading and standfirst, with a photo beside them when there is one. */
 export function PageHero({
   crumbs,
   eyebrow,
@@ -68,10 +67,7 @@ export function PageHero({
   );
 }
 
-/**
- * A content page: the Markdown body (or other content) beside a sticky aside of panels. With no `aside` the body keeps
- * the same column, for the rest of a body that a band broke (a form placed after one of its sections).
- */
+/** With no `aside` the body keeps the same column, for the rest of a body a band broke. */
 export function ArticleLayout({ children, aside, band = 'page' }: { children: ReactNode; aside?: ReactNode; band?: 'page' | 'muted' }) {
   return (
     <section className={cn('py-section', band === 'muted' ? 'bg-surface-muted' : 'bg-surface-page')}>
@@ -83,16 +79,11 @@ export function ArticleLayout({ children, aside, band = 'page' }: { children: Re
   );
 }
 
-/** Rendered Markdown in the prose sheet. */
 export function Prose({ html }: { html: string }) {
   return <div className="prose-article" dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
-/** A boxed aside: a list, a note, a call to action. */
-/**
- * `heading={false}` makes the title a label rather than an h2: for a side panel repeated on every page of a template,
- * which as a heading would only blur what the page is about.
- */
+/** `heading={false}`: the title as a label, for a panel repeated on every page of a template. */
 export function Panel({
   title,
   tone = 'light',
@@ -118,10 +109,7 @@ export function Panel({
   );
 }
 
-/**
- * The booking panel beside every service page: the business's own reassurances, then book and call. `book: false`
- * leaves Call alone, for the booking page itself.
- */
+/** `book: false` leaves Call alone, for the booking page itself. */
 export function BookPanel({
   business,
   title = 'Book an appointment',
@@ -153,7 +141,6 @@ export function BookPanel({
   );
 }
 
-/** Opening hours as a table, today's row marked in the visitor's browser; nothing when no hours are published. */
 export function HoursTable({ business }: { business: Business }) {
   if (business.hours.length === 0) return null;
   return (
@@ -171,11 +158,7 @@ export function HoursTable({ business }: { business: Business }) {
   );
 }
 
-/**
- * Map, address, contact and hours: the "find us" block. With no published hours, no hours line and no table. A
- * business that publishes no street (a service-area business) shows its locality alone, as plain text unless it has
- * a map link, under "Where we work"; with no map, the details fill the block.
- */
+/** A business with no published street shows its locality alone, under "Where we work". */
 export function LocationBlock({ business, title }: { business: Business; title: string }) {
   const { street, suburb, state, postcode, note } = business.address;
   const place = street ? `${street}, ${suburb} ${state} ${postcode}` : `${suburb} ${state}`;
@@ -247,7 +230,6 @@ export function LocationBlock({ business, title }: { business: Business; title: 
   );
 }
 
-/** The closing band on most pages: one heading, one line, book and call. */
 export function CtaBand({ business, title, text, note }: { business: Business; title: string; text: string; note?: string }) {
   return (
     <section className="bg-surface-page py-section">
@@ -267,7 +249,6 @@ export function CtaBand({ business, title, text, note }: { business: Business; t
   );
 }
 
-/** Book and call for the closing band, booking filled and first unless the business leads with Call (bookingAction). */
 function ctaButtons(business: Business): ButtonLink[] {
   const action = bookingAction(business);
   const link = bookingLink(business);
@@ -278,7 +259,6 @@ function ctaButtons(business: Business): ButtonLink[] {
   return action.callFirst ? [call, ...book] : [...book, call];
 }
 
-/** A weekly class timetable: one column a day. */
 export function Timetable({ days }: { days: { day: string; classes: { time: string; with: string }[] }[] }) {
   return (
     <div className="grid grid-cols-2 gap-s sm:grid-cols-3 lg:grid-cols-6">
@@ -299,7 +279,6 @@ export function Timetable({ days }: { days: { day: string; classes: { time: stri
   );
 }
 
-/** Products the business stocks, each with its photo and a line. */
 export function ProductGrid({ products }: { products: { name: string; image: string; text: string }[] }) {
   return (
     <div data-area="products" className="grid gap-m sm:grid-cols-2 lg:grid-cols-3">

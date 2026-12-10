@@ -1,42 +1,19 @@
 #!/usr/bin/env node
 /**
- * Drafts the mechanical half of the files every page shares, from what the run already holds, so nobody copies it by
- * hand:
- *
- *   src/content/business.ts   the phone, email, licences, address, social profiles, logo, reviews and enquiry form,
- *                             from capture/inventory.json, plan.json and reviews.json
- *   src/content/data.ts       the menu (the plan's navServices, then the services page, and the links the original's
- *                             header carries to another site for a job other than booking) and the footer's links
- *                             (every page a visitor may want, legal pages included), labelled with the original's link
- *                             words
- *   src/content/related.ts    four cards a page: the plan's pinned pages, then the most relevant others. None for
- *                             home, the contact page or a services page whose cards list every service
- *   src/app/theme.css         the plan's two brand colours as token values, each pair of text and ground at 4.5:1
- *   src/app/layout.tsx        the plan's two typefaces
- *   public/images/<logo>      the plan's logo file
- *
- * The plan step runs it once plan.json passes its check, then checks and settles the draft. In a preview, the menu
- * and the related cards name built pages only, and the footer adds the legal stubs.
- *
- * It is a draft. Each value is copied, not judged: check it against the capture. What a script cannot decide is
- * written as TODO, which is not a value, so the typecheck fails until every one is settled. It prints each TODO and
- * each value to check with its reason, the theme's contrast, and the weights each face has in next/font.
- *
- * Once business.ts exists, the shared files are written: every file is left as it is (a full build carrying on from a
- * preview keeps its design), and it prints the plan's pages that data.ts and related.ts do not name yet. Only the
- * logo is copied again.
- *
- *   node scripts/foundation.mjs [--project <folder>] [--force]     --force writes all five again
+ * Drafts the mechanical half of the shared files from what the run holds: business.ts, data.ts, related.ts, theme.css,
+ * layout.tsx's fonts and the logo (`--help`). It is a draft: each value is copied, not judged. What a script can't
+ * decide is written as TODO, which is not a value, so the typecheck fails until each is settled. Once business.ts
+ * exists the files are left as they are (a full build carrying on keeps its design) unless `--force`; only the logo is
+ * copied again.
  */
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// -- colour ----------------------------------------------------------------------------------------------------
+import { SPAM_TRAP, TRAP_LABEL, TRAP_NAME } from './capture/inventory-lists.mjs';
 
 const rgb = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
 const hex = (parts) => `#${parts.map((part) => Math.round(Math.min(255, Math.max(0, part))).toString(16).padStart(2, '0')).join('')}`;
-/** `a` with `share` of `b` mixed in. */
 export const mix = (a, b, share) => hex(rgb(a).map((part, at) => part + (rgb(b)[at] - part) * share));
 const luminance = (colour) => {
   const [r, g, b] = rgb(colour).map((part) => (part / 255 <= 0.03928 ? part / 255 / 12.92 : ((part / 255 + 0.055) / 1.055) ** 2.4));
@@ -62,7 +39,6 @@ export function warm(colour) {
   return (hue + 360) % 360 < 75 || (hue + 360) % 360 > 320;
 }
 
-/** The brand's two colours as the theme's token values. */
 export function palette(action, accent) {
   // A warm colour stays on what is clicked: the grounds are a grey with a hint of it.
   const tone = warm(action) ? mix('#5c6168', action, 0.2) : action;
@@ -135,7 +111,6 @@ ${lines.join('\n')}
 `;
 }
 
-/** What the drafted theme is and why, with the contrast of its text colours on their grounds. */
 export function themeSummary(brand) {
   const tokens = palette(brand.action, brand.accent);
   const light = ['#ffffff', tokens['--surface-muted'], tokens['--surface-tint-strong']];
@@ -150,7 +125,7 @@ export function themeSummary(brand) {
   ].join(' ');
 }
 
-/** next/font's weights for each face, from its own list in node_modules; null where that list is not installed. */
+/** From next/font's own list in node_modules; null where it isn't installed. */
 export function fontWeights(project, faces) {
   const file = join(project, 'node_modules/next/dist/compiled/@next/font/dist/google/font-data.json');
   if (!existsSync(file)) return null;
@@ -158,7 +133,6 @@ export function fontWeights(project, faces) {
   return Object.fromEntries(faces.map((face) => [face, data[face]?.weights ?? null]));
 }
 
-/** The weights layout.tsx asks of its `head` and `body` faces. */
 export function askedWeights(source) {
   const asked = (role) => {
     const call = new RegExp(`const ${role} = \\w+\\(\\{([^}]*)\\}`).exec(source)?.[1] ?? '';
@@ -168,7 +142,7 @@ export function askedWeights(source) {
   return { head: asked('head'), body: asked('body') };
 }
 
-/** The weights each face has, and any layout.tsx asks for that it lacks: next/font fails the build on one. */
+/** next/font fails the build on a weight a face lacks. */
 export function fontSummary(weights, asked, brand) {
   const span = (list) => {
     const numbers = list.filter((weight) => /^\d+$/.test(weight)).map(Number);
@@ -181,7 +155,7 @@ export function fontSummary(weights, asked, brand) {
   return `next/font has ${has.join('; ')}.${lacks.length ? ` It asks for ${lacks.join(', ')}, which the build fails on.` : ''}`;
 }
 
-/** What business.ts asks of whoever checks it: each TODO, and each value to check, with its reason. */
+/** Each TODO, and each value to check with its reason (a `//` comment in business.ts). */
 export function draftNotes(source, { todoOnly = false } = {}) {
   const notes = [];
   let running = false; // a comment on lines of its own runs on from one line to the next
@@ -201,8 +175,6 @@ export function draftNotes(source, { todoOnly = false } = {}) {
   }
   return notes;
 }
-
-// -- facts -----------------------------------------------------------------------------------------------------
 
 const STATES = 'WA|NSW|VIC|QLD|SA|TAS|NT|ACT';
 const STREET = 'Road|Rd|Street|St|Avenue|Ave|Drive|Dr|Way|Highway|Hwy|Place|Pl|Court|Ct|Crescent|Cres|Parade|Pde|Terrace|Tce|Boulevard|Blvd|Lane|Ln|Close|Cl|Circuit|Cct|Loop|Rise|Grove|Gr|Square|Mews|Promenade|Esplanade|Walk|Trail|Link|Retreat|Gardens|Entrance|Pass|Bend|Turn|View|Vista|Chase|Ramble|Approach|Heights|Circle';
@@ -225,7 +197,6 @@ export function parseAddress(text) {
     : { street: '', suburb: front.trim(), state: state.toUpperCase(), postcode };
 }
 
-/** A vector image's size as its markup gives it: `width` and `height`, else the `viewBox`. Zeros where it gives neither. */
 export function svgSize(markup) {
   const tag = /<svg\b[^>]*>/i.exec(String(markup ?? ''))?.[0] ?? '';
   const attr = (name) => Number.parseFloat(new RegExp(`\\s${name}=["']([\\d.]+)(?:px)?["']`, 'i').exec(tag)?.[1] ?? '');
@@ -234,7 +205,6 @@ export function svgSize(markup) {
   return { width: Math.round(width) || 0, height: Math.round(height) || 0 };
 }
 
-/** The business's own mailbox before a person's: `office@` and its like, else the first found. */
 export function mainEmail(emails) {
   const list = emails.map((entry) => (typeof entry === 'string' ? entry : entry.email)).filter(Boolean);
   return list.find((email) => /^(info|office|admin|hello|enquir(y|ies)|contact|sales|mail|reception|accounts?|quotes?|bookings?)@/i.test(email)) ?? list[0];
@@ -250,7 +220,7 @@ export function phoneHref(number) {
 const TYPES = { text: 'text', email: 'email', tel: 'tel', textarea: 'textarea', select: 'select', checkbox: 'checkbox', radio: 'radio', file: 'file', date: 'date', time: 'time', 'datetime-local': 'datetime', number: 'text', url: 'text', search: 'text' };
 const AUTO = { email: 'email', tel: 'tel' };
 
-/** A link to a business's own profile, not to the network's front door or a share button (twitter.com/home). */
+/** Not the network's front door or a share button (twitter.com/home). */
 export function isProfile(address) {
   try {
     const path = new URL(address).pathname.replace(/\/+$/, '');
@@ -260,11 +230,12 @@ export function isProfile(address) {
   }
 }
 
-/** A captured form's fields in the shape the enquiry form takes. Hidden fields, buttons and CAPTCHAs are left out. */
+/** Hidden fields, buttons, CAPTCHAs and spam traps (an older inventory may list them) are left out. */
 export function formFields(form) {
   const used = new Set();
+  const trap = (field) => SPAM_TRAP.test(field.name ?? '') || TRAP_LABEL.test(field.label ?? '') || (TRAP_NAME.test(field.name ?? '') && !field.label);
   return (form?.fields ?? [])
-    .filter((field) => TYPES[field.type] && !/captcha|honeypot|^g-recaptcha/i.test(`${field.name} ${field.label}`))
+    .filter((field) => TYPES[field.type] && !/captcha|honeypot|^g-recaptcha/i.test(`${field.name} ${field.label}`) && !trap(field))
     .map((field) => {
       const label = String(field.label || field.placeholder || field.name || '').replace(/\s*\((required|optional)\)\s*$/i, '').replace(/\s*\*+\s*$/, '').trim();
       let name = (field.name || label).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'field';
@@ -304,9 +275,8 @@ const literal = (value, indent = '  ') => {
 };
 
 /**
- * A Google profile's reviews link without the map pin's coordinates, which can give away a street address the business
- * does not publish: the path's `@<lat>,<lng>,<zoom>`, and the `!3d<lat>!4d<lng>` pair in its `data=`, each message
- * around that pair counted down to match. Any other link is kept as it is.
+ * Strips the map pin's coordinates, which can give away a street address the business doesn't publish: the path's
+ * `@<lat>,<lng>,<zoom>`, and the `!3d<lat>!4d<lng>` pair in `data=`, with each enclosing message's count lowered.
  */
 export function reviewsLink(url) {
   let link;
@@ -353,7 +323,6 @@ export function reviewsLink(url) {
   return `${link.origin}${segments.join('/')}${link.search}${link.hash}`;
 }
 
-/** business.ts as a draft. `facts` is what the caller read: the plan, the inventory, the reviews and the logo's size. */
 export function businessTs({ plan, inventory, reviews, logo }) {
   const site = new URL(plan.site);
   const phones = inventory.contact?.phones ?? [];
@@ -417,13 +386,14 @@ export function businessTs({ plan, inventory, reviews, logo }) {
   out.push(form ? `    // The original's form on ${(form.pages ?? []).slice(0, 2).join(', ')}, field for field. Check labels, order and required marks; add the plan's other fields.` : '    // The original has no form: the short one.');
   out.push('    fields: [');
   for (const field of form ? fields : SHORT_FORM) out.push(`      ${literal(field)},`);
-  out.push('    ],', `    submitLabel: ${quote(form?.submit?.trim() || 'Send enquiry')},`, '  },', '};', '');
+  out.push('    ],', `    submitLabel: ${quote(form?.submit?.trim() || 'Send enquiry')},`, '  },');
+  const privacy = (plan.pages ?? []).find((page) => page.privacy && typeof page.path === 'string');
+  out.push(privacy ? `  privacy: ${quote(privacy.path)},` : `  privacy: TODO,${note('the privacy page\'s path: plan.json has no page marked "privacy"')}`, '};', '');
   return out.join('\n');
 }
 
 const importName = (face) => face.trim().replace(/\s+/g, '_');
 
-/** layout.tsx with the plan's two faces in place of whichever two it loads. */
 export function layoutWithFonts(source, brand) {
   const head = importName(brand.headingFont);
   const body = importName(brand.bodyFont);
@@ -434,9 +404,6 @@ export function layoutWithFonts(source, brand) {
     .replace(/const body = \w+\(/, `const body = ${body}(`);
 }
 
-// -- the menu, the footer and the related block -----------------------------------------------------------------
-
-/** An address as a path to compare: no host, no query, no trailing slash. */
 export function pathKey(address) {
   try {
     return decodeURI(new URL(address, 'https://site.invalid').pathname).replace(/\/+$/, '') || '/';
@@ -450,7 +417,6 @@ const folderOf = (path) => {
   return parts.length >= 2 ? parts[0] : '';
 };
 
-/** Link words as a menu shows them: an all-capitals label in sentence case. */
 export function tidyLabel(text) {
   const clean = String(text ?? '').replace(/\s+/g, ' ').replace(/[\s:»›→>]+$/, '').trim();
   if (/[a-z]/.test(clean) || !/[A-Z]/.test(clean)) return clean;
@@ -461,10 +427,7 @@ const GENERIC = /^(\(no text\)|read more|learn more|more|more info|find out more
 /** A capture line that is one link: its role (`[li]`, `[li, hidden]`), its words, then `-> address`. */
 const LINK_LINE = /^(?:\[[^\]]+\] )?(.+?) -> (\S+)$/;
 
-/**
- * The words the original links each of its own pages with, in the order first met: path -> words. `texts` are the
- * capture's text files (shared.txt first, so the menu's words win), `host` the original's.
- */
+/** `texts`: shared.txt first, so the menu's words win. */
 export function linkWords(texts, host) {
   const words = new Map();
   let home = false;
@@ -493,8 +456,8 @@ const SOCIAL = /(^|\.)(facebook|instagram|youtube|twitter|x|linkedin|tiktok|pint
 const BOOKING = /\b(book|booking|bookings|appointments?|reserv\w*)\b/i;
 
 /**
- * The links the original's header carries to another site for a job other than booking (an online store, gift
- * cards), in its order: `{ label, href }`. Booking is the header's button, and a social profile the footer's.
+ * Links to another site for a job other than booking (a store, gift cards). Booking is the header's button, and a
+ * social profile the footer's.
  */
 export function headerLinks(text, host) {
   const links = [];
@@ -524,12 +487,6 @@ const CONTACT = /^(contact(-?(us|me))?|get-in-touch|enquir(e|y|ies))$/i;
 const HUB = /^(our-)?(services|treatments|therapies|what-we-do)$/i;
 const slug = (text) => String(text ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
-/**
- * The plan's pages, each with what the menu, the footer and the related block need: its label, and whether it is the
- * contact page, the services page (`hub`), a legal page or a page of a group; and the original's header links to
- * other sites (`outside`). `capture` holds site-map.json (`map`) and the text files the original's link words come
- * from (`texts`: shared.txt, then the home page's).
- */
 export function sitePages(plan, { map = null, texts = [] } = {}) {
   const host = new URL(plan.site).hostname.replace(/^www\./, '');
   const { words, home } = linkWords(texts.slice(0, 1), host);
@@ -558,7 +515,7 @@ export function sitePages(plan, { map = null, texts = [] } = {}) {
       isNew: !records.has(key),
       menu: menuOrder.indexOf(key),
       contact: page.kind === 'page' && CONTACT.test(lastPart(page.path)),
-      legal: page.kind === 'page' && (LEGAL.test(lastPart(page.path)) || LEGAL.test(slug(label))),
+      legal: Boolean(page.privacy) || (page.kind === 'page' && (LEGAL.test(lastPart(page.path)) || LEGAL.test(slug(label)))),
     };
   });
   const services = pages.filter((page) => page.kind === 'service');
@@ -657,7 +614,6 @@ export function relatedDraft({ pages }, plan) {
 
 const objectLines = (entries, indent) => entries.map(([key, value]) => `${indent}${quote(key)}: ${literal(value)},`);
 
-/** data.ts as a draft: the menu and the footer's links copied, and what needs the business's words left as TODO. */
 export function dataTs({ nav, columns, hub, social, badges, signup, licences = 0 }) {
   const linkLine = (link, indent) => `${indent}{ label: ${quote(link.label)}, href: ${quote(link.href)} },`;
   const out = [
@@ -718,7 +674,6 @@ export function dataTs({ nav, columns, hub, social, badges, signup, licences = 0
   return out.join('\n');
 }
 
-/** related.ts as a draft. */
 export function relatedTs({ topics, by, none }) {
   return [
     "import type { RelatedSettings } from '@/lib/site-content';",
@@ -739,7 +694,6 @@ export function relatedTs({ topics, by, none }) {
   ].join('\n');
 }
 
-/** The menu, the footer and the related block, drafted from the plan and the capture in `project`. */
 export function sharedDraft(project, plan, inventory) {
   const at = (...parts) => join(project, ...parts);
   const text = (file) => (existsSync(at(file)) ? readFileSync(at(file), 'utf8') : '');
@@ -767,10 +721,8 @@ export function sharedDraft(project, plan, inventory) {
   };
 }
 
-/** The paths `source` does not name, quoted as a path is. */
 export const unnamed = (source, paths) => paths.filter((path) => !source.includes(`'${path}'`) && !source.includes(`"${path}"`));
 
-/** Drafts the shared files in `project`. Returns what it wrote, the logo and the TODO lines left, or `missing`. */
 export function draft(project, { force = false } = {}) {
   const at = (...parts) => join(project, ...parts);
   const read = (file) => JSON.parse(readFileSync(at(file), 'utf8'));
@@ -779,7 +731,6 @@ export function draft(project, { force = false } = {}) {
   const plan = read('plan.json');
   const wrote = [];
 
-  // The logo.
   const logoFile = basename(plan.brand.logo);
   mkdirSync(at('public/images'), { recursive: true });
   if (existsSync(at(plan.brand.logo))) copyFileSync(at(plan.brand.logo), at('public/images', logoFile));
@@ -805,7 +756,6 @@ export function draft(project, { force = false } = {}) {
       wrote.push('src/app/layout.tsx');
     }
   }
-  // Each content file's TODOs and values to check; once written, its TODOs alone, and the plan's pages it does not name.
   const files = ['business.ts', 'data.ts', 'related.ts'].map((name) => {
     const source = existsSync(at('src/content', name)) ? readFileSync(at('src/content', name), 'utf8') : '';
     const left = !kept ? [] : name === 'data.ts' ? unnamed(source, shared.linked) : name === 'related.ts' ? unnamed(source, shared.carded) : [];
@@ -816,7 +766,6 @@ export function draft(project, { force = false } = {}) {
   return { wrote, kept, logo: logoFile, sized: Boolean(size.width), files, theme: kept ? null : themeSummary(plan.brand), fonts };
 }
 
-/** What a person reads of one content file: its TODOs, what to check, and the plan's pages it does not name yet. */
 export function fileReport({ name, todo, notes, unnamed: left }) {
   const head = todo ? `${name}: ${todo} TODO to settle (the typecheck fails until each is)` : `${name}: no TODO left`;
   const missing = !left.length ? '' : name === 'related.ts' ? `. No cards yet for ${left.join(', ')}` : `. It links none of ${left.join(', ')}: the menu and the footer may want them`;

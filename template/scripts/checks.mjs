@@ -1,14 +1,5 @@
 #!/usr/bin/env node
-/**
- * Prints the catalogue of checks, short enough to read whole: one line a check. The catalogue is
- * references/catalogue.json.
- *
- *   node scripts/checks.mjs                    the checks a site's plan, words and build decide
- *   node scripts/checks.mjs --where live       those that hold only once the site is on its own domain
- *   node scripts/checks.mjs --where outside    those about listings, reviews and reputation
- *   node scripts/checks.mjs --where all
- *   node scripts/checks.mjs <id> [<id> ...]    those checks in full, with why, measure and sources
- */
+/** Prints the catalogue of checks (references/catalogue.json), one line a check (`--help`). */
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';

@@ -1,28 +1,31 @@
 #!/usr/bin/env node
 /**
- * Brings the plan and the capture into the site, so nothing is copied by hand:
+ * Brings the plan and the capture into the site: redirects.json from the plan's redirects and left-out groups, a page
+ * for each preview stub (never linking the original site), and every image and document the site names, copied from
+ * capture/ into public/.
  *
- *   - src/content/redirects.json is written from plan.json's redirects, and from every address of a group the plan
- *     leaves out (its `redirectTo`);
- *   - a preview's stubs (plan.json pages with "stub": true) are each written as a page that says it isn't built yet
- *     and lists the built pages closest to it, never a link to the original site (src/content/pages/stub-*.md);
- *   - every image and document the site names (/images/x.webp, /resources/y.pdf) is copied from capture/ into
- *     public/, unless public/ already has the same file: one changed or replaced in capture/ is copied again.
- *
- * A rerun rewrites each stub page as the plan now has it, except one changed since assemble wrote it: that is kept,
- * and named. What it wrote is recorded in .look/assembled.json; a stub page with no record is kept if it differs from
- * what assemble would write. `--force` rewrites them all. A stub the plan no longer has is removed, changed or not,
- * so a page the plan now builds leaves no stub behind.
- *
- * A name with no file in public/ or in the capture is reported, and the run fails. A name whose file is in public/
- * but not in the capture (a cropped copy, say) is listed: a fresh public/ would lose it, so keep a copy in capture/.
- *
- *   node scripts/assemble.mjs [--project <folder>] [--force]
+ * A rerun rewrites each stub as the plan now has it, except one changed since assemble wrote it (recorded in
+ * .look/assembled.json): that is kept and named, unless `--force`. A stub the plan no longer has is removed. A file in
+ * public/ but not in the capture is listed: a fresh public/ would lose it.
  */
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+export const HELP = `usage: npm run assemble -- [--project <folder>] [--force]
+Brings the plan and the capture into the site, so nothing is copied by hand. Writes, and copies:
+  redirects  src/content/redirects.json, from plan.json's "redirects" and every address of a group the plan leaves out
+             (its "redirectTo"; an address a page was written from goes to that page). Written whole each run.
+  stubs      a preview's stubs ("stub": true) as src/content/pages/stub-<path>.md: a page that says it isn't built
+             yet, with the built pages closest to it. A rerun rewrites each, but keeps one changed since it wrote it
+             (.look/assembled.json records what it wrote), unless --force. A stub the plan no longer has is removed.
+  files      every /images/<name> and /resources/<name> named in a .md, .ts, .tsx, .css or .json file under
+             src/content/ or src/app/ is copied from capture/images/ or capture/resources/ to the same path in
+             public/. A file already in public/ with the same bytes is left; one changed in capture/ is copied again.
+             The plan's logo from outside capture/images/ is the foundation's copy, and is left as it is.
+  Fails a name with no file in public/ or capture/. Lists a name in public/ but not capture/: a fresh public/
+  would lose it, so keep a copy in capture/.`;
 
 const KINDS = ['images', 'resources'];
 const NAMED = /(?<![\w.-])\/(images|resources)\/([^\s"'`()<>#?,\\]+)/g;
@@ -30,7 +33,6 @@ const READ = /\.(md|ts|tsx|css|json)$/;
 
 const walk = (dir) => (existsSync(dir) ? readdirSync(dir).flatMap((name) => (statSync(join(dir, name)).isDirectory() ? walk(join(dir, name)) : [join(dir, name)])) : []);
 
-/** A name for a stub the plan did not name: the original page's own title, else the last part of its path. */
 function stubName(page, titles) {
   if (page.name) return String(page.name);
   const title = (page.from ?? []).map((address) => titles.get(address)).find(Boolean);
@@ -42,7 +44,6 @@ function stubName(page, titles) {
 const bare = (path) => path.replace(/\/+$/, '') || '/';
 const words = (text) => new Set(String(text ?? '').toLowerCase().match(/[a-z0-9]{4,}/g) ?? []);
 
-/** A top-level front matter value as written, quoted or not. */
 function front(head, key) {
   const raw = head.match(new RegExp(`^${key}:[ \\t]*(.+)$`, 'm'))?.[1].trim() ?? '';
   try {
@@ -52,7 +53,6 @@ function front(head, key) {
   }
 }
 
-/** The pages a preview builds, in the plan's order, each as its own file tells it: address, name, a line about it, its text. */
 export function builtPages(project, plan) {
   const order = (plan.pages ?? []).filter((page) => !page.stub).map((page) => bare(page.path));
   const pages = [];
@@ -68,8 +68,8 @@ export function builtPages(project, plan) {
 }
 
 /**
- * The built pages closest to a stub, best first: a page that links it, was written from its original, is the same
- * kind of page or shares its words. With none, `alike` is false and the pages are the menu's.
+ * Best first: a page that links it, was written from its original, is the same kind of page or shares its words. With
+ * none, `alike` is false and the pages are the menu's.
  */
 export function closest(stub, pages, plan, most = 3) {
   const others = pages.filter((page) => bare(page.path) !== '/');
@@ -95,7 +95,7 @@ export function closest(stub, pages, plan, most = 3) {
   return { near: [...new Set([...menu, ...others])].slice(0, most), alike: false };
 }
 
-/** The page a preview shows at an address it does not build. It never links the original site: a click stays in the preview. */
+/** It never links the original site: a click stays in the preview. */
 export function stubPage(page, titles = new Map(), { near = [], alike = false } = {}) {
   const name = stubName(page, titles);
   const short = name.length > 34 ? `${name.slice(0, 33).trim()}\u2026` : name;
@@ -122,12 +122,10 @@ export function stubPage(page, titles = new Map(), { near = [], alike = false } 
 
 const stubFile = (path) => `stub-${path.replace(/^\/+|\/+$/g, '').replace(/[^a-z0-9]+/gi, '-').toLowerCase() || 'page'}.md`;
 
-/** Where assemble records the stub pages it wrote, to tell a page changed since from one it may rewrite. */
 export const RECORD = '.look/assembled.json';
 const digest = (text) => createHash('sha256').update(text).digest('hex');
 const sameFile = (a, b) => statSync(a).size === statSync(b).size && readFileSync(a).equals(readFileSync(b));
 
-/** `force` rewrites stub pages changed since assemble wrote them, which a run otherwise keeps. */
 export function assemble(project, { force = false } = {}) {
   const at = (...parts) => join(project, ...parts);
   const done = { redirects: 0, stubs: 0, kept: [], removedChanged: [], copied: [], updated: [], missing: [], onlyPublic: [] };
@@ -165,7 +163,6 @@ export function assemble(project, { force = false } = {}) {
     );
     done.redirects = redirects.length;
 
-    // A preview's stubs: each written as the plan now has it, unless changed since assemble wrote it.
     const pagesDir = at('src/content/pages');
     const recordFile = at(RECORD);
     const hadRecord = existsSync(recordFile);
@@ -178,7 +175,6 @@ export function assemble(project, { force = false } = {}) {
     const titles = new Map((map.pages ?? []).map((entry) => [entry.url, entry.title]));
     const pages = builtPages(project, plan);
     const stubs = new Map((plan.pages ?? []).filter((entry) => entry.stub).map((page) => [stubFile(page.path), stubPage(page, titles, closest(page, pages, plan))]));
-    // A stub the plan no longer has goes, so a page the plan now builds leaves no stub behind.
     for (const name of existsSync(pagesDir) ? readdirSync(pagesDir) : []) {
       if (!/^stub-.*\.md$/.test(name) || stubs.has(name)) continue;
       if (written[name] && digest(readFileSync(join(pagesDir, name), 'utf8')) !== written[name]) done.removedChanged.push(name);
@@ -203,7 +199,7 @@ export function assemble(project, { force = false } = {}) {
     }
   }
 
-  const wanted = new Map(); // "images/x.webp" -> the first file that names it
+  const wanted = new Map();
   for (const file of [...walk(at('src/content')), ...walk(at('src/app'))].filter((name) => READ.test(name))) {
     for (const [, kind, raw] of readFileSync(file, 'utf8').matchAll(NAMED)) {
       let name = raw.replace(/[.:;]+$/, '');
@@ -237,7 +233,7 @@ export function assemble(project, { force = false } = {}) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (process.argv.includes('--help')) {
-    console.log('usage: node scripts/assemble.mjs [--project <folder>] [--force]   writes the redirects and the stub pages, and copies photos and documents in; a stub page changed since it was written is kept, unless --force');
+    console.log(HELP);
     process.exit(0);
   }
   const flag = process.argv.indexOf('--project');

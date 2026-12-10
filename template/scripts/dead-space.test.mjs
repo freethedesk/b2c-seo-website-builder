@@ -1,4 +1,3 @@
-// The look check's dead-space warning, measured in headless Chrome on a page of cases, at the desktop and tablet widths.
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -57,7 +56,6 @@ p, ul, h2 { margin: 0 0 24px; }
 <script>document.body.insertAdjacentHTML('beforeend', '<output id="result">' + encodeURIComponent(JSON.stringify((${deadSpace})(${JSON.stringify(DEAD_SPACE)}))) + '</output>');</script>
 </body></html>`;
 
-/** What deadSpace finds on the page at a width, by section id. */
 async function measure(width) {
   const dir = mkdtempSync(join(tmpdir(), 'dead-space-'));
   try {

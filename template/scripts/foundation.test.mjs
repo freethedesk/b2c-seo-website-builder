@@ -130,7 +130,6 @@ test("the menu is the plan's navServices and the services page, then the origina
     { label: 'About us', href: '/about-us/' },
     { label: 'Contact', href: '/contact-us/' },
   ]);
-  // Built, the gallery takes its place in the original's order.
   const full = { ...plan, preview: false, pages: plan.pages.filter((page) => !page.path.startsWith('/blog/')).map(({ stub, ...page }) => page) };
   assert.deepEqual(menuDraft(sitePages(full, { map: siteMap, texts: [shared] }), full).slice(2).map((item) => item.href), ['/about-us/', '/gallery/', '/contact-us/']);
 });
@@ -149,7 +148,6 @@ test("the menu keeps the original's header links to another site for a job other
     '--- footer ---',
     '[a] Supplier -> https://supplier.example.org/',
   ].join('\n');
-  // Booking is the header's button, a social profile is the footer's, and a footer link is no header link.
   assert.deepEqual(headerLinks(header, 'example.com'), [
     { label: 'Gift Cards', href: 'https://pay.example.net/gift-cards?ref=1' },
     { label: 'Online store', href: 'https://shop.example.net/store' },
@@ -166,7 +164,6 @@ test("the menu keeps the original's header links to another site for a job other
     'Online store https://shop.example.net/store',
     'Contact us /contact-us/',
   ]);
-  // The draft asks for it to be kept, or its drop explained.
   assert.ok(draftNotes(dataTs({ nav, columns: [] })).some((note) => /header links here for a job other than booking: keep a way in/.test(note)));
 });
 
@@ -188,12 +185,10 @@ test('the related block: four cards, pinned first, then the most relevant; none 
     '/services/hot-water/': ['/services/gas/', '/services/drains/', '/services/', '/about-us/'],
     '/services/gas/': ['/services/hot-water/', '/services/drains/', '/services/', '/about-us/'],
     '/services/drains/': ['/services/hot-water/', '/services/gas/', '/services/', '/about-us/'],
-    // The contact page comes last, where a small site needs it.
     '/about-us/': ['/services/hot-water/', '/services/gas/', '/services/drains/', '/services/'],
   });
   assert.deepEqual(none, ['/services/ (its cards list every service)', '/contact-us/ (the contact page)']);
   assert.deepEqual(topics, { '/services/hot-water/': 'hot water', '/services/gas/': 'gas', '/services/drains/': 'drains', '/services/': 'our services', '/about-us/': 'about us' });
-  // A small site fills its blocks from whatever pages it has.
   const small = { site: `${SITE}/`, pages: [{ path: '/', kind: 'home' }, { path: '/a/', kind: 'service' }, { path: '/b/', kind: 'page' }, { path: '/contact/', kind: 'page' }] };
   assert.deepEqual(relatedDraft(sitePages(small), small).by, { '/a/': ['/b/', '/contact/'], '/b/': ['/a/', '/contact/'] });
 });
@@ -301,4 +296,13 @@ test('the business.ts draft lists the licences the capture shows, as written, to
   assert.doesNotMatch(businessTs({ plan, inventory: {}, reviews: null, logo: { src: '/images/logo.png', width: 400, height: 100 } }), /licences/);
   assert.match(dataTs({ nav: [], columns: [], licences: 2 }), /kicker: TODO, .*such as a licence in business\.ts's licences$/m);
   assert.doesNotMatch(dataTs({ nav: [], columns: [] }), /licence/);
+});
+
+test("the business.ts draft names the plan's privacy page, which the footer lists as a legal page whatever its path", () => {
+  const logo = { src: '/images/logo.png', width: 400, height: 100 };
+  const plan = { site: 'https://www.acme.example/', regulatedHealth: false, jobs: [], pages: [{ path: '/', kind: 'home' }, { path: '/your-details/', kind: 'page', name: 'Your details', privacy: 'written', stub: true }] };
+  assert.match(businessTs({ plan, inventory: {}, reviews: null, logo }), /^ {2}privacy: '\/your-details\/',$/m);
+  assert.ok(sitePages(plan).pages.find((page) => page.path === '/your-details/').legal);
+  // No page marked: a TODO, so the typecheck fails until it is settled.
+  assert.ok(draftNotes(businessTs({ plan: { ...plan, pages: [] }, inventory: {}, reviews: null, logo })).some((note) => note.startsWith('TODO privacy')));
 });

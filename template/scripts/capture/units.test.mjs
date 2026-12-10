@@ -299,7 +299,6 @@ test("a line repeated within a page is kept: Sunday's \"Closed\" is not Monday's
   assert.match(once, /--- footer ---\n\[dt\] Monday\n\[dd\] Closed\n\[dt\] Tuesday\n\[dd\] 9am - 5pm\n\[dt\] Sunday\n\[dd\] Closed\n\[td\] Public holidays\n\[td\] Closed\n/);
   const own = renderText(pages[3], pages[3].url, shared);
   assert.match(own, /--- main ---\n\[h1\] Page \/services\/\n\[td\] Cut\n\[td\] \$40\n\[td\] Colour\n\[td\] \$40\n\[td\] Closed\n$/, "the page's own cells, repeats and all");
-  // A term and its description are shared or kept together.
   const moved = [page('/'), page('/a/'), page('/b/'), { ...page('/c/'), pieces: page('/c/').pieces.map((piece) => (piece.text === '9am - 5pm' ? { ...piece, text: '10am - 2pm' } : piece)) }];
   const text = renderText(moved[3], moved[3].url, sharedLines(moved));
   assert.match(text, /--- footer ---\n\[dt\] Tuesday\n\[dd\] 10am - 2pm\n$/);

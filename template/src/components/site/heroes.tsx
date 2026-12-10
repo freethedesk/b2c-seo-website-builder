@@ -9,25 +9,15 @@ import { ASPECT, focusStyle, isLandscape, phoneShape, type Focus, type Shape } f
 import type { Picture } from '@/lib/site-helpers';
 import { cn } from '@/lib/utils';
 
-/**
- * The two page openings, the home page's and every other page's. Both sit on
- * `--site-hero-bg` over the muted surface and mark the brand with `--accent`; a site changes their look through its
- * theme. A small photo (both sides under 640 px) is drawn whole at its own size in either, never stretched.
- */
+/** A small photo (both sides under 640px) is drawn whole at its own size, never stretched. */
 
 function isSmall(image: Picture): boolean {
   return Math.max(image.width, image.height) < 640;
 }
 
 /**
- * The home page's opening on the business's own photo. On a phone a 2:1 strip of it, then the kicker, h1, the
- * buttons, and the lead after them, so the first screen says what the business does, where, and how to call. From lg
- * the words beside the photo (4:3, or another `aspect`: `own` keeps its shape), an accent block behind its corner.
- * `focus` is the part of the photo the strip and the frame keep. A small photo
- * is drawn at its own size beside the words and under them on a phone. `note` is a line under the buttons: with
- * `href` it links out (the Google reviews, with a star when `stars`). `visual` takes the photo's place with a
- * component of the site's own (an animation, a card): beside the words from lg in a narrower column, under them on a
- * phone, and the section clips what runs past its edge.
+ * On a phone, a 2:1 strip of the photo, then the kicker, h1, buttons and lead, so the first screen says what the
+ * business does, where, and how to call. `visual` takes the photo's place with a component of the site's own.
  */
 export function HomeHero({
   eyebrow,
@@ -48,7 +38,6 @@ export function HomeHero({
   image?: Picture;
   visual?: ReactNode;
   note?: { text: string; href?: string; stars?: boolean };
-  /** A text link under the buttons (to a page of the site). */
   textLink?: { href: string; label: string };
   aspect?: Shape;
   /** Which part of the photo the phone's strip and the frame keep. Default: a little below the middle. */
@@ -148,11 +137,8 @@ export function HomeHero({
 }
 
 /**
- * An inner page's opening: the trail, a kicker, the h1, lead and buttons on the muted band with an accent rule under
- * it, the page's own photo beside them from lg. A landscape photo keeps its own shape; any other is square beside the
- * words. `shape` sets the frame (`own` keeps the photo's) and `focus` the part it keeps. The photo follows the buttons,
- * so h1 and Call come first; on a phone a portrait or square frame is a 16:9 strip. A page with no photo of its own
- * (contact) is words across the width, never a borrowed photo.
+ * The photo follows the buttons, so h1 and Call come first. A page with no photo of its own is words across the width,
+ * never a borrowed photo.
  */
 export function InnerHero({
   crumbs,

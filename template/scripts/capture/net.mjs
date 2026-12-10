@@ -1,11 +1,8 @@
-/**
- * Fetching for the capture: one bounded GET at a time. Everything fetched comes from a site we do not control, so
- * it is treated as data: only http(s) is followed, private addresses are refused and sizes are capped.
- */
+/** One bounded GET at a time. What comes back is data: only http(s), no private addresses, sizes capped. */
 import { setTimeout as wait } from 'node:timers/promises';
 
-/* To settle before release: the capture introduces itself as a desktop browser, because many sites refuse
-   anything else, and it does not read robots.txt rules. */
+/* To settle before release: it introduces itself as a desktop browser (many sites refuse anything else) and doesn't
+   read robots.txt. */
 export const USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36';
 
@@ -15,7 +12,7 @@ const PRIVATE = [
 ];
 const allowed = new Set();
 
-/** The site being captured is allowed whatever its address (a site under development on this machine). */
+/** The captured site itself may be local (a site under development on this machine). */
 export function allowHost(hostname) {
   allowed.add(hostname.toLowerCase());
 }
@@ -34,8 +31,8 @@ export function isPublicUrl(url) {
 }
 
 /**
- * GET a URL. Never throws: `{ ok, status, url (after redirects), type, bytes }` or `{ ok: false, error }`.
- * A dropped connection or a busy server (429, 502, 503, 504) is tried once more after a pause.
+ * Never throws: `{ ok, status, url (after redirects), type, bytes }` or `{ ok: false, error }`. A dropped connection or
+ * a 429, 502, 503 or 504 is tried again after a pause.
  */
 export async function get(url, options = {}) {
   const first = await getOnce(url, options);
@@ -75,10 +72,7 @@ async function getOnce(url, { timeout = 30_000, maxBytes = 40 * 1024 * 1024, acc
   }
 }
 
-/**
- * A page's bytes as text. The header's charset, else the page's own meta charset, else UTF-8: a bare "text/html"
- * read as Latin-1 turns every UTF-8 apostrophe into "â".
- */
+/** Header charset, else meta charset, else UTF-8: a bare "text/html" read as Latin-1 turns apostrophes into "â". */
 export function decodeHtml(bytes, type = '') {
   const header = /charset=["']?([\w-]+)/i.exec(type)?.[1];
   const meta = header ? null : /<meta[^>]+charset=["']?([\w-]+)/i.exec(bytes.subarray(0, 4096).toString('latin1'))?.[1];

@@ -3,25 +3,12 @@
  * Starts a redesign: copies the template into a new folder, sets the example business aside, and installs.
  *
  *   node scripts/new-project.mjs <site address> [folder] [--no-install]
- *   node scripts/new-project.mjs --scratch <folder> [--no-install]
- *   node scripts/new-project.mjs --update <folder> [--no-install]
+ *   node scripts/new-project.mjs --scratch <folder> [--no-install]   no site to start from: an empty capture
+ *   node scripts/new-project.mjs --update <folder> [--no-install]    brings a project's tools up to this plugin's,
+ *                                                                     never its content
  *
- * `--scratch` starts a site for a business with no site to start from: its capture starts empty (no pages, no jobs),
- * and the business's own words and files are added to it as the run gathers them.
- *
- * `--update` brings a project's tools up to this plugin's: its scripts, docs, lint rules, component library
- * (src/components, src/lib, src/styles), references (replaced whole, so a file the plugin has retired goes) and
- * package.json scripts, and any file of the template's src/app it lacks. It never touches the content: the capture, the plan, src/content, the theme, the fonts, the custom
- * components and the built pages stay as they are. A preview made by an older plugin is updated before it carries on.
- *
- * The folder defaults to the site's host (www.example.com becomes ./example-com). An existing folder is never
- * written into. The new project holds everything a run reads, so it does not depend on where the plugin is:
- *
- *   src/          the component library, with no content yet
- *   example/      the template's made-up business, as a worked example. Nothing in it is built
- *   references/   the catalogue of checks, the legal rules by region (legal/<region>.md, an index, and a file a
- *                 section in legal/<region>/) and the style rules
- *   docs/         how the library, the theme and the capture work
+ * The folder defaults to the site's host (www.example.com becomes ./example-com). An existing folder is never written
+ * into.
  */
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -30,7 +17,6 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const template = join(root, 'template');
-/* Never copied from the template's top folder: installs, builds and anything a run of the template itself left behind. */
 const SKIP = new Set(['node_modules', 'out', '.next', '.look', '.built', 'capture', 'example', 'references', 'plan.json', 'tsconfig.tsbuildinfo']);
 
 const fail = (message) => {
@@ -42,7 +28,6 @@ const args = process.argv.slice(2);
 const install = !args.includes('--no-install');
 const version = JSON.parse(readFileSync(join(root, '.claude-plugin/plugin.json'), 'utf8')).version;
 
-/** The run record's plugin version: the run log starts each run from it. */
 function recordVersion(project) {
   const file = join(project, 'run.json');
   const record = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : { runs: [] };
@@ -60,11 +45,11 @@ if (args.includes('--update')) {
   const target = folder && !folder.startsWith('--') ? resolve(folder) : null;
   if (!target || !existsSync(join(target, 'package.json')) || !existsSync(join(target, 'src'))) fail(`--update needs a project folder (one with package.json and src/): ${folder ?? '(none given)'}`);
   if (`${target}${sep}`.startsWith(`${root}${sep}`)) fail(`${target} is inside the plugin's own folder`);
-  const LIBRARY = ['scripts', 'docs', 'lint', 'src/components', 'src/lib', 'src/styles'];
+  const LIBRARY = ['scripts', 'docs', 'lint', 'worker', 'src/components', 'src/lib', 'src/styles'];
   for (const part of LIBRARY) cpSync(join(template, part), join(target, part), { recursive: true, force: true });
   rmSync(join(target, 'references'), { recursive: true, force: true });
   cpSync(join(root, 'references'), join(target, 'references'), { recursive: true });
-  // A route the library needs that the project has not got yet. The project's own files are left as they are.
+  // Routes the library needs that the project lacks. The project's own files are kept.
   const added = [];
   cpSync(join(template, 'src/app'), join(target, 'src/app'), {
     recursive: true,
@@ -75,6 +60,21 @@ if (args.includes('--update')) {
       return true;
     },
   });
+  // The build writes robots.txt (src/app/robots.ts) and noindex follows live mode: an older preview's own copies would
+  // clash with them.
+  const robots = join(target, 'public/robots.txt');
+  if (existsSync(robots)) {
+    if (readFileSync(robots, 'utf8').includes('# A preview of a redesign')) rmSync(robots);
+    else console.log('new-project: public/robots.txt clashes with the robots.txt the build writes (src/app/robots.ts): remove it');
+  }
+  const layout = join(target, 'src/app/layout.tsx');
+  const NOINDEX = '{ ...siteLayoutMetadata(site), robots: { index: false, follow: false } }';
+  if (existsSync(layout) && readFileSync(layout, 'utf8').includes(NOINDEX)) writeFileSync(layout, readFileSync(layout, 'utf8').replace(NOINDEX, 'siteLayoutMetadata(site)'));
+  // The host's settings name the project's own Worker, so an existing one is kept.
+  if (!existsSync(join(target, 'wrangler.jsonc'))) {
+    cpSync(join(template, 'wrangler.jsonc'), join(target, 'wrangler.jsonc'));
+    added.push('wrangler.jsonc');
+  }
   const packageFile = join(target, 'package.json');
   const own = JSON.parse(readFileSync(packageFile, 'utf8'));
   const theirs = JSON.parse(readFileSync(join(template, 'package.json'), 'utf8'));
@@ -103,7 +103,6 @@ if (args.includes('--update')) {
   process.exit(0);
 }
 
-// A new site, with no site to start from: the folder is named, and the capture starts empty.
 const scratch = args.includes('--scratch');
 const [address, folder] = scratch ? [null, args[args.indexOf('--scratch') + 1]] : args.filter((arg) => !arg.startsWith('--'));
 if (scratch && (!folder || folder.startsWith('--'))) fail('give the new site a folder: node scripts/new-project.mjs --scratch <folder>');
@@ -125,12 +124,11 @@ if (`${target}${sep}`.startsWith(`${root}${sep}`)) fail(`${target} is inside the
 cpSync(template, target, { recursive: true, filter: (source) => !SKIP.has(relative(template, source)) });
 cpSync(join(root, 'references'), join(target, 'references'), { recursive: true });
 
-// The example business steps aside, so none of it can end up in the new site.
 const example = join(target, 'example');
 mkdirSync(join(example, 'public'), { recursive: true });
 renameSync(join(target, 'src/content'), join(example, 'content'));
 for (const name of readdirSync(join(target, 'public'))) {
-  if (name !== 'robots.txt') renameSync(join(target, 'public', name), join(example, 'public', name));
+  renameSync(join(target, 'public', name), join(example, 'public', name));
 }
 cpSync(join(target, 'src/app/theme.css'), join(example, 'theme.css'));
 cpSync(join(target, 'src/app/layout.tsx'), join(example, 'layout.tsx'));
@@ -164,7 +162,7 @@ writeFileSync(packageFile, `${JSON.stringify(settings, null, 2)}\n`);
 recordVersion(target);
 
 if (scratch) {
-  // An empty capture, so every tool that reads one works. Capturing an old site of the business's replaces it.
+  // An empty capture, so every tool that reads one works.
   const capture = join(target, 'capture');
   mkdirSync(join(capture, 'pages'), { recursive: true });
   mkdirSync(join(capture, 'images'), { recursive: true });

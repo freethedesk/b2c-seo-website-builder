@@ -2,12 +2,7 @@ import { Clock, MapPin } from 'lucide-react';
 
 import type { Business } from '@/lib/business';
 
-/**
- * The strip above the header on a desktop: the hours on the left, the address on the right, and nothing else. Hidden
- * on a phone, where it would be too much above a small screen; the footer and the contact page carry both there.
- * A day the business is closed is left out. A business that publishes no hours shows its address alone, and one with
- * neither has no strip.
- */
+/** Desktop only: on a phone the footer and the contact page carry the hours and address. A closed day is left out. */
 export function InfoBar({ business }: { business: Business }) {
   const { street, suburb } = business.address;
   const open = business.hours.filter((row) => row.appointment || (row.opens && row.closes));

@@ -10,11 +10,8 @@ import { sendEvent } from '@/lib/measure';
 import { cn } from '@/lib/utils';
 
 /**
- * The original site's chat, kept where it was: a button in the bottom corner with the original's words
- * (`business.chat.label`) that opens a chat window with the original's greeting. A visitor can write and press send,
- * but until the site goes live nothing is sent: the message is marked "Not sent" and a note offers the phone and
- * email, as a form's submit does. Going live connects the business's own chat service (not built yet). Above the
- * phone's call bar on a phone; in the corner on a wide screen.
+ * The original's chat, kept: until live a message is marked "Not sent", with the phone and email. Going live means the
+ * business's own chat service (not built yet), never the enquiry worker: a chat message carries no address to answer.
  */
 /** Only what the chat window shows: the whole business would be copied into every page's data. */
 export type ChatBusiness = Pick<Business, 'chat' | 'name' | 'phone' | 'phoneHref' | 'email'>;

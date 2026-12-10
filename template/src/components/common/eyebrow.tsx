@@ -1,4 +1,3 @@
-/* Component library, shared base. Not edited per site (docs/components.md). */
 import type { ReactNode } from 'react';
 
 import { cn } from '@/lib/utils';
@@ -28,12 +27,10 @@ interface EyebrowProps {
   children: ReactNode;
   size?: EyebrowSize;
   tone?: EyebrowTone;
-  /** The leading dot. */
   dot?: boolean;
   id?: string;
 }
 
-/** The uppercase kicker above a section heading, with one tracking token (`tracking-label-eyebrow`, 0.18em in every founder). */
 export default function Eyebrow({
   children,
   size = 'md',

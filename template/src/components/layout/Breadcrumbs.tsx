@@ -1,4 +1,3 @@
-/* Component library, shared base. Not edited per site (docs/components.md). */
 import Link from '@/components/common/Link';
 
 import { cn } from '@/lib/utils';
@@ -9,9 +8,8 @@ export interface BreadcrumbItem {
 }
 
 /**
- * The visible trail, from the same `{ name, path }[]` fed to `buildBreadcrumbSchema`, so page and schema agree.
- * Renders nothing for fewer than two crumbs (the home page).
- * `overlay` floats top-right in a hero and needs a positioned ancestor; `band` is the standalone strip.
+ * Fed the same crumbs as `buildBreadcrumbSchema`, so page and schema agree; nothing under two crumbs. `overlay` floats
+ * in a hero and needs a positioned ancestor.
  */
 export function Breadcrumbs({
   items,

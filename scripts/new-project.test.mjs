@@ -18,13 +18,12 @@ test('a new project has the library, the references and the example set aside', 
   assert.match(stdout, /npm run capture -- map https:\/\/www\.example\.com/);
 
   assert.equal(JSON.parse(readFileSync(join(project, 'package.json'), 'utf8')).name, 'example-com');
-  for (const kept of ['src/components/site/SitePages.tsx', 'scripts/capture.mjs', 'scripts/capture/read.mjs', 'scripts/check-plan.mjs', 'docs/components.md', 'public/robots.txt', 'references/catalogue.json', 'references/legal/au.md', 'references/style.md']) {
+  for (const kept of ['src/components/site/SitePages.tsx', 'scripts/capture.mjs', 'scripts/capture/read.mjs', 'scripts/check-plan.mjs', 'docs/components.md', 'worker/index.ts', 'wrangler.jsonc', 'src/app/robots.ts', 'src/app/sitemap.ts', 'references/catalogue.json', 'references/legal/au.md', 'references/style.md']) {
     assert.ok(existsSync(join(project, kept)), kept);
   }
-  // None of the example business is left where the site is built from.
   assert.deepEqual(readdirSync(join(project, 'src/content')).sort(), ['pages', 'services']);
   assert.deepEqual(readdirSync(join(project, 'src/content/pages')), []);
-  assert.deepEqual(readdirSync(join(project, 'public')).sort(), ['images', 'robots.txt']);
+  assert.deepEqual(readdirSync(join(project, 'public')).sort(), ['images']);
   assert.deepEqual(readdirSync(join(project, 'public/images')), []);
   for (const example of ['content/business.ts', 'content/pages/home.md', 'public/images/logo.png', 'theme.css', 'layout.tsx', 'README.md']) {
     assert.ok(existsSync(join(project, 'example', example)), example);
@@ -58,16 +57,16 @@ test("an update brings a project's tools up to the plugin's and leaves its conte
   const project = join(work, 'example-org');
   const at = (file) => join(project, file);
   const template = (file) => readFileSync(join(dirname(script), '../template', file), 'utf8');
-  // An older preview: older tools, its own content, a run already recorded.
   writeFileSync(at('scripts/check-plan.mjs'), '// an older check');
   writeFileSync(at('src/components/site/SitePages.tsx'), '// an older library');
+  writeFileSync(at('worker/enquiry.ts'), '// an older worker');
   writeFileSync(at('references/style.md'), 'older rules');
   writeFileSync(at('references/industries.md'), 'a file the plugin has retired');
   rmSync(at('src/app/not-found.tsx'));
   mkdirSync(at('capture'), { recursive: true });
   const content = {
     'src/content/business.ts': '// the business', 'src/content/pages/home.md': '---\ntitle: Home\n---\n', 'src/app/theme.css': '/* its theme */',
-    'src/app/layout.tsx': '// its fonts', 'src/app/_components/Timetable.tsx': '// its own component', 'plan.json': '{"preview":true}', 'capture/site-map.json': '{}', 'photos.txt': 'a.webp | x',
+    'src/app/layout.tsx': '// its fonts', 'src/app/_components/Timetable.tsx': '// its own component', 'plan.json': '{"preview":true}', 'wrangler.jsonc': '{ "name": "its-own-worker" }', 'capture/site-map.json': '{}', 'photos.txt': 'a.webp | x',
   };
   for (const [file, body] of Object.entries(content)) {
     mkdirSync(dirname(at(file)), { recursive: true });
@@ -79,7 +78,7 @@ test("an update brings a project's tools up to the plugin's and leaves its conte
 
   const { stdout } = await run('node', [script, '--update', project, '--no-install'], { cwd: work });
   assert.match(stdout, /updated .*added src\/app\/not-found\.tsx\. Its content is as it was\./);
-  for (const file of ['scripts/check-plan.mjs', 'src/components/site/SitePages.tsx', 'src/app/not-found.tsx']) assert.equal(readFileSync(at(file), 'utf8'), template(file), file);
+  for (const file of ['scripts/check-plan.mjs', 'src/components/site/SitePages.tsx', 'src/app/not-found.tsx', 'worker/enquiry.ts']) assert.equal(readFileSync(at(file), 'utf8'), template(file), file);
   assert.equal(readFileSync(at('references/style.md'), 'utf8'), readFileSync(join(dirname(script), '../references/style.md'), 'utf8'));
   assert.ok(existsSync(at('references/legal/au.md')) && !existsSync(at('references/industries.md')), 'the references are the plugin\'s, retired files gone');
   for (const [file, body] of Object.entries(content)) assert.equal(readFileSync(at(file), 'utf8'), body, file);
@@ -89,4 +88,19 @@ test("an update brings a project's tools up to the plugin's and leaves its conte
   assert.deepEqual([record.plugin, record.runs.length], [JSON.parse(readFileSync(join(dirname(script), '../.claude-plugin/plugin.json'), 'utf8')).version, 1]);
 
   await assert.rejects(run('node', [script, '--update', join(work, 'nowhere'), '--no-install'], { cwd: work }), /needs a project folder/);
+});
+
+test("an older preview's own robots.txt and layout noindex give way to live mode on update", async () => {
+  await run('node', [script, '--scratch', 'older-noindex', '--no-install'], { cwd: work });
+  const at = (file) => join(work, 'older-noindex', file);
+  writeFileSync(at('public/robots.txt'), 'User-agent: *\n# A preview of a redesign: not indexed until it replaces the live site on the business\'s own domain.\nDisallow: /\n');
+  writeFileSync(at('src/app/layout.tsx'), "// its fonts\nexport const metadata: Metadata = { ...siteLayoutMetadata(site), robots: { index: false, follow: false } };\n");
+  await run('node', [script, '--update', at(''), '--no-install'], { cwd: work });
+  assert.ok(!existsSync(at('public/robots.txt')));
+  assert.equal(readFileSync(at('src/app/layout.tsx'), 'utf8'), '// its fonts\nexport const metadata: Metadata = siteLayoutMetadata(site);\n');
+
+  writeFileSync(at('public/robots.txt'), 'User-agent: *\nAllow: /\n');
+  const { stdout } = await run('node', [script, '--update', at(''), '--no-install'], { cwd: work });
+  assert.ok(existsSync(at('public/robots.txt')), "a robots.txt of the project's own is kept");
+  assert.match(stdout, /public\/robots\.txt clashes/);
 });

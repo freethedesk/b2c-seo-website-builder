@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
 
 import { BUTTON } from '@/components/site/buttons';
+import { PrivacyLine } from '@/components/site/PrivacyLine';
 import { HEADING_FACE } from '@/components/site/sections';
 import { focusFieldClassName } from '@/lib/controlState';
 import { sendEvent } from '@/lib/measure';
@@ -10,15 +11,9 @@ import type { FooterSignupSettings } from '@/lib/site-content';
 import { cn } from '@/lib/utils';
 
 /**
- * The sign-up box at the top of the footer: the original's own heading and line, one email field and a button.
- * Until the site goes live it sends nothing, as the enquiry form does: a submit is checked by the browser, then the
- * box gives way to a note saying no one was signed up. There is no action and no request of any kind, and the button
- * is disabled until the page is hydrated, so a submit before then cannot fall back to the browser's GET.
- *
- * `post` is the going-live switch, and nothing passes it yet: the settings' `send`, which makes the form a plain
- * post to the service the original uses (its address, its name for the email field, its hidden fields). That path
- * is unproven: it has not been run against a real service. Until it is passed, the service's address is not in the
- * page at all.
+ * Until live it sends nothing: no action, no request, and the button stays disabled until hydrated, so an early submit
+ * can't fall back to a GET. `post` (live mode only) makes it a plain post to the original's own service, so the list
+ * stays where the business keeps it. That path is unproven against a real service.
  */
 
 const FIELD = `block min-h-[var(--tap-min)] w-full rounded-md border border-border-strong bg-surface-page px-m py-s text-body text-text-primary ${focusFieldClassName}`;
@@ -30,8 +25,9 @@ export function FooterSignup({
   text,
   label = 'Email address',
   button = 'Subscribe',
+  privacy,
   post,
-}: Pick<FooterSignupSettings, 'title' | 'text' | 'label' | 'button'> & { post?: FooterSignupSettings['send'] }) {
+}: Pick<FooterSignupSettings, 'title' | 'text' | 'label' | 'button'> & { privacy: string; post?: FooterSignupSettings['send'] }) {
   const id = useId();
   const hydrated = useSyncExternalStore(noop, () => true, () => false);
   const [sent, setSent] = useState(false);
@@ -77,6 +73,7 @@ export function FooterSignup({
               {button}
             </button>
           </div>
+          <PrivacyLine href={privacy} />
         </form>
       )}
     </div>

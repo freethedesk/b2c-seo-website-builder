@@ -1,4 +1,3 @@
-// The look check's tap targets, measured in headless Chrome on a 390px page of cases.
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';

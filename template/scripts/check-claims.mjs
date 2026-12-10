@@ -1,26 +1,10 @@
 #!/usr/bin/env node
 /**
- * The mechanical half of the fact check. The claims ledger (claims.json) holds only the claims the owner must settle
- * (a conflict, or one kept on a reading): a claim its source plainly backs gets no entry. Each entry quotes its source
- * word for word, and so does each finding in fact-check.json that names a source: this makes sure the quote is really
- * there in the captured copy of that source, so the evidence behind every change and every question is exact.
- *
- *   claims.json      { "claims": [ { "id": "walk-ins", "claim": "Walk-ins welcome", "source": "<captured page URL> | <name>:<field>",
- *                                    "quote": "Walk-ins are welcome on weekdays.", "pages": ["/", "/contact/"],
- *                                    "verdict": "conflict" | "inferred" } ],
- *                      "confirm": [ { "what": "...", "why": "...", "was"?: "the words the site had, and their page" } ] }
- *   fact-check.json  { "findings": [ { "verdict", "page", "site", "source", "quote", "edits" | "fix" } ] }   (apply-findings.mjs makes the edits)
- *
- * A page's quote may also come from what it shows only through a form or a script: its form's options and buttons
- * (the page's data file, and drawn.json for a form its scripts draw), and a slideshow's captions, kept only in its
- * saved HTML (capture/html/).
- *
- * A site checked in parts (more than 25 pages, `npm run built-text -- --parts 25`) has one fact check a part, each
- * writing claims-<k>.json and fact-check-<k>.json in the same shapes. `--part <k>` checks one part's files. `--merge`
- * folds every part into claims.json, keeping the entries already there (a preview's), and into fact-check.json,
- * which then holds this check's findings; it removes the part files, then checks the result.
- *
- *   node scripts/check-claims.mjs [--project <folder>] [--part <k> | --merge]
+ * The mechanical half of the fact check: every quote in claims.json and fact-check.json (agents/fact-check.md) is
+ * really in the captured copy of its source. A page's quote may also come from what it shows only through a form or a
+ * script (drawn.json, or a slideshow's captions in capture/html/). A privacy page the plan marks `written` is the run's
+ * words, so the whole ledger asks the owner to confirm it. `--merge` folds the parts' files into claims.json and
+ * fact-check.json, keeping earlier entries.
  */
 import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -39,7 +23,8 @@ Every quote in claims.json, and in each finding of fact-check.json that names a 
            fields of a form its scripts draw (drawn.json), and a slideshow's captions (its saved HTML). Case, runs of
            space, curly quotes, dashes and a space before punctuation never decide a match; every other character does.
   claims   each entry has id (once), claim, source, quote and verdict: conflict or inferred (a supported claim has no
-           entry). With any entry, "confirm" is not empty; each of its entries has what and why.
+           entry). With any entry, "confirm" is not empty; each of its entries has what and why. A privacy page
+           plan.json marks "written" has a "confirm" entry that names its path, for the owner to check.
   --part <k>  checks claims-<k>.json and fact-check-<k>.json.
   --merge     folds every part into claims.json (kept entries stay) and fact-check.json, removes the part files, then
               checks the result.`;
@@ -47,7 +32,6 @@ Every quote in claims.json, and in each finding of fact-check.json that names a 
 /** The ledger holds only what the owner must settle. */
 const VERDICTS = ['conflict', 'inferred'];
 
-/** Case, whitespace, curly quotes, dashes and a stray space before punctuation never decide a match. */
 export function normalise(text) {
   return text
     .toLowerCase()
@@ -60,7 +44,6 @@ export function normalise(text) {
     .trim();
 }
 
-/** A slideshow's captions, which its script shows: each `caption` in the page's scripts, and each caption attribute. */
 export function captionsOf(html) {
   const found = [];
   for (const [, value] of html.matchAll(/["']?\bcaption["']?\s*:\s*("(?:[^"\\\n]|\\.)*")/gi)) {
@@ -76,10 +59,6 @@ export function captionsOf(html) {
   return found.map((caption) => text(caption).trim()).filter(Boolean);
 }
 
-/**
- * Everything a captured page says, shared lines included: its data file holds every piece and its form's lines. Then
- * what its scripts show: the fields of a form they draw (drawn.json), and a slideshow's captions (its saved HTML).
- */
 function pageText(capture, file, drawn) {
   const data = join(capture, file.replace(/\.txt$/, '.json'));
   if (!file.startsWith('pages/') || !existsSync(data)) return existsSync(join(capture, file)) ? readFileSync(join(capture, file), 'utf8') : null;
@@ -105,7 +84,6 @@ export function checkClaims(project, { part = null } = {}) {
   const ids = new Set();
   const open = {};
 
-  /** The quote is really in the captured copy of its source: a page, or a named source (capture/<name>.txt). */
   const quoted = (where, source, quote) => {
     const name = index.pages?.[source] ? null : sourceName(source);
     const file = name ? named.get(name) : index.pages?.[source];
@@ -139,10 +117,14 @@ export function checkClaims(project, { part = null } = {}) {
   });
   for (const entry of ledger.confirm ?? []) if (!entry.what || !entry.why) problems.push('a "confirm" entry needs what and why');
   if (Object.keys(open).length && !(ledger.confirm ?? []).length) problems.push('a conflict or an inferred claim needs an entry in "confirm"');
+  // A privacy page written for the site, the original having none, is the owner's to check.
+  const plan = !part && existsSync(join(project, 'plan.json')) ? JSON.parse(readFileSync(join(project, 'plan.json'), 'utf8')) : null;
+  for (const page of (plan?.pages ?? []).filter((entry) => entry.privacy === 'written' && !entry.stub && typeof entry.path === 'string')) {
+    if (!(ledger.confirm ?? []).some((entry) => `${entry.what ?? ''} ${entry.why ?? ''}`.includes(page.path))) problems.push(`the privacy page ${page.path} was written for the site: a "confirm" entry naming ${page.path} asks the owner to check it`);
+  }
   return { problems, claims: ledger.claims?.length ?? 0, confirm: ledger.confirm?.length ?? 0, open };
 }
 
-/** Every part's ledger and findings merged into claims.json and fact-check.json. Null where there are no parts. */
 export function mergeParts(project) {
   const read = (name, fallback) => (existsSync(join(project, name)) ? JSON.parse(readFileSync(join(project, name), 'utf8')) : fallback);
   const files = readdirSync(project).filter((name) => /^(claims|fact-check)-\d+\.json$/.test(name));

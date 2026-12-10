@@ -1,6 +1,6 @@
 /**
- * Saves the images a site uses: the original as served, and a WebP copy no wider than 2400px for the new site.
- * A file is kept only once it has been read as an image, so a page cannot make the capture save anything else.
+ * Saves each image as served and as a WebP copy at most 2400px wide. A file is kept only once read as an image, so a
+ * page can't make the capture save anything else.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { basename, extname, join } from 'node:path';
@@ -52,10 +52,8 @@ const MIRRORS = [
 ];
 
 /**
- * One key for every copy of one picture: its address without the size it was cut to, whatever host, folder or query
- * serves it. A Wix address with its transform (/v1/fill/w_600,h_230/...) is its media file; a query on an image
- * file (?fit=410,460, ?format=1500w) is a resize; the size in the name is cut off. A query on an address that is not
- * an image file names the picture, so it stays.
+ * One key for every copy of one picture, whatever size, host, folder or query serves it. A query on an image file is a
+ * resize; on anything else it names the picture, so it stays.
  */
 export function pictureKey(address) {
   let url;
@@ -136,7 +134,6 @@ export function createImageStore({ dir, originals, known = {} }) {
   }
 
   return {
-    /** The saved file's name for an image address, or null when it could not be fetched or read. */
     async save(address) {
       const url = originalOf(address);
       if (records.has(url)) return records.get(url).file;
@@ -154,7 +151,6 @@ export function createImageStore({ dir, originals, known = {} }) {
       }
       return pending.get(url);
     },
-    /** Several at once, a few at a time. Returns a Map of address to file. */
     async saveAll(urls, concurrency = 4) {
       const files = new Map();
       const queue = [...new Set(urls)];
@@ -168,7 +164,6 @@ export function createImageStore({ dir, originals, known = {} }) {
       );
       return files;
     },
-    /** What was saved for an image address: `{ file, original, width, height }`, or undefined. */
     record: (address) => records.get(originalOf(address)),
     toJSON: () => Object.fromEntries(records),
   };
@@ -178,10 +173,7 @@ const hex = ([r, g, b]) => `#${[r, g, b].map((v) => Math.round(v).toString(16).p
 const distance = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]);
 const luminance = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 
-/**
- * What a logo file is made of: its colours by share, and whether it sits on a light or a dark ground. The palette
- * of the new site starts here (references/style.md). Returns null for a file that cannot be read as an image.
- */
+/** A logo's colours by share, and whether it suits a light or dark ground: the new palette starts here. */
 export async function analyseLogo(bytes) {
   let image;
   try {

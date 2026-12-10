@@ -66,7 +66,6 @@ test('a source is saved with its address and the date it was read, under its own
   const { stdout } = await run('node', [script, `${base}/moved`, '--name', 'trading-act', '--project', work]);
   assert.match(stdout, /legal\/sources\/trading-act\.txt: 8 lines, "Example Trading Act 2020", read \d{4}-\d{2}-\d{2}\. Cite it as "trading-act"/);
   const saved = readFileSync(join(work, 'legal/sources/trading-act.txt'), 'utf8');
-  // The address it settled on, and the one asked for.
   assert.ok(saved.startsWith(`address: ${base}/act\nasked: ${base}/moved\nread: ${today()}\ntitle: Example Trading Act 2020\nvia: fetched\n\nHome\n`), saved);
   assert.match((await run('node', [script, `${base}/act`, '--project', work])).stdout, /legal\/sources\/127-0-0-1-act\.txt/);
   assert.match((await run('node', [script, `${base}/act`, '--name', 'trading-act', '--project', work])).stdout, /trading-act\.txt \(replaced\)/);

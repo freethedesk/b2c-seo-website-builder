@@ -41,7 +41,6 @@ test('a product keeps its choices, prices and stock', () => {
   assert.deepEqual(product.tags, ['acoustic', 'left-handed']);
   assert.deepEqual(product.options, [{ name: 'Finish', values: ['Natural', 'Sunburst'] }]);
   assert.deepEqual(product.price, { min: '899.00', max: '949.00' });
-  // A "was" price equal to the price is not a saving.
   assert.deepEqual(product.compareAt, { min: '999.00', max: '999.00' });
   assert.equal(product.variants[1].compareAt, null);
   assert.equal(product.variants[1].sku, null);

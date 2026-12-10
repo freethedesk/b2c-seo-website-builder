@@ -1,26 +1,8 @@
 #!/usr/bin/env node
 /**
- * Contact sheets of every photo the built site shows, numbered, with a list of each photo's alts and pages: so an alt
- * can be checked against its photo in a few looks, not one file at a time.
- *
- *   node scripts/sheet.mjs [--root <build>] [--out <folder>]     default out/ and .look/sheets/
- *
- *   <folder>/sheet-1.jpg, ...   twelve photos a sheet, each under its number
- *   <folder>/photos.txt         each number's file, the alts it is shown with, and its pages
- *
- *   node scripts/sheet.mjs --capture [--out <folder>]            the original's images, before anything is written
- *
- *   <folder>/sheet-1.jpg, ...   twenty images a sheet (default .look/photo-sheets/)
- *   <folder>/list.txt           each number's file, its size, the original pages it is on and the alt it had there
- *
- * Every size of one picture is one entry, under its largest file: a WordPress `-1024x768`, a Duda `-1920w`, a Webflow
- * `-p-500`, a resize query, a Wix transform. The logo (capture/logo.json's `chosen`, else its `best`) never opens a
- * page, at whatever size a page shows it.
- *
- * An image under 100px on its longer side (an icon, a bullet) is listed and not drawn. Nor is one that is only on
- * pages `--skip <pattern>` matches (a shop's product pages: `--skip "/products/|/collections/"`), which a catalogue
- * of thousands needs. `--placed` leaves out an image that is on no saved page. `--except photos.txt` leaves out the
- * images that file already describes, so a full build after a preview looks only at the new ones.
+ * Contact sheets of every photo the built site shows (with `--capture`, the original's images), numbered, with a list
+ * of each one's alts and pages, so alts are checked in a few looks (`--help`). Every size of one picture is one entry,
+ * under its largest file. The logo never opens a page.
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
@@ -37,7 +19,6 @@ const ROWS = 3;
 const CELL = { width: 360, photo: 270, label: 34 };
 const PHOTO = /^\/(?!_next\/).+\.(webp|png|jpe?g|avif|gif)$/i;
 
-/** Every photo the pages show: its address, the alts it is given and the pages it is on, in the order first met. */
 export function photosOf(pages) {
   const photos = new Map();
   for (const { path, html } of pages) {
@@ -55,7 +36,6 @@ export function photosOf(pages) {
   return [...photos.values()];
 }
 
-/** The list that goes with the sheets: a number for each photo, then its alts and pages. */
 export function listOf(photos) {
   return photos
     .map((photo, at) => {
@@ -71,17 +51,13 @@ const escape = (text) => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&
 export const OPENING_WIDTH = 900;
 
 /**
- * The original's images from the capture: each picture once, with its size, the pages it is on and its alts
- * there. A picture saved at several sizes is one entry, under its largest file, on every page any size is on: sizes
- * are known by their address (pictureKey: any host, query or Wix transform) or by their file's name (fileKey: a
- * WordPress `-1024x768`, a Duda `-1920w`, a Webflow `-p-500`).
- * `opens` is the pages it opened: the first photo at least OPENING_WIDTH wide (its largest size) that comes before
- * the page's second main heading, not hidden, not in the footer, and not the logo. A slider's is its first slide.
- * `logo` is logo.json's logo (logoOf), or its file name: every size of it is the logo.
+ * Each picture once, with its size, pages and alts. Sizes of one picture are known by address (pictureKey) or file name
+ * (fileKey). `opens`: the pages it opens, as the first photo at least OPENING_WIDTH wide before the page's second main
+ * heading, not hidden, not in the footer, not the logo; a slider's is its first slide.
  */
 export function capturedPhotos(images, pages, { logo = null } = {}) {
   const files = new Map();
-  const keys = new Map(); // a picture's key -> the files saved for it
+  const keys = new Map();
   for (const [address, image] of Object.entries(images)) {
     if (!image?.file) continue;
     if (!files.has(image.file)) files.set(image.file, { src: `/${image.file}`, file: image.file, width: image.width ?? 0, height: image.height ?? 0, alts: new Set(), pages: new Set(), opens: new Set() });
@@ -111,7 +87,7 @@ export function capturedPhotos(images, pages, { logo = null } = {}) {
     groups.get(find(file)).push(files.get(file));
   }
   const pictures = [];
-  const pictureOf = new Map(); // any saved size -> its picture
+  const pictureOf = new Map();
   for (const sizes of groups.values()) {
     const large = sizes.reduce((best, photo) => (photo.width * photo.height > best.width * best.height ? photo : best));
     for (const other of sizes) {
@@ -140,14 +116,13 @@ export function capturedPhotos(images, pages, { logo = null } = {}) {
   return pictures;
 }
 
-/** The files a photos.txt already describes: the first field of each line. */
 export function described(text) {
   return new Set(String(text ?? '').split('\n').map((line) => line.split(' | ')[0].trim()).filter((file) => file && !file.startsWith('#')));
 }
 
 /**
- * Which of the original's images go on the sheets: not an icon (`small`), not one only on pages `skip` matches or on
- * no saved page with `placed` (`skipped`), and not one `known` already describes under any of its sizes (`done`).
+ * Not an icon (`small`); not only on pages `skip` matches, or on no saved page with `placed` (`skipped`); not already
+ * described under any of its sizes (`done`).
  */
 export function toDraw(all, { skip = null, placed = false, known = new Set() } = {}) {
   const small = all.filter((photo) => Math.max(photo.width, photo.height) > 0 && Math.max(photo.width, photo.height) < 100);
@@ -157,7 +132,6 @@ export function toDraw(all, { skip = null, placed = false, known = new Set() } =
   return { small, skipped, done, drawn: rest.filter((photo) => !skipped.includes(photo) && !done.includes(photo)) };
 }
 
-/** The list that goes with the capture's sheets. `drawn` numbers the images on the sheets; the rest are too small. */
 export function capturedList(drawn, small, skipped = [], total = 0, done = 0) {
   const path = (address) => {
     try {
@@ -186,7 +160,6 @@ export function capturedList(drawn, small, skipped = [], total = 0, done = 0) {
   return lines.join('\n');
 }
 
-/** One numbered sheet of `photos` (each `src` a path under `root`), written to `file`. */
 export async function sheet(photos, first, root, file, grid = { columns: COLUMNS, cell: CELL }) {
   const { columns: COLUMNS, cell: CELL } = grid;
   const height = CELL.photo + CELL.label;

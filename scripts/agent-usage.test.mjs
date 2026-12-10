@@ -10,7 +10,6 @@ const script = join(dirname(fileURLToPath(import.meta.url)), 'agent-usage.mjs');
 const work = mkdtempSync(join(tmpdir(), 'agent-usage-'));
 after(() => rmSync(work, { recursive: true, force: true }));
 
-/** Runs the hook as Claude Code does: the input on stdin. Resolves with its exit code and what it printed. */
 function hook(input) {
   return new Promise((done) => {
     const child = spawn('node', [script], { cwd: work });
@@ -22,7 +21,6 @@ function hook(input) {
   });
 }
 
-/** A project with a run under way (or none), and an agent transcript whose prompt names the project. */
 function setUp(name, { run = true } = {}) {
   const project = join(work, name);
   mkdirSync(project, { recursive: true });
@@ -32,7 +30,7 @@ function setUp(name, { run = true } = {}) {
   const usage = { input_tokens: 2, cache_creation_input_tokens: 1000, cache_read_input_tokens: 20000, output_tokens: 300 };
   const lines = [
     { type: 'user', isSidechain: true, agentId: 'a1', cwd: work, message: { role: 'user', content: `Your instructions are agents/write.md. The project folder is:\n\n  ${project}\n\nWrite batch 1.` }, timestamp: '2026-12-08T01:10:00.000Z' },
-    // One reply written as two lines (two content blocks): counted once.
+    // One reply split over two lines (two content blocks): counted once.
     reply('msg_1', '2026-12-08T01:10:05.000Z', usage),
     reply('msg_1', '2026-12-08T01:10:05.100Z', usage),
     { type: 'user', isSidechain: true, agentId: 'a1', message: { role: 'user', content: [{ type: 'tool_result', content: 'ok' }] }, timestamp: '2026-12-08T01:11:00.000Z' },
@@ -44,7 +42,7 @@ function setUp(name, { run = true } = {}) {
 
 const input = (transcript, extra = {}) => ({
   session_id: 's1', transcript_path: join(work, 'main.jsonl'), cwd: work, hook_event_name: 'SubagentStop', stop_hook_active: false,
-  agent_id: 'a1', agent_type: 'seo-website-redesign:write', agent_transcript_path: transcript, last_assistant_message: 'Done.', ...extra,
+  agent_id: 'a1', agent_type: 'b2c-seo-website-builder:write', agent_transcript_path: transcript, last_assistant_message: 'Done.', ...extra,
 });
 
 test("an agent's line: each reply once, its times, its model and the main session's transcript", async () => {
@@ -67,7 +65,6 @@ test('an agent from outside the plugin, a project with no run.json and bad input
   assert.deepEqual(await hook(input(none.transcript)), { code: 0, printed: '' });
   assert.ok(!existsSync(join(none.project, 'run-agents.jsonl')));
 
-  // A finished run takes no more lines.
   const finished = setUp('site-d');
   writeFileSync(join(finished.project, 'run.json'), JSON.stringify({ runs: [{ kind: 'preview', started: '2026-12-08T01:00:00.000Z', finished: '2026-12-08T02:00:00.000Z', steps: [] }] }));
   assert.deepEqual(await hook(input(finished.transcript)), { code: 0, printed: '' });
@@ -88,14 +85,14 @@ test('agents that stop at the same moment each get their own line', async () => 
 test("a resumed agent's second line keeps the spans it worked, without the wait between", async () => {
   const { project, transcript } = setUp('site-f');
   await hook(input(transcript));
-  // Resumed ten minutes after it stopped, it works for two more.
+  // Resumed ten minutes after it stopped, then two more minutes of work.
   const more = [
     { type: 'user', isSidechain: true, agentId: 'a1', message: { role: 'user', content: 'Check the pages that changed.' }, timestamp: '2026-12-08T01:26:00.000Z' },
     { type: 'assistant', isSidechain: true, agentId: 'a1', message: { id: 'msg_3', model: 'claude-opus-5-5', usage: { output_tokens: 50 } }, timestamp: '2026-12-08T01:28:00.000Z' },
   ];
   appendFileSync(transcript, `${more.map((line) => JSON.stringify(line)).join('\n')}\n`);
   await hook(input(transcript));
-  await hook(input(transcript)); // stopped again with nothing new: the spans carry over
+  await hook(input(transcript));
   const lines = readFileSync(join(project, 'run-agents.jsonl'), 'utf8').trim().split('\n').map((line) => JSON.parse(line));
   assert.equal(lines[0].spans, undefined, 'one span needs no list');
   for (const line of lines.slice(1)) {

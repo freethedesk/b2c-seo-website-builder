@@ -7,17 +7,11 @@ import { Kicker } from '@/components/site/Kicker';
 import { Icon } from '@/components/site/icons';
 import { cn } from '@/lib/utils';
 
-/**
- * The page sections every site builds from. Each is plain layout over semantic tokens, so a site's theme.css
- * re-colours it and no section takes a className.
- */
+/** Plain layout over semantic tokens: a site's theme.css re-colours it, and no section takes a className. */
 
 export type Band = 'page' | 'muted' | 'tint' | 'dark';
 
-/**
- * The heading face for a label set in a heading's style (a `p`, not an h2 or h3): base.css gives h1 to h4 the
- * `--font-heading` face, so a label that looks like a heading takes it here.
- */
+/** base.css gives h1 to h4 the heading face, so a label styled as a heading takes it here. */
 export const HEADING_FACE = '[font-family:var(--font-heading)]';
 
 const BAND: Record<Band, string> = {
@@ -27,7 +21,6 @@ const BAND: Record<Band, string> = {
   dark: 'bg-surface-dark text-text-on-dark',
 };
 
-/** A full-width band with the page rail inside. */
 export function Section({ band = 'page', id, children }: { band?: Band; id?: string; children: ReactNode }) {
   return (
     <section id={id} className={cn('py-section', BAND[band])}>
@@ -36,7 +29,6 @@ export function Section({ band = 'page', id, children }: { band?: Band; id?: str
   );
 }
 
-/** Eyebrow, heading and standfirst at the top of a section. */
 export function SectionHeading({
   eyebrow,
   title,
@@ -52,10 +44,7 @@ export function SectionHeading({
   onDark?: boolean;
   center?: boolean;
   action?: ReactNode;
-  /**
-   * False sets the title as a label (a `p` in the h2's look and face) rather than an h2: for a block repeated on every
-   * page of a template (the related block), whose title as a heading would blur what the page is about. Default: h2.
-   */
+  /** False: the title as a label, for a block repeated on every page of a template. */
   heading?: boolean;
 }) {
   const Title = heading ? 'h2' : 'p';
@@ -120,7 +109,6 @@ export function ButtonRow({ buttons, center = false }: { buttons: ButtonLink[]; 
   );
 }
 
-/** A list of short reassurances, each with a tick. */
 export function TickList({ items, onDark = false }: { items: string[]; onDark?: boolean }) {
   return (
     <ul className="m-0 grid list-none gap-xs p-0">
@@ -134,7 +122,6 @@ export function TickList({ items, onDark = false }: { items: string[]; onDark?: 
   );
 }
 
-/** The home page's opening: copy and buttons beside the business's own best photo. */
 export function Hero({
   eyebrow,
   title,
@@ -218,7 +205,6 @@ export interface Card {
   imageAlt: string;
 }
 
-/** Photo cards linking to pages: services, articles. */
 export function CardGrid({ cards, linkLabel = 'Learn more', fit = 'cover' }: { cards: Card[]; linkLabel?: string; fit?: 'cover' | 'contain' }) {
   return (
     <div className="grid gap-l sm:grid-cols-2 lg:grid-cols-3">
@@ -269,7 +255,6 @@ export function DarkTiles({ tiles }: { tiles: Card[] }) {
   );
 }
 
-/** A photo beside copy; `reverse` puts the photo on the right. */
 export function SplitFeature({
   image,
   children,
@@ -292,7 +277,6 @@ export function SplitFeature({
   );
 }
 
-/** Numbered steps: "your first visit". Three across on a desktop, or `columns={4}` for four steps in one row. */
 export function StepList({ steps, columns = 3 }: { steps: { title: string; text: string }[]; columns?: 3 | 4 }) {
   return (
     <ol className={cn('m-0 grid list-none gap-l p-0', columns === 4 ? 'sm:grid-cols-2 lg:grid-cols-4' : 'lg:grid-cols-3')}>
@@ -309,7 +293,6 @@ export function StepList({ steps, columns = 3 }: { steps: { title: string; text:
   );
 }
 
-/** Prices as cards; `feature` outlines the one to look at first. */
 export function PriceCards({ prices }: { prices: { name: string; price: string; note?: string; saving?: string; feature?: boolean }[] }) {
   return (
     <div className="grid gap-s sm:grid-cols-3">
@@ -339,7 +322,6 @@ export interface Person {
   note?: string;
 }
 
-/** Portraits with names and roles; a person with an `href` links to their page. */
 export function PersonGrid({ people, size = 'm' }: { people: Person[]; size?: 's' | 'm' }) {
   return (
     <div className={cn('grid gap-l', size === 'm' ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5' : 'grid-cols-2 sm:grid-cols-4 lg:grid-cols-6')}>

@@ -1,7 +1,6 @@
 /**
- * The facts a site states about its business, in one object (`src/content/business.ts`). Every
- * library component reads its phone, hours, address and booking link from here, so a fact cannot differ between
- * two places on one site. Every value comes from the business's own site, as captured by the pipeline.
+ * A site's facts about its business, in one object (src/content/business.ts): every component reads them here, so a
+ * fact can't differ between two places. Every value comes from the business's own words.
  */
 
 import { siteHref } from '@/lib/paths';
@@ -17,10 +16,7 @@ export interface OpeningHours {
   closes?: string;
   /** As a person reads it: "7am – 7pm", or "Closed". */
   label: string;
-  /**
-   * Open by appointment, with no set times ("Saturday: By Appointment Only"): no `opens`/`closes`, and OpenNow never
-   * calls the day closed. Absent: a row with no times is a closed day.
-   */
+  /** By appointment, no set times: OpenNow never calls the day closed. Absent: a row with no times is a closed day. */
   appointment?: boolean;
 }
 
@@ -29,65 +25,56 @@ export interface Review {
   /** As Google shows it: "a month ago". */
   date: string;
   text: string;
-  /**
-   * The pages this review is about, by path: the service or the product category it names. Decided by reading the
-   * review, never by a keyword. A review about the business or its people in general has none.
-   */
+  /** The pages it is about, by path, decided by reading the review, never by keyword. None for a general review. */
   about?: string[];
 }
 
-/** Real five-star Google reviews, verbatim. Only the rating and count the display rules allow are ever shown. */
+/** Real five-star Google reviews, verbatim. The rating and count show only where the display rules allow. */
 export interface Reviews {
   rating: number;
   count: number;
-  /** All the business's reviews on Google: every carousel links here. */
+  /** All its reviews on Google: every carousel links here. */
   url: string;
-  /** Newest first, as collected. More than one carousel holds: each page shows its own twelve (lib/reviews.ts). */
+  /** Newest first. Each page shows its own twelve (lib/reviews.ts). */
   fiveStar: Review[];
 }
 
 export interface Business {
   slug: string;
   name: string;
-  /** The live site, for the canonical URL and structured data. */
+  /** The live site: canonical URL and structured data. */
   url: string;
   phone: string;
   phoneHref: string;
   /**
-   * A business with more than one line, each labelled as its site labels it ("Sales", "Service"): the footer and the
-   * enquiry band list them all. `phone` stays the one number the single call buttons use (hero, call panel). A line
-   * with `header: true` is one the original shows in its header: with two or more, the header shows each with its
-   * label on a desktop, and on a phone Call (in the header and the bottom bar) opens a list of them (`CallMenu`).
-   * Absent: `phone` alone, unlabelled.
+   * Labelled lines ("Sales", "Service"), all listed in the footer and the enquiry band; `phone` stays the one the
+   * single call buttons use. With two or more `header: true` lines, a desktop header shows each and a phone's Call
+   * opens a list (`CallMenu`). Absent: `phone` alone.
    */
   phones?: PhoneLine[];
   email?: string;
   /**
-   * The licence and registration numbers the original shows ("EC1234", "PL 5678", "BRN: 4321"), each as it writes
-   * it: the footer lists them under the contact details, and the trust line (`services.kicker`) may name one. A
-   * number the capture lacks is left out, never guessed. Absent: none.
+   * Licence numbers as the original writes them ("EC1234", "BRN: 4321"): listed in the footer, and the trust line
+   * (`services.kicker`) may name one. Never guessed.
    */
   licences?: Licence[];
   /**
-   * The business's own booking system, linked and never copied; or, with no booking system, a page of the site
-   * (`/contact/`), written as the live site's path. Components read it through `bookingLink`.
+   * The business's own booking system, linked, never copied; with none, a page of the site (`/contact/`). Read it
+   * through `bookingLink`.
    */
   bookingUrl?: string;
   /**
-   * What the booking link is called and which button leads, when not "Book online" first: a trade's enquiry form is
-   * "Get a Free Quote" (icon `quote`), and with `callFirst` Call is the filled button and the form the outlined one.
-   * Absent: "Book online" with a calendar, booking first. A business customers walk into without
-   * arranging anything, and that takes no bookings, leads with its address ("Visit the store", directions, the map
-   * pin `pin`, `barLabel: 'Directions'`). `barLabel` is a shorter label for the phone's bottom bar alone, where half a
-   * phone's width takes about 14 characters beside the icon ("Book a design consultation" runs off the screen;
-   * "Consultation" fits); absent, the bar says `label`.
+   * The booking link's words and which button leads. Absent: "Book online" (calendar), booking first. A trade's form is
+   * "Get a Free Quote" (`quote`); `callFirst` fills Call and outlines the form. A walk-in business with no bookings
+   * leads with its address (`pin`, `barLabel: 'Directions'`). `barLabel`: a shorter label for the phone's bottom bar,
+   * about 14 characters at most; absent, `label`.
    */
   bookingAction?: { label: string; icon: 'calendar' | 'quote' | 'pin'; callFirst?: boolean; barLabel?: string };
   /** The main location's address: the info bar, the footer and the map block show it. */
   address: Address;
   /**
-   * Every location, the main one included, where the business has more than one (`Location`): the contact block
-   * lists them all, and the business markup gives one entry for each. Absent: the one `address`.
+   * Every location, the main one included, where there are several: the contact block lists them all, and the business
+   * markup gives each an entry. Absent: `address` alone.
    */
   locations?: Location[];
   geo?: { lat: number; lng: number };
@@ -100,36 +87,50 @@ export interface Business {
   /** schema.org type for the business: `Physiotherapy`, `AutoRepair`, `Plumber`, or `LocalBusiness`. */
   schemaType: string;
   /**
-   * An AHPRA-registered health profession (physio, chiro, osteo, dental, medical, psychology, podiatry, optometry,
-   * OT, pharmacy, Chinese medicine, nursing). National Law s133 bans testimonials in its advertising, its own site
-   * included, so a regulated site shows no reviews and no rating.
+   * An AHPRA-registered health profession (physio, chiro, osteo, dental, medical, psychology, podiatry, optometry, OT,
+   * pharmacy, Chinese medicine, nursing): National Law s133 bans testimonials in its advertising, so no reviews or
+   * rating.
    */
   regulatedHealth: boolean;
   reviews?: Reviews;
   /**
-   * The live site's own enquiry form, field for field (labels as it has them, capitalisation tidied), which the site
-   * shows at the foot of its service pages and on its contact page (`EnquiryBand`, `EnquiryCard`). It sends nothing:
-   * a submit says it could not send. Absent: no form.
+   * The live site's enquiry form, field for field (`EnquiryBand`, `EnquiryCard`), on the service pages and the contact
+   * page. It sends only in live mode with `live.forms`. Absent: no form.
    */
   enquiryForm?: EnquiryFormSettings;
   /**
-   * The original site's chat, kept (`ChatButton`): `provider` names its service as the inventory's `addons` does
-   * ("Shopify Inbox"), `label` is the original button's words (default "Chat with us"), `greeting` the original's
-   * opening message, word for word, where the capture has it, and `script` the address the original loads it from,
-   * for going live. Until then the window works but sends nothing: a message is marked "Not sent", with the phone and
-   * email. Absent: no chat.
+   * The privacy page's path: the plan's page marked `privacy` (a stub in a preview). Every form asking for a visitor's
+   * details links it (`PrivacyLine`), and the footer does where its columns don't.
+   */
+  privacy: string;
+  /**
+   * The original's chat, kept (`ChatButton`): `provider` as the inventory's `addons` names it, `label` the button's
+   * words (default "Chat with us"), `greeting` its opening message word for word, `script` where it loads from.
+   * Until live, a message is marked "Not sent", with the phone and email. Absent: no chat.
    */
   chat?: { provider: string; label?: string; greeting?: string; script?: string };
-  /**
-   * The switches for the real site. Absent: a preview that measures nothing. Nothing secret goes here: every value
-   * ends up in the pages.
-   */
+  /** The switches for the real site. Absent: a preview that measures nothing. Nothing secret: every value is public. */
   live?: {
     /**
-     * The GA4 measurement ID ("G-XXXXXXXXXX"), a public value. Set: every page loads Google's tag and sends the
-     * events in docs/components.md, "Measuring". It is its own switch: a preview may measure, to test the events.
+     * The GA4 ID ("G-XXXXXXXXXX"): every page loads Google's tag and sends the events in docs/components.md,
+     * "Measuring". Its own switch: a preview may measure, to test the events.
      */
     analyticsId?: string;
+    /**
+     * `'live'` (lib/live.ts): noindex comes off all but private pages, the Search Console tag goes in, and robots.txt
+     * allows crawling. The build refuses it while `url` isn't the real address, a form lacks `forms`, a sign-up box
+     * lacks `footer.signup.send`, or a page is still "not built yet". Absent or `'preview'`: noindex everywhere,
+     * robots.txt blocks all. It changes what is built, not where it is published.
+     */
+    mode?: 'preview' | 'live';
+    /** The `content` of Google's site-verification meta tag (Search Console's HTML-tag method). Live mode only. */
+    searchConsole?: string;
+    /**
+     * Where the enquiry form sends in live mode (worker/enquiry.ts): `to` the business's inbox; `from` an address on a
+     * domain verified in the Resend account whose key is on the host (`RESEND_API_KEY`). Replies go to the visitor. The
+     * sign-up box needs nothing here (`footer.signup.send`).
+     */
+    forms?: { to: string; from: string };
   };
 }
 
@@ -141,7 +142,7 @@ export interface Address {
   note?: string;
 }
 
-/** One of a business's locations, as its site gives it. Its phone and hours, where absent, are the business's own. */
+/** One location as its site gives it. Its phone and hours, where absent, are the business's. */
 export interface Location {
   /** What the business calls it: "Fremantle", "Head office". */
   name: string;
@@ -170,54 +171,42 @@ export interface PhoneLine {
   /** The original shows this number in its header. */
   header?: boolean;
   /**
-   * What the line is for, where a business has a call line and a text-only line (an `sms:` href): the enquiry band
-   * then says "Call 0491 570 158" and "Text 0491 570 159" rather than "Call <label> <number>". Absent: a call line
-   * named by its label, as before.
+   * Where there's a call line and a text-only line (an `sms:` href): the enquiry band then says "Call …" and "Text …"
+   * rather than "Call <label> <number>". Absent: a call line named by its label.
    */
   kind?: 'call' | 'text';
 }
 
-/** Every number to list where there is room: the labelled lines when the business has them, else its one phone. */
 export function phoneLines(business: Business): { label?: string; number: string; href: string }[] {
   return business.phones?.length ? business.phones : [{ number: business.phone, href: business.phoneHref }];
 }
 
-/** The numbers the header shows, each labelled, where the original shows two or more there; else none (Call alone). */
 export function headerLines(business: Business): PhoneLine[] {
   const lines = business.phones?.filter((line) => line.header) ?? [];
   return lines.length > 1 ? lines : [];
 }
 
 /**
- * One field of an enquiry form. A `half` field sits beside the next `half` field on a wide screen. `radio` is a group
- * of one choice and `checkboxes` a group of any number, each drawn as a fieldset with the label as its legend; a
- * required `checkboxes` group needs at least one ticked.
+ * A `half` field sits beside the next `half` on a wide screen. `radio` and `checkboxes` are fieldsets with the label as
+ * legend; a required `checkboxes` group needs one ticked.
  */
 export interface EnquiryField {
   name: string;
   /** A `checkbox`'s label may link a page, as Markdown: `I agree to the [terms](/terms/)`. */
   label: string;
   /**
-   * `datetime`: a date and a time in one native picker (`datetime-local`), for a live form that asks for both.
-   * `file`: a native file picker, for a live form that takes plans or photos; the preview uploads nothing (its submit
-   * note already says nothing was sent). `date` and `time`: the native pickers, for a live form that asks for one
-   * alone (EnquiryForm passes the type straight to the input).
+   * `datetime`, `date`, `time` and `file` are native pickers (`datetime-local` for both), for a live form that asks for
+   * them; a preview uploads nothing.
    */
   type: 'text' | 'email' | 'tel' | 'textarea' | 'checkbox' | 'select' | 'radio' | 'checkboxes' | 'datetime' | 'file' | 'date' | 'time';
   /** A `file` field's accepted types, as the input's `accept` ("image/*,.pdf"). */
   accept?: string;
   /** A `file` field's most files, where the live form takes several ("up to five photos"). Default 1. */
   max?: number;
-  /**
-   * One line under the field, in the live form's own words where it has them ("Plans or photos"). It may link a page,
-   * as Markdown. Not the place for a paragraph the live form shows only when asked: that goes on the page it links.
-   */
+  /** One line under the field, in the live form's words; may link a page, as Markdown. Never a paragraph. */
   hint?: string;
   required?: boolean;
-  /**
-   * The choices of a `select`, `radio` or `checkboxes` field, in the order shown, each its own value. A select opens on
-   * a blank "Choose one"; a radio group starts with none picked.
-   */
+  /** For `select`, `radio` and `checkboxes`, in order, each its own value. A select opens on a blank "Choose one". */
   options?: string[];
   /** The browser's autofill hint: `name`, `given-name`, `family-name`, `email`, `tel`. */
   autoComplete?: string;
@@ -230,24 +219,17 @@ export interface EnquiryFormSettings {
   fields: EnquiryField[];
   /** The live form's button, as it words it: "Send", "Contact now". */
   submitLabel: string;
-  /**
-   * The note shown after a submit, in place of the default "On the live site this message goes straight to <name>":
-   * for a business whose live site has no form, so the note does not claim one. Absent: the default.
-   */
+  /** Replaces the default "On the live site this message goes straight to <name>" where the live site has no form. */
   sentNote?: string;
 }
 
-/**
- * Where the booking link goes and how it opens: the business's own system (`https://...`) in a new tab; a page of the
- * site itself (`/contact/`, for a business with no booking system) in the same tab.
- */
+/** An outside system opens in a new tab; a page of the site in the same tab. */
 export function bookingLink(business: Business): { href: string; external: boolean } | undefined {
   const url = business.bookingUrl;
   if (!url) return undefined;
   return url.startsWith('/') ? { href: siteHref(business.slug, url), external: false } : { href: url, external: true };
 }
 
-/** The booking link's words, icon and place: "Book online" with a calendar, first, unless the business names its own. */
 export function bookingAction(business: Business): { label: string; icon: 'calendar' | 'quote' | 'pin'; callFirst: boolean } {
   return {
     label: business.bookingAction?.label ?? 'Book online',

@@ -8,12 +8,8 @@ import { siteHref } from '@/lib/paths';
 import { cn } from '@/lib/utils';
 
 /**
- * The pages a reader goes to next, at the foot of a content page, above its enquiry band or closing band: a kicker, a
- * heading naming what the links are, and three or four picture cards (each page's own photo, title and line). The
- * block's pages come from the site's plan (`relatedFor`, lib/related.ts); it is drawn in the site's own tokens.
- * Pictures show only when every card has one: a row of photo cards beside a bare one leaves the bare one a tall empty
- * box, so a block with a page that has no photo of its own is all words. On a phone each card is a row, the photo beside
- * the words, so four cards take about a screen rather than four.
+ * Pictures show only when every card has one: a bare card beside photo cards is a tall empty box. On a phone each card
+ * is a row, photo beside words, so four cards take about a screen.
  */
 export function RelatedPages({
   slug,
@@ -24,10 +20,7 @@ export function RelatedPages({
   slug: string;
   block: RelatedBlock;
   band?: Band;
-  /**
-   * False sets the block's title and its card titles as labels (`p` in the heading look) rather than an h2 and h3s:
-   * the block closes every content page and its pinned cards repeat on nearly every one. Default: headings.
-   */
+  /** False: titles as labels, not h2 and h3s, as the block closes every content page and its pinned cards repeat. */
   heading?: boolean;
 }) {
   if (!block.pages.length) return null;

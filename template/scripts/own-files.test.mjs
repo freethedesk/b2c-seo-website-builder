@@ -1,4 +1,3 @@
-// The business's own logo and photos, brought into the capture from a folder, and the logo checked.
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -53,7 +52,6 @@ test('the photos become WebP files in the capture and the logo its best guess, a
   await bringIn(folder, capture, { logo: 'logo.png' });
   assert.deepEqual(JSON.parse(readFileSync(join(capture, 'logo.json'), 'utf8')).chosen.file, 'logo.png', 'one named with --logo is the logo');
   assert.ok(existsSync(join(capture, 'images', 'kitchen-job-2.webp')));
-  // Run again, nothing is brought in twice.
   assert.deepEqual((await bringIn(folder, capture)).saved, []);
   assert.equal(Object.keys(JSON.parse(readFileSync(join(capture, 'images.json'), 'utf8'))).length, 3);
 });

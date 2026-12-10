@@ -130,7 +130,6 @@ test('read again over more pages, every entry keeps its position, so the plan\'s
   assert.deepEqual(now.forms.map((form) => form.fields.map((field) => field.name)), [['name', 'email', 'job', 'suburb', 'message'], ['suburb', 'phone', 'job']]);
   assert.equal(buildInventory([quote(`${site}quote/`), ...pages()], { site }).forms[0].fields[0].name, 'suburb', 'without the earlier inventory the order would change');
   assert.equal(now.addons.map((entry) => entry.name).at(-1), 'widgets.unknown-vendor.test', 'a new add-on goes at the end');
-  // An entry no longer found keeps its place.
   const gone = keepPositions({ maps: [{ url: 'https://maps.example/old' }] }, buildInventory(pages(), { site }));
   assert.deepEqual(gone.maps.map((entry) => [entry.url.slice(0, 30), entry.gone ?? false]), [['https://maps.example/old', true], ['https://www.google.com/maps/em', false]]);
 });
@@ -199,7 +198,6 @@ test("a licence or registration number is read as the page writes it, with the b
   const read = (...lines) => findLicences(lines).map(({ number, label, as_written: written }) => [number, label, written]);
   assert.deepEqual(read('We hold Electrical Contractor Licence EC1234'), [['EC1234', 'Electrical Contractor Licence', 'Electrical Contractor Licence EC1234']]);
   assert.deepEqual(read('Plumbing licence PL 5678 | Gas licence GF 012345'), [['PL 5678', 'Plumbing licence', 'Plumbing licence PL 5678'], ['GF 012345', 'Gas licence', 'Gas licence GF 012345']]);
-  // A label and its number in two pieces of text ("BRN:" in bold) are one.
   assert.deepEqual(read('BRN:', '4321'), [['4321', 'BRN', 'BRN: 4321']]);
   assert.deepEqual(read("Painter's Registration: 1111", 'QBCC Licence No. 1234567', 'VBA registration DB-U 12345'), [
     ['1111', "Painter's Registration", "Painter's Registration: 1111"],
@@ -207,8 +205,23 @@ test("a licence or registration number is read as the page writes it, with the b
     ['DB-U 12345', 'VBA registration', 'VBA registration DB-U 12345'],
   ]);
   assert.deepEqual(read('(ABN 12345678901, dealer licence MD12345, repairer licence MRB6789)'), [['MD12345', 'dealer licence', 'dealer licence MD12345'], ['MRB6789', 'repairer licence', 'repairer licence MRB6789']]);
-  // With no word for it, a trade's own prefix is a licence, unlabelled, and the words around it are kept to check.
   assert.deepEqual(read('Electrical Contractors EC5555 — Est. 1990'), [['EC5555', undefined, 'Electrical Contractors EC5555 — Est. 1990']]);
-  // Prices, phone numbers, years, business numbers and the word in passing are none.
   assert.deepEqual(read('No motorcycle licence required $3,890', 'registered and insured. Call 0412 345 678', 'Registered since 1998', 'Licence 2019', 'ABN: 12 345 678 901', 'WA Licence Guide', '1300 123 456'), []);
+});
+
+test("a form's spam traps are never read as fields, however the original hides them", () => {
+  // Gravity Forms' honeypot as a real site served it: an ordinary label, hidden by the plugin's stylesheet.
+  const page = readHtml(frame('Contact', `<h1>Contact us</h1><form action="/contact/"><ul>
+    <li class="gfield gfield--type-honeypot gform_validation_container"><label for="input_1_10">Instagram</label><div class="ginput_container"><input name="input_10" id="input_1_10" type="text" autocomplete="new-password"></div><div class="gfield_description">This field is for validation purposes and should be left unchanged.</div></li>
+    <li class="gfield"><label for="input_1_1">Full Name</label><div class="ginput_container"><input name="input_1" id="input_1_1" type="text" aria-required="true"></div></li>
+    <li class="gfield"><label for="input_1_2">Email</label><div class="ginput_container"><input name="input_2" id="input_1_2" type="email"></div></li>
+    <li><label>Company <input name="company" type="text" tabindex="-1" autocomplete="off"></label></li>
+    <p class="hidden"><label>Don't fill this out: <input name="bot-field"></label></p>
+    <div class="elementor-field-group elementor-field-type-honeypot"><input name="form_fields[field_1]" type="text"></div>
+    <input type="text" name="_gotcha"><input type="text" name="website">
+    <li class="gfield"><label for="site">Website</label><input name="website" id="site" type="url"></li>
+    <li class="gfield"><label for="q">Question</label><textarea name="input_5" id="q"></textarea></li>
+    <li class="gfield"><label><input type="checkbox" name="agree" class="hidden"> I agree</label></li>
+    <button type="submit">Send</button></ul></form>`), `${site}contact/`);
+  assert.deepEqual(page.forms[0].fields.map((field) => field.label), ['Full Name', 'Email', 'Website', 'Question', 'I agree']);
 });

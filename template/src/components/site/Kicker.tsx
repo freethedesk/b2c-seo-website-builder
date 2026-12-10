@@ -2,11 +2,7 @@ import type { ReactNode } from 'react';
 
 import { cn } from '@/lib/utils';
 
-/**
- * The small uppercase label over a section heading, with a marker in the brand's accent before it. The marker's size
- * and corner are theme settings (`--site-marker-size`, `--site-marker-radius`), so a brand whose logo carries a
- * square gets a square. The shell's Eyebrow has no such marker; the library uses this one.
- */
+/** The marker's size and corner are theme settings, so a brand whose logo carries a square gets a square. */
 export function Kicker({ children, onDark = false }: { children: ReactNode; onDark?: boolean }) {
   return (
     <p

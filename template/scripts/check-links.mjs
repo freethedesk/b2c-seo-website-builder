@@ -1,15 +1,8 @@
 #!/usr/bin/env node
 /**
- * Every internal href and src in the built site resolves to a file in `out/`, and every old address in
- * src/content/redirects.json goes to a page that exists. A link to the original site's own address is counted: in a
- * preview (plan.json `preview`) no click leaves for the site it previews, so one fails the check. A link to any
- * other site must carry rel="nofollow": one without it fails. Run after `npm run build`.
- *
- * Section links too: every link to a section (`#prices` on the same page, `/services/#landscaping` on another, and
- * an old address redirected to one) must find an element with that id on that page, and no page may give one id to
- * two elements (a link to it lands on the first).
- *
- *   node scripts/check-links.mjs [--root <build>]     default out/
+ * Checks the build (`out/`): every internal href and src resolves, every redirect goes to a page that exists, every
+ * section link finds its id and no page repeats one, outside links carry rel="nofollow", a preview never links the
+ * site it previews, and the privacy page is linked from every footer and every form asking for a visitor's details.
  */
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
@@ -26,7 +19,7 @@ const decode = (value) => {
   }
 };
 
-/** Every id on a page, with how many elements carry it. An `<a name>` is a place a link can land too. */
+/** An `<a name>` is a place a link can land too. */
 export function idsOf(html) {
   const ids = new Map();
   for (const [, id] of markup(html).matchAll(/<[a-zA-Z][^>]*?\sid="([^"]*)"/g)) {
@@ -37,7 +30,7 @@ export function idsOf(html) {
   return ids;
 }
 
-/** The section links on a page: `{ path, id }`, `path` empty for the page itself. `#`, `#top` and text links are none. */
+/** `{ path, id }`, `path` empty for the page itself. `#`, `#top` and text links are none. */
 export function sectionLinks(html) {
   const links = [];
   for (const [, href] of markup(html).matchAll(/<a\b[^>]*?\shref="([^"]*#[^"]*)"/g)) {
@@ -50,7 +43,16 @@ export function sectionLinks(html) {
   return links;
 }
 
-/** The page a path is in the build: its index.html, or a kept `.html` file; null for a file that is not a page. */
+export function linksTo(html, path) {
+  const bare = path.split('#')[0].replace(/\/+$/, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`<a\\b[^>]*?\\shref="${bare}/?(#[^"]*)?"`).test(markup(html));
+}
+
+export function formsWithoutPrivacy(html, path) {
+  const DETAILS = /<textarea\b|<input\b[^>]*\stype="(email|tel)"|autocomplete="(name|given-name|family-name|email|tel)"/i;
+  return [...markup(html).matchAll(/<form\b[\s\S]*?<\/form>/gi)].filter(([form]) => !/\srole="search"/.test(form) && DETAILS.test(form) && !linksTo(form, path)).length;
+}
+
 export function pageFile(root, path) {
   const target = join(root, decode(path));
   if (existsSync(target) && statSync(target).isFile()) return /\.html?$/i.test(target) ? target : null;
@@ -68,7 +70,9 @@ Fails:
   - a link to a section (#prices, /services/#gas, or an old address redirected to one) whose page has no such id;
   - one id on two elements of a page;
   - in a preview (plan.json "preview"), a link to the site it previews;
-  - a link to any other site without rel="nofollow".`);
+  - a link to any other site without rel="nofollow";
+  - with a privacy page in plan.json (the page marked "privacy"): a page with a footer that does not link it, or a
+    form asking for a visitor's details (email, phone, a message) with no link to it inside.`);
     process.exit(0);
   }
   const rootAt = process.argv.indexOf('--root');
@@ -90,9 +94,10 @@ Fails:
   const PLAN = resolve(fileURLToPath(new URL('../plan.json', import.meta.url)));
   const plan = existsSync(PLAN) ? JSON.parse(readFileSync(PLAN, 'utf8')) : {};
   const original = plan.site ? host(plan.site) : '';
+  const privacy = (plan.pages ?? []).find((page) => page.privacy && typeof page.path === 'string')?.path;
+  const unlinked = [];
   const leaving = new Map();
   const followed = new Map();
-  /** Each page's ids, read once. */
   const idCache = new Map();
   const idsAt = (file) => {
     if (!idCache.has(file)) idCache.set(file, idsOf(readFileSync(file, 'utf8')));
@@ -116,7 +121,6 @@ Fails:
       const ok = existsSync(target) && (statSync(target).isFile() || existsSync(join(target, 'index.html')));
       if (!ok) broken.set(url, [...(broken.get(url) ?? []), relative(ROOT, page)]);
     }
-    // Section links: the page they go to (this one, or another page of the build) has an element with the id.
     for (const { path, id } of sectionLinks(html)) {
       if (path && !path.startsWith('/')) continue;
       const target = path ? pageFile(ROOT, path) : page;
@@ -125,10 +129,12 @@ Fails:
       const key = `${path || shown(page)}#${id}`;
       noSection.set(key, [...(noSection.get(key) ?? []), shown(page)]);
     }
+    if (privacy && /<footer\b/.test(html) && !linksTo(html, privacy)) unlinked.push(`${shown(page)} does not link the privacy page ${privacy} (the footer does, from business.ts's privacy)`);
+    const forms = privacy ? formsWithoutPrivacy(html, privacy) : 0;
+    if (forms) unlinked.push(`${shown(page)}: ${forms} form${forms === 1 ? '' : 's'} asking for a visitor's details with no link to ${privacy} inside (PrivacyLine)`);
     for (const [id, count] of idsAt(page)) if (count > 1) twice.push(`${shown(page)} gives id="${id}" to ${count} elements: a link to #${id} lands on the first`);
   }
-  // The site's old addresses (src/content/redirects.json: `{ "redirects": [{ "from": "/old/", "to": "/new/" }] }`). The
-  // host redirects them, so the page each goes to must exist, and no old address may be a page the site still builds.
+  // The host redirects these, so the page each goes to must exist, and no old address may be a page still built.
   const REDIRECTS = resolve(fileURLToPath(new URL('../src/content/redirects.json', import.meta.url)));
   let moved = 0;
   if (existsSync(REDIRECTS)) {
@@ -142,7 +148,6 @@ Fails:
       const isFile = existsSync(target) && statSync(target).isFile();
       const page = pageFile(ROOT, path);
       if (!isFile && !page) broken.set(to, [`redirects.json (from ${from})`]);
-      // An old address sent to a section (`/page/#prices`) needs that section's id on the page.
       else if (anchor && page && !idsAt(page).has(decode(anchor))) {
         broken.set(to, [`redirects.json (from ${from}): the page has no section with id="${anchor}"`]);
       }
@@ -152,11 +157,12 @@ Fails:
   for (const [url, from] of broken) console.error(`broken: ${url}  <- ${from.slice(0, 3).join(', ')}`);
   for (const [link, from] of noSection) console.error(`no section: ${link}: no element on that page has the id  <- ${from.slice(0, 3).join(', ')}${from.length > 3 ? ` +${from.length - 3}` : ''}`);
   for (const line of twice) console.error(`id twice: ${line}`);
+  for (const line of unlinked.slice(0, 20)) console.error(`privacy: ${line}`);
   const clicks = [...leaving.values()].reduce((sum, from) => sum + from.length, 0);
   if (plan.preview) for (const [url, from] of [...leaving].slice(0, 20)) console.error(`opens the original site: ${url}  <- ${from.slice(0, 3).join(', ')}`);
   for (const [url, from] of [...followed].slice(0, 20)) console.error(`no nofollow: ${url}  <- ${from.slice(0, 3).join(', ')}`);
   console.log(
-    `links: ${pages.length} pages, ${moved} old addresses, ${broken.size} broken${noSection.size ? `, ${noSection.size} section links to no section` : ''}${twice.length ? `, ${twice.length} ids used twice on a page` : ''}${clicks ? `, ${clicks} links open the original site` : ''}${followed.size ? `, ${followed.size} outside links without nofollow` : ''}`,
+    `links: ${pages.length} pages, ${moved} old addresses, ${broken.size} broken${noSection.size ? `, ${noSection.size} section links to no section` : ''}${twice.length ? `, ${twice.length} ids used twice on a page` : ''}${clicks ? `, ${clicks} links open the original site` : ''}${followed.size ? `, ${followed.size} outside links without nofollow` : ''}${unlinked.length ? `, ${unlinked.length} pages missing a privacy link` : ''}`,
   );
-  process.exit(broken.size || noSection.size || twice.length || followed.size || (plan.preview && clicks) ? 1 : 0);
+  process.exit(broken.size || noSection.size || twice.length || followed.size || unlinked.length || (plan.preview && clicks) ? 1 : 0);
 }

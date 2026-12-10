@@ -1,9 +1,8 @@
 import { focusRingClassName } from '@/lib/controlState';
 
 /**
- * The library's button family, a closed set: `primary` fills with --action-primary (the one interactive
- * colour, with --text-on-brand on it) and `secondary` outlines in the text-action colour, on light surfaces; on a
- * dark band, `onDarkPrimary` fills with --site-cta-on-dark and `onDark` outlines. A site changes how they look through its theme's tokens, never by adding another.
+ * The library's button family, a closed set: a site changes how they look through its theme's tokens, never by adding
+ * another. `primary` and `secondary` are for light surfaces, `onDarkPrimary` and `onDark` for a dark band.
  */
 const BASE = `inline-flex min-h-[var(--tap-min)] items-center justify-center gap-xs rounded-pill px-l text-body font-strong whitespace-nowrap transition-[background,color,transform] duration-200 hover:-translate-y-px ${focusRingClassName}`;
 

@@ -1,42 +1,21 @@
 /**
- * Derives `cn()`'s text-size list from tokens.css instead of restating it.
- *
- * `tailwind-merge` is a runtime JavaScript library and the theme is CSS: it
- * never sees the stylesheet. Its whole job is knowing that `text-body-sm` and
- * `text-title-sm` are the same group (later wins, earlier is dropped) while
- * `text-text-primary` is a different one (both survive) -- and it does that
- * from a hardcoded table of Tailwind's stock class names. Every custom
- * `--text-*` token generates a `text-*` utility it has never heard of, and its
- * fallback for an unrecognised `text-*` is "probably a colour". So
- * `cn('text-text-on-brand', 'text-body-sm')` sees two colours, keeps the last,
- * and silently drops the size -- which is how a CTA rendered black on green.
- *
- * Restating the names in `lib/utils.ts` is what that fallback forces; keeping
- * the restatement *by hand* is not. Generating the list removes the copy, and
- * with it the thing that could drift: `--check` compares bytes rather than
- * reconciling two name lists.
+ * Derives `cn()`'s text-size list from tokens.css. tailwind-merge never sees the CSS theme and takes an unknown
+ * `text-*` class for a colour, so `cn('text-text-on-brand', 'text-body-sm')` would drop the size. Generating the list
+ * keeps it from drifting; `--check` compares bytes.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-/** The line width the generated file is wrapped to. */
 const PRINT_WIDTH = 100;
 
-/**
- * The `--text-*` rungs declared in `@theme inline`, in declaration order.
- *
- * Only that block: a `--text-*` defined on `:root` alone is a value for
- * hand-written CSS to read through `var()` and generates no utility, so it is
- * not tailwind-merge's problem. `--color-text-*` rungs are colours and do not
- * match -- the prefix is anchored.
- */
+/** `--text-*` in `@theme inline` only: one on `:root` alone makes no utility. `--color-text-*` doesn't match. */
 export function themeTextSizes(tokensCss) {
   const theme = tokensCss.match(/@theme inline\s*\{([\s\S]*?)\n\}/);
   if (!theme) throw new Error('no `@theme inline` block in tokens.css');
   return [...theme[1].matchAll(/^\s*--text-([a-z0-9-]+)\s*:/gm)].map((m) => m[1]);
 }
 
-/** The generated module, rendered as Prettier would print it. */
+/** Printed as Prettier would print it. */
 export function renderTextScaleModule(names, { tokensPath, syncCommand }) {
   const inline = `export const TEXT_SIZES = [${names.map((n) => `'${n}'`).join(', ')}] as const;`;
   const body =
@@ -54,15 +33,7 @@ ${body}
 `;
 }
 
-/**
- * Write the generated module, or (with `check`) report whether it is current.
- *
- * Paths are given relative to `root` so the generated header names them the way
- * the repository does rather than leaking an absolute checkout path.
- *
- * Returns `{ ok, message }`; the caller owns the exit code so a repo can wrap
- * this in whatever script name it uses.
- */
+/** Paths are relative to `root`, so the generated header never names an absolute checkout path. */
 export function syncTextScale({ root, tokensPath, modulePath, syncCommand, check = false }) {
   const names = themeTextSizes(readFileSync(join(root, tokensPath), 'utf8'));
   const wanted = renderTextScaleModule(names, { tokensPath, syncCommand });

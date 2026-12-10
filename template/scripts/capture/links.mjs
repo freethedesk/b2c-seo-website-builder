@@ -1,11 +1,10 @@
 /**
- * The web addresses the capture holds, so a link the new site gives a button of its own (a page's `action`) is one
- * the business published, never an invented one. Two addresses match by host and path: a tracking query may differ.
+ * The web addresses the capture holds, so a button's link is one the business published, never an invented one.
+ * Matched by host and path: a tracking query may differ.
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-/** An address as compared: its host without `www.`, then its path without a trailing slash. Null for no web address. */
 export function linkKey(address) {
   try {
     const url = new URL(address);
@@ -16,7 +15,6 @@ export function linkKey(address) {
   }
 }
 
-/** The keys of every web address in the capture's text files (its pages, shared lines and named sources) and its inventory. Null with no capture. */
 export function capturedLinks(capture) {
   if (!existsSync(capture)) return null;
   const keys = new Set();

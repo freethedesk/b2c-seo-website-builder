@@ -10,7 +10,6 @@ import { applyFindings, locate } from './apply-findings.mjs';
 
 const script = fileURLToPath(new URL('./apply-findings.mjs', import.meta.url));
 
-/** A project with two pages, business.ts and the findings given. */
 function project(findings, parts = {}) {
   const root = mkdtempSync(join(tmpdir(), 'apply-'));
   const put = (file, text) => {
@@ -40,7 +39,6 @@ test('each edit is made where its words occur once, a cut leaves tidy text, and 
   assert.equal(read(root, 'src/content/pages/home.md'), '---\nlead: "Plumbers in Perth since 1990."\n---\n\nCall us in business hours.\n\nWe fix leaks. We fix leaks.\n');
   const marked = JSON.parse(read(root, 'fact-check.json')).findings.flatMap((entry) => entry.edits);
   assert.ok(marked.every((edit) => edit.applied === true));
-  // A rerun makes nothing again.
   const again = applyFindings(root);
   assert.equal(again.made, 0);
   assert.equal(again.already, 3);

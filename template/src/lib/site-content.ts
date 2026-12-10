@@ -10,24 +10,9 @@ import { firstSentence, relatedFor, type RelatedBlock, type RelatedPage, type Re
 import type { FaqItem } from '@/types/FaqItem';
 
 /**
- * The content contract: what a site's `src/content/` gives the library, typed and checked at build time, so the
- * app folder is only thin wrappers (`components/site/SitePages.tsx`). A site provides:
- *
- * - `business.ts`: `business` (`Business`, lib/business.ts): every fact, the enquiry form, the reviews.
- * - `related.ts`: `related` (`RelatedSettings`): each page's related cards and the topic that names it.
- * - `data.ts`: `settings` (`SiteSettings`: nav, footer, info bar, template labels) and
- *   `export const site = defineSite({ business, settings, related })`, which the wrappers import.
- * - `pages/*.md` (`pageSchema`: home and the fixed pages, any number) and `services/*.md` (`serviceSchema`), each at
- *   its live path (`path`), its frontmatter strict: a key nothing reads fails the build.
- *
- * A page is drawn in the order its frontmatter gives, which is the plan's: its hero, its Markdown body (beside the call
- * panel, or plain), then its `blocks` in order, each band alternating page and muted unless it names its `band`, then
- * its questions, the related block and the closing enquiry band. Any block may name a place instead: `after: <h2 id>`
- * puts it under that body section (inside the body's column where it fits there, else the body breaks around it), and
- * `after: hero` straight under the hero. A `faqs` block with no `items` is where the page's own questions go.
+ * The content contract: what a site's src/content/ gives the library, typed and checked at build time
+ * (docs/components.md). Frontmatter is strict: a key nothing reads fails the build.
  */
-
-/* ------------------------------------------------------------------------------------------------ frontmatter */
 
 const faq = z
   .object({ q: z.string(), a: z.string() })
@@ -36,10 +21,9 @@ const faq = z
 const link = z.object({ label: z.string(), href: z.string() }).strict();
 /** A live path: '/', '/paving.html', '/about-us/', '/contact'. */
 const livePath = z.string().regex(/^\/[A-Za-z0-9_./-]*$/, 'a live path');
-/** A live path, maybe with an id ('/paving.html#pool-surrounds'). */
 const anchored = z.string().regex(/^\/[A-Za-z0-9_./-]*(#[A-Za-z0-9_-]+)?$/, 'a live path, maybe with an id');
 const band = z.enum(['page', 'muted']);
-/** What half of a phone's width holds of a button's words, with no icon. */
+/** Half a phone's width holds about this many characters of a button's words, with no icon. */
 const BAR_LABEL = 16;
 /** A photo under the body section (h2 id) it illustrates; `focus`, the part its tile keeps. */
 const sectionPhoto = z.object({ file: z.string(), alt: z.string(), section: z.string(), focus: focusSchema.optional() }).strict();
@@ -65,13 +49,9 @@ const photoRef = z.union([
 /** Every block: an id for #links, its band, and its place (`after` a body section's h2 id, or `hero`). */
 const at = { id: z.string().optional(), band: band.optional(), after: z.string().optional() };
 
-/** The most a person's `line` holds: one short line on a card. */
 export const PERSON_LINE = 120;
 
-/**
- * A person: their name, role, photo, and one short `line` (a card) or a `bio` (Markdown, so the checks read it as
- * the page's words).
- */
+/** `bio` is Markdown, so the checks read it as the page's words. */
 const person = z
   .object({
     name: z.string(),
@@ -127,9 +107,7 @@ export const blockSchema = z.discriminatedUnion('type', [
     .strict(),
   /** The Google reviews carousel (lib/reviews.ts rules), its title a label. */
   z.object({ type: z.literal('reviews'), id: z.string().optional(), after: z.string().optional(), label: z.string().optional() }).strict(),
-  /** Numbered steps. */
   z.object({ type: z.literal('steps'), ...at, title: z.string(), lead: z.string().optional(), steps: z.array(z.object({ title: z.string(), text: z.string() }).strict()) }).strict(),
-  /** A photo grid. */
   z
     .object({
       type: z.literal('photos'),
@@ -159,9 +137,8 @@ export const blockSchema = z.discriminatedUnion('type', [
   /** The business's map (business.ts mapEmbed) beside an h2 and a line. */
   z.object({ type: z.literal('map'), ...at, title: z.string(), text: z.string() }).strict(),
   /**
-   * A shop's cart (ShopLists.tsx): the visitor's products, kept in their browser. `link` leads back to the products;
-   * `shipping`, the original's shipping calculator under the lines, in its words (ShippingCalculator, ShopAddons.tsx):
-   * `title` holds `{location}`, and each country its states and its postcode's pattern.
+   * A shop's cart, kept in the visitor's browser (ShopLists.tsx). `shipping`: the original's shipping calculator in its
+   * words (ShopAddons.tsx); `title` holds `{location}`.
    */
   z
     .object({
@@ -188,15 +165,11 @@ export const blockSchema = z.discriminatedUnion('type', [
         .optional(),
     })
     .strict(),
-  /**
-   * A shop's wish list: what the visitor saved with a product's heart, kept in their browser, each with Add to cart.
-   * `link` as the cart's; `share` the words of a link that sends the list from the visitor's own mail app.
-   */
+  /** A shop's wish list, kept in the visitor's browser. `share`: a link's words that send it by the visitor's mail. */
   z.object({ type: z.literal('wishlist'), ...at, link, share: z.string().optional() }).strict(),
   /**
-   * A sign-in or create-account form, field for field and in the original's words, that sends nothing (AccountForm):
-   * `title` and `text` head it, `button` is its button. Sign-in may have `forgot` (the reset form the original opens
-   * in place) and `aside` (the panel beside it that leads to creating an account); `link` is a plain link under it.
+   * A sign-in or create-account form in the original's words that sends nothing (AccountForm). `forgot`: the reset form
+   * the original opens in place; `aside`: the panel leading to creating an account.
    */
   z
     .object({
@@ -214,10 +187,7 @@ export const blockSchema = z.discriminatedUnion('type', [
       link: link.optional(),
     })
     .strict(),
-  /**
-   * People: a card each, the photo over their name, role and `line` (a team); where anyone has a `bio`, each photo
-   * beside their name, role and bio instead (the owner, a practitioner's profile). `shape` frames every photo.
-   */
+  /** A card each (a team); where anyone has a `bio`, each photo beside name, role and bio instead. */
   z
     .object({ type: z.literal('people'), ...at, title: z.string().optional(), lead: z.string().optional(), people: z.array(person).min(1), shape: shapeSchema.optional() })
     .strict(),
@@ -225,10 +195,7 @@ export const blockSchema = z.discriminatedUnion('type', [
   z
     .object({ type: z.literal('badges'), ...at, title: z.string().optional(), lead: z.string().optional(), label: z.string().optional(), items: z.array(badgeSchema).min(1) })
     .strict(),
-  /**
-   * The suburbs or areas the business serves: `areas`, or `groups` of them under a title each; `map` true for the
-   * business's map (business.ts mapEmbed) beside them, or the address of an embed of the area itself; `note` a line under.
-   */
+  /** `areas`, or titled `groups`; `map`: true for business.ts mapEmbed, or an embed's address showing the area. */
   z
     .object({
       type: z.literal('service-area'),
@@ -241,10 +208,7 @@ export const blockSchema = z.discriminatedUnion('type', [
       note: z.string().optional(),
     })
     .strict(),
-  /**
-   * A one-off component the page's route names (`custom` in contentRoutes / homeRoute); the exception, with a reason.
-   * It is given its band and id as a library block is, its `title`, and its `settings` as written.
-   */
+  /** A one-off component the page's route names (`custom`): the exception, with a reason. `settings` as written. */
   z.object({ type: z.literal('custom'), ...at, name: z.string(), title: z.string().optional(), settings: z.record(z.string(), z.unknown()).optional() }).strict(),
 ]);
 export type Block = z.infer<typeof blockSchema>;
@@ -265,7 +229,6 @@ const common = {
   /** The hero photo's frame (`own` keeps its shape) and the part it keeps; its cards' photos keep the same part. */
   imageShape: shapeSchema.optional(),
   imageFocus: focusSchema.optional(),
-  /** The hero's kicker. */
   kicker: z.string().optional(),
   /** Body sections (h2 and h3 ids, in order) that links and redirects target; checked against the body. */
   sections: z.array(z.string()).optional(),
@@ -278,10 +241,7 @@ const common = {
   enquiry: enquiry.optional(),
 };
 
-/**
- * A fixed page's own main button, where its job is not the site's booking (a shop, gift cards): a page of the site, or
- * the business's own link. The phone's bottom bar shows `barLabel` where it has one, else `label`.
- */
+/** A fixed page's own main button, where its job isn't the site's booking (a shop, gift cards). */
 const pageAction = z
   .object({
     label: z.string().min(1),
@@ -291,7 +251,6 @@ const pageAction = z
   .strict()
   .refine((a) => (a.barLabel ?? a.label).length <= BAR_LABEL, `the phone's bottom bar fits ${BAR_LABEL} characters: give a shorter barLabel`);
 
-/** A page under pages/: home ('/') or a fixed page. */
 export const pageSchema = z
   .object({
     ...common,
@@ -313,14 +272,12 @@ export const pageSchema = z
   .strict()
   .refine((d) => !d.action || d.buttons, { message: 'a page with an action shows its buttons: drop buttons: false', path: ['buttons'] });
 
-/** A service page under services/. */
 export const serviceSchema = z
   .object({
     ...common,
     /** Its name in menus and in 'Ask us about <menuLabel>'. */
     menuLabel: z.string(),
     order: z.number(),
-    /** One line for its cards. */
     summary: z.string(),
   })
   .strict();
@@ -329,9 +286,6 @@ export type PageData = z.infer<typeof pageSchema>;
 export type ServiceData = z.infer<typeof serviceSchema>;
 export type ContentEntry = ({ kind: 'page' } & Entry<PageData>) | ({ kind: 'service' } & Entry<ServiceData>);
 
-/* ------------------------------------------------------------------------------------------------ settings */
-
-/** The site-wide parts and template labels, in data.ts. Every word is the business's own or a plain label. */
 /** The footer's sign-up box (FooterSignup). Every word is the original's own. */
 export interface FooterSignupSettings {
   /** The original's heading ("Subscribe to our newsletter"). */
@@ -343,8 +297,8 @@ export interface FooterSignupSettings {
   /** The button. Default "Subscribe". */
   button?: string;
   /**
-   * Where the original's form posts, kept for going live and used by nothing until then: the address in full, the
-   * service's name for the email field, and its hidden fields. A preview never posts.
+   * Where the original's form posts, kept for going live: the full address, the email field's name, its hidden fields.
+   * A preview never posts.
    */
   send?: { action: string; emailName: string; fields?: Record<string, string> };
 }
@@ -356,6 +310,7 @@ export interface BadgeSettings {
   items: BadgeItem[];
 }
 
+/** The site-wide parts and template labels, in data.ts. Every word is the business's own or a plain label. */
 export interface SiteSettings {
   nav: NavItem[];
   /** False: no strip above the header. Default: on a desktop, a strip with the hours and the address (InfoBar). */
@@ -407,8 +362,8 @@ export interface SiteSettings {
 }
 
 /**
- * related.ts: which pages each page's related block shows, and the topic that names each in the block's title. A
- * block interlinks the site: four cards, or every other page on a smaller site. The build fails a shorter one.
+ * related.ts: each page's related cards and the topic naming it in the block's title. Four cards, or every other page
+ * on a smaller site; the build fails a shorter block.
  */
 export interface RelatedSettings {
   kicker?: string;
@@ -418,14 +373,9 @@ export interface RelatedSettings {
   by?: Record<string, string[]>;
   pinned?: string[];
   fill?: string[];
-  /**
-   * A card's photo where the page has none of its own (or another is wanted): path to file, its alt from `alts`. A card
-   * whose photo the page it closes already shows has none there.
-   */
+  /** A card's photo where its page has none (path -> file, alt from `alts`). None where the page it closes shows it. */
   images?: Record<string, string>;
 }
-
-/* ------------------------------------------------------------------------------------------------ the site */
 
 /** A path as a lookup key: no id, no trailing slash ('/about-us/' and '/about-us' are one page). */
 export function pathKey(p: string): string {
@@ -466,7 +416,6 @@ export function defineSite({ business, settings, related }: { business: Business
     return `${S}${e.data.path}`;
   }
 
-  /** Every check on the content, run once when it is first read. */
   function check({ entries, byKey, alts }: NonNullable<typeof cache>) {
     const known = (to: string, from: string) => {
       if (/^(https?:|mailto:|tel:|sms:|#)/.test(to)) return;
@@ -580,7 +529,6 @@ export function defineSite({ business, settings, related }: { business: Business
     return texts.map(firstSentence).sort((a, b) => a.length - b.length)[0];
   }
 
-  /** The photos a page shows of its own: its hero, section photos, split and photo blocks, and its cards' photos. */
   function shownOn(e: ContentEntry, byKey: Map<string, ContentEntry>): Set<string> {
     const files = [e.data.image, ...e.data.photos.map((ph) => ph.file)];
     for (const b of e.data.blocks) {
@@ -592,10 +540,7 @@ export function defineSite({ business, settings, related }: { business: Business
     return new Set(files.filter(Boolean).map(imageFile));
   }
 
-  /**
-   * Every page a block may link, as a card. A card keeps its place without its photo where the page the block closes
-   * already shows that photo (`shown`): one photo twice on a page fails `check:photos`.
-   */
+  /** A card drops its photo where the page already shows it: one photo twice fails `check:photos`. */
   function relatedPages(shown: Set<string>): RelatedPage[] {
     const { byKey, alts } = load();
     return Object.entries(related.topics).map(([p, topic]) => {
@@ -611,7 +556,6 @@ export function defineSite({ business, settings, related }: { business: Business
     });
   }
 
-  /** The related block for the page at `p`, or null where the page has none. */
   function blockFor(p: string): RelatedBlock | null {
     const own = Object.entries(related.by ?? {}).find(([k]) => pathKey(k) === pathKey(p))?.[1];
     if (!own && !related.pinned?.length && !related.fill?.length) return null;
@@ -635,11 +579,9 @@ export function defineSite({ business, settings, related }: { business: Business
     /** Every page and service, pages first, services in their order. */
     entries: () => load().entries,
     services: () => load().entries.filter((e) => e.kind === 'service'),
-    /** The page at a live path, or undefined. */
     at: (p: string) => load().byKey.get(pathKey(p)),
     /** The site's one alt for a file, where it keeps them. */
     alt: (file: string) => load().alts[file],
-    /** The related block for the page at `path`, or null where the page has none. */
     relatedBlock: blockFor,
     enquiryNote: settings.enquiry.note === false ? undefined : (settings.enquiry.note ?? DEFAULT_NOTE),
   };

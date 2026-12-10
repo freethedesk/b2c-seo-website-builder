@@ -1,7 +1,6 @@
 import { CalendarDays, Check, ClipboardList, Clock, Mail, MapPin, MessageCircle, MessageSquareText, Phone, type LucideIcon } from 'lucide-react';
 import type { SVGProps } from 'react';
 
-/** The handful of icons the library's components share, so every page draws the same phone and pin. */
 export const Icon = {
   phone: Phone,
   calendar: CalendarDays,
@@ -13,7 +12,6 @@ export const Icon = {
   check: Check,
   /** A text-only line (`sms:`), beside the phone. */
   text: MessageSquareText,
-  /** A chat with the business (`ChatButton`). */
   chat: MessageCircle,
 };
 
@@ -36,10 +34,7 @@ const SOCIAL_PATHS = {
   linkedin: 'M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z',
 };
 
-/**
- * The social networks' marks, for a link to the business's own page on each: one colour, the text's, so a mark sits
- * on any footer. Keyed as `business.social` is. Each mark is its owner's.
- */
+/** One colour, the text's, so a mark sits on any footer. Keyed as `business.social` is. Each mark is its owner's. */
 export const SocialIcon = {
   facebook: mark(SOCIAL_PATHS.facebook),
   instagram: mark(SOCIAL_PATHS.instagram),
@@ -49,12 +44,10 @@ export const SocialIcon = {
   linkedin: mark(SOCIAL_PATHS.linkedin),
 };
 
-/** A mark of the sprite (/icons.svg), by its id there: Glyph draws it. */
 export type GlyphName = keyof typeof Icon | keyof typeof SocialIcon;
 
 const attr = (v: unknown) => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
-/** A lucide icon's shapes, as lucide-react hands them to its own <svg>. */
 function shapes(icon: LucideIcon): [string, Record<string, unknown>][] {
   const drawn = (icon as unknown as { render?: (props: object, ref: null) => { props?: { icon?: { node?: [string, Record<string, unknown>][] } } } }).render?.({}, null);
   const node = drawn?.props?.icon?.node;
@@ -62,10 +55,7 @@ function shapes(icon: LucideIcon): [string, Record<string, unknown>][] {
   return node;
 }
 
-/**
- * Every mark Glyph draws, as one SVG of <symbol>s (served as /icons.svg, app/icons.svg/route.ts): each lucide icon
- * stroked as lucide-react strokes it (its width from the <svg> that uses it), each network's mark filled.
- */
+/** Served as /icons.svg (app/icons.svg/route.ts): lucide icons stroked as lucide-react does, network marks filled. */
 export function iconSprite(): string {
   const lucide: Record<string, LucideIcon> = Icon;
   const symbols = Object.entries(lucide).map(([id, icon]) => {

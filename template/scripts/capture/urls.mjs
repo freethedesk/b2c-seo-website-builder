@@ -1,23 +1,16 @@
-/**
- * Addresses: which ones are pages of the site, what file each page is saved as, and what the sitemaps list.
- * The special cases each come from a real site that an earlier version of the capture got wrong.
- */
+/** Which addresses are pages, their file names, and the sitemaps. Each special case comes from a real site. */
 import { gunzipSync } from 'node:zlib';
 
 import { get, sleep } from './net.mjs';
 
 export const DOCS = /\.(pdf|docx?|xlsx?)$/i;
 
-/** Where a file is kept: its host and top two folders. */
 const placeOf = (address) => {
   const url = new URL(address);
   return `${url.host}/${url.pathname.split('/').slice(1, -1).slice(0, 2).join('/')}`;
 };
 
-/**
- * A site's files often sit on another host: its builder's storage, or a CDN. A document there is the site's own
- * when the site's images are kept in the same place. Returns the documents to save and the ones left alone.
- */
+/** A document on another host (a builder's storage, a CDN) is the site's own when its images are kept there too. */
 export function ownDocuments(documents, imageAddresses) {
   const places = new Set(imageAddresses.map(placeOf));
   const own = documents.filter((address) => places.has(placeOf(address)));
@@ -48,7 +41,6 @@ function decoded(text) {
   }
 }
 
-/** The file name a page is saved under, from its address. */
 export function slugFor(url) {
   const parsed = new URL(url);
   const path = decoded(parsed.pathname).replace(/^\/+|\/+$/g, '');
@@ -88,7 +80,6 @@ export function createSite(origin) {
       if (DOCS.test(parsed.pathname) || IMAGES.test(parsed.pathname + parsed.search) || NOT_PAGE.test(parsed.pathname) || ACTION.test(parsed.search)) return null;
       return parsed.href;
     },
-    /** One key per page: /about and /about/ are the same page. */
     key(url) {
       const parsed = new URL(url);
       return `${parsed.pathname.replace(/\/+$/, '')}${parsed.search}`;
@@ -122,10 +113,7 @@ const isXml = (url) => {
 };
 const fileName = (url) => new URL(url).pathname.split('/').pop();
 
-/**
- * Every page the site's sitemaps list, each with the sitemap that listed it. All the sitemaps are read, not the
- * first that answers: a stale hand-made sitemap.xml can sit beside a plugin's current one.
- */
+/** All the sitemaps are read, not the first that answers: a stale hand-made one can sit beside a plugin's. */
 export async function readSitemaps(origin, { maxFiles = 300, pause = 200 } = {}) {
   const queue = [];
   const robots = await get(`${origin}/robots.txt`, { timeout: 15_000, maxBytes: 1_000_000 });

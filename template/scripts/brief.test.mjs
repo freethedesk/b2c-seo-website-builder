@@ -11,7 +11,6 @@ import { buildBrief, toParts, withoutReviews, wrap, writerBrief } from './brief.
 const script = fileURLToPath(new URL('./brief.mjs', import.meta.url));
 const site = 'https://www.example.com';
 
-/** A small project: two writer batches, the capture, the photos, the shared files, the docs and the references. */
 function project() {
   const root = mkdtempSync(join(tmpdir(), 'brief-'));
   const put = (file, text) => {
@@ -71,7 +70,6 @@ test("a writer's brief holds what its batch needs, each source once, and nothing
   const { pages, blocks } = writerBrief({ project: root, batch: 1 });
   const brief = blocks.join('\n\n');
   assert.deepEqual(pages, ['/', '/hot-water']);
-  // The batch, and what of the plan its pages need.
   assert.match(brief, /==== Writer batch 1 of 2: \/, \/hot-water ====/);
   assert.match(brief, /Region: au\. Regulated health: no\. A preview: a stub is not built\./);
   assert.match(brief, /== \/hot-water\/ \(`order`: 1\) ==/, "a service's order counts the built service pages");
@@ -81,27 +79,21 @@ test("a writer's brief holds what its batch needs, each source once, and nothing
   assert.doesNotMatch(brief, /\/old-gas\//, "a redirect to another batch's page is not this batch's");
   assert.match(brief, /\/blocked-drains\/ service, a stub: "Blocked drains"/);
   assert.match(brief, /^\/ home, this batch$/m);
-  // The checks, a line each, once.
   assert.equal(brief.match(/^first-phone-screen: The first phone screen says what and where\.$/gm).length, 1);
-  // Each source once, with the pages it is for.
   assert.equal(brief.match(/Plumbers in Perth since 1990/g).length, 1);
   assert.match(brief, /== https:\/\/www\.example\.com\/ \(for \/, \/hot-water\/\) ==/);
   assert.match(brief, /Rheem and Rinnai/);
   assert.doesNotMatch(brief, /Licensed gasfitter|all gas work/, "the other batch's sources stay out");
-  // The photos of its pages and sources, every page's, the business's own, and the one the plan names.
   for (const file of ['van.webp', 'tank.webp', 'logo.webp', 'owner.webp']) assert.match(brief, new RegExp(`^${file.replace('.', '\\.')} \\|`, 'm'), file);
   assert.doesNotMatch(brief, /meter\.webp/);
-  // The business's facts without the reviews' words, and the settings, which hold what most pages share.
   assert.doesNotMatch(brief, /\[a\] Call 08 9000 0000/, 'shared.txt is left out: business.ts and data.ts hold its facts');
   assert.match(brief, /name: 'Example Plumbing'/);
   assert.match(brief, /fiveStar: \[\], \/\/ 2 reviews, left out of the brief/);
   assert.doesNotMatch(brief, /Fixed our tank/);
   assert.match(brief, /kicker: 'Licensed plumbers'/);
-  // Only the legal sections the plan names, after the index's opening.
   assert.match(brief, /Checked: 2026-12-09\. Not legal advice\./);
   assert.match(brief, /## Every business[\s\S]*## Trades/);
   assert.doesNotMatch(brief, /## Shows prices|## Sections/);
-  // The content contract, and nothing past it.
   assert.match(brief, /==== The page format \(docs\/components\.md\) ====\n\n## The content contract[\s\S]*A block has a type\.$/);
   assert.doesNotMatch(brief, /Not for writers/);
 });

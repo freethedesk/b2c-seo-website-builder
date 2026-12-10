@@ -5,11 +5,7 @@ import { focusRingClassName } from '@/lib/controlState';
 import { cn } from '@/lib/utils';
 import type { FaqItem } from '@/types/FaqItem';
 
-/**
- * The questions band for a site: the heading at section size beside the questions, the first one open. The
- * heading is quiet on purpose: hero size in the heaviest weight is a voice of its own rather than the business's.
- * The markup is details elements, the FAQPage data and in-answer links.
- */
+/** The heading is quiet on purpose: hero size in the heaviest weight is a voice of its own, not the business's. */
 export function FaqBand({
   title,
   kicker = 'Common questions',

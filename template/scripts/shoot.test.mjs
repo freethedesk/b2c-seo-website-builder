@@ -1,4 +1,3 @@
-// The screenshot script's widths and file names, and a real shot at two widths in headless Chrome.
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';

@@ -1,9 +1,7 @@
-/* EXAMPLE THEME for the made-up business the template ships with: a deep teal with an amber accent, Archivo headings
-   and Source Sans 3 text. A redesign rewrites this file from the real business's brand.
-
-   Only values change, never names (docs/token-contract.md). Every role the brand changes is set directly, since a
-   token defined from another on :root is resolved there and does not follow an override made here. Each pair of
-   text and background below meets 4.5:1. */
+/* EXAMPLE THEME for the made-up business the template ships with; a redesign rewrites it from the real brand.
+   Only values change, never names (docs/token-contract.md). Every role the brand changes is set directly: a token
+   defined from another on :root is resolved there and doesn't follow an override here. Each text and background pair
+   meets 4.5:1. */
 
 [data-site] {
   --font-body: var(--font-sans), 'Source Sans 3', Arial, sans-serif;

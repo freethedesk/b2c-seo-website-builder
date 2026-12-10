@@ -1,9 +1,8 @@
 import { z } from 'zod';
 
 /**
- * How a block frames a photo: its `shape` (the frame's width to height, or `own`, the photo's own) and its `focus`
- * (the part of the photo the frame keeps when it cuts). Content names them; the blocks turn them into whole class
- * names (Tailwind finds only those) and an `object-position`. A theme never writes `object-position` for a photo.
+ * How a block frames a photo: `shape` (width to height, or `own`) and `focus` (the part kept when it cuts). The blocks
+ * turn them into whole class names (Tailwind finds only those). A theme never writes `object-position` for a photo.
  */
 
 export const SHAPES = ['own', '1/1', '4/5', '3/4', '4/3', '3/2', '16/9'] as const;
@@ -30,19 +29,16 @@ export const focusSchema = z
   .regex(/^(center|top|upper|lower|bottom|left|right|(100|\d{1,2})% (100|\d{1,2})%)$/, 'a focus: center, top, upper, lower, bottom, left, right, or "x% y%"')
   .transform((v) => v as Focus);
 
-/** The `object-position` for a focus; none for the middle, which is the default. */
 export function focusStyle(focus?: Focus): { objectPosition: string } | undefined {
   if (!focus || focus === 'center') return undefined;
   return { objectPosition: focus in POINTS ? POINTS[focus as FocusPoint] : focus };
 }
 
-/** Width over height. */
 export function ratioOf(shape: CutShape): number {
   const [w, h] = shape.split('/').map(Number);
   return w / h;
 }
 
-/** Wider than tall. */
 export const isLandscape = (image: { width: number; height: number }) => image.width > image.height;
 
 /* Whole class names per breakpoint, so Tailwind sees each one. `own` undoes a smaller screen's frame. */

@@ -1,28 +1,9 @@
 #!/usr/bin/env node
 /**
- * Finds a photo shown twice on one page of the built site: a card that repeats the page's own hero, a grid that
- * repeats the cards above it. A page that shows the same photo twice looks unfinished, and nothing else checks it.
- *
- *   node scripts/check-photos.mjs [--root <build>]     default out/. Run after `npm run build`.
- *
- * Only the page's own content is read (`main`): the logo in the header and footer is not a repeat, and nor is that
- * logo standing in on cards for pages with no photo. Two copies that
- * never show together (one for phones, one for wider screens) count as one.
- *
- * One photo saved under two names is a repeat too, so each file is also compared by how it looks (a 64-bit
- * fingerprint of its light and dark): two files that look the same fail the run, as one file shown twice does.
- * Files that only look close, or whose names differ only by a size ("team-300.webp", "team.webp"), are listed to
- * look at and do not fail the run. A crop of a photo is not found, and nor is a flat image such as a colour swatch.
- * Two products shot the same way (two guitars, each upright on white) share a fingerprint, so two pictures of 100
- * pixels or more are also compared in detail, and are listed to look at where the detail differs.
- *
- * In a shop's product grid, two photos that look the same are listed to look at and do not fail the run: makers shoot
- * their products alike (one jar in four strengths), and product shots are often too small to compare in detail. A
- * product grid is a box marked `data-area="products"`, or a grid of cards where most sell: an Add to cart or wish-list
- * button, or a price with a link to the product's page. One file shown twice there still fails.
- *
- * Alts are compared across the site's pages, to look at, never failing the run: one alt on different photos (often a
- * placeholder copied from card to card), and one photo given different alts on different pages.
+ * Fails a page of the build that shows one photo twice, under one name or two (compared by a 64-bit fingerprint of its
+ * light and dark). Only `main` counts: the logo standing in on cards is no repeat, and copies that never show together
+ * (phone and wide) are one. Near matches, lookalikes in a product grid (makers shoot products alike) and alts that
+ * differ across pages are listed to look at, never failing. Crops and flat images are not found.
  */
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
@@ -35,7 +16,6 @@ const WIDER = /(^|\s)(sm|md|lg|xl|2xl):(block|flex|grid|inline-block|inline-flex
 const NARROW_ONLY = /(^|\s)(sm|md|lg|xl|2xl):hidden(\s|$)/;
 const HIDDEN = /(^|\s)hidden(\s|$)/;
 
-/** Where a copy shows: on a phone, on a wider screen, or both, from its own and its wrappers' classes. */
 function shows($, el) {
   let phone = true;
   let wide = true;
@@ -49,10 +29,7 @@ function shows($, el) {
 
 const stem = (src) => src.split('/').pop().replace(/\.[a-z0-9]+$/i, '').replace(/-\d+x\d+$/, '').replace(/-(sq-)?\d{2,4}$/, '').replace(/-sq$/, '');
 
-/**
- * How a file looks: 64 bits, one for each step from a pixel to its right-hand neighbour on a 9 by 8 copy, and the
- * copy's average colour. Two tints of one drawing share the bits and differ in colour.
- */
+/** 64 bits, one per step from a pixel to its right-hand neighbour on a 9 by 8 copy, and the copy's average colour. */
 export async function look(file) {
   try {
     const { data } = await sharp(file, { failOn: 'none' }).flatten({ background: '#ffffff' }).toColourspace('srgb').resize(9, 8, { fit: 'fill' }).raw().toBuffer({ resolveWithObject: true });
@@ -72,9 +49,8 @@ export async function look(file) {
 }
 
 /**
- * How far apart two looks are, as `{ bits (0 to 64), colour (0 to 441), detail }`, or null where they cannot be
- * compared. `detail` is the largest difference between the two on a 32 by 32 grey copy (0 to 255), where both
- * pictures are large enough to have one.
+ * `{ bits (0 to 64), colour (0 to 441), detail (0 to 255, on a 32 by 32 grey copy) }`, or null where they can't be
+ * compared.
  */
 export function apart(a, b) {
   if (!a || !b || a.flat || b.flat || Math.abs(a.shape - b.shape) / a.shape > 0.04) return null;
@@ -99,7 +75,6 @@ const sameDetail = (distance) => distance.detail === null || distance.detail ===
 const SELLS = /add to (cart|bag|basket)|wish ?list/i;
 const PRICE = /[$£€]\s?\d/;
 
-/** Whether a card sells: an Add to cart or wish-list button, or a price and a link to the product's page. */
 function sells($, card) {
   const controls = card.find('button, a').map((_, node) => `${$(node).text()} ${$(node).attr('aria-label') ?? ''}`).get().join(' ');
   return SELLS.test(controls) || (PRICE.test(card.text()) && card.find('a[href*="/product"]').length > 0);
@@ -108,9 +83,8 @@ function sells($, card) {
 const grids = new WeakMap();
 
 /**
- * Whether a photo is a product's, in a shop's grid: inside a box marked `data-area="products"`, or on a card (the
- * nearest box with sibling boxes that hold photos too) in a grid where at least half the cards sell. An out-of-stock
- * card, with no button, is still in its grid.
+ * Inside `data-area="products"`, or on a card in a grid where at least half the cards sell. An out-of-stock card, with
+ * no button, is still in its grid.
  */
 export function inProductGrid($, el) {
   if ($(el).closest('[data-area="products"]').length) return true;
@@ -130,11 +104,7 @@ export function inProductGrid($, el) {
   return false;
 }
 
-/**
- * The repeats on one page: `{ twice: [src], same: [[src, src]], alike: [[src, src]], products: [[src, src]] }`.
- * `products` are two photos in a product grid that look the same: to look at, not a failure. `looks` maps a src to
- * its `look()`: without it only names are compared.
- */
+/** `{ twice, same, alike, products }`. Without `looks` (src -> look()) only names are compared. */
 export function repeatedPhotos(html, looks = new Map()) {
   const $ = load(html);
   const seen = new Map();
@@ -167,18 +137,12 @@ export function repeatedPhotos(html, looks = new Map()) {
 }
 
 const tidy = (alt) => alt.replace(/\s+/g, ' ').trim();
-/** A file's name as a copy keeps it: lower case, words joined by "-", without a copy's number or a size at the end. */
 const nameKey = (src) => stem(src).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').replace(/(-\d+(x\d*)?)+$/, '');
 
-/**
- * Alts across the site, to look at: `{ shared: [{ alt, photos: [{ src, pages }] }], split: [{ src, alts: [{ alt,
- * pages }] }] }`. `shared` is one alt on two or more different photos (copies of one photo, by name or by look, are
- * one photo); `split` is one file given different alts. `pages` is a list of `{ path, html }`; only the page's own
- * content counts (`main`), and the business's mark from the header and footer is left out. Empty alts are left out.
- */
+/** `shared`: one alt on different photos; `split`: one file given different alts. Copies of one photo are one photo. */
 export function altsAcrossPages(pages, looks = new Map()) {
-  const photosOf = new Map(); // alt (lower case) -> { alt, srcs: Map(src -> Set(page)) }
-  const altsOf = new Map(); // src -> Map(alt -> Set(page))
+  const photosOf = new Map();
+  const altsOf = new Map();
   for (const { path, html } of pages) {
     const $ = load(html);
     const marks = new Set($('header img, footer img').map((_, el) => ($(el).attr('src') ?? '').split('?')[0]).get());

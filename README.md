@@ -1,4 +1,4 @@
-# seo-website-redesign
+# b2c-seo-website-builder
 
 Redesign any website from its URL. A Claude Code plugin that rebuilds the site in React and backs every SEO and UX change with a cited study. A business with no website gets a new one, built from its own answers and from what the local competitors that rank do.
 
@@ -32,7 +32,7 @@ A grade is an honest label, not a promise. Many of the strongest studies were ru
 Start here, with your site's address:
 
 ```
-/seo-website-redesign:preview https://example.com
+/b2c-seo-website-builder:preview https://example.com
 ```
 
 Or with nothing: it asks whether you have a website to improve. If you don't, it builds you a new one (below).
@@ -42,10 +42,10 @@ full build's tokens and time, from what the preview used. To build the rest, giv
 preview's folder; it keeps the preview's work:
 
 ```
-/seo-website-redesign:redesign /path/to/example-com
+/b2c-seo-website-builder:redesign /path/to/example-com
 ```
 
-Or build the whole site in one go: `/seo-website-redesign:redesign https://example.com`.
+Or build the whole site in one go: `/b2c-seo-website-builder:redesign https://example.com`.
 
 Either makes a project folder and works through these stages in it:
 
@@ -57,11 +57,16 @@ Either makes a project folder and works through these stages in it:
 | Custom components | Only where the plan names one: builds what the library has no block for, such as a class timetable, beside the writers |
 | Write | Writes the pages from the business's own words, several writers at once |
 | Build and look | Builds the site, runs the checks, then looks at the pages on a phone and a desktop and fixes what it sees |
-| Fact check | Starts while the build looks. Ties every claim on the new site to the original's words and makes the clear-cut fixes, leaving what the owner must confirm. A check fails any quote it cannot find |
-| Hand-over | Tells you what the business must confirm, the decisions the plan made, what is not done, and the redirects for the host |
+| Fact check | Full build only: a preview has none, and the full build checks its pages too. Starts while the build looks. Ties every claim on the new site to the original's words and makes the clear-cut fixes, leaving what the owner must confirm. A check fails any quote it cannot find |
+| Hand-over | Opens the built site in your browser, then tells you what the business must confirm, the decisions the plan made, and what is not done. A full build also writes `LAUNCH.md`, the site's own going-live guide |
 | Legal pass (optional) | Offered at the end of a full build, and skipped unless you say yes. Works out which laws in the business's country reach its site, reads them that day from official sources, and lists concerns by number: the rule's exact words, a suggested change and the source. You pick which to apply. Not legal advice: it never says a site complies |
 
-Nothing is published or put live: the result is a folder on your machine. The command name may change before release.
+Nothing is published or put live: the result is a folder on your machine. The preview and the full build end by
+serving it on your machine, at http://localhost:4400/ or the next free port, and opening it in your browser; the
+server stops when you run the `stop:` line it prints. Going live is a separate step you take yourself: a full build
+writes `LAUNCH.md` in its folder (`npm run launch-guide`), that site's steps in order, from a private GitHub repository
+and Cloudflare to the domain, its email records, the checks after and Search Console. The command name may change
+before release.
 
 For the estimate, a hook records each of the plugin's agents' token counts and times in the project folder
 (`run.json`, `run-agents.jsonl`). It reads only those figures from Claude Code's transcripts, and nothing leaves your
@@ -70,7 +75,7 @@ machine.
 ### A new site, for a business with none
 
 ```
-/seo-website-redesign:new-site
+/b2c-seo-website-builder:new-site
 ```
 
 goes straight there. It takes five steps: a few questions (have your logo and photos in one folder); three local
@@ -85,19 +90,19 @@ name is drawn as a wordmark.
 In Claude Code (2.1.275 or later):
 
 ```
-/plugin install seo-website-redesign --marketplace ethanbetts63/seo-website-redesign
+/plugin install b2c-seo-website-builder --marketplace freethedesk/b2c-seo-website-builder
 ```
 
-Or in two steps: `/plugin marketplace add ethanbetts63/seo-website-redesign`, then
-`/plugin install seo-website-redesign@seo-website-redesign`.
+Or in two steps: `/plugin marketplace add freethedesk/b2c-seo-website-builder`, then
+`/plugin install b2c-seo-website-builder@b2c-seo-website-builder`.
 
 **Updates:** a new version reaches you when its version number changes. Turn on auto-update for this marketplace in
-`/plugin` (Marketplaces), or run `/plugin marketplace update seo-website-redesign`, then `/reload-plugins`.
+`/plugin` (Marketplaces), or run `/plugin marketplace update b2c-seo-website-builder`, then `/reload-plugins`.
 
 ## Settings
 
 Change these in `/plugin`: open the plugin on the Installed tab and choose **Configure**, or run
-`/plugin configure seo-website-redesign@seo-website-redesign`. They are also rows in `/config`. A change applies from
+`/plugin configure b2c-seo-website-builder@b2c-seo-website-builder`. They are also rows in `/config`. A change applies from
 the next session.
 
 | Setting | Default | What it does |
@@ -130,7 +135,8 @@ Every redesign starts as a copy of `template/`. It ships with a made-up business
 cd template
 npm install
 npm run check        # lint, typecheck, build, links and repeated photos
-npm run serve        # the built site at http://localhost:4400/
+npm run serve        # the built site at http://localhost:4400/, or the next free port; -- --open opens it
+npm run launch-guide # LAUNCH.md: this site's going-live guide, step by step
 ```
 
 A redesign replaces the example's content, photos and theme with the real business's own. The component library stays as it is, so every site gets the same tested layout. See [template/docs/components.md](template/docs/components.md).

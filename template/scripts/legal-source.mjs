@@ -1,20 +1,8 @@
 #!/usr/bin/env node
 /**
- * Saves a source the legal pass quotes (a page of a legislation register, a regulator's guidance) as text, with where
- * it came from and when, so every quote in legal/report.json can be checked against the words read that day.
- *
- *   node scripts/legal-source.mjs <address> [--name <name>] [--from <file>] [--project <folder>]
- *
- * Writes legal/sources/<name>.txt: a header (address, read, title, via), a blank line, then the page's text, one
- * block a line (a heading, a paragraph, a list item, a table row). The name defaults to one made from the address.
- * Saving the same name again replaces it: a source is read again, never kept from an older reading.
- *
- *   --from <file>   the page was saved another way (curl with other options, a browser's "save page as"): read that
- *                   HTML file instead of fetching the address. The header says so.
- *
- * HTML only. A PDF is refused, since reading one needs a dependency this project does not carry: registers publish
- * the same text as HTML (a "whole act", print or EPUB view), so save that. A page built by script answers with
- * almost no text: it is saved, with a warning to find the plain HTML version.
+ * Saves a source the legal pass quotes as legal/sources/<name>.txt, with where it came from and when, so every quote
+ * can be checked against the words read that day. Saving a name again replaces it. HTML only: a PDF needs a dependency
+ * this project doesn't carry, and registers publish the same text as HTML.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join, relative, resolve } from 'node:path';
@@ -34,7 +22,6 @@ const BLOCKS = new Set([
   'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'header', 'hr', 'li', 'main', 'nav', 'ol', 'p', 'pre', 'section', 'table', 'tr', 'ul',
 ]);
 
-/** A page's title and its words, one block a line. Scripts, styles and drawings say nothing a visitor reads. */
 export function htmlToText(html) {
   const $ = cheerio.load(html);
   const title = $('title').first().text().replace(/\s+/g, ' ').trim();
@@ -73,7 +60,6 @@ export function decode(bytes, type = '') {
   }
 }
 
-/** A file name from an address: its host (less www.) and path, in letters, digits and dashes. */
 export function nameOf(address) {
   let url;
   try {
@@ -85,10 +71,9 @@ export function nameOf(address) {
   return words.slice(0, 90).replace(/-$/, '') || 'source';
 }
 
-/** Today as YYYY-MM-DD, on this machine's clock. */
+/** YYYY-MM-DD on this machine's clock (en-CA's format). */
 export const today = () => new Date().toLocaleDateString('en-CA');
 
-/** The saved file: its header, a blank line, the text. */
 export function sourceFile({ address, asked, read, title, via, text }) {
   const header = [`address: ${address}`, asked && asked !== address ? `asked: ${asked}` : null, `read: ${read}`, `title: ${title || '(none)'}`, `via: ${via}`];
   return `${header.filter(Boolean).join('\n')}\n\n${text}\n`;

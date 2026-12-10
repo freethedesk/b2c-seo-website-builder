@@ -1,23 +1,13 @@
 /**
- * The dead-space part of the look check (scripts/check-look.mjs): columns side by side where one column's content
- * stops far short of its neighbour's, leaving a large empty area beside it, such as a small photo next to a long
- * column of text. It is a warning for whoever built the site to look at and judge, never a failure: some uneven
- * columns are meant.
- *
- * `deadSpace` runs in the page (check-look sends its source to Chrome), once at each width. A row is two or more
- * children of a flex or grid box that sit side by side, each at least `minWidth` wide. A column's content is its
- * text, pictures, embeds, form fields and background images, not its own box (a grid stretches every column to the
- * row's height). A column is flagged when its content is under `ratio` of the tallest column's and leaves an empty
- * stretch over `empty` pixels. Left out: the header, nav and footer, a column that is or holds something sticky (it
- * travels down beside the tall one), a side heading (a column that is only a heading, with at most a kicker or a short
- * line: it labels the column beside it), a column beside a form (the form sets the row's height, and its intro or the
- * contact details beside it are short by design), and a row whose columns are all short.
+ * The look check's dead-space warning: a column whose content stops far short of its neighbour's. A column's content is
+ * what it shows, not its box (a grid stretches every column). Left out: the header, nav and footer, sticky columns,
+ * side headings, a column beside a form, and rows whose columns are all short.
  */
 
 /** The starting figures, tuned on the published demos. */
 export const DEAD_SPACE = { ratio: 0.5, empty: 400, minWidth: 150 };
 
-/** Runs in the page. Returns each flagged row: its section, both columns' content heights and the empty stretch. */
+/** Runs in the page (check-look sends its source to Chrome), once a width. */
 export function deadSpace({ ratio, empty, minWidth }) {
   const html = document.documentElement;
   const vw = html.clientWidth;
@@ -113,7 +103,6 @@ export function deadSpace({ ratio, empty, minWidth }) {
     if (media && text.length < 80) return { IFRAME: 'a map or embed', VIDEO: 'a video' }[media.tagName] ?? 'a photo';
     return text ? `"${text.length > 40 ? `${text.slice(0, 39)}…` : text}"` : 'a graphic';
   };
-  /** The section a row is in, as the agent would look for it: its id and its heading. */
   const sectionOf = (el) => {
     const section = el.closest('section, article') ?? el;
     let id = '';

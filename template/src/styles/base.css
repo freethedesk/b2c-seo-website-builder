@@ -1,5 +1,3 @@
-/* Document defaults. The cross-browser reset is Tailwind's Preflight (globals.css). */
-
 html {
   scroll-behavior: smooth;
   /* In-page jumps land below the sticky header. */

@@ -4,28 +4,25 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEven
 
 import { BUTTON } from '@/components/site/buttons';
 import { Icon } from '@/components/site/icons';
+import { linksPage, PrivacyLine } from '@/components/site/PrivacyLine';
 import type { EnquiryField, EnquiryFormSettings } from '@/lib/business';
 import { focusFieldClassName } from '@/lib/controlState';
+import { ELAPSED_FIELD, PAGE_FIELD, TRAP_FIELD } from '@/lib/forms';
 import { sendEvent } from '@/lib/measure';
 import { siteHref } from '@/lib/paths';
 import { cn } from '@/lib/utils';
 
 /**
- * The live site's enquiry form, rebuilt field for field, that sends nothing. Until it goes live the site is a preview: a submit is checked
- * by the browser's own validation, then the form gives way to a note saying nothing was sent and where it would have
- * gone, with the phone number to call instead. There is no action, no fetch, no request of any kind; the button is
- * disabled until the page is hydrated, so a submit before then cannot fall back to the browser's GET.
+ * The live site's enquiry form, field for field. In a preview it sends nothing: no action, no fetch; the button stays
+ * disabled until hydrated, so an early submit can't fall back to a GET. Live, with `send`, it posts with the spam
+ * checks' fields; a failure keeps the form filled in.
  */
 
 const FIELD = `block min-h-[var(--tap-min)] w-full rounded-md border border-border-strong bg-surface-page px-m py-s text-body text-text-primary ${focusFieldClassName}`;
 
 const noop = () => () => {};
 
-/**
- * A label or hint with its Markdown links (`[terms](/terms/)`) drawn as links; a link to another site opens a new tab.
- * Underlined in the text colour, not the action colour: the form's card sits on a dark band, which sets that one for
- * a dark ground.
- */
+/** Underlined in the text colour: the card sits on a dark band, which sets the action colour for a dark ground. */
 function withLinks(text: string) {
   const parts = text.split(/\[([^\]]+)\]\(([^)\s]+)\)/g);
   if (parts.length === 1) return text;
@@ -47,27 +44,73 @@ export function EnquiryForm({
   businessName,
   phone,
   phoneHref,
+  privacy,
+  email,
+  send,
   defaultValues = {},
 }: {
   form: EnquiryFormSettings;
   businessName: string;
   phone: string;
   phoneHref: string;
+  /** The privacy page's path: a line under the button links it, unless a field's words already do. */
+  privacy: string;
+  email?: string;
+  /** Where the form posts on a live site (`enquiryEndpoint(business)`). Absent: a preview, which sends nothing. */
+  send?: string;
   /** Answers the form starts with, by field name (a select's must be one of its options); absent: all blank. */
   defaultValues?: Record<string, string>;
 }) {
   const id = useId();
   const hydrated = useSyncExternalStore(noop, () => true, () => false);
   const [sent, setSent] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [problem, setProblem] = useState('');
   const note = useRef<HTMLDivElement>(null);
+  const failure = useRef<HTMLDivElement>(null);
+  const opened = useRef(0);
+
+  useEffect(() => {
+    opened.current = Date.now();
+  }, []);
 
   useEffect(() => {
     if (sent) note.current?.focus();
   }, [sent]);
 
+  useEffect(() => {
+    if (problem) failure.current?.focus();
+  }, [problem]);
+
+  async function post(target: HTMLFormElement, to: string) {
+    const data = new FormData(target);
+    data.set(ELAPSED_FIELD, String(Date.now() - opened.current));
+    data.set(PAGE_FIELD, window.location.pathname);
+    setSending(true);
+    setProblem('');
+    try {
+      const response = await fetch(to, { method: 'POST', body: data, headers: { accept: 'application/json' } });
+      const answer = (await response.json().catch(() => ({}))) as { ok?: boolean; message?: string };
+      if (response.ok && answer.ok) {
+        sendEvent('generate_lead', { lead_source: 'enquiry form' });
+        setSent(true);
+      } else {
+        setProblem(answer.message ?? 'The message could not be sent.');
+      }
+    } catch {
+      setProblem('The message could not be sent: the connection failed.');
+    } finally {
+      setSending(false);
+    }
+  }
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!event.currentTarget.reportValidity()) return;
+    if (send) {
+      if (!sending) void post(event.currentTarget, send);
+      return;
+    }
     // The event carries nothing the visitor typed.
     sendEvent('generate_lead', { lead_source: 'enquiry form' });
     setSent(true);
@@ -77,11 +120,15 @@ export function EnquiryForm({
     return (
       <div ref={note} tabIndex={-1} role="status" className="grid gap-m outline-none">
         <p className="m-0 text-lead text-text-primary">
-          {form.sentNote ?? (
-            <>
-              Thanks. This form can&rsquo;t send messages yet, so {businessName} has not received it. Call or email
-              instead.
-            </>
+          {send ? (
+            <>Thanks. Your message has been sent to {businessName}.</>
+          ) : (
+            (form.sentNote ?? (
+              <>
+                Thanks. This form can&rsquo;t send messages yet, so {businessName} has not received it. Call or email
+                instead.
+              </>
+            ))
           )}
         </p>
         <div>
@@ -95,8 +142,11 @@ export function EnquiryForm({
   }
 
   const anyRequired = form.fields.some((f) => f.required);
+  const linked = form.fields.some((f) => linksPage(`${f.label} ${f.hint ?? ''}`, privacy));
   return (
-    <form onSubmit={submit} className="grid gap-m sm:grid-cols-2">
+    <form onSubmit={submit} aria-busy={sending || undefined} className="grid gap-m sm:grid-cols-2">
+      {/* TURNSTILE: a site that switches on Cloudflare's challenge adds its widget here, and the worker checks it. */}
+      {send && <Trap />}
       {anyRequired && (
         <p className="m-0 text-body-sm text-text-muted sm:col-span-2">
           <span aria-hidden="true">* </span>Required
@@ -105,12 +155,45 @@ export function EnquiryForm({
       {form.fields.map((field) => (
         <Field key={field.name} field={field} id={`${id}-${field.name}`} defaultValue={defaultValues[field.name]} />
       ))}
+      {problem && (
+        <div ref={failure} tabIndex={-1} role="alert" className="grid gap-2xs rounded-md border border-border-strong p-m text-body text-text-primary outline-none sm:col-span-2">
+          <p className="m-0 font-strong">{problem}</p>
+          <p className="m-0">
+            Call{' '}
+            <a href={phoneHref} className="font-strong text-text-action underline underline-offset-2">
+              {phone}
+            </a>
+            {email && (
+              <>
+                {' '}or email{' '}
+                <a href={`mailto:${email}`} className="font-strong [overflow-wrap:anywhere] text-text-action underline underline-offset-2">
+                  {email}
+                </a>
+              </>
+            )}
+            , or try again.
+          </p>
+        </div>
+      )}
       <div className="sm:col-span-2">
-        <button type="submit" disabled={!hydrated} className={cn(BUTTON.primary, 'cursor-pointer disabled:cursor-wait disabled:opacity-55')}>
+        <button type="submit" disabled={!hydrated || sending} className={cn(BUTTON.primary, 'cursor-pointer disabled:cursor-wait disabled:opacity-55')}>
           {form.submitLabel}
         </button>
       </div>
+      {!linked && <PrivacyLine href={privacy} className="sm:col-span-2" />}
     </form>
+  );
+}
+
+/** Hidden from sight, screen readers, the tab order and autofill: only a bot types in it. */
+function Trap() {
+  return (
+    <div aria-hidden="true" className="sr-only">
+      <label>
+        Leave this empty
+        <input type="text" name={TRAP_FIELD} defaultValue="" tabIndex={-1} autoComplete="off" />
+      </label>
+    </div>
   );
 }
 
@@ -195,11 +278,7 @@ function Field({ field, id, defaultValue }: { field: EnquiryField; id: string; d
   );
 }
 
-/**
- * A radio group (one choice) or a checkbox group (any number; `required` means at least one), as a fieldset whose
- * legend is the field's label. A required checkbox group marks its first box invalid while none is ticked, so the
- * browser's own check stops the submit there, as it does for any required field.
- */
+/** A required checkbox group marks its first box invalid while none is ticked, so the browser's check stops there. */
 function ChoiceGroup({ field, id }: { field: EnquiryField; id: string }) {
   const multiple = field.type === 'checkboxes';
   const [ticked, setTicked] = useState(0);

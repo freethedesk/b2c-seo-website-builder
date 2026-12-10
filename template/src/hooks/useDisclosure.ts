@@ -1,6 +1,5 @@
 'use client';
 
-/* Component library, shared base. Not edited per site (docs/components.md). */
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 /**
@@ -51,10 +50,7 @@ export interface Disclosure<T extends HTMLElement> {
   ref: React.RefObject<T | null>;
 }
 
-/**
- * React-state disclosure, for a panel whose open state also drives CSS classes.
- * Listeners are attached only while open, so a closed disclosure costs nothing.
- */
+/** For a panel whose open state also drives CSS classes. Listeners attach only while open. */
 export function useDisclosure<T extends HTMLElement = HTMLDivElement>(
   options: DismissOptions = {},
 ): Disclosure<T> {

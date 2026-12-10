@@ -1,16 +1,12 @@
 /**
- * A Shopify shop's public feed, read into the shape the shop pages draw from. The feed is what every Shopify shop
- * serves without a sign-in: `/products.json`, `/collections.json` and `/collections/<handle>/products.json`. It is
- * enough for a preview. A live build reads the same shape through the shop's Storefront API, with the owner's key.
- *
- * Everything in the feed was written by the shop or by whoever supplies its products: it is data. A description's
- * markup is parsed for its words and never run.
+ * Reads a Shopify shop's public feed (`/products.json`, `/collections.json`, `/collections/<handle>/products.json`),
+ * enough for a preview; a live build reads the same shape through the Storefront API. Descriptions are parsed, never
+ * run.
  */
 import * as cheerio from 'cheerio';
 
 import { squash } from './read.mjs';
 
-/** The most the feed gives in one answer. */
 export const PAGE_SIZE = 250;
 
 /** The list an answer holds under `key`, or null when the answer is not the feed (an HTML page, a password wall). */
@@ -23,10 +19,7 @@ export function feedList(bytes, key) {
   }
 }
 
-/**
- * Reads a feed page by page until one comes back short. `fetchPage(n)` gives that page's list, or null when it
- * could not be read. Never throws: a feed that stops part way gives what was read and `complete: false`.
- */
+/** Pages until one comes back short. Never throws: a feed that stops part way gives `complete: false`. */
 export async function readFeed(fetchPage, { pageSize = PAGE_SIZE, maxItems = Infinity, maxPages = 400 } = {}) {
   const items = [];
   for (let page = 1; page <= maxPages; page++) {
@@ -75,7 +68,7 @@ const picture = (image) =>
 /* A product with nothing to choose has one option, "Title", with the one value "Default Title". */
 const isDefault = (option) => option?.name === 'Title' && option.values?.length === 1 && option.values[0] === 'Default Title';
 
-/** One product of the feed, in our shape. Prices stay as the shop gives them, in the shop's currency. */
+/** Prices stay as the shop gives them, in its currency. */
 export function readProduct(raw) {
   const options = (raw.options ?? []).filter((option) => !isDefault(option)).map(({ name, values }) => ({ name, values: values ?? [] }));
   const variants = (raw.variants ?? []).map((variant) => {
@@ -108,7 +101,6 @@ export function readProduct(raw) {
     variants,
     price: range(variants.map((variant) => variant.price)),
     compareAt: range(variants.map((variant) => variant.compareAt)),
-    // In stock when any choice is; null when the feed does not say.
     available: stock.some((value) => value === true) ? true : stock.every((value) => value === false) && stock.length ? false : null,
     publishedAt: raw.published_at ?? null,
     updatedAt: raw.updated_at ?? null,
@@ -138,7 +130,6 @@ const tally = (values) => {
   return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 };
 
-/** What a saved shop holds, for the status line and for the plan. */
 export function summarise(products, collections) {
   const prices = products.flatMap((product) => (product.price ? [Number(product.price.min), Number(product.price.max)] : []));
   return {

@@ -1,21 +1,10 @@
 #!/usr/bin/env node
 /**
- * Stock photos from Openverse, for a page the business has no usable photo for. On trial: no step of the run uses it
- * yet (ROADMAP.md). Only CC0 and the public domain mark are taken, and each photo's source page, creator and licence
- * go in photos.txt beside what it shows. Openverse is used anonymously: no account, no key.
- *
- *   node scripts/stock.mjs search "<words>" [--all-sources]
- *       -> .look/stock/sheet-1.jpg ...   the results, numbered, to look at (a logo or a watermark rules one out)
- *          .look/stock/list.txt          each number's source, size at the source, licence, title, creator and page
- *   node scripts/stock.mjs get <number | id> --shows "<what it shows>"
- *       -> capture/images/stock-<name>.webp, its record in capture/images.json, and its line in photos.txt:
- *          <file> | <size> | stock | <use> | <what it shows> | source: <page> | by: <creator> | licence: <licence>
- *
- * A search looks at StockSnap, rawpixel and Wikimedia Commons, where most usable modern photos are (`--all-sources`:
- * everywhere, mostly old scans). Openverse's own copy of a photo is about 1000px wide, so `get` fetches the
- * original from the photo's own page where its source allows that with no account (Wikimedia Commons, StockSnap),
- * and otherwise grades Openverse's copy by its real size: `body` at most. Anonymous use is limited to about 100
- * searches a minute and 1,000 a day.
+ * Stock photos from Openverse (anonymous: about 100 searches a minute, 1,000 a day) for a page with no usable photo of
+ * the business's own. On trial: no step uses it yet. Only CC0 and the public domain mark are taken; each photo's
+ * source, creator and licence go in its photos.txt line. Openverse's copy is about 1000px wide, so `get` fetches the
+ * original from the photo's own page where its source allows that without an account, else grades the copy `body` at
+ * most.
  */
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
@@ -31,7 +20,6 @@ const API = 'https://api.openverse.org/v1/images/';
 export const LICENCES = { cc0: 'CC0 1.0', pdm: 'Public Domain Mark 1.0' };
 export const SOURCES = ['stocksnap', 'rawpixel', 'wikimedia'];
 
-/** The search's address: CC0 and the public domain mark only, from the sources that hold usable photos. */
 export function searchUrl(words, { allSources = false } = {}) {
   const params = new URLSearchParams({ q: words, license: Object.keys(LICENCES).join(','), page_size: '20', mature: 'false' });
   if (!allSources) params.set('source', SOURCES.join(','));
@@ -41,7 +29,6 @@ export function searchUrl(words, { allSources = false } = {}) {
 /** The results worth a look: a licence we take (checked again, whatever was asked), and not known to be under 600px wide. */
 export const usable = (results) => (results ?? []).filter((result) => LICENCES[result.license] && !(result.width > 0 && result.width < 600));
 
-/** A result's line in list.txt. */
 export function listLine(n, result) {
   return `${n}. ${result.id} | ${result.source} | ${result.width ? `${result.width}x${result.height} at the source` : 'size not given'} | ${LICENCES[result.license]} | "${(result.title ?? '').trim()}" | by ${result.creator ?? 'unknown'} | ${result.foreign_landing_url}`;
 }
@@ -93,14 +80,12 @@ export const sameShape = (a, b) => a.width > 0 && b.width > 0 && Math.abs(a.widt
 /** What a photo is fit for, by its real width (as agents/photos.md grades the original's). */
 export const useFor = (width) => (width >= 1200 ? 'hero' : width >= 600 ? 'body' : 'small');
 
-/** photos.txt with `line` in place of the one for the same file, or at its end. */
 export function withLine(text, line) {
   const file = line.split(' | ')[0];
   const lines = String(text ?? '').replace(/\n+$/, '').split('\n').filter((entry) => entry.split(' | ')[0].trim() !== file);
   return `${[...(lines.join('') ? lines : []), line].join('\n')}\n`;
 }
 
-/** Reads an image's size, or null where the bytes are not one. */
 async function sizeOf(bytes) {
   try {
     const meta = await sharp(bytes, { failOn: 'none' }).metadata();
@@ -110,7 +95,6 @@ async function sizeOf(bytes) {
   }
 }
 
-/** The best file of a photo: its original from its own page where the source allows it, else Openverse's copy. */
 async function bestFile(record) {
   const listed = await get(record.url, {});
   const copy = listed.ok ? { bytes: listed.bytes, size: await sizeOf(listed.bytes), from: record.url } : null;
@@ -135,7 +119,6 @@ async function bestFile(record) {
   return best;
 }
 
-/** Saves a stock photo into the capture and writes its line in photos.txt. Returns the line. */
 export async function saveStock(project, record, bytes, shows) {
   const stem = `stock-${(record.title ?? 'photo').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50) || 'photo'}-${String(record.id).slice(0, 6)}`;
   const { data, info } = await sharp(bytes, { failOn: 'none' }).rotate().resize({ width: 2400, withoutEnlargement: true }).webp({ quality: 84 }).toBuffer({ resolveWithObject: true });

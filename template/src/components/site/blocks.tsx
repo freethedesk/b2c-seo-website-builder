@@ -13,18 +13,13 @@ import { outside } from '@/lib/outside';
 import { cn } from '@/lib/utils';
 
 /**
- * The page blocks, made once for every site. Each takes values already resolved (links as the site serves them,
- * pictures with their sizes: `lib/site-helpers.ts`), reads semantic tokens only (docs/token-contract.md), and takes no
- * className: props choose layout and parts, a site's theme.css the look. Card, step and tile titles default to `p`
- * labels in the heading face, as each repeats a heading found elsewhere (each card names a page whose h1 says the
- * same); `title="h3"` makes them headings.
+ * The page blocks, for every site. They take values already resolved (lib/site-helpers.ts), read semantic tokens only
+ * and take no className: props choose layout, a site's theme.css the look. Card, step and tile titles are `p` labels
+ * by default, as each repeats a heading found elsewhere; `title="h3"` makes them headings.
  */
-
-/* ---------------------------------------------------------------- links */
 
 const TEXT_LINK = 'text-body font-strong text-text-action underline underline-offset-4 hover:no-underline';
 
-/** A text link with an arrow: to a page of the site (an href as the site serves it) or outside it (a new tab, ↗). */
 export function MoreLink({ href, label }: { href: string; label: string }) {
   if (/^https?:/.test(href)) {
     return (
@@ -40,7 +35,7 @@ export function MoreLink({ href, label }: { href: string; label: string }) {
   );
 }
 
-/** An email address as a mailto link, breakable at the @ on a phone. `tone` picks its colour for the surface it sits on. */
+/** Breakable at the @ on a phone. */
 export function Email({ address, tone = 'action' }: { address: string; tone?: 'action' | 'onDark' }) {
   const [user, domain] = address.split('@');
   return (
@@ -54,8 +49,6 @@ export function Email({ address, tone = 'action' }: { address: string; tone?: 'a
   );
 }
 
-/* ---------------------------------------------------------------- photos */
-
 /* Static class strings per breakpoint, so Tailwind sees each one. */
 const COLS: Record<'base' | 'sm' | 'lg', Record<number, string>> = {
   base: { 1: 'grid-cols-1', 2: 'grid-cols-2', 3: 'grid-cols-3' },
@@ -63,8 +56,8 @@ const COLS: Record<'base' | 'sm' | 'lg', Record<number, string>> = {
   lg: { 2: 'lg:grid-cols-2', 3: 'lg:grid-cols-3', 4: 'lg:grid-cols-4', 5: 'lg:grid-cols-5', 6: 'lg:grid-cols-6' },
 };
 /*
- * A tile's frame, and the wide first tile's: two columns wide and one row high, so twice the frame's width over the
- * same height (8:3 beside 4:3 tiles). Whole class names per breakpoint, so Tailwind sees each one.
+ * The wide first tile spans two columns and one row: twice the frame's width over the same height (8:3 beside 4:3).
+ * Whole class names per breakpoint, so Tailwind sees each one.
  */
 const TILE: Record<'base' | 'sm' | 'lg', Record<CutShape, [wide: string, one: string]>> = {
   base: {
@@ -109,11 +102,8 @@ function gridFor(n: number, options: Record<'base' | 'sm' | 'lg', number[]>, sha
 }
 
 /**
- * The business's own photos as tiles, two across on a phone, the count per row picked so the last row has no hole.
- * Tiles are 4:3 unless `shape` sets another frame; `own` keeps each photo's shape, in columns that pack them (a
- * gallery of mixed shapes). A tile's `focus` is the part its frame keeps. A tile opens its full file in a new tab, or a
- * page of the site when it has `href` (a captioned tile: home's project preview). One photo alone is drawn whole at a
- * fixed width. `narrow` for a grid inside an article column.
+ * Tiles two across on a phone, the count per row picked so the last row has no hole. `own` keeps each photo's shape. A
+ * tile opens its full file in a new tab, or `href`. One photo alone is drawn whole at a fixed width.
  */
 export function PhotoGrid({ photos, narrow = false, shape = '4/3' }: { photos: PhotoTile[]; narrow?: boolean; shape?: Shape }) {
   if (photos.length === 1 && !photos[0].caption) {
@@ -160,19 +150,13 @@ export function PhotoGrid({ photos, narrow = false, shape = '4/3' }: { photos: P
   );
 }
 
-/* ---------------------------------------------------------------- picker, cards, steps */
-
 export interface TileLink {
   label: string;
   /** As the site serves it (`helpers.href`). */
   href: string;
 }
 
-/**
- * Needs in the customer's words, each to the page that answers it ("What does your garden need?"): two across on a
- * phone, four from lg when the tiles fill rows of four, else three. `closing` adds a dark last tile (to the services
- * hub), to make the count fill the rows. A tile to another site opens in a new tab, nofollow, with ↗ for its arrow.
- */
+/** `closing` adds a dark last tile to fill the rows. A tile to another site opens in a new tab, nofollow, with ↗. */
 export function PickerTiles({ items, closing }: { items: TileLink[]; closing?: TileLink }) {
   const total = items.length + (closing ? 1 : 0);
   const arrow = (href: string) => (outside(href).rel ? '\u2197' : '\u2192');
@@ -216,10 +200,8 @@ export interface PageCard {
 }
 
 /**
- * Photo cards to pages (services): a row each on a phone (a 7rem photo strip beside the words), photo on top from sm,
- * 4:3 unless `shape` sets another frame (`own`: each photo's shape); 2, 3 or 4 across from lg. A page with no photo of its own shows `fallback` (the business's logo) on the muted
- * surface in the picture area, never another page's photo. Where fewer than half the cards have a photo the cards are
- * words alone, with no picture area: the logo on most cards says nothing. `closing` adds a dark last card (to the hub).
+ * A page with no photo shows `fallback` (the logo), never another page's photo. Where fewer than half the cards have a
+ * photo, the cards are words alone: the logo on most cards says nothing.
  */
 export function ServiceCards({
   cards,
@@ -308,13 +290,19 @@ export function ServiceCards({
   );
 }
 
-/**
- * Numbered steps ("How does a quote work?"): the number beside each title, on a card with an accent top edge; three or
- * four across from lg as the count divides.
- */
+/** Steps' columns by count, so no row is left with one card alone: 3 and 9 are rows of three from md, 5 is 3 + 2 from md and one row from xl. */
+const STEP_COLUMNS: Record<number, string> = {
+  2: 'sm:grid-cols-2',
+  3: 'md:grid-cols-3',
+  4: 'sm:grid-cols-2 lg:grid-cols-4',
+  5: 'md:grid-cols-3 xl:grid-cols-5',
+  6: 'sm:grid-cols-2 lg:grid-cols-3',
+  9: 'md:grid-cols-3',
+};
+
 export function Steps({ steps, title = 'p' }: { steps: { title: string; text: string }[]; title?: 'h3' | 'p' }) {
   const Title = title;
-  const grid = steps.length % 3 === 0 ? 'sm:grid-cols-2 lg:grid-cols-3' : 'sm:grid-cols-2 lg:grid-cols-4';
+  const grid = steps.length === 1 ? '' : (STEP_COLUMNS[steps.length] ?? 'sm:grid-cols-2 lg:grid-cols-4');
   return (
     <ol className={cn('m-0 grid list-none gap-s p-0 sm:gap-m', grid)}>
       {steps.map((step, i) => (
@@ -332,8 +320,6 @@ export function Steps({ steps, title = 'p' }: { steps: { title: string; text: st
   );
 }
 
-/* ---------------------------------------------------------------- contact */
-
 /** One contact line: its label, then the words, linked where `href` is given (tel:, mailto:, a social page). */
 export interface ContactLine {
   label: string;
@@ -341,7 +327,6 @@ export interface ContactLine {
   href?: string;
 }
 
-/** Labelled contact lines (a home page's area block, the contact page): label over value on a phone, beside it from sm. */
 export function ContactLines({ items }: { items: ContactLine[] }) {
   const link = 'font-strong text-text-action underline-offset-4 hover:underline';
   return (
@@ -370,10 +355,7 @@ export function ContactLines({ items }: { items: ContactLine[] }) {
   );
 }
 
-/**
- * The dark side panel beside an article (every service page, About): a label (repeated on every page of the template,
- * so not a heading), one line, the page's buttons stacked, then the email.
- */
+/** The label repeats on every page of the template, so it is not a heading. */
 export function CallPanel({ title, line, buttons, email }: { title: string; line?: string; buttons: ButtonLink[]; email?: string }) {
   return (
     <Panel title={title} tone="dark" heading={false}>
@@ -391,10 +373,7 @@ export function CallPanel({ title, line, buttons, email }: { title: string; line
   );
 }
 
-/**
- * The business's social pages as a row of the networks' marks (under a footer's blurb): each opens the page in a new
- * tab and is named for a screen reader. A network with no mark in SocialIcon stays a worded link.
- */
+/** A network with no mark in SocialIcon stays a worded link. */
 export function SocialLinks({ links }: { links: { label: string; href: string }[] }) {
   if (!links.length) return null;
   return (
@@ -426,15 +405,9 @@ export function SocialLinks({ links }: { links: { label: string; href: string }[
   );
 }
 
-/* ---------------------------------------------------------------- split blocks */
-
 const H2_SMALL = 'mt-0 mb-s text-title-sm leading-tight font-heavy tracking-(--site-heading-tracking) text-text-primary';
 const ANCHOR = 'scroll-mt-[calc(var(--header-height)+var(--space-m))] lg:scroll-mt-[calc(var(--header-height-lg)+var(--space-l))]';
 
-/**
- * A contact page's first row: the form (its h2 and line over `form`, an EnquiryCard) beside the contact details on
- * the muted surface (their h2 over ContactLines); stacked on a phone, the form first.
- */
 export function ContactSplit({
   id,
   title,
@@ -469,7 +442,6 @@ export function ContactSplit({
   );
 }
 
-/** The map beside a short h2 and line, with a link to open it in Google Maps. */
 export function MapSplit({ title, text, embed, link, mapTitle }: { title: string; text: string; embed: string; link?: string; mapTitle: string }) {
   return (
     <div className="grid items-start gap-xl lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-2xl">
@@ -487,11 +459,7 @@ export function MapSplit({ title, text, embed, link, mapTitle }: { title: string
   );
 }
 
-/**
- * Words beside a photo (home's "about" block): the heading, paragraphs and a link on the left, the photo on the right.
- * A landscape photo keeps its own shape (a group photo, a wide shot); any other is 4:5 beside the words. `shape` sets
- * the frame (`own` keeps the photo's) and `focus` the part it keeps. On a phone a portrait or square frame is 3:2.
- */
+/** A landscape photo keeps its own shape; any other is 4:5 beside the words, 3:2 on a phone, unless `shape` says. */
 export function SplitText({
   heading,
   paragraphs,
@@ -544,27 +512,17 @@ export function SplitText({
   );
 }
 
-/* ---------------------------------------------------------------- people */
-
 /** A person ready to draw: their photo resolved, their bio rendered (Markdown, `helpers.md`). */
 export interface PersonCard {
   name: string;
   role?: string;
   image?: Picture;
-  /** The part of the photo the frame keeps. */
   focus?: Focus;
-  /** One short line, under the role. */
   line?: string;
-  /** The bio as html, for the prose sheet. */
   bio?: string;
 }
 
-/**
- * People: a card each (`PeopleCards`), unless anyone has a bio. Then each photo beside their name, role and bio: one
- * across the band (the owner), or two across from lg. On a phone the photo sits over the words. A portrait photo is
- * 4:5 and a landscape one keeps its own shape, unless `shape` sets the frame for all; a person's `focus` is the part
- * kept. `name` is the names' tag: h3 under a heading, h2 where the band has none. `narrow`: inside an article column.
- */
+/** Cards (`PeopleCards`) unless anyone has a bio; then each photo beside name, role and bio. */
 export function People({ people, shape, name = 'h3', narrow = false }: { people: PersonCard[]; shape?: Shape; name?: 'h2' | 'h3'; narrow?: boolean }) {
   if (!people.some((person) => person.bio)) return <PeopleCards people={people} shape={shape} name={name} narrow={narrow} />;
   const Name = name;
@@ -609,22 +567,38 @@ export function People({ people, shape, name = 'h3', narrow = false }: { people:
   );
 }
 
+/** People cards' columns by count. One or two keep about the size of a card four across, then as many across as fit. */
+const PEOPLE_COLUMNS: Record<number, string> = {
+  1: 'grid-cols-2 sm:max-w-2xs sm:grid-cols-1',
+  2: 'grid-cols-2 max-w-xl',
+  3: 'grid-cols-2 sm:grid-cols-3',
+  4: 'grid-cols-2 md:grid-cols-4',
+  5: 'grid-cols-2 sm:grid-cols-3 xl:grid-cols-5',
+  6: 'grid-cols-2 sm:grid-cols-3',
+  8: 'grid-cols-2 md:grid-cols-4',
+};
+
 /**
- * A team as cards: each photo over their name, role and one short line. Two across on a phone, three from sm and four
- * from lg (three at most in an article column, `narrow`). Every photo is cut to one frame, 4:5 unless `shape` sets
- * another (`own` keeps each whole), and a person's `focus` is the part kept. A person with no photo is a card of words
- * under an accent edge, as tall as its words: never a stand-in face. `name` is the names' tag: h3 under a heading, h2 where the band has none.
+ * The columns follow the count, so no row has an empty place (`PEOPLE_COLUMNS`). A person with no photo is a tinted
+ * card of words, as tall as the others in its row: never a stand-in face.
  */
 export function PeopleCards({ people, shape = '4/5', name = 'h3', narrow = false }: { people: PersonCard[]; shape?: Shape; name?: 'h2' | 'h3'; narrow?: boolean }) {
   const Name = name;
+  const count = people.length;
+  const columns =
+    narrow && count > 3
+      ? count === 4
+        ? 'grid-cols-2'
+        : 'grid-cols-2 sm:grid-cols-3'
+      : (PEOPLE_COLUMNS[count] ?? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4');
   return (
-    <ul className={cn('m-0 grid list-none grid-cols-2 gap-s p-0 sm:grid-cols-3 sm:gap-l', !narrow && 'lg:grid-cols-4')}>
+    <ul className={cn('m-0 grid list-none gap-s p-0 sm:gap-l', columns)}>
       {people.map((person) => (
         <li
           key={person.name}
           className={cn(
-            'overflow-hidden rounded-lg border border-border-default bg-surface-page',
-            !person.image && 'self-start border-t-[3px] border-t-accent',
+            'overflow-hidden rounded-lg border border-border-default',
+            person.image ? 'bg-surface-page' : 'flex flex-col justify-end border-t-[3px] border-t-accent bg-surface-tint',
           )}
         >
           {person.image && (
@@ -649,18 +623,12 @@ export function PeopleCards({ people, shape = '4/5', name = 'h3', narrow = false
   );
 }
 
-/* ---------------------------------------------------------------- badges */
-
 /** A small logo ready to draw: its file's true size, its alt, and the issuer's page it may link. */
 export interface Badge extends Picture {
   href?: string;
 }
 
-/**
- * Small logos in a row (a membership, health funds accepted, suppliers' marks, awards), each drawn at its own size and
- * never larger, no taller than 80px, on a light plate so it shows on any band; wrapped on a phone. A logo with `href`
- * opens the issuer's page in a new tab, nofollow. `label` is a short line above them; `onDark` for a dark band; `small` for the footer.
- */
+/** Each drawn at its own size, never larger, at most 80px tall, on a light plate so it shows on any band. */
 export function BadgeRow({ badges, label, onDark = false, small = false }: { badges: Badge[]; label?: string; onDark?: boolean; small?: boolean }) {
   if (!badges.length) return null;
   return (
@@ -697,8 +665,6 @@ export function BadgeRow({ badges, label, onDark = false, small = false }: { bad
   );
 }
 
-/* ---------------------------------------------------------------- service area */
-
 /** A place the business serves, with the page of the site about it where there is one (as served). */
 export interface AreaPlace {
   name: string;
@@ -724,11 +690,6 @@ function PlaceList({ places, columns }: { places: AreaPlace[]; columns: string }
   );
 }
 
-/**
- * The suburbs or areas a business serves: a list in columns, or `groups` of them under a title each, with the map
- * beside them from lg where there is one (`map`, an embed address), and `note` a line under. `group` is the groups'
- * title tag: h3 under a heading, h2 where the band has none. `narrow`: inside an article column, the map under the list.
- */
 export function ServiceArea({
   places,
   groups,
@@ -766,9 +727,6 @@ export function ServiceArea({
   );
 }
 
-/* ---------------------------------------------------------------- locations */
-
-/** One of a business's locations, ready to list: its address on one line, its phone, its hours, its map link. */
 export interface LocationCard {
   name: string;
   address: string;
@@ -778,7 +736,6 @@ export interface LocationCard {
   mapLink?: string;
 }
 
-/** A business's locations, one under another: each name (an h3), address, phone, hours and a link to its map. */
 export function LocationList({ locations }: { locations: LocationCard[] }) {
   return (
     <ul className="m-0 grid list-none gap-l p-0">

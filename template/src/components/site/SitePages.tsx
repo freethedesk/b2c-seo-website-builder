@@ -1,6 +1,3 @@
-import fs from 'node:fs';
-import path from 'node:path';
-
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
@@ -45,6 +42,7 @@ import { ArticleLayout, Prose } from '@/components/site/pages';
 import { Section, SectionHeading, type Band } from '@/components/site/sections';
 import { AccountForm, CartView, WishListView, type Reach } from '@/components/site/ShopLists';
 import { bookingLink } from '@/lib/business';
+import { isLive, isPrivatePage, liveMetadata, siteFavicon } from '@/lib/live';
 import type { BadgeItem, Block, ContentEntry, Site, Detail } from '@/lib/site-content';
 import type { PhotoTile } from '@/lib/site-helpers';
 import { reviewDisplay } from '@/lib/reviews';
@@ -52,16 +50,11 @@ import { breadcrumbSchema, businessMarkup, liveUrl, websiteSchema } from '@/lib/
 import { cn } from '@/lib/utils';
 
 /**
- * The assembly of every page: the layout (`SiteLayout`), the home route (`homeRoute`) and every other page
- * (`contentRoutes`), drawn from the site's content contract (lib/site-content.ts). The app folder holds only thin
- * wrappers that call these, its theme.css and its fonts. A one-off component (the exception, docs/components.md) is
- * passed by name in `custom` and placed by a `{ type: custom, name }` block.
+ * Every page, drawn from the content contract: the app folder holds only thin wrappers around these. A one-off
+ * component is passed by name in `custom` and placed by a `{ type: custom, name }` block.
  */
 
-/**
- * What a custom component is given: the site and the page, and what a library block in its place would be given. A
- * component written for `{ site, entry }` alone still fits.
- */
+/** A component written for `{ site, entry }` alone still fits. */
 export interface CustomProps {
   site: Site;
   /** The page it is on: its frontmatter in `entry.data`. */
@@ -81,21 +74,12 @@ export interface CustomProps {
 /** One-off components by name, each drawn where a page's `custom` block (or home's `heroVisual`) names it. */
 export type CustomBlocks = Record<string, (props: CustomProps) => ReactNode>;
 
-/* ------------------------------------------------------------------------------------------------ layout */
-
-/** The layout's metadata: the business's name as the default title, its favicon. */
 export function siteLayoutMetadata(site: Site): Metadata {
-  const fallback = '/favicon.png';
-  const icon = site.settings.favicon ?? (fs.existsSync(path.join(process.cwd(), 'public', fallback)) ? fallback : undefined);
-  return { title: { default: site.business.name, template: '%s' }, ...(icon ? { icons: { icon } } : {}) };
+  const icon = siteFavicon(site);
+  return { title: { default: site.business.name, template: '%s' }, ...(icon ? { icons: { icon } } : {}), ...liveMetadata(site.business) };
 }
 
-/**
- * Every page's frame: the info bar, header, footer, the room for the phone's action bar (each page draws its own:
- * PageView) and the business markup.
- * `fonts` are the site's next/font objects (declared in its layout.tsx, as next/font requires): their variables are
- * what its theme.css reads.
- */
+/** `fonts` are the site's next/font objects, declared in its layout.tsx as next/font requires. */
 export function SiteLayout({ site, fonts = [], children }: { site: Site; fonts?: { variable: string }[]; children: ReactNode }) {
   const { business, settings } = site;
   const social = settings.footer.social
@@ -126,12 +110,14 @@ export function SiteLayout({ site, fonts = [], children }: { site: Site; fonts?:
         extra={underBlurb}
         lead={
           settings.footer.signup ? (
-            // The words only. Going live also passes `post={settings.footer.signup.send}`.
+            // In live mode it posts to the original's own service (`send`); in a preview it sends nothing.
             <FooterSignup
               title={settings.footer.signup.title}
               text={settings.footer.signup.text}
               label={settings.footer.signup.label}
               button={settings.footer.signup.button}
+              privacy={business.privacy}
+              post={isLive(business) ? settings.footer.signup.send : undefined}
             />
           ) : undefined
         }
@@ -152,11 +138,8 @@ export function SiteLayout({ site, fonts = [], children }: { site: Site; fonts?:
 
 const SOCIAL: Record<string, string> = { facebook: 'Facebook', instagram: 'Instagram', youtube: 'YouTube', x: 'X', linkedin: 'LinkedIn', tiktok: 'TikTok' };
 
-/* ------------------------------------------------------------------------------------------------ routes */
-
-/** A cart, wish list or account page holds nothing to find: it is never indexed, whatever the rest of the site is. */
-const PRIVATE_BLOCKS = new Set(['cart', 'wishlist', 'account']);
-export const isPrivatePage = (e: ContentEntry) => e.data.blocks.some((b) => PRIVATE_BLOCKS.has(b.type));
+// A cart, wish list or account page is never indexed, whatever the rest of the site is (lib/live.ts).
+export { isPrivatePage };
 
 function metaFor(site: Site, e: ContentEntry): Metadata {
   return {
@@ -181,10 +164,7 @@ export function homeRoute(site: Site, options: { custom?: CustomBlocks } = {}) {
   };
 }
 
-/**
- * Every other page, at its live path, for app/[...path]/page.tsx (with `export const dynamicParams = false`
- * there: only these paths are built). A .html path exports as a folder that scripts/html-pages.mjs turns into the file.
- */
+/** For app/[...path]/page.tsx, with `dynamicParams = false` there: only these paths are built. */
 export function contentRoutes(site: Site, options: { custom?: CustomBlocks } = {}) {
   type Params = { params: Promise<{ path: string[] }> };
   return {
@@ -205,8 +185,6 @@ export function contentRoutes(site: Site, options: { custom?: CustomBlocks } = {
   };
 }
 
-/* ------------------------------------------------------------------------------------------------ the page */
-
 /** The bands under the hero alternate page and muted, from page (the hero is muted), unless a block names its band. */
 function bander() {
   let last: Band = 'muted';
@@ -216,12 +194,11 @@ function bander() {
   };
 }
 
-/** A contact line from the contract: a written value, or the phone, email or a social page from business.ts. */
 /** Who a shop's checkout and sign-in send the visitor to instead: the phone, and the store where customers walk in. */
 export function reachOf(site: Site): Reach {
   const { business } = site;
   const walkIn = business.bookingAction?.icon === 'pin' && business.address.street;
-  return { name: business.name, phone: business.phone, phoneHref: business.phoneHref, ...(walkIn ? { visit: `${business.address.street}, ${business.address.suburb}` } : {}) };
+  return { name: business.name, phone: business.phone, phoneHref: business.phoneHref, privacy: business.privacy, ...(walkIn ? { visit: `${business.address.street}, ${business.address.suburb}` } : {}) };
 }
 
 function contactLine(site: Site, d: Detail): ContactLine {
@@ -242,7 +219,6 @@ function contactLine(site: Site, d: Detail): ContactLine {
   return { label: d.label, value: site.helpers.keepPhone(d.value!), ...(d.href ? { href: site.helpers.href(d.href) } : {}) };
 }
 
-/** Cards to pages by path: each page's own title, summary (or its lead's first sentence) and photo. */
 function pageCards(site: Site, paths: string[]): PageCard[] {
   return paths.map((p) => {
     const e = site.at(p)!;
@@ -272,7 +248,6 @@ function MoreFrom({ site, link }: { site: Site; link?: { label: string; href: st
 /** Blocks drawn inside the body's column when placed `after` one of its sections. Any other placed there breaks the body. */
 const IN_BODY = new Set<Block['type']>(['cards', 'photos', 'custom', 'people', 'badges', 'service-area']);
 
-/** People from the contract: each photo resolved, each bio rendered from its Markdown. */
 function personCards(site: Site, block: Extract<Block, { type: 'people' }>): PersonCard[] {
   return block.people.map((p) => ({
     name: p.name,
@@ -283,12 +258,10 @@ function personCards(site: Site, block: Extract<Block, { type: 'people' }>): Per
   }));
 }
 
-/** Logos from the contract, each at its file's true size. */
 function badgeList(site: Site, items: BadgeItem[]): Badge[] {
   return items.map((b) => ({ src: site.helpers.asset(b.file), alt: b.alt, ...site.helpers.size(b.file), ...(b.href ? { href: b.href } : {}) }));
 }
 
-/** A service area's places, each linking its page where it names one, and its map. */
 function areaParts(site: Site, entry: ContentEntry, block: Extract<Block, { type: 'service-area' }>) {
   const places = (list: (string | { name: string; href: string })[]): AreaPlace[] =>
     list.map((a) => (typeof a === 'string' ? { name: a } : { name: a.name, href: site.helpers.href(a.href) }));
@@ -302,7 +275,6 @@ function areaParts(site: Site, entry: ContentEntry, block: Extract<Block, { type
   };
 }
 
-/** Every location of the business, ready to list (the contact block's details). */
 function locationCards(site: Site): LocationCard[] {
   const { business } = site;
   return (business.locations ?? []).map((l) => {
@@ -318,7 +290,6 @@ function locationCards(site: Site): LocationCard[] {
   });
 }
 
-/** A block set inside the body, under a section: no band and no heading of its own. */
 function InlineBlock({ site, entry, block, custom }: { site: Site; entry: ContentEntry; block: Block; custom: CustomBlocks }) {
   switch (block.type) {
     case 'cards':
@@ -338,7 +309,6 @@ function InlineBlock({ site, entry, block, custom }: { site: Site; entry: Conten
   }
 }
 
-/** A custom component, given what a library block is given: its place, band, id, title and its own settings. */
 function Custom({
   site,
   entry,
@@ -359,11 +329,7 @@ function Custom({
   return <One site={site} entry={entry} place={place} band={band} id={place === 'band' ? block.id : undefined} title={block.title} settings={block.settings ?? {}} />;
 }
 
-/**
- * One run of the body: its h2 sections in turn, each with its photos under it (frontmatter `photos[].section`) and the
- * blocks placed `after` it that sit in the body's column. A body with its own 'photos' section shows every photo there
- * as one grid (`gallery`). `measure` keeps the words to a reading measure, for a body with no panel beside it.
- */
+/** A body with its own 'photos' section shows every photo there as one grid. `measure` keeps a reading measure. */
 function Body({
   site,
   entry,
@@ -407,7 +373,6 @@ function Body({
   );
 }
 
-/** A band-level block. `heading` is false where the page's own questions take their title from the page. */
 function BandBlock({ site, entry, block, band, custom }: { site: Site; entry: ContentEntry; block: Block; band: Band; custom: CustomBlocks }) {
   const { helpers, business, settings } = site;
   switch (block.type) {
@@ -578,12 +543,6 @@ function BandBlock({ site, entry, block, band, custom }: { site: Site; entry: Co
 /** The page has a badges block of its own: the enquiry band's logos are not drawn twice. */
 const hasBadges = (entry: ContentEntry) => entry.data.blocks.some((b) => b.type === 'badges');
 
-/**
- * Any page, in the order its frontmatter gives (the plan's): its hero; the blocks placed `after: hero`; its body,
- * broken where a band-level block is placed `after` one of its sections; its other blocks in order; its questions
- * (where a `faqs` block without items stands, else after the last block); its related block and closing enquiry band;
- * and the phone's action bar, which offers the page's own action where it has one.
- */
 function PageView({ site, entry, custom }: { site: Site; entry: ContentEntry; custom: CustomBlocks }) {
   const { helpers, business, settings } = site;
   const d = entry.data;
@@ -642,7 +601,6 @@ function PageView({ site, entry, custom }: { site: Site; entry: ContentEntry; cu
     hero = <InnerHero crumbs={crumbs} eyebrow={kicker} title={d.h1} lead={d.lead} buttons={buttons} image={image} shape={d.imageShape} focus={d.imageFocus} />;
   }
 
-  // Everything under the hero, in order, each band taking the next in the alternation as it is drawn.
   const next = bander();
   const out: ReactNode[] = [];
   const band = (b: Block) => <BandBlock key={`block-${d.blocks.indexOf(b)}`} site={site} entry={entry} block={b} band={next('band' in b ? b.band : undefined)} custom={custom} />;

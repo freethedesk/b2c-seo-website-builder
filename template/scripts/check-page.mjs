@@ -1,19 +1,7 @@
 #!/usr/bin/env node
 /**
- * Checks page files on their own, without building the site, so a writer can check a page while others are still
- * writing theirs. The build checks the whole site afterwards (docs/components.md, "What fails the build").
- *
- *   node scripts/check-page.mjs <file.md> [<file.md> ...]
- *
- * A file that is not a page (data.ts) is skipped, and said so: the typecheck and the build check it.
- *
- * For each file:
- *   - its frontmatter passes the content contract (src/lib/site-content.ts);
- *   - `sections` matches the body's headings, and every photo and `after` names a body section;
- *   - every photo and document it names is in public/ or in the capture;
- *   - every link to a page goes to a page of the plan, not to an address the plan redirects;
- *   - its path is the plan's, in the right folder, and its title and description fit a search result;
- *   - its own main button (`action`) is the plan's, and goes to a built page or a link the capture holds.
+ * Checks page files on their own, without a build, so a writer can check a page while others are still writing. The
+ * build checks the whole site after (docs/components.md, "What fails the build").
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
@@ -42,10 +30,7 @@ export const WRITE_TO = { metaTitle: 60, metaDescription: 155 };
 const key = (path) => path.split('#')[0].split('?')[0].replace(/(.)\/$/, '$1');
 const FILE = /^\/(images|resources)\//;
 
-/**
- * What is wrong with one page file. `schemas` are the contract's; `plan` may be null; `fileExists` answers for a
- * /images or /resources name; `links` are the capture's web addresses (capture/links.mjs), or null with no capture.
- */
+/** `plan` may be null; `links` are the capture's web addresses (capture/links.mjs), null with no capture. */
 export function checkPage({ file, raw, schemas, plan, fileExists, links = null }) {
   const problems = [];
   const service = basename(dirname(file)) === 'services';
@@ -69,7 +54,6 @@ export function checkPage({ file, raw, schemas, plan, fileExists, links = null }
   const d = parsed.data;
   const html = marked.parse(content, { async: false });
 
-  // Sections, as the library checks them.
   const ids = [...html.matchAll(/<h([23])[^>]*\sid="([^"]+)"/g)].map((match) => ({ level: match[1], id: match[2] }));
   const h2 = new Set(ids.filter((heading) => heading.level === '2').map((heading) => heading.id));
   const bare = [...html.matchAll(/<h2(?![^>]*\sid=)[^>]*>(.*?)<\/h2>/g)].map((match) => match[1].replace(/<[^>]+>/g, ''));
@@ -85,7 +69,6 @@ export function checkPage({ file, raw, schemas, plan, fileExists, links = null }
   // `after: hero` is the place straight under the hero, before the body.
   for (const block of d.blocks) if (block.after && block.after !== 'hero' && !h2.has(block.after)) problems.push(`blocks: no body section "${block.after}" to put the ${block.type} block after`);
 
-  // Files and alts.
   const photos = [];
   if (d.image) photos.push([d.image, d.imageAlt]);
   for (const photo of d.photos) photos.push([photo.file, photo.alt]);
@@ -103,7 +86,6 @@ export function checkPage({ file, raw, schemas, plan, fileExists, links = null }
     else if (!fileExists(decodeURIComponent(name))) problems.push(`${name}: no such file in public/ or the capture`);
   }
 
-  // Links, against the plan.
   if (plan) {
     const moved = new Map((plan.redirects ?? []).map((redirect) => [key(redirect.from), redirect.to]));
     const links = [...raw.matchAll(/\]\((\/[^)\s]*)\)/g), ...raw.matchAll(/href="(\/[^"]*)"/g), ...raw.matchAll(/^\s*(?:-\s+|href:\s*|link:\s*)["']?(\/[^\s"']*)["']?\s*$/gm)].map((match) => match[1]);
@@ -115,7 +97,6 @@ export function checkPage({ file, raw, schemas, plan, fileExists, links = null }
     if (!planned) problems.push(`path ${d.path}: not a page of the plan`);
   }
 
-  // The page's own main button: the plan's, to a built page or the business's own link.
   const action = d.action?.href;
   const same = (a, b) => (a && b ? (linkKey(a) ?? key(a)) === (linkKey(b) ?? key(b)) : !a === !b);
   if (planned && !same(planned.action?.href, action)) {
@@ -148,7 +129,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const links = capturedLinks(join(project, 'capture'));
   let failed = 0;
   for (const file of files) {
-    // A page is a .md file: data.ts and the other shared files are checked by the typecheck and the build.
     if (!file.endsWith('.md')) {
       console.log(`skip ${file}: not a page file (.md); npm run typecheck checks it`);
       continue;

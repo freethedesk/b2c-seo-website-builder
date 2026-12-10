@@ -1,5 +1,3 @@
-// The hidden Chrome's run folder: its profile and temp files inside the folder it is given (the project's .look/),
-// never the system's temp folder, removed when it closes; a folder left by a run that was killed goes at the next run.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readlinkSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';

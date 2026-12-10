@@ -1,19 +1,7 @@
 #!/usr/bin/env node
 /**
- * The mechanical half of the legal pass. Each issue in legal/report.json rests on rules quoted word for word from
- * sources saved under legal/sources/ (`npm run legal:source`): this makes sure every quote is really in the source it
- * names, that each source was read for this pass, and that the report has the shape the person replies to.
- *
- *   legal/report.json  { "checked": "2026-12-09", "country": "Australia (Western Australia)",
- *                        "scope": [ { "law", "decision": "read" | "set aside", "why" } ],
- *                        "issues": [ { "n": 1, "issue", "pages": ["/a/", "every page"], "site"?,
- *                                      "why", "rules": [ { "source": "<file in legal/sources>", "cite", "kind": "law" | "guidance", "quote" } ],
- *                                      "recommendation", "wording"? } ],
- *                        "notVerified": [ { "concern", "why" } ] }
- *   legal/report.md    the same for the person: a first line that it is not legal advice, a heading for each issue
- *                      by its number ("## 1. ..."), and "Not verified" at the end where there is any
- *
- *   node scripts/check-legal.mjs [--project <folder>]
+ * The mechanical half of the legal pass: every quote in legal/report.json is really in the saved source it names
+ * (legal/sources/), each source was read for this pass, and report.md says what report.json says (agents/legal.md).
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -29,7 +17,6 @@ const QUOTE = { min: 20, max: 800 };
 /** The report raises concerns. It never says the site complies, or decides that it breaks the law. */
 const VERDICT = /\b(complies with|compliant|in compliance|in breach|is (?:unlawful|illegal))\b/i;
 
-/** A source's header (address, read, title, via) and its text, or null where the file is not there. */
 export function readSource(file) {
   if (!existsSync(file)) return null;
   const whole = readFileSync(file, 'utf8');
@@ -39,7 +26,7 @@ export function readSource(file) {
   return { header, text: split === -1 ? '' : whole.slice(split + 2) };
 }
 
-/** As the fact check matches, with the soft hyphens and zero-width spaces registers scatter through their text. */
+/** As the fact check matches, without the soft hyphens and zero-width spaces registers scatter through their text. */
 const plain = (text) => normalise(String(text).replace(/[\u00ad\u200b\u200c\u200d\ufeff]/g, '').replace(/[\u2010\u2011\u2212]/g, '-'));
 
 const daysBetween = (from, to) => (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000;
@@ -66,7 +53,6 @@ export function checkLegal(project) {
     if (!entry.law || !entry.why || !DECISIONS.includes(entry.decision)) problems.push(`scope ${i + 1}: needs "law", "why" and "decision" (${DECISIONS.join(' or ')})`);
   });
 
-  // The pages of the site, where the plan is there to say.
   const planFile = join(project, 'plan.json');
   const plan = existsSync(planFile) ? JSON.parse(readFileSync(planFile, 'utf8')) : null;
   const sitePages = plan ? new Set((plan.pages ?? []).filter((page) => !page.stub && typeof page.path === 'string').map((page) => pathKey(page.path))) : null;

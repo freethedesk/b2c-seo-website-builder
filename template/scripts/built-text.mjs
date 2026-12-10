@@ -1,36 +1,15 @@
 #!/usr/bin/env node
 /**
- * Writes what a visitor reads on the built site, page by page, so the fact check reads words and not markup. The
- * pages are read by the same reader as the capture, so both sides of a comparison are in one format.
+ * Writes what a visitor reads on the built site, page by page, to .built/ (agents/fact-check.md), read by the capture's
+ * own reader so both sides of a comparison share one format. Stubs are left out.
  *
- *   node scripts/built-text.mjs [--root <build>]     default out/. Writes .built/
+ *   --new        only pages new or changed since the last recorded check; with none recorded, every page
+ *   --changed    only pages whose words changed since the last check, and whether the shared lines did
+ *   --checked    records these words as the last check's (.built/checked.json); no other run moves them
+ *   --parts <n>  splits the pages to check into parts of at most n (.built/pairs/part-<k>.txt)
  *
- *   .built/index.json         each page's path and its text file
- *   .built/pages/<name>.txt   what the page says that most pages do not, and its structured data
- *   .built/shared.txt         the lines most pages carry (header, footer, panels), once
- *   .built/pairs/<name>.txt   a page of the plan beside the original pages its words come from (its `from`), so a
- *                             claim and its source are read in one file. An original page is printed once, in the
- *                             first pair that names it; `pairs/index.txt` gives the order
- *   .built/pairs/copies.txt   the pages carried mostly word for word (three in five of their body words in sentences
- *                             their sources hold), left out of the index, each with only its sentences that are not
- *   .built/figures.txt        every phone, email, price, percentage, year and duration on the plan's pages that no
- *                             captured page holds as written: each is for the fact check to settle
- *
- * A preview's stubs (plan.json pages with "stub": true) say nothing of the business and are left out.
- *
- *   --new          only the new and changed pages: a page carried from a preview (`carried`) with nothing to change
- *                  (no `revise`) and the same words as at the last check was checked then, so it leaves the index, the
- *                  copies and figures.txt. One whose words changed since is read again
- *   --changed      only the pages whose words changed since the last check: after a change to a site already checked,
- *                  such as the build's look or the legal pass. It says whether the shared lines changed
- *   --checked      records these words as the last check's (.built/checked.json), for a later --new or --changed to
- *                  compare with. No other run moves them: without a record, the last run's .built/pages/ stand in
- *   --parts <n>    more than n pages to check: split them into parts of n at most, each read by its own fact check.
- *                  .built/pairs/part-<k>.txt lists a part's pairs, its copies' sentences and its pages' figures
- *   --project <folder>   the project (default: the folder this script is in)
- *
- * A page's words are the same when it has the same lines, in any order, leaving aside the lines every page shares
- * (as checked or now): a shared part that moved, or a line that came to be shared, changes no page.
+ * A page's words are the same when it has the same lines in any order, leaving aside the lines every page shares: a
+ * shared part that moved, or a line that came to be shared, changes no page.
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
@@ -99,7 +78,7 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, 'pages'), { recursive: true });
 const shared = sharedLines(pages);
 const index = {};
-const texts = new Map(); // path -> the page's text, for the pairs
+const texts = new Map();
 const tidy = (text) => text.replaceAll(base, '').replace(/^url: $/m, 'url: /');
 for (const page of pages) {
   const name = page.path === '/' ? 'home' : page.path.replace(/^\/|\/$/g, '').replace(/[^A-Za-z0-9._-]+/g, '-');
@@ -131,9 +110,10 @@ const same = (page) => {
   const [was, now] = [before.get(key(page.path)), texts.get(key(page.path))?.text];
   return was === undefined || now === undefined ? was === now : sameLines(was, now, furniture);
 };
-const unchanged = (page) => page.carried && !page.revise && same(page);
+// --new trusts only a recorded check: a preview has none, and the last run's .built/ may be a check never made.
+const unchanged = (page) => recorded && page.carried && !page.revise && same(page);
 const checked = (plan?.pages ?? []).filter((page) => !page.stub && !(onlyNew && unchanged(page)) && !(onlyChanged && same(page)));
-const changed = onlyNew ? checked.filter((page) => page.carried && !page.revise && texts.has(key(page.path))).length : 0;
+const changed = onlyNew && recorded ? checked.filter((page) => page.carried && !page.revise && texts.has(key(page.path))).length : 0;
 if (record || recorded) {
   const pagesNow = Object.fromEntries(pages.map((page) => [page.path, texts.get(key(page.path)).text]));
   const note = 'Each page\'s words and the shared lines as the last fact check had them (npm run built-text -- --checked): --new and --changed compare with these.';
@@ -149,7 +129,7 @@ if (plan && existsSync(captureIndex)) {
   // A source with no address (the owner's answers, the Google profile) is capture/<name>.txt.
   const named = namedSources(join(project, 'capture'));
   mkdirSync(join(out, 'pairs'), { recursive: true });
-  const printed = new Map(); // a part and an original's address -> the pair that printed it
+  const printed = new Map();
   const order = [];
   const copies = [];
   for (const page of checked) {
@@ -184,16 +164,14 @@ const partCount = pairs && partSize ? writeParts(pairs, figures ?? []) : 0;
 console.log(
   `built-text: ${pages.length} pages -> .built/${shared.size ? ' (shared lines in .built/shared.txt)' : ''}${pairs ? `, ${pairs.text}` : ''}` +
     `${figures === null ? '' : `, ${figures.length} figures not in the capture (.built/figures.txt)`}` +
-    `${onlyNew ? `, ${(plan?.pages ?? []).filter((page) => !page.stub).length - checked.length} carried pages left out (--new)${changed ? `, ${changed} carried pages read again: their words changed` : ''}` : ''}` +
+    `${onlyNew && !recorded ? ', no check recorded, so every page is read (--new)' : ''}` +
+    `${onlyNew && recorded ? `, ${(plan?.pages ?? []).filter((page) => !page.stub).length - checked.length} carried pages left out (--new)${changed ? `, ${changed} carried pages read again: their words changed` : ''}` : ''}` +
     `${onlyChanged ? `, ${checked.length} pages changed since the last check (--changed), ${sameLines(sharedText, sharedBefore) ? 'the shared lines as they were' : 'the shared lines changed'}` : ''}` +
     `${record ? ', recorded as checked' : ''}` +
     `${partSize ? (partCount > 1 ? `. ${partCount} parts: .built/pairs/part-1.txt to part-${partCount}.txt` : '. One part: no split') : ''}`,
 );
 
-/**
- * The pages to check in parts of `partSize` at most, in the plan's order: each part's pairs, its copies' sentences
- * and its pages' figures in .built/pairs/part-<k>.txt. Figures on the shared lines go with part 1.
- */
+/** Figures on the shared lines go with part 1. */
 function writeParts({ order, copies }, found) {
   const count = Math.max(0, ...partOf.values());
   if (count < 2) return count;
@@ -222,21 +200,18 @@ function plain(text) {
   return text.toLowerCase().replace(/[‘’ʼ]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').replace(/ ([,.;:!?)])/g, '$1').trim();
 }
 
-/** The lines of a page's `--- main ---` section (up to its links, alts and data), each without its tag. */
 function bodyLines(text) {
   const main = (text.split('--- main ---')[1] ?? '').split(/^(?:--- |## )/m)[0];
   return main.split('\n').map((line) => line.replace(/^\[[a-z0-9]+\]\s*/, '').trim()).filter(Boolean);
 }
 
-/** A sentence as bare words: case, punctuation and spacing never decide a match. */
 function bare(text) {
   return plain(text).replace(/[^a-z0-9$%']+/g, ' ').trim();
 }
 
 /**
- * Whether the sources hold a sentence: word for word once punctuation is set aside, or nearly (four in five of its
- * three-word runs) where the passage it matches has the same figures and the same number of negatives, so a typo or a
- * dash fixed is no change and a "not" dropped or a figure changed is.
+ * Word for word once punctuation is set aside, or nearly (four in five of its three-word runs) where the passage has
+ * the same figures and negatives: a typo fixed is no change, a "not" dropped or a figure changed is.
  */
 function held(sentence, source) {
   const words = bare(sentence);
@@ -255,16 +230,12 @@ function held(sentence, source) {
   return figures(words).every((figure) => figures(passage).includes(figure)) && negatives(words) === negatives(passage);
 }
 
-/**
- * A page is a copy when most of its body words (three in five) sit in sentences its sources hold: the fact check
- * then reads only the sentences they do not.
- */
+/** Three in five of its body words in sentences its sources hold: the fact check then reads only the rest. */
 function copied(text, sources) {
   // A link line (a card, a related page) is the site's furniture, not the page's words.
   const lines = bodyLines(text).filter((line) => !line.includes(' -> '));
   const all = bare(sources);
   const list = all.split(' ');
-  // Each three-word run of the sources at its first place, to find the passage a sentence matches.
   const runs = new Map();
   list.slice(2).forEach((word, i) => {
     const run = `${list[i]} ${list[i + 1]} ${word}`;
@@ -287,7 +258,7 @@ function copied(text, sources) {
   return total >= 80 && same / total >= 0.6 ? { lines: sentences, same: sentences - rest.length, rest, share: same / total } : null;
 }
 
-/** Figures a customer could hold the business to that no captured page or named source holds as written: each { path, line }. */
+/** Figures a customer could hold the business to that no captured page or named source holds as written. */
 function writeFigures() {
   const captureDir = join(project, 'capture');
   const pagesDir = join(captureDir, 'pages');
@@ -304,8 +275,7 @@ function writeFigures() {
   const digits = new Set([...captured.matchAll(/[+(\d][\d ()+-]{7,}\d/g)].map((match) => match[0].replace(/\D/g, '').replace(/^61/, '0')));
   const money = (text) => text.replace(/\$\s+/g, '$').replace(/(\d),(\d{3})/g, '$1$2').replace(/\.00\b/g, '');
   const moneyText = money(haystack);
-  // A figure keeps the spaces and the "+" inside it: "4 + weeks", "4+ weeks" and "4+weeks" are one figure, as are
-  // "10 %" and "10%".
+  // "4 + weeks", "4+ weeks" and "4+weeks" are one figure, as are "10 %" and "10%".
   const tight = (text) => text.replace(/(\d)\s*\+\s*/g, '$1+').replace(/(\d\+?)\s+(?=[a-z%])/g, '$1');
   const tightText = tight(haystack);
   const KINDS = [

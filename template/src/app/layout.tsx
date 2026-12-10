@@ -14,12 +14,8 @@ import './theme.css';
 const head = Archivo({ subsets: ['latin'], weight: ['600', '700'], variable: '--font-head', display: 'swap' });
 const body = Source_Sans_3({ subsets: ['latin'], weight: ['400', '600', '700'], variable: '--font-sans', display: 'swap' });
 
-/**
- * The business's name as the default title, its favicon, and noindex on every page: until the redesign replaces the
- * live site on the business's own domain it is a preview, and a preview is never indexed (public/robots.txt says the
- * same).
- */
-export const metadata: Metadata = { ...siteLayoutMetadata(site), robots: { index: false, follow: false } };
+// Noindex on every page until `business.live.mode` is 'live' (lib/live.ts).
+export const metadata: Metadata = siteLayoutMetadata(site);
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

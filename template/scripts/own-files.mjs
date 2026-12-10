@@ -1,19 +1,8 @@
 #!/usr/bin/env node
 /**
- * Brings the business's own logo and photos, from a folder on this machine, into the capture, so the run uses them
- * as it uses a site's: the photos agent describes them, the plan and the writers pick from them, and the build copies
- * in the ones the pages name. A new site has no site to capture; a redesign may get better files from the owner.
- *
- *   node scripts/own-files.mjs <folder> [--logo <file>] [--capture <folder>]
- *
- * The logo is the file `--logo` names, or the one whose name says "logo". It is checked: an SVG, or a PNG at least
- * 1000px wide on a transparent background. Anything less is said exactly, and the file is still used: it is
- * advice, not a gate. It is kept as it is (an SVG cleaned of scripts, anything else as a PNG) and becomes
- * capture/logo.json's `best`, with its colours, ahead of any logo a captured site had; named with --logo, it is also
- * its `chosen`, the logo every tool uses.
- *
- * Every other image becomes a WebP no wider than 2400px in capture/images/, turned upright, and is recorded in
- * capture/images.json under `own:<its path in the folder>`. Run again, a file already brought in is skipped.
+ * Brings the business's own logo and photos from a folder into the capture, so the run uses them as it uses a site's.
+ * The logo is checked (an SVG, or a PNG at least 1000px wide on a transparent ground): what falls short is said, and
+ * the file is still used, as advice, not a gate. Named with --logo, it is also logo.json's `chosen`.
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { basename, extname, join, relative, resolve } from 'node:path';
@@ -26,7 +15,6 @@ import { analyseLogo, cleanSvg } from './capture/images.mjs';
 const IMAGE = /\.(svg|png|jpe?g|webp|gif|tiff?|avif|heic|heif)$/i;
 export const LOGO_WIDTH = 1000;
 
-/** Every image in a folder and the folders in it, by its path in the folder. Hidden files are left out. */
 export function imagesIn(folder) {
   const walk = (dir) =>
     readdirSync(dir)
@@ -35,14 +23,13 @@ export function imagesIn(folder) {
   return walk(folder).map((file) => relative(folder, file).split('\\').join('/')).sort();
 }
 
-/** The logo: the file named, else the one image whose name says "logo" (an SVG before a PNG before the rest). */
+/** The file named, else the one whose name says "logo" (an SVG before a PNG before the rest). */
 export function pickLogo(files, named = null) {
   if (named) return files.find((file) => file === named || basename(file) === basename(named)) ?? null;
   const rank = (file) => ['.svg', '.png'].indexOf(extname(file).toLowerCase()) + 1 || 3;
   return files.filter((file) => /logo/i.test(basename(file))).sort((a, b) => rank(a) - rank(b))[0] ?? null;
 }
 
-/** What falls short in a logo file, said exactly. Empty: it is fine. */
 export function logoProblems({ format, width = 0, transparent = false, ownGround = null }) {
   if (format === 'svg') return [];
   if (format !== 'png') {
@@ -55,7 +42,6 @@ export function logoProblems({ format, width = 0, transparent = false, ownGround
   return problems;
 }
 
-/** A file name for the capture: its stem, made safe, numbered where the name is taken. */
 function nameFor(file, used) {
   const stem = basename(file, extname(file)).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'image';
   let name = stem;
@@ -64,7 +50,6 @@ function nameFor(file, used) {
   return name;
 }
 
-/** Brings `folder`'s images into `capture`. Returns the logo and its problems, the photos saved, and the files not read. */
 export async function bringIn(folder, capture, { logo: named = null } = {}) {
   const files = imagesIn(folder);
   const logoFile = pickLogo(files, named);

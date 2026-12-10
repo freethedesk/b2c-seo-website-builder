@@ -1,6 +1,5 @@
 import type { Business, Review } from '@/lib/business';
 
-/** The display rules for a business's Google reviews. */
 export const REVIEW_RULES = {
   /** The rating is shown only at or above this. */
   minRatingShown: 4.7,
@@ -8,7 +7,6 @@ export const REVIEW_RULES = {
   minCountShown: 30,
   /** Fewer usable five-star reviews than this and there is no carousel: a carousel of two or three reads as thin. */
   minReviews: 5,
-  /** Most reviews a carousel carries. */
   maxReviews: 12,
 } as const;
 
@@ -17,14 +15,11 @@ export function reviewsLabel(reviews: Review[]): string {
   return reviews.some((r) => /\byears?\b/i.test(r.date)) ? 'A selection of our 5-star Google reviews' : 'Recent 5-star Google reviews';
 }
 
-/** A path without its trailing slash, to compare a review's page with the page it is shown on. */
 const bare = (path: string) => path.split('#')[0].replace(/(.)\/$/, '$1');
 
 /**
- * The order a page shows the reviews in. The home page, and a carousel told no page: newest first, as collected.
- * Any other page: the reviews about that page, then the ones about no page in particular, then the ones about
- * another page, newest first within each. So a service page leads with the reviews of that service however old,
- * is filled out with general ones, and shows a review of another service only when nothing else is left.
+ * Home, or no page: newest first. Any other page: reviews about it, then general ones, then other pages', newest first
+ * within each.
  */
 export function reviewsFor(reviews: Review[], path?: string): Review[] {
   if (!path || bare(path) === '/') return reviews;
@@ -40,11 +35,7 @@ export interface ReviewDisplay {
   count: number | null;
 }
 
-/**
- * What a site may show of a business's reviews, or null for no carousel at all. A regulated health practice
- * (AHPRA, National Law s133) shows none: testimonials are banned in its advertising, its own site included.
- * `path` is the page the carousel is on: it decides the order, and so which twelve show (`reviewsFor`).
- */
+/** Null for no carousel. A regulated health practice (AHPRA, National Law s133) shows none. */
 export function reviewDisplay(business: Business, path?: string): ReviewDisplay | null {
   const source = business.reviews;
   if (business.regulatedHealth || !source) return null;

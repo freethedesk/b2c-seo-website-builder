@@ -1,8 +1,4 @@
-/* Component library, shared base. Not edited per site (docs/components.md). */
-
-/** Shared interaction states: the three focus treatments, and the two reasons a control is disabled. */
-
-/** Focus ring for a box (button, link-as-button, menu toggle). An outline, so it cannot collide with the component's own shadow; `:focus-visible` only. */
+/** An outline, so it can't collide with the component's own shadow; `:focus-visible` only. */
 export const focusRingClassName =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 

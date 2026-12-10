@@ -10,11 +10,7 @@ import { siteAsset, siteHref, prefixHtml } from '@/lib/paths';
 import { liveUrl } from '@/lib/schema';
 import type { FaqItem } from '@/types/FaqItem';
 
-/**
- * The plumbing every page needs (canonical, href, crumb, asset, image sizes, keepPhone, the page buttons, the prose
- * clean-up), made once, for any business. `siteHelpers(business)` returns the set
- * for one site; the library's views call it, and a one-off component may too. Server only (it reads public/).
- */
+/** The helpers every page needs, for any business: `siteHelpers(business)`. Server only (it reads public/). */
 
 /** A picture ready to draw: served path, alt and its true size. */
 export interface Picture {
@@ -56,12 +52,10 @@ export function keepPhone(text: string): string {
   return text.replace(PHONE, (m) => m.replace(/ /g, NBSP));
 }
 
-/** A content image as writers name it, `/images/x.webp` or a bare `x.webp`, as its path in public/. */
 export function imageFile(src: string): string {
   return src.startsWith('/') ? src : `/images/${src}`;
 }
 
-/** A rendered body split at each <h2, each part with its h2's id ('' for the part before the first). */
 export function splitH2(html: string): { id: string; html: string }[] {
   return html
     .split(/(?=<h2[\s>])/)
@@ -69,7 +63,6 @@ export function splitH2(html: string): { id: string; html: string }[] {
     .map((part) => ({ id: part.match(/^<h2[^>]*\sid="([^"]+)"/)?.[1] ?? '', html: part }));
 }
 
-/** Plain text from a one-line html fragment, marked's entities decoded. */
 export function plainText(html: string): string {
   return html
     .replace(/<[^>]+>/g, '')
@@ -112,7 +105,6 @@ function readSize(file: string): { width: number; height: number } | undefined {
   return undefined;
 }
 
-/** The helpers for one site. */
 export function siteHelpers(business: Business, options: SiteOptions = {}) {
   const S = business.slug;
   const PUBLIC = path.join(process.cwd(), 'public');
@@ -120,22 +112,18 @@ export function siteHelpers(business: Business, options: SiteOptions = {}) {
   const canonicalPath = options.canonicalPath ?? ((p: string) => p);
   const linkPath = options.linkPath ?? ((p: string) => p);
 
-  /** A page's address as it is live: the business's domain and the live path. */
   function canonical(p: string): string {
     return liveUrl(business, canonicalPath(p));
   }
 
-  /** A link to a page of the site, written as the live path. Outside links pass through. */
   function href(p: string): string {
     return siteHref(S, /^(https?:|mailto:|tel:|sms:|#)/.test(p) ? p : linkPath(p));
   }
 
-  /** A trail entry. */
   function crumb(name: string, p: string) {
     return { name, path: href(p) };
   }
 
-  /** A content image path as served. */
   function asset(src: string): string {
     return siteAsset(S, imageFile(src));
   }
@@ -169,24 +157,20 @@ export function siteHelpers(business: Business, options: SiteOptions = {}) {
     return copy(content, 'w800');
   }
 
-  /** A hero's file: its 1600-px copy where it has one. */
   function large(content: string): string {
     return copy(content, 'w1600');
   }
 
-  /** A content picture ready to draw at full width (a hero). */
   function pic(src: string, alt: string): Picture {
     const l = large(src);
     return { src: asset(l), alt, ...size(l) };
   }
 
-  /** The same picture from its 800-px copy (cards, tiles). */
   function smallPic(src: string, alt: string): Picture {
     const s = small(src);
     return { src: asset(s), alt, ...size(s) };
   }
 
-  /** A photo tile: its 800-px copy, opening the full file, or a page of the site when `to` is given. */
   function tile(file: string, alt: string, extra: { caption?: string; to?: string; focus?: Focus } = {}): PhotoTile {
     return {
       ...smallPic(file, alt),
@@ -199,14 +183,10 @@ export function siteHelpers(business: Business, options: SiteOptions = {}) {
 
   const action = bookingAction(business);
   const booking = bookingLink(business);
-  /** The booking link and its words: the business's own system, or a page of the site (a contact page's form). */
   const quote = booking ? { href: booking.href, label: action.label, external: booking.external } : undefined;
   const callLabel = `Call ${business.phone}`;
 
-  /**
-   * The page's actions: Call and the booking link, the business's lead one filled (`bookingAction.callFirst` puts Call
-   * first). A business with no booking link has Call alone.
-   */
+  /** Call and the booking link, the business's lead one filled; with no booking link, Call alone. */
   const call: ButtonLink = { href: business.phoneHref, label: keepPhone(callLabel), icon: 'phone' };
   const book: ButtonLink | undefined = quote && { href: quote.href, label: quote.label, icon: action.icon, external: quote.external };
   const pageButtons: ButtonLink[] = !book
@@ -215,7 +195,6 @@ export function siteHelpers(business: Business, options: SiteOptions = {}) {
       ? [call, { ...book, kind: 'secondary' }]
       : [book, { ...call, kind: 'secondary' }];
 
-  /** A page's own main action (its frontmatter's `action`) as a button: a page of the site, or a link that leaves it. */
   function ownAction(action: { label: string; href: string }): ButtonLink {
     const external = /^https?:/.test(action.href);
     return { href: external ? action.href : href(action.href), label: action.label, external };
@@ -231,7 +210,6 @@ export function siteHelpers(business: Business, options: SiteOptions = {}) {
     return [own, ...pageButtons.filter((b) => b.href !== own.href).map((b): ButtonLink => ({ ...b, kind: 'secondary' }))];
   }
 
-  /** The same buttons on a dark panel. */
   function onDark(buttons: ButtonLink[]): ButtonLink[] {
     return buttons.map((b, i) => ({ ...b, kind: i === 0 ? 'onDarkPrimary' : 'onDark' }));
   }
@@ -248,7 +226,6 @@ export function siteHelpers(business: Business, options: SiteOptions = {}) {
     );
   }
 
-  /** A Markdown line from frontmatter as html for the prose sheet. */
   function md(text: string): string {
     return prose(prefixHtml(S, marked.parse(text, { async: false })));
   }
@@ -271,7 +248,6 @@ export function siteHelpers(business: Business, options: SiteOptions = {}) {
   return {
     slug: S,
     business,
-    /** A live path as the live site writes it (for markup): canonicalPath applied. */
     livePath: canonicalPath,
     canonical,
     href,

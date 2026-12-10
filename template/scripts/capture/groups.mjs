@@ -1,8 +1,6 @@
 /**
- * Groups a site's addresses: the one-off pages an agent reads one by one, and the groups of pages that share a
- * layout (posts, products, suburb pages), where a few are read and the rest are filled from the same template.
- * Grouping is by address and by which sitemap listed the page, so it costs nothing; the pages saved from each
- * group then show how alike they really are.
+ * Splits a site's addresses into one-off pages and groups that share a layout (posts, products, suburb pages), by
+ * address and sitemap, so it costs nothing; the pages saved from each group show how alike they really are.
  */
 const INLINE = new Set([
   'a', 'abbr', 'b', 'bdi', 'bdo', 'br', 'cite', 'code', 'data', 'dfn', 'em', 'i', 'kbd', 'mark', 'q', 's', 'samp',
@@ -22,7 +20,6 @@ function decoded(text) {
 const partsOf = (url) =>
   decoded(new URL(url).pathname).split('/').filter(Boolean).map((part) => (/^\d+$/.test(part) ? '#' : part.toLowerCase()));
 
-/** What kind of page a sitemap lists, from its file name: 'post', 'product', or '' for the site's own pages. */
 export function sitemapType(name = '') {
   let words = name.toLowerCase().replace(/\.xml(\.gz)?$/, '').split(/[^a-z]+/).filter((w) => w && !['sitemap', 'wp', 'index', 'xml'].includes(w));
   if (words[0] === 'posts' && words.length > 1) words = words.slice(1); // WordPress's own: wp-sitemap-posts-<type>-1.xml
@@ -47,10 +44,7 @@ export function patternTest(pattern) {
   return (url) => test.test(decoded(new URL(url).pathname));
 }
 
-/**
- * `pages` are `{ url, sitemap? }`, without the home page. Returns `{ groups: [{ id, pattern, why, urls }], oneOff }`.
- * A group needs `min` pages; one found only by a shared word in the address needs `affixMin`, as the weaker sign.
- */
+/** A group needs `min` pages; one found only by a shared word in the address needs `affixMin`, a weaker sign. */
 export function groupPages(pages, { min = 12, affixMin = 40 } = {}) {
   const groups = [];
   let rest = pages.map((page) => ({ ...page, parts: partsOf(page.url) }));
@@ -93,7 +87,7 @@ export function groupPages(pages, { min = 12, affixMin = 40 } = {}) {
   return { groups, oneOff: rest.map((page) => page.url) };
 }
 
-/** A few pages to stand for a group: those the home page links first, then an even spread through the list. */
+/** Those the home page links first, then an even spread. */
 export function pickSample(urls, count, preferred = new Set()) {
   const picked = urls.filter((url) => preferred.has(url)).slice(0, 2);
   const others = urls.filter((url) => !picked.includes(url));
@@ -105,7 +99,7 @@ export function pickSample(urls, count, preferred = new Set()) {
   return picked;
 }
 
-/** A page's layout as the set of tag paths in its body, text and inline tags left out. */
+/** The set of tag paths in the body, text and inline tags left out. */
 export function layoutSignature($) {
   const paths = new Set();
   const walk = (node, path, depth) => {
@@ -147,10 +141,7 @@ function average(sets) {
   return pairs ? Math.round((total / pairs) * 100) / 100 : null;
 }
 
-/**
- * How alike a group's saved pages are: their layout, and their own words (lines that are also on the home page are
- * the site's menus and footer, so they are left out). `samples` are `{ signature, lines }`.
- */
+/** Lines also on the home page are menus and footer, so they are left out. `samples` are `{ signature, lines }`. */
 export function groupStats(samples, homeLines = new Set()) {
   const texts = samples.map((sample) => sample.lines.filter((line) => !homeLines.has(line)).join(' '));
   return {

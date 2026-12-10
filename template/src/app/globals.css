@@ -1,5 +1,4 @@
-/* Global foundations, loaded on every route by app/layout.tsx. Import order is the cascade: Tailwind, tokens,
-   base, layout, then the prose sheet. The site's theme.css is imported by app/layout.tsx after this file. */
+/* Import order is the cascade: Tailwind, tokens, base, layout, prose. app/layout.tsx imports the theme after this. */
 
 @layer base, components, utilities;
 

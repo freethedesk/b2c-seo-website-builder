@@ -86,7 +86,6 @@ test('the site is mapped, grouped and saved, with nothing dropped silently', asy
 
   const services = readFileSync(join(out, 'pages', 'services.txt'), 'utf8');
   assert.match(services, /\[h1\] Services\n\[text\] Copy in a bare box, not a paragraph\./);
-  // The footer is on every page, so it is written once, in the shared file, and left out of each page's own.
   assert.doesNotMatch(services, /licence PL1234/);
   assert.match(services, /read them once in \.\.\/shared\.txt/);
   assert.match(readFileSync(join(out, 'shared.txt'), 'utf8'), /--- footer ---\n\[p\] Acme Plumbing, licence PL1234/);

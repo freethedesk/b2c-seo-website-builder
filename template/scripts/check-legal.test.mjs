@@ -15,7 +15,6 @@ const work = mkdtempSync(join(tmpdir(), 'check-legal-'));
 after(() => rmSync(work, { recursive: true, force: true }));
 
 const DAY = '2026-12-09';
-/** A made-up pest controller's site, a saved act and a saved guidance page, and a report with two issues. */
 function project(change) {
   const root = mkdtempSync(join(work, 'p-'));
   const put = (file, body) => {
@@ -84,7 +83,6 @@ test('a quote not in its source, or a source not saved for this pass, fails', as
   fails(({ put }) => put('legal/sources/trading-act.txt', 'A person must not, in trade, make a statement that is false or misleading.'), /has no address and date/);
   fails(({ put }) => put('legal/sources/regulator-green.txt', `address: https://regulator.example/green-claims\nread: 2026-10-01\n\nClaims that a product is "safe" or "non-toxic" are likely to mislead unless they can be backed up.`), /regulator-green was read 2026-10-01, not for this pass \(2026-12-09\): fetch it again/);
   fails(({ report }) => (report.issues[1].rules[0].quote = 'false'), /too short to carry a rule/);
-  // The run's command, on the same kind of mistake.
   const root = project(({ report }) => (report.issues[0].rules[0].quote = 'Every product is safe.'));
   await assert.rejects(run('node', [script, '--project', root]), (error) => /check-legal: 1 problem\n {2}- issue 1, rule 1: quote not found in regulator-green: "Every product is safe\."/.test(error.stderr));
 });

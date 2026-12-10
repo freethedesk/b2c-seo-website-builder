@@ -1,4 +1,3 @@
-// The later stages' tools: bringing the plan and the capture into the site, the claims ledger and the report.
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -170,6 +169,18 @@ test('the claims check finds a quote in the page it cites, shared lines included
   assert.deepEqual(checkClaims(project({})).problems, ['no claims.json: the fact check writes the claims ledger']);
 });
 
+test('a privacy page written for the site, the original having none, is in the owner\'s list to check', () => {
+  const plan = (privacy, stub = false) => ({ pages: [{ path: '/', kind: 'home' }, { path: '/privacy/', kind: 'page', privacy, ...(stub ? { stub } : {}) }] });
+  const files = (extra) => ({ 'capture/index.json': { pages: {} }, 'claims.json': { claims: [], confirm: [] }, ...extra });
+  assert.deepEqual(checkClaims(project(files({ 'plan.json': plan('written') }))).problems, ['the privacy page /privacy/ was written for the site: a "confirm" entry naming /privacy/ asks the owner to check it']);
+  const asked = { claims: [], confirm: [{ what: 'The privacy policy at /privacy/', why: 'Written from the business\'s facts: the original had none.' }] };
+  assert.deepEqual(checkClaims(project(files({ 'plan.json': plan('written'), 'claims.json': asked }))).problems, []);
+  // The original's own policy, kept, and a preview's stub ask nothing; nor does one part of a site checked in parts.
+  assert.deepEqual(checkClaims(project(files({ 'plan.json': plan('kept') }))).problems, []);
+  assert.deepEqual(checkClaims(project(files({ 'plan.json': plan('written', true) }))).problems, []);
+  assert.deepEqual(checkClaims(project(files({ 'plan.json': plan('written'), 'claims-1.json': { claims: [], confirm: [] } })), { part: 1 }).problems, []);
+});
+
 test("a quote may come from a page's form, a form its scripts draw, or a slideshow's captions in its saved HTML", () => {
   const entry = (id, quote) => ({ id, claim: id, source: 'https://example.test/work/', quote, verdict: 'inferred' });
   const root = project({
@@ -214,12 +225,12 @@ test('a claim may cite what the business said outside a site: its answers or a p
   ]);
 });
 
-test("a fact check in parts is merged into the ledger, keeping the preview's entries", () => {
+test('a fact check in parts is merged into the ledger, keeping the entries already there', () => {
   const entry = (id, claim, quote, pages) => ({ id, claim, source: 'https://example.test/', quote, pages, verdict: 'inferred' });
   const root = project({
     'capture/index.json': { pages: { 'https://example.test/': 'pages/home.txt' } },
     'capture/pages/home.txt': '[p] Walk-ins are welcome on weekdays. Open six days. Parking out the back.\n',
-    // The preview's ledger, and its findings, long since applied.
+    // An earlier check's ledger (an older preview's), and its findings, long since applied.
     'claims.json': { claims: [entry('walk-ins', 'Walk-ins welcome', 'Walk-ins are welcome on weekdays.', ['/'])], confirm: [{ what: 'Walk-ins', why: 'Weekdays only?' }] },
     'fact-check.json': { checked: '2026-12-07', pages: 9, claims: 80, findings: [{ verdict: 'unsupported', page: '/', site: 'Free parking', fix: 'cut' }] },
     'claims-1.json': { claims: [entry('walk-ins', 'Walk-ins welcome', 'Walk-ins are welcome on weekdays.', ['/b/']), entry('days', 'Open six days', 'Open six days.', ['/b/'])], confirm: [{ what: 'Walk-ins', why: 'Weekdays only?' }, { what: 'Six days', why: 'Which six?' }] },
@@ -236,7 +247,6 @@ test("a fact check in parts is merged into the ledger, keeping the preview's ent
   assert.deepEqual(readdirSync(root).filter((name) => /-\d+\.json$/.test(name)), [], 'the part files are gone');
   assert.deepEqual(checkClaims(root).problems, []);
   assert.equal(mergeParts(root), null, 'nothing left to merge');
-  // A part checks its own files.
   writeFileSync(join(root, 'claims-3.json'), JSON.stringify({ claims: [entry('x', 'X', 'Not on the page.', ['/d/'])], confirm: [{ what: 'X', why: 'Y' }] }));
   assert.deepEqual(checkClaims(root, { part: 3 }).problems, ['x: quote not found in https://example.test/: "Not on the page."']);
 });

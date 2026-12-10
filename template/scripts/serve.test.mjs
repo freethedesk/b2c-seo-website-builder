@@ -1,15 +1,14 @@
-// The local server: the build as a static host serves it, the old addresses redirected as the host will, and a busy
-// port said plainly.
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
-import { redirectFor, serve } from './serve.mjs';
+import { openCommand, redirectFor, serve, serveFree } from './serve.mjs';
 
 const run = promisify(execFile);
 const here = dirname(fileURLToPath(import.meta.url));
@@ -49,7 +48,6 @@ test('the server redirects old addresses, serves pages and files, and says plain
     const missing = await get('/nowhere/');
     assert.deepEqual([missing.status, await missing.text()], [404, '<h1>Not here</h1>']);
     await assert.rejects(serve({ root, port }), { message: `port ${port} is in use: another server is running there. Stop it, or pick another port with --port <n>` });
-    // From the command line: the same words, no stack trace, and --help answers without starting a server.
     const busy = await run(process.execPath, [join(here, 'serve.mjs'), '--root', root, '--port', String(port)]).catch((error) => error);
     assert.equal(busy.code, 1);
     assert.equal(busy.stderr, `serve: port ${port} is in use: another server is running there. Stop it, or pick another port with --port <n>\n`);
@@ -57,6 +55,34 @@ test('the server redirects old addresses, serves pages and files, and says plain
     assert.match(help.stdout, /^usage: node scripts\/serve.mjs/);
   } finally {
     server.close();
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('the site opens in the default browser: open on macOS, start on Windows, xdg-open elsewhere', () => {
+  const url = 'http://localhost:4400/';
+  assert.deepEqual(openCommand(url, 'darwin'), ['open', [url], {}]);
+  assert.deepEqual(openCommand(url, 'win32'), ['cmd', ['/c', 'start', '""', url], { windowsVerbatimArguments: true }]);
+  assert.deepEqual(openCommand(url, 'linux'), ['xdg-open', [url], {}]);
+});
+
+test('with no port chosen it takes the next free one, past a server bound to 127.0.0.1 only, and says when all are taken', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'serve-'));
+  writeFileSync(join(root, 'index.html'), '<h1>Home</h1>');
+  // A server on 127.0.0.1 alone does not stop a listen on every address, so only asking the port finds it.
+  const other = createServer((req, res) => res.end('other'));
+  await new Promise((ready) => other.listen(0, '127.0.0.1', ready));
+  const taken = other.address().port;
+  let server;
+  try {
+    server = await serveFree({ root, from: taken, tries: 10 });
+    const { port } = server.address();
+    assert.ok(port > taken && port < taken + 10, `took ${port}`);
+    assert.equal(await (await fetch(`http://localhost:${port}/`)).text(), '<h1>Home</h1>');
+    await assert.rejects(serveFree({ root, from: taken, tries: 1 }), { message: `ports ${taken} to ${taken} are all in use: pick one with --port <n>` });
+  } finally {
+    server?.close();
+    other.close();
     rmSync(root, { recursive: true, force: true });
   }
 });

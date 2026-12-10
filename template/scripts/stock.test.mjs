@@ -1,4 +1,3 @@
-// The stock-photo search on Openverse: what is asked, what is kept, where a larger file is found, and the record kept.
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -63,7 +62,6 @@ test('a stock photo is graded by its real width and recorded with its source, cr
   assert.equal(readFileSync(join(project, 'photos.txt'), 'utf8'), `van.webp | 1600x1200 | photo | hero | A white van | on: / | opens: /\nold.webp | x\n${line}\n`);
   const images = JSON.parse(readFileSync(join(project, 'capture/images.json'), 'utf8'));
   assert.deepEqual(images['https://stocksnap.io/photo/pipes-X1'].stock, { page: 'https://stocksnap.io/photo/pipes-X1', creator: 'Jo', licence: 'CC0 1.0' });
-  // Saved again, its line is replaced, not repeated.
   await saveStock(project, record, bytes, 'Copper pipes');
   assert.equal(readFileSync(join(project, 'photos.txt'), 'utf8').match(/stock-copper/g).length, 1);
   assert.deepEqual([useFor(2400), useFor(1000), useFor(500)], ['hero', 'body', 'small']);

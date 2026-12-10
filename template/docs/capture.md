@@ -157,7 +157,7 @@ visitor can do there. It uses no network.
 |---|---|
 | `pages` | Each page's title, H1 and its own word count (menus and repeated lines left out); `thin` under 150 words |
 | `duplicates`, `empty` | Pages that say nearly the same thing, and pages with almost nothing on them |
-| `forms` | Every form once: its fields (label, type, required, options), its button, where it sends, the pages it is on. `drawn: true` is a form a page's script drew |
+| `forms` | Every form once: its fields (label, type, required, options), its button, where it sends, the pages it is on. `drawn: true` is a form a page's script drew. A spam trap (a field hidden from visitors, out of the tab order, or marked as one, such as Gravity Forms' "for validation purposes" field) is never a field |
 | `booking` | Outside booking and quoting systems, linked or embedded |
 | `downloads`, `logins`, `maps`, `socials` | Documents, client logins, maps and social profiles, with the pages each is on. A map a builder draws from the place the page names (a Duda or Squarespace map) has its `place` |
 | `addons` | Outside scripts and embeds that do something on a page: a chat, a shipping calculator, a pay-later line, back-in-stock alerts, a reviews widget, share buttons, video. Each has its `kind`, and `visitor: false` for tracking and cookie banners. A Shopify theme's named apps are read too, and Shopify Inbox's button words and greeting (`label`, `greeting`). Unknown ones are listed by host |

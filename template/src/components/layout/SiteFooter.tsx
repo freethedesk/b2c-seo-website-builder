@@ -1,4 +1,3 @@
-/* Component library, shared base. Not edited per site (docs/components.md). */
 import Link from '@/components/common/Link';
 import type { ReactNode } from 'react';
 
@@ -16,19 +15,15 @@ export interface FooterLink {
 export interface FooterColumn {
   label: string;
   links?: FooterLink[];
-  /** Non-link rows — an address, opening hours — rendered under the same label. */
   children?: ReactNode;
 }
 
 interface SiteFooterProps {
-  /** Logo, wordmark and any standing copy. Takes the widest track. */
   brand: ReactNode;
-  /** Which end of the row the brand block sits at; the wide track follows it. A closed pair, not an index, so the brand cannot land mid-row. */
+  /** A closed pair, not an index, so the brand can't land mid-row. */
   brandPosition?: 'start' | 'end';
   columns: FooterColumn[];
-  /** A band across the top of the footer, above the columns: a sign-up box. */
   lead?: ReactNode;
-  /** The bottom bar: copyright, registration numbers, credits. */
   legal: ReactNode;
   /** Painted behind the content (`z-1`) inside the footer's stacking context; position it yourself. */
   backdrop?: ReactNode;
@@ -43,7 +38,6 @@ const COLUMN_GRID: Record<number, string> = {
   5: 'lg:grid-cols-[minmax(0,1.4fr)_repeat(5,minmax(0,1fr))]',
 };
 
-/** The same tracks mirrored, for `brandPosition="end"`. */
 const COLUMN_GRID_BRAND_END: Record<number, string> = {
   1: 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]',
   2: 'lg:grid-cols-[repeat(2,minmax(0,1fr))_minmax(0,1.4fr)]',
@@ -78,7 +72,6 @@ export function SiteFooter({
   backdrop,
 }: SiteFooterProps) {
   const grid = brandPosition === 'end' ? COLUMN_GRID_BRAND_END : COLUMN_GRID;
-  /* Spans the pair of columns at `sm`, then takes the wide track. */
   const brandBlock = <div className="sm:col-span-full lg:col-auto">{brand}</div>;
   const linkBlocks = columns.map((column) => (
     <div key={column.label} className="flex flex-col gap-0 text-body-sm lg:gap-s">

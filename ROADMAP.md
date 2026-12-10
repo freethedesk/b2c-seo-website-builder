@@ -8,8 +8,9 @@ Ideas and plans, written down so they aren't lost. Nothing here is a commitment.
 2. **Preview redesign.** Built: the main pages, and every other page says it isn't built yet. It is recommended
    for sites above about 20 pages, and ends with an estimate of the full build's tokens and time from its own
    figures. The full build carries on from its folder (`redesign <folder>`), keeping its capture, plan, design and
-   built pages; it may change any built page it needs to, and fact-checks that page again. Next: set the estimate's
-   constants again after three carry-ons, and estimate a shop's catalogue (a feed), which it leaves out today.
+   built pages; it may change any built page it needs to. A preview has no fact check, so the full build checks every
+   page, the preview's too (the owner, 10 Dec 2026); the estimate counts it. Next: set the estimate's constants
+   again after three carry-ons, and estimate a shop's catalogue (a feed), which it leaves out today.
 3. **Report only.** Not being built yet. Checks an existing site against the catalogue and outputs the recommended changes with their sources, without redesigning anything. This suits people who want the research-backed recommendations but don't want to adopt our style and design. The full redesign does not audit the original site: its goal is to carry the site's content and functions over to a better site, so this tool is where "what was wrong with the old site" belongs.
 
 ## A new site, with no old one
@@ -86,7 +87,8 @@ A redesign copies a site and improves it, so everything the original does must s
   - The rule (the owner's): an add-on is still there and works as on the original; it just cannot send until the
     site goes live. A send says nothing was sent and offers the phone and email, as a form does.
   - Chat is the first add-on with a pattern: its service and the original's greeting are in the business details,
-    and its button opens a chat window. A message sent there is marked "Not sent". Going live is meant to connect
+    and its button opens a chat window. A message sent there is marked "Not sent", on a live site too: it has no
+    address to answer, so it does not go through the enquiry form's worker. Going live is meant to connect
     the business's own chat, but that is not built. Shopify Inbox is made for Shopify's own storefront, so it is
     untested off it.
 - **Next:** the same pattern for the other add-ons that recur (pay later, a shipping calculator, back-in-stock
@@ -158,20 +160,29 @@ Found on the first full run, on a clinic's site of about 60 pages.
 - **The goal (the owner, 10 Dec 2026).** Someone with no web development skills runs one command and has the site
   built in under an hour and live in under two, on as few tokens as possible.
 - **Levels by token budget (to decide).** A run may need levels set by the person's token budget, from a lean run to a
-  thorough one. This ties to the open question of whether a preview needs the full fact check.
+  thorough one. A preview has no fact check (the owner, 10 Dec 2026).
 - **A redesign is a preview until it goes live.** It is not indexed, and its forms send nothing.
 - **The switches sit in the site's own facts file** (`src/content/business.ts`, the `live` block), beside the hours and the address. Nothing secret goes there, because every value ends up in the pages. A private key lives on the host.
 - **Two switches.**
   - *Measuring* is switched on by the GA4 measurement ID alone (`live.analyticsId`), so the events can be tested on a preview. Built: see below.
-  - *Live mode* (`live.mode: 'live'`) is everything else, and is not built. The no-index mark comes off and the build adds the Search Console verification tag (`live.searchConsole`). The enquiry form and the sign-up box send for real (`live.forms`: where each one sends).
-- **Built into every full build, live or not (the owner, 8 Dec 2026; not built):** the sitemap, `robots.txt`, `llms.txt` and a web app manifest, written for the business's real address. `llms.txt` stays though Google ignores it: it costs nothing, and other AI tools may read it. Until live mode, the pages' no-index mark is what keeps the site out of search.
-- **The build refuses a half-set live site.** Live mode with no form destination, or no real address, fails the build.
+  - *Live mode* (`live.mode: 'live'`) is everything else. Built (10 Dec 2026): the no-index mark comes off (a cart or account page keeps its own), the build adds the Search Console verification tag (`live.searchConsole`), and `robots.txt` allows crawling and names the sitemap. The enquiry form and the sign-up box send for real (`live.forms`: where each one sends).
+- **Built into every full build, live or not (the owner, 8 Dec 2026; built 10 Dec 2026):** the sitemap, `robots.txt`, `llms.txt` and a web app manifest, written for the business's real address. `llms.txt` stays though Google ignores it: it costs nothing, and other AI tools may read it. Until live mode, the pages' no-index mark is what keeps the site out of search.
+- **The build refuses a half-set live site: built (10 Dec 2026).** Live mode with no form destination (`live.forms` for the enquiry form, `footer.signup.send` for the sign-up box), no real address, a page still a stub, or more old addresses than Cloudflare's 2,000 redirects fails the build before it starts.
 - **The switch changes what is built, not what is published.** Putting the site on the real address stays a separate, deliberate step.
 - **The host: Cloudflare (decided 10 Dec 2026).** It is free for business use; it reads a plain redirects file, and the
-  plan's redirects are already a list; its functions run the enquiry form; Turnstile, the spam fallback, is built in;
+  plan's redirects are already a list (built 10 Dec 2026: every build writes `out/_redirects`); its functions run the enquiry form; Turnstile, the spam fallback, is built in;
   and the domain's DNS can sit in the same account. Vercel's free plan is for personal, non-commercial use only. The
-  plugin supports one host properly, not several loosely.
-- **A `launch` command (decided 10 Dec 2026, not built).** Run once a full build is done.
+  plugin supports one host properly, not several loosely. Built (10 Dec 2026): the site is a Worker with static
+  assets (`wrangler.jsonc`), which Cloudflare recommends over Pages for a new site; the pages are served as files, and
+  only `/api/*` runs code.
+- **The going-live guide: built (10 Dec 2026).** A full build's finish runs `npm run launch-guide`, which writes
+  `LAUNCH.md` into the project from the site's own files (business.ts, the sign-up box, the plan's redirects and the
+  ones Cloudflare's file can't hold, the pages): that site's steps in the order below, each one the person must do
+  saying what doesn't work until it is done, and the steps it has no use for left out. A script writes it, so it costs
+  no agent tokens. It looks up the domain's email records once and makes them a hard stop before the domain moves.
+  The person, or their own agent, follows it; a preview's finish says only that a preview isn't meant to go live.
+- **A `launch` command (decided 10 Dec 2026, not built).** Run once a full build is done. The guide above does the
+  telling; `launch` adds the checks a script can run.
   - *Before the switch:* it checks the build is complete and ready to go live, and reads the domain's current DNS
     records.
   - *The person's part:* the going-live checklist (below).
@@ -185,15 +196,18 @@ Found on the first full run, on a clinic's site of about 60 pages.
   site. `launch` reads the domain's DNS first, lists the email records (MX, SPF, DKIM), and won't go ahead with the
   switch until they are carried over. It also says not to cancel the old hosting until email has moved.
 - **Measuring, built.** With the ID set, every page loads Google's tag and sends an event for a press on a phone number, an email address, a map link or a booking button (each with where on the page it was), for a sent enquiry and for a newsletter sign-up. No event carries what a visitor typed. With no ID nothing is loaded or sent. Creating the property and marking the events as key events are steps in the owner's own Google account. Still to do: a shop's product views and add to cart, joining a sale on Shopify's checkout to the visit, and a consent banner for a site outside Australia.
-- **The newsletter sign-up.** The footer's sign-up box is built and sends nothing. Each site records where its original's form posts (`footer.signup.send`), and going live switches the box to post there, so the list stays on the service the business already uses. For a Shopify shop that is a plain form post to the shop's own address, with no key and no server. Unproven: it has not been run against a shop, and three things are unknown (whether the shop accepts a post from another site, what the visitor sees afterwards, and whether it still works once the shop sits behind our pages). A test shop would settle them.
-- **Where an enquiry goes (decided 8 Dec 2026, not built).** The form posts to a small function on the host. It runs
+- **The newsletter sign-up.** The footer's sign-up box is built, and in a preview it sends nothing. Each site records where its original's form posts (`footer.signup.send`), and in live mode the box posts there (built 10 Dec 2026), so the list stays on the service the business already uses. For a Shopify shop that is a plain form post to the shop's own address, with no key and no server. Unproven: it has not been run against a shop, and three things are unknown (whether the shop accepts a post from another site, what the visitor sees afterwards, and whether it still works once the shop sits behind our pages). A test shop would settle them.
+- **Where an enquiry goes (decided 8 Dec 2026, built 10 Dec 2026).** The form posts to a small function on the host
+  (`worker/enquiry.ts`), in live mode with `live.forms` set (`to`: the inbox; `from`: an address on a domain the
+  sending account has verified; the key is the host's secret `RESEND_API_KEY`). It runs
   the checks below, then sends the enquiry through one email-sending account (Resend's free tier is enough for many
   sites) to the business's own inbox, with the customer's address to reply to. The business sets nothing up. Nothing
   is stored but the email itself. A preview sends nothing.
-- **Spam (decided 8 Dec 2026, not built).** Every form gets a honeypot (a hidden field only a bot fills in) and a time
+- **Spam (decided 8 Dec 2026, built 10 Dec 2026).** Every form gets a honeypot (a hidden field only a bot fills in) and a time
   check (sent within a few seconds of the page opening is a bot); the function also checks lengths, required fields
   and links. No limit per sender for now: it needs a shared counter the function does not have. If spam gets through
   on a site, an invisible challenge (Turnstile, built into Cloudflare) is switched on for that site.
+  - Turnstile is not built: the form and the worker mark where it goes (`TURNSTILE`).
 - **A going-live checklist (the owner, 8 Dec 2026).** The plugin cannot open accounts, make keys or change DNS.
   `launch` gives a list of what only the person can set up, each item saying what does not work until it is done and
   roughly how to do it; their own agent does the rest. For example: the email-sending account and its DNS records,

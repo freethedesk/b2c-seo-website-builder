@@ -4,6 +4,7 @@ import { Check, ChevronDown, Weight, type LucideIcon } from 'lucide-react';
 import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 
 import { BUTTON } from '@/components/site/buttons';
+import { PrivacyLine } from '@/components/site/PrivacyLine';
 import type { Reach } from '@/components/site/ShopLists';
 import { focusFieldClassName, focusRingClassName } from '@/lib/controlState';
 import { countriesFrom, fillIn, isEmail, phoneDigits, type Label, type LabelIcon, type LabelTone } from '@/lib/shop-addons';
@@ -11,18 +12,15 @@ import { useLoaded } from '@/lib/shop-lists';
 import { cn } from '@/lib/utils';
 
 /**
- * A shop's add-ons, as the original's apps work, in their words: the stock alert an out-of-stock product offers, the
- * labels on a product's picture and under its title, and the cart's shipping calculator. Each would send something
- * (an alert to sign up, a postcode to quote), so until the site goes live each checks what is typed as a live form
- * would, then says nothing was sent and offers the phone, as the account forms do (ShopLists.tsx). Their fields have
- * no names, so nothing is carried even before the page has loaded. What they decide is in lib/shop-addons.ts.
+ * A shop's add-ons, in the original's words. Until live, each checks what is typed, then says nothing was sent and
+ * offers the phone. Their fields have no names, so nothing is carried even before the page has loaded. The logic is in
+ * lib/shop-addons.ts.
  */
 
 const TEXT_LINK = 'font-strong text-text-action underline-offset-4 hover:underline';
 const FIELD = `block min-h-[var(--tap-min)] w-full rounded-md border border-border-strong bg-surface-page px-m py-s text-body text-text-primary ${focusFieldClassName}`;
 const LABEL = 'text-body-sm font-strong text-text-primary';
 
-/** The line that says nothing was sent, with the phone. */
 function NotSent({ said, ask, reach }: { said: string; ask: string; reach: Reach }) {
   return (
     <p role="status" className="m-0 rounded-md border border-border-default bg-surface-page px-m py-s text-body-sm text-text-primary">
@@ -35,9 +33,6 @@ function NotSent({ said, ask, reach }: { said: string; ask: string; reach: Reach
   );
 }
 
-/* ------------------------------------------------------------------------------------------------ stock alert */
-
-/** The alert's words, as the original's app has them. */
 export interface StockAlertWords {
   title: string;
   /** Its paragraphs, a blank line between each. */
@@ -48,20 +43,13 @@ export interface StockAlertWords {
   emailPlaceholder: string;
   phonePlaceholder?: string;
   button: string;
-  /** The line under the button. */
   privacy?: string;
-  /** Nothing typed. */
   empty: string;
   invalidEmail: string;
   invalidPhone?: string;
 }
 
-/**
- * The box an out-of-stock product (or an out-of-stock choice of one) offers: be told when it is back, by email or by
- * text message. Email and SMS switch the field; SMS has the countries' calling codes, the shop's own (`country`)
- * first. It checks what is typed as the original does, in its words, then sends nothing: a line says so and offers
- * the phone. `choice` names the choice it is for.
- */
+/** Email or SMS (calling codes, the shop's own country first), checked as the original does; then nothing is sent. */
 export function StockAlert({
   words,
   product,
@@ -191,11 +179,10 @@ export function StockAlert({
         <NotSent said="This form can’t send alerts yet, so nothing was sent." ask={`To ask when ${product}${choice ? ` (${choice})` : ''} is back in stock`} reach={reach} />
       )}
       {words.privacy && <p className="m-0 text-body-sm text-text-muted">{words.privacy}</p>}
+      <PrivacyLine href={reach.privacy} />
     </form>
   );
 }
-
-/* ------------------------------------------------------------------------------------------------ labels */
 
 /** Each look as a ground and its text, every pair at 4.5:1 or more. */
 const TONE: Record<LabelTone, string> = {
@@ -235,10 +222,8 @@ function Sticker({ label, size }: { label: Label; size: 'main' | 'card' }) {
 }
 
 /**
- * A product's stickers over its picture, in the corners the original puts them: `main` over the product page's large
- * picture, `card` over a card's. Place it inside the picture's box (which must be `relative`), after the picture and
- * outside its link: it lets clicks through. `clear` leaves the top-right corner to a card's heart: the right-hand
- * stickers start under it.
+ * Place it inside the picture's `relative` box, after the picture and outside its link. `clear` leaves the top-right
+ * corner to a card's heart.
  */
 export function PictureLabels({ labels, size, clear = false }: { labels: Label[]; size: 'main' | 'card'; clear?: boolean }) {
   if (!labels.length) return null;
@@ -266,7 +251,6 @@ export function PictureLabels({ labels, size, clear = false }: { labels: Label[]
   );
 }
 
-/** A product page's badges, under its title, each with the line the original showed on hover. */
 export function LabelBadges({ labels }: { labels: Label[] }) {
   if (!labels.length) return null;
   return (
@@ -287,14 +271,11 @@ export function LabelBadges({ labels }: { labels: Label[] }) {
   );
 }
 
-/* ------------------------------------------------------------------------------------------------ shipping */
-
 /** The calculator's words, as the original's app has them. `title` holds `{location}`. */
 export interface ShippingWords {
   title: string;
   postcode: string;
   button: string;
-  /** The line under it. */
   note?: string;
   /** The other fields' labels. Default "Country" and "State". */
   country?: string;
@@ -325,11 +306,7 @@ function Field({ label, children }: { label: ReactNode; children: (id: string) =
   );
 }
 
-/**
- * The cart's shipping calculator: the country, its state and the postcode, then the button. The rates come from the
- * shop, so the button says none can be worked out here yet and offers the phone; the title names the place asked
- * about. It checks what is typed as a live form would (a state, a postcode of the country's pattern).
- */
+/** The rates come from the shop, so the button says none can be worked out here yet, and offers the phone. */
 export function ShippingCalculator({ words, countries, reach }: { words: ShippingWords; countries: ShippingCountry[]; reach: Reach }) {
   const loaded = useLoaded();
   const [code, setCode] = useState(countries[0]?.code ?? '');

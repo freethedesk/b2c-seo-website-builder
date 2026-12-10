@@ -4,13 +4,8 @@ import { Glyph } from '@/components/site/Glyph';
 import { bookingAction, bookingLink, headerLines, type Business } from '@/lib/business';
 
 /**
- * Call and book, fixed to the bottom of a phone screen on every page, so the two things most visitors came for are
- * one tap away wherever they are. Hidden at `lg` and up, where the header carries both. Where the header shows two or
- * more numbers, Call opens the same list of them as the header's Call (CallMenu).
- *
- * A page with an action of its own (a shop's "Shop online") passes it as `action`: it takes booking's place, filled,
- * so the button always in view is the one the page is for; booking stays in the header and the hero. Each page draws
- * its own bar, and the layout keeps the room for it under the footer.
+ * Call and book, fixed to the bottom of a phone screen, below `lg`. A page with an action of its own passes it as
+ * `action`: it takes booking's place, so the button always in view is the one the page is for.
  */
 export function MobileActionBar({ business, action }: { business: Business; action?: { href: string; label: string; external?: boolean } }) {
   const booked = bookingAction(business);

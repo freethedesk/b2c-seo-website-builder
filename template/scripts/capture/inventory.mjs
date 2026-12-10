@@ -1,8 +1,4 @@
-/**
- * What a captured site does, read from its saved pages so no agent has to read the whole site: its forms and their
- * fields, booking systems, downloads, logins, maps, add-ons, contact details and social profiles, its thin and duplicate
- * pages, and the services it names. The pages are untrusted input: they are parsed as data, never run.
- */
+/** What a captured site does, read from its saved pages. The pages are untrusted: parsed as data, never run. */
 import * as cheerio from 'cheerio';
 
 import {
@@ -10,7 +6,7 @@ import {
   FORM_HOSTS, FRAME_NAMES, FRAME_ROLES, GENERIC, GENERIC_START, HAS_PLACE, HIDDEN_STYLE, LICENCE_NUMBER, LICENCE_PREFIX,
   LICENCE_WORD, LOGIN_HOSTS, LOGIN_PATH, LIBRARIES, LOGIN_TEXT, MAP_HOSTS, NOT_EMAIL, NOT_VISITOR, NOT_PHONE_BEFORE,
   NOT_PROFILE, PHONE, PLACEHOLDER, PO_BOX, SOCIAL_HOSTS,
-  SHOPIFY_APPS, SPAM_TRAP, STATES, STOP, TRAP_LABEL,
+  SHOPIFY_APPS, SPAM_TRAP, STATES, STOP, TRAP_LABEL, TRAP_MARK, TRAP_NAME, TRAP_TEXT,
 } from './inventory-lists.mjs';
 import { cloudflareEmail } from './read.mjs';
 
@@ -51,14 +47,11 @@ const short = (url) => {
   return parsed ? `${parsed.protocol}//${parsed.host}${parsed.pathname}`.replace(/\/+$/, '') : url;
 };
 
-/* ---------------------------------------------------------------------------------------------- reading one page */
-
 const strings = (node, out = []) => {
   if (node.type === 'text') out.push(node.data);
   else if (node.children) for (const child of node.children) strings(child, out);
   return out;
 };
-/** An element's text with a space between its parts. */
 const textOf = (node) => (node ? squash(strings(node).join(' ')) : '');
 const linesOf = (node) => strings(node).map(squash).filter(Boolean);
 const ancestors = (node) => {
@@ -72,7 +65,6 @@ const rot13 = (text) => text.replace(/[a-z]/gi, (c) => String.fromCharCode(((c.c
 
 export { cloudflareEmail };
 
-/** Every schema.org PostalAddress in a JSON-LD document, as one line. */
 function postalAddresses(node, out = []) {
   if (Array.isArray(node)) node.forEach((item) => postalAddresses(item, out));
   else if (node && typeof node === 'object') {
@@ -89,7 +81,6 @@ function postalAddresses(node, out = []) {
   return out;
 }
 
-/** The previous piece of short text before an element, in page order. */
 function textBefore(node) {
   let at = node;
   for (;;) {
@@ -102,7 +93,6 @@ function textBefore(node) {
   }
 }
 
-/** A site search, not a form a visitor writes to the business with. */
 function isSearch(fields, action, role) {
   if (role === 'search' || /search|[?&]s=/i.test(action)) return true;
   return fields.some((f) => f.type === 'search') || (fields.length <= 2 && fields.some((f) => ['s', 'q', 'search'].includes(f.name)));
@@ -188,7 +178,6 @@ export function readHtml(html, url) {
   };
   const inFrame = (el) => isFrame(el) || ancestors(el).some(isFrame);
 
-  /* The label a visitor sees for a field: its <label>, a wrapping label, aria-label, else its placeholder. */
   const fieldLabel = (field, loose) => {
     if (field.attribs.id) {
       const label = $('label').toArray().find((candidate) => candidate.attribs.for === field.attribs.id);
@@ -205,8 +194,24 @@ export function readHtml(html, url) {
     return before && closest(field, ['form']) && closest(before, ['form']) ? squash(before.data) : '';
   };
 
-  /* A form's fields and its submit text. Radio buttons and checkboxes of one name are one field, their labels its
-     options. `loose` fields have no form around them, so nothing is read from their surroundings. */
+  /* A trap a stylesheet hides, so the served page shows it: out of the tab order, or marked by its own or a sole-child
+       wrapper's class (Gravity Forms' gform_validation_container), or by a note beside it. A tick box's own class may
+       hide its box, so only its wrappers count. */
+  const isTrap = (el, kind, loose) => {
+    const choice = kind === 'radio' || kind === 'checkbox';
+    if (!choice && el.attribs.tabindex === '-1') return true;
+    const wrappers = [];
+    for (const node of loose ? [] : ancestors(el).slice(0, 4)) {
+      if (node.name === 'form' || node.name === 'body' || $(node).find('input, select, textarea').length > 1) break;
+      wrappers.push(node);
+    }
+    const marks = (node) => `${node.attribs.class ?? ''} ${node.attribs.id ?? ''}`;
+    if (!choice && TRAP_MARK.test(marks(el))) return true;
+    return wrappers.some((node) => node.attribs['aria-hidden'] === 'true' || TRAP_MARK.test(marks(node)) || TRAP_TEXT.test(textOf(node)));
+  };
+
+  /* Radios and checkboxes of one name are one field, their labels its options. `loose` fields have no form around
+       them, so nothing is read from their surroundings. */
   const readFields = (elements, loose = false) => {
     const fields = [];
     const groups = new Map();
@@ -221,12 +226,14 @@ export function readHtml(html, url) {
       }
       if (['hidden', 'button', 'reset'].includes(kind) || el.attribs['aria-hidden'] === 'true' || (el.attribs.class ?? '').includes('honeypot')) continue;
       const name = el.attribs.name ?? '';
-      // Spam traps: named as one, or moved off screen or hidden by their own style or a wrapper's.
       if (SPAM_TRAP.test(name)) continue;
       const styles = [el, ...(loose ? [] : ancestors(el).slice(0, 3))].map((node) => node.attribs.style ?? '').join(' ');
       if (HIDDEN_STYLE.test(styles)) continue;
+      if (isTrap(el, kind, loose)) continue;
       const raw = fieldLabel(el, loose);
       if (TRAP_LABEL.test(raw)) continue;
+      // Named as a trap often is, with no label of its own, and the words before it another field's.
+      if (TRAP_NAME.test(name) && !fieldLabel(el, true) && !closest(el, ['label']) && !/web|site|url|home/i.test(raw)) continue;
       const required = 'required' in el.attribs || el.attribs['aria-required'] === 'true' || raw.includes('*') || (el.attribs.class ?? '').toLowerCase().includes('required');
       const label = raw.replaceAll('*', '').trim();
       if ((kind === 'radio' || kind === 'checkbox') && name) {
@@ -295,12 +302,9 @@ export function readHtml(html, url) {
   };
 }
 
-/* ------------------------------------------------------------------------------------------ what the pages hold */
-
 /**
- * Each page's own words: its body without the lines that repeat across most of the site. A line is left out only as
- * many times as most pages carry it, from the page's end: a page's own repeat of a shared line ("Closed" in its own
- * hours) stays.
+ * Each page's body without the lines most of the site repeats, removed only as many times as most pages carry them,
+ * from the page's end, so a page's own repeat ("Closed" in its hours) stays.
  */
 function stripBoilerplate(pages) {
   const carried = new Map();
@@ -363,7 +367,6 @@ export function bookingSystem(url) {
   return null;
 }
 
-/** One entry per key, with the pages it is on and every link text it was given. */
 function add(bucket, key, pageUrl, fields) {
   const { text, ...rest } = fields;
   if (!bucket.has(key)) bucket.set(key, { ...rest, pages: [], texts: [] });
@@ -375,7 +378,6 @@ function add(bucket, key, pageUrl, fields) {
 
 function outsideLinks(pages, siteHost, savedDocuments) {
   const [booking, downloads, logins, maps, socials, forms, addons] = Array.from({ length: 7 }, () => new Map());
-  /** An outside script or frame that does something on the page: named where it is known, by its host where not. */
   const addon = (src, how, pageUrl) => {
     const host = hostOf(src);
     if (!host || host === siteHost || host.endsWith(`.${siteHost}`) || LIBRARIES.test(src) || bookingSystem(src) || MAP_HOSTS.test(src)) return;
@@ -512,10 +514,9 @@ const NOT_LABEL = new Set(['&', 'a', 'all', 'an', 'and', 'are', 'by', 'full', 'f
 const capital = (word) => /^\p{Lu}/u.test(word);
 
 /**
- * The licence and registration numbers in a page's text (`lines`), each `{ number, label?, as_written }` as the page
- * writes it. A number after a word for one takes the words before it as its label ("Electrical Contractor Licence
- * EC1234", "BRN: 4321"), unless a lower-case word comes between ("registered and insured"); a year straight after the
- * word is not one ("Registered 2019"). With no such word, only a trade's own prefix counts ("EC1234"), unlabelled.
+ * Licence numbers in a page's text, `{ number, label?, as_written }`. A number after a word for one takes the words
+ * before it as its label, unless a lower-case word comes between ("registered and insured"); a year straight after
+ * the word is not one. With no such word, only a trade's own prefix counts, unlabelled.
  */
 export function findLicences(lines) {
   // A line that ends on the word or a colon runs on to the next: "BRN:" and "4321" are often two pieces of text.
@@ -613,15 +614,11 @@ function tokens(text) {
   const words = text.toLowerCase().replaceAll('&', ' and ').match(/[a-z0-9]+/g) ?? [];
   return new Set(words.filter((word) => !STOP.has(word)).map((word) => (word.endsWith('s') && word.length > 3 ? word.slice(0, -1) : word)));
 }
-/** A menu or heading text without its decoration: ticks, emoji and trailing punctuation. */
 const cleanName = (text) => text.replace(/^[^\p{L}\p{N}_(]+|[\s:\-–|»›,]+$/gu, '').trim();
 const compact = (text) => text.toLowerCase().replace(/[^a-z]/g, '');
 const within = (small, big) => [...small].every((item) => big.has(item));
 
-/**
- * Whether a menu item, heading or list item could name a service: short, not a sentence, not the site's own
- * furniture (Home, Contact Us), not a sales line, a place or the business's name.
- */
+/** Short, not a sentence, not site furniture (Home, Contact Us), a sales line, a place or the business's name. */
 function candidate(text, brand) {
   const words = text.split(/\s+/).filter(Boolean);
   const named = Boolean(brand) && (compact(text).includes(brand) || (compact(text).length >= 6 && brand.startsWith(compact(text))));
@@ -634,10 +631,7 @@ function candidate(text, brand) {
   );
 }
 
-/**
- * How a page shows it is about a name, best first: its address names it and little else, its H1 does, or only its
- * title (old titles list every service, so that is weak). With the share of the address or H1 the name fills.
- */
+/** Best first: the address names it and little else, the H1 does, or only the title (old titles list every service). */
 function matchLevel(want, name, page) {
   const segment = decoded(pathOf(page.url)).replace(/\/+$/, '').split('/').pop();
   const inPath = tokens(segment.replace(/[-_.]/g, ' '));
@@ -650,7 +644,6 @@ function matchLevel(want, name, page) {
   return null;
 }
 
-/** Names the site lists in its menus, headings, lists and footers, and whether a page seems to be about each. */
 function namedServices(pages, siteHost) {
   const brand = compact(siteHost.split('.')[0]);
   const found = new Map();
@@ -693,14 +686,7 @@ function everyPage(node, total) {
   }
 }
 
-/**
- * `pages` are `readHtml` results (each may carry `group`); `savedDocuments` the file names the capture kept.
- * Returns the inventory as written to inventory.json.
- */
-/**
- * The forms a page's scripts drew (drawn.mjs), where the page as served lacks them: a builder's form is data in the
- * page until its script draws the fields. A drawn form that matches one the page already has is that form.
- */
+/** A builder's form is data in the page until its script draws it. A drawn form matching a served one is that one. */
 export function drawnForms(page) {
   const said = (form) => new Set(form.fields.map((field) => (field.name || field.label).toLowerCase()).filter(Boolean));
   const known = page.forms.map(said);
@@ -757,9 +743,8 @@ const POSITIONED = {
 };
 
 /**
- * The inventory read again over more pages, with every entry an earlier one had kept at its position, so the plan's
- * `forms[0]` still names the same form. New entries go at the end. An earlier entry no longer found stays in its
- * place, marked `"gone": true`.
+ * Keeps every earlier entry at its position, so the plan's `forms[0]` still names the same form. New entries go at the
+ * end; one no longer found stays, marked `"gone": true`.
  */
 export function keepPositions(previous, inventory) {
   for (const [list, keyOf] of Object.entries(POSITIONED)) {

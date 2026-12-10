@@ -15,9 +15,7 @@ test('the home page, and a carousel told no page, show the newest first', () => 
 
 test("a page shows its own reviews, then the general ones, then another page's", () => {
   assert.equal(order(reviewsFor(POOL, '/service')), 'beadcf');
-  // A trailing slash on either side is the same page.
   assert.equal(order(reviewsFor(POOL, '/tyres/')), 'ceadbf');
-  // A page with no review of its own leads with the general ones.
   assert.equal(order(reviewsFor(POOL, '/parts/')), 'adbcef');
 });
 
@@ -33,7 +31,6 @@ test("a page's own review shows however old it is, and the home page keeps to th
 test('too few reviews is no carousel on any page, and regulated health shows none', () => {
   const few = { regulatedHealth: false, reviews: { rating: 5, count: 2, url: 'https://www.example.com/reviews', fiveStar: [review('a', ['/service/']), review('b')] } };
   assert.equal(reviewDisplay(few, '/service/'), null);
-  // Five five-star reviews with words make a carousel; four do not, and nor does a review with no words.
   const four = { regulatedHealth: false, reviews: { rating: 4.9, count: 40, url: 'https://www.example.com/reviews', fiveStar: [...POOL.slice(0, 4), { ...review('x'), text: ' ' }] } };
   assert.equal(reviewDisplay(four, '/'), null);
   const five = { ...four, reviews: { ...four.reviews, fiveStar: POOL.slice(0, 5) } };

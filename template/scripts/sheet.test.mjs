@@ -25,9 +25,7 @@ test("each page's opening photo is marked: the first large photo before its seco
   const img = (file, extra = {}) => ({ role: 'img', region: 'main', file, ...extra });
   const h = (role) => ({ role, region: 'main', text: 'A heading' });
   const pages = [
-    // The logo and a small tile come first; the slider's first slide opens the page.
     { url: 'https://x.test/', pieces: [img('logo.webp', { region: 'header' }), img('tile.webp'), img('slide-1.webp', { region: 'header' }), h('h1'), img('slide-2.webp', { region: 'header' })] },
-    // A large photo after the second heading is a section's, not the page's opening.
     { url: 'https://x.test/about/', pieces: [h('h1'), h('h2'), img('late.webp')] },
     // A page shows a smaller size of a large picture: the picture opens it.
     { url: 'https://x.test/van/', pieces: [img('van-1024x576.webp')] },

@@ -1,6 +1,6 @@
 {
-  "name": "seo-website-redesign",
-  "version": "0.2.0",
+  "name": "b2c-seo-website-builder",
+  "version": "0.3.0",
   "description": "Redesign any website from its URL, or build one for a business with none. Rebuilds it in React, with every SEO and UX change backed by a cited study. Not a cloner: it rebuilds the site better and cites the evidence for every change.",
   "license": "MIT",
   "author": {

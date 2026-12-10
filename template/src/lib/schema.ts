@@ -11,7 +11,7 @@ const DAY_NAME: Record<DayCode, string> = {
   Sun: 'Sunday',
 };
 
-/** Structured data for a site, built from its facts and pointing at the live site's URLs, as it would once live. */
+/** Structured data built from the site's facts, pointing at the live site's URLs. */
 
 export function liveUrl(business: Business, path: string): string {
   return new URL(path, business.url.endsWith('/') ? business.url : `${business.url}/`).href;
@@ -44,7 +44,6 @@ function placeFacts(place: { address: Address; geo?: { lat: number; lng: number 
     },
     ...(place.geo ? { geo: { '@type': 'GeoCoordinates', latitude: place.geo.lat, longitude: place.geo.lng } } : {}),
     ...(place.mapLink ? { hasMap: place.mapLink } : {}),
-    // No published hours: the key is left out rather than sent empty.
     ...(hours.length ? { openingHoursSpecification: hours } : {}),
   };
 }
@@ -64,11 +63,7 @@ export function businessSchema(business: Business, extra: Record<string, unknown
   };
 }
 
-/**
- * The business's markup for every page. One location: the business itself (`businessSchema`). Several
- * (`business.locations`): the business as the organisation, with no address of its own, and one entry for each
- * location, each with its address, phone and hours and the organisation as its parent.
- */
+/** Several `locations`: the business as the organisation, with no address, and an entry per location as its child. */
 export function businessMarkup(business: Business, extra: Record<string, unknown> = {}): object[] {
   const locations = business.locations ?? [];
   if (!locations.length) return [businessSchema(business, extra)];

@@ -1,9 +1,5 @@
 #!/usr/bin/env node
-/**
- * Regenerates `src/lib/text-sizes.generated.ts` from tokens.css, or with
- * `--check` fails when it is stale. The work is in lint/text-scale.mjs; this
- * file only says where the site keeps its files.
- */
+/** Paths only: the work is in lint/text-scale.mjs. */
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { syncTextScale } from '../lint/text-scale.mjs';

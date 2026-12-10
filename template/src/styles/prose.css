@@ -1,7 +1,5 @@
-/* The prose surface for rendered Markdown (a page's body), set through dangerouslySetInnerHTML, so it must use
-   element selectors: the one stylesheet where hand-written element CSS is the rule, which does not exempt it from
-   the token contract (docs/token-contract.md). Sizes come from the nine-rung ladder; the body rung is
-   `--step-prose`, one step above interface body copy, which no rung names. */
+/* Rendered Markdown arrives through dangerouslySetInnerHTML, so this is the one sheet with element selectors. It is
+   still held to the token contract. The body rung is `--step-prose`. */
 
 .prose-article {
   color: var(--text-primary);
@@ -81,7 +79,6 @@
   font-weight: var(--weight-semibold);
 }
 
-/* A customer's words: a rule beside the quote and space around it, so one quote does not run into the next. */
 .prose-article blockquote {
   border-left: 3px solid var(--border-strong);
   margin: var(--space-l) 0;

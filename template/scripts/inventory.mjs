@@ -1,16 +1,7 @@
 #!/usr/bin/env node
 /**
- * Lists what a captured site does, so the plan can keep every job a visitor can do there: forms and their fields,
- * booking systems, downloads, logins, maps, add-ons (chat, pay later, reviews widgets), contact details and social profiles; its thin, empty and duplicate
- * pages; and the services it names. Reads the capture, writes capture/inventory.json. No network, no agent.
- *
- * Run again (more pages saved), each entry of an earlier inventory.json keeps its position in its list, as the plan
- * points at them by position (`forms[0]`). New entries go at the end.
- *
- * Where the capture drew a page in Chrome (capture/drawn.json), what its scripts drew is read too: a form, a map or a
- * chat button the page as served lacks.
- *
- *   node scripts/inventory.mjs [--capture <folder>]     (default: capture)
+ * Lists what a captured site does into capture/inventory.json, so the plan can keep every job a visitor can do there.
+ * An earlier inventory's entries keep their positions: the plan points at them (`forms[0]`).
  */
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -32,7 +23,6 @@ const index = JSON.parse(readFileSync(indexFile, 'utf8'));
 const mapFile = join(folder, 'site-map.json');
 const records = existsSync(mapFile) ? JSON.parse(readFileSync(mapFile, 'utf8')).pages : [];
 const groupOf = new Map(records.map((record) => [record.servedAt ?? record.url, record.group]));
-// What each page showed once its scripts ran (capture/drawn.json): forms, maps and chat buttons the served page lacks.
 const drawnFile = join(folder, 'drawn.json');
 let drawn = {};
 try {

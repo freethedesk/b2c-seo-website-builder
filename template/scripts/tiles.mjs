@@ -1,12 +1,5 @@
 #!/usr/bin/env node
-/**
- * Cuts a tall screenshot into screen-sized pieces, so a whole page can be looked at piece by piece: a full-page shot
- * of a phone can be 30,000 pixels tall, too tall to read as one image.
- *
- *   node scripts/tiles.mjs <shot.png> [<shot.png> ...] [--height 1600] [--width 900]
- *
- * Writes <shot>-1.jpg, <shot>-2.jpg, ... beside each shot, each `--width` pixels wide and at most `--height` tall.
- */
+/** Cuts a tall screenshot into screen-sized JPEGs beside it: a phone's whole-page shot can be 30,000px tall. */
 import { resolve } from 'node:path';
 
 import sharp from 'sharp';

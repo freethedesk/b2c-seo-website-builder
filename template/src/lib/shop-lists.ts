@@ -3,16 +3,14 @@ import { useSyncExternalStore } from 'react';
 import { siteHref } from '@/lib/paths';
 
 /**
- * A shop's cart and wish list, kept in the visitor's own browser: nothing is sent anywhere. Each list is stored under
- * the site's own folder, so two sites served from one address keep separate carts. Going live, the cart hands its
- * lines to the shop's own checkout; until then the checkout says nothing was ordered (ShopLists.tsx).
+ * A shop's cart and wish list, kept in the visitor's browser under the site's own folder (two sites on one address keep
+ * separate carts). Nothing is sent: until live, the checkout says nothing was ordered.
  */
 
 /** One product, as a list shows it. `key` tells two lines apart: the product's address, and its choice if it has one. */
 export interface ListItem {
   key: string;
   name: string;
-  /** The product's page, as a path of this site. */
   href: string;
   /** As the shop prints it: "$1,299.00". */
   price?: string;
@@ -61,7 +59,6 @@ function subscribe(changed: () => void) {
   };
 }
 
-/** Saves a list; false where the browser keeps nothing. */
 function write(list: string, items: unknown[]): boolean {
   try {
     window.localStorage.setItem(storageKey(list), JSON.stringify(items));
@@ -75,7 +72,6 @@ function write(list: string, items: unknown[]): boolean {
 const clamp = (quantity: number) => Math.min(MOST, Math.max(1, Math.round(quantity) || 1));
 
 export const cart = {
-  /** Adds the product, or more of it where it is already in the cart. */
   add(item: ListItem, quantity: number): boolean {
     const lines = snapshot<CartLine>('cart');
     const there = lines.find((line) => line.key === item.key);
@@ -93,7 +89,6 @@ export const cart = {
 };
 
 export const wishList = {
-  /** Saves the product, or takes it off where it is saved already. */
   toggle(item: ListItem): boolean {
     const items = snapshot<ListItem>('wish-list');
     return write('wish-list', items.some((i) => i.key === item.key) ? items.filter((i) => i.key !== item.key) : [...items, item]);
@@ -109,7 +104,6 @@ export const useWishList = () => useSyncExternalStore(subscribe, () => snapshot<
 /** False on the server and in the first draw in the browser; true once the page can use the lists. */
 export const useLoaded = () => useSyncExternalStore(() => () => {}, () => true, () => false);
 
-/** A price as a number: "$1,299.00" is 1299. Null for none. */
 export function amountOf(price?: string): number | null {
   if (!price) return null;
   const amount = Number(price.replace(/[^0-9.]/g, ''));

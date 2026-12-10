@@ -1,16 +1,9 @@
 #!/usr/bin/env node
 /**
- * Deletes the page data Next writes beside each page of the export, for changing pages in place (`index.txt`,
- * `<name>.txt`) and for fetching pages ahead (`__next.*.txt`). The site's links are plain `<a>`
- * (src/components/common/Link.tsx): a click loads the next page whole, as on any static site, so nothing asks for
- * these files, and they are about half of a large site's upload. The data inside each page's HTML stays.
- *
- *   node scripts/drop-route-data.mjs [<root>]    default out/. `npm run build` runs it (postbuild), after html-pages.mjs.
- *
- * A file goes only when it is page data three ways over: named as Next names it (`__next.*.txt`, or `<name>.txt`
- * beside the page `<name>.html` or `<name>/index.html`), starting as Next's data starts (`1:"…`, `:HL[…`), and
- * neither one of the site's own files (public/) nor named by any page. So robots.txt, llms.txt and a business's own
- * .txt downloads stay.
+ * Deletes the page data Next writes beside each exported page (`index.txt`, `<name>.txt`, `__next.*.txt`): links are
+ * plain `<a>`, so nothing asks for it, and it is about half a large site's upload. A file goes only when named as Next
+ * names it, starting as Next's data starts, and neither in public/ nor named by any page, so robots.txt, llms.txt and a
+ * business's own .txt files stay.
  */
 import { closeSync, existsSync, openSync, readFileSync, readSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
@@ -27,7 +20,6 @@ const startsAsData = (file) => {
   return DATA.test(head.subarray(0, read).toString('latin1'));
 };
 
-/** Every file under `dir`, as full paths; `_next/` (scripts, styles, fonts) is left out. */
 const filesIn = (dir) =>
   readdirSync(dir).flatMap((name) => {
     const full = join(dir, name);
@@ -35,7 +27,6 @@ const filesIn = (dir) =>
     return [full];
   });
 
-/** The paths, from the root, of every .txt a page names in an href or src. */
 function namedByPages(root, files) {
   const named = new Set();
   for (const page of files.filter((file) => file.endsWith('.html'))) {
@@ -54,7 +45,6 @@ function namedByPages(root, files) {
   return named;
 }
 
-/** Deletes the page data under `root` (the export); `publicDir` holds the site's own files. Returns what went. */
 export function dropRouteData(root, publicDir) {
   if (!existsSync(root)) return { files: 0, bytes: 0 };
   const files = filesIn(root);

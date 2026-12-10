@@ -1,4 +1,3 @@
-// The page data Next writes beside each page goes after the build; robots.txt, llms.txt and a business's own files stay.
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

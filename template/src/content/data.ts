@@ -3,7 +3,6 @@ import { defineSite, type SiteSettings } from '@/lib/site-content';
 import { business } from './business';
 import { related } from './related';
 
-/** The site-wide parts: the menu, the info bar, the footer and the labels the page templates share. */
 const settings: SiteSettings = {
   nav: [
     { label: 'Home', href: '/' },

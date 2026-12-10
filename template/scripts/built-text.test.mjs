@@ -40,9 +40,9 @@ function project() {
   return root;
 }
 
-test('after a preview, only the new and revised pages are read, in parts that each print their own originals', async () => {
+test('after an older preview that was checked, only the new and revised pages are read, in parts that each print their own originals', async () => {
   const root = project();
-  await run('node', [script, '--project', root]); // the last check's words
+  await run('node', [script, '--project', root, '--checked']); // the last check's words
   const { stdout } = await run('node', [script, '--project', root, '--new', '--parts', '2']);
   assert.match(stdout, /1 carried pages left out \(--new\)\. 2 parts/);
   const built = (file) => readFileSync(join(root, '.built', file), 'utf8');
@@ -59,13 +59,22 @@ test('after a preview, only the new and revised pages are read, in parts that ea
 
 test('a carried page whose words changed since the last check is read again, as is every one with no last check', async () => {
   const root = project();
-  await run('node', [script, '--project', root]);
+  await run('node', [script, '--project', root, '--checked']);
   writeFileSync(join(root, 'out/index.html'), readFileSync(join(root, 'out/index.html'), 'utf8').replace('from $99 a visit', 'from $89 a visit'));
   const { stdout } = await run('node', [script, '--project', root, '--new']);
   assert.match(stdout, /0 carried pages left out \(--new\), 1 carried pages read again: their words changed/);
   assert.match(readFileSync(join(root, '.built/figures.txt'), 'utf8'), /\$89/);
   rmSync(join(root, '.built'), { recursive: true });
-  assert.match((await run('node', [script, '--project', root, '--new'])).stdout, /1 carried pages read again/);
+  assert.match((await run('node', [script, '--project', root, '--new'])).stdout, /no check recorded, so every page is read \(--new\)/);
+});
+
+test('after a preview, which has no fact check, --new reads every page, even where a run left .built/', async () => {
+  const root = project();
+  await run('node', [script, '--project', root]); // a run that recorded no check
+  const { stdout } = await run('node', [script, '--project', root, '--new']);
+  assert.match(stdout, /no check recorded, so every page is read \(--new\)/);
+  assert.deepEqual(readFileSync(join(root, '.built/pairs/index.txt'), 'utf8').trim().split('\n').map((line) => line.split(/\s+/)[1]), ['/', '/a/', '/b/', '/c/']);
+  assert.match(readFileSync(join(root, '.built/figures.txt'), 'utf8'), /\$99/, 'the carried page is read');
 });
 
 test('after a change to a checked site, only the pages whose words changed are read again', async () => {
@@ -76,9 +85,7 @@ test('after a change to a checked site, only the pages whose words changed are r
   assert.match(stdout, /1 pages changed since the last check \(--changed\), the shared lines as they were/);
   assert.deepEqual(readFileSync(join(root, '.built/pairs/index.txt'), 'utf8').trim().split('\n').map((line) => line.split(/\s+/)[1]), ['/b/']);
   assert.ok(!readFileSync(join(root, '.built/figures.txt'), 'utf8').includes('$99'), 'a page as it was is not read again');
-  // Every page's words are kept, so the next check compares with these.
   assert.ok(existsSync(join(root, '.built/pages/home.txt')));
-  // A change to the footer every page shares is named.
   for (const file of ['out/index.html', 'out/a/index.html', 'out/b/index.html', 'out/c/index.html', 'out/s/index.html']) {
     writeFileSync(join(root, file), readFileSync(join(root, file), 'utf8').replace('Call 08 9000 0000', 'Call 08 9000 0001'));
   }
@@ -98,7 +105,6 @@ test('lines that only moved change no page, and the words as checked stay until 
   for (const file of built) edit(file, '<main>', '<main><p>Call 08 9000 0000</p>');
   edit('out/b/index.html', '<p>Gas fitting from $120.</p><p>Call 08 9000 0000</p><p>Licensed gas fitters.</p>', '<p>Licensed gas fitters.</p><p>Gas fitting from $120.</p><p>Call 08 9000 0000</p>');
   assert.match((await run('node', [script, '--project', root, '--changed'])).stdout, /0 pages changed since the last check \(--changed\), the shared lines as they were/);
-  // A real change is found, and found again on a second run: the words as checked are kept.
   edit('out/c/index.html', 'Gas heaters, serviced.', 'Gas heaters, serviced and repaired.');
   for (let time = 0; time < 2; time++) {
     assert.match((await run('node', [script, '--project', root, '--changed'])).stdout, /1 pages changed since the last check/);

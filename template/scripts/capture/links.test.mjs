@@ -1,4 +1,3 @@
-// The web addresses a capture holds, which a button the new site adds may go to.
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

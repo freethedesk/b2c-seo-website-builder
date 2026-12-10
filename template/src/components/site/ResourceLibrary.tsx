@@ -9,7 +9,6 @@ export interface ResourceGroup {
   items: { label: string; href: string }[];
 }
 
-/** The business's own downloadable guides, grouped, with a search box that filters as you type. */
 export function ResourceLibrary({ groups }: { groups: ResourceGroup[] }) {
   const [query, setQuery] = useState('');
   const total = groups.reduce((n, g) => n + g.items.length, 0);

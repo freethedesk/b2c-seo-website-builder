@@ -6,26 +6,24 @@ import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } fr
 
 import { BUTTON } from '@/components/site/buttons';
 import { Icon } from '@/components/site/icons';
+import { PrivacyLine } from '@/components/site/PrivacyLine';
 import { ShippingCalculator, StockAlert, type ShippingCountry, type ShippingWords, type StockAlertWords } from '@/components/site/ShopAddons';
 import { focusFieldClassName, focusRingClassName } from '@/lib/controlState';
 import { amountOf, cart, MOST, priceOf, useCart, useLoaded, useWishList, wishList, type ListItem } from '@/lib/shop-lists';
 import { cn } from '@/lib/utils';
 
 /**
- * A shop's cart, wish list and account pages, and the parts a product page places (the Add to cart button, the
- * heart, the cart's count on the header icon). The cart and the wish list work in the visitor's browser
- * (lib/shop-lists.ts). Checkout and signing in are the steps that would send, so until the site goes live each says
- * nothing was sent and offers the phone, as the enquiry form and the chat do. The account forms are the original's,
- * field for field, and send nothing: their fields have no names, so not even the browser's own fallback carries them.
- *
- * Every address given to these parts is already as the site serves it (helpers.href, helpers.asset).
+ * A shop's cart, wish list and account pages, and a product page's parts. The lists work in the visitor's browser;
+ * checkout and sign-in would send, so until live each says nothing was sent and offers the phone. Addresses given here
+ * are already as the site serves them.
  */
 
-/** Who to call instead, and the store to come into where customers walk in. */
+/** Who to call instead, the store to come into where customers walk in, and the privacy page a form links. */
 export interface Reach {
   name: string;
   phone: string;
   phoneHref: string;
+  privacy: string;
   visit?: string;
 }
 
@@ -51,7 +49,6 @@ function CallButton({ reach, kind = 'primary' }: { reach: Reach; kind?: 'primary
   );
 }
 
-/** One fewer, the number, one more. */
 function Quantity({ value, onChange, label }: { value: number; onChange: (value: number) => void; label: string }) {
   const id = useId();
   const step = cn('grid w-[var(--tap-min)] shrink-0 place-items-center text-text-primary hover:text-text-action disabled:opacity-40', focusRingClassName);
@@ -96,12 +93,7 @@ export interface Notify {
   country?: string;
 }
 
-/**
- * A product page's buy controls: its choices where it has more than one (each with its own price and stock), the
- * quantity, and Add to cart, which says what went in with a link to the cart. Out of stock, it cannot be added. With
- * `notify`, an out-of-stock product, or an out-of-stock choice (which can then be chosen), shows the stock alert above
- * the button, as the original does.
- */
+/** With `notify`, an out-of-stock product or choice shows the stock alert above the button, as the original does. */
 export function AddToCart({
   item,
   choices,
@@ -250,11 +242,6 @@ function Empty({ title, text, browse }: { title: string; text?: string; browse: 
   );
 }
 
-/**
- * The cart page: each line with its picture, name, choice, price, quantity and Remove; the subtotal; Check out. With
- * nothing in it, it says so and leads back to the products. `shipping`: the shipping calculator, under the lines
- * (ShippingCalculator, ShopAddons.tsx).
- */
 export function CartView({
   reach,
   browse,
@@ -332,16 +319,11 @@ export function CartView({
   );
 }
 
-/** A mailto link holding the saved products' names and addresses, for the visitor's own mail app to send. */
 function shareHref(items: ListItem[], subject: string): string {
   const lines = items.map((item) => `${item.name}${item.choice ? ` (${item.choice})` : ''}${item.price ? `, ${item.price}` : ''}\n${new URL(item.href, window.location.origin).href}`);
   return `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join('\n\n'))}`;
 }
 
-/**
- * The wish list page: the saved products as cards, each with Add to cart and Remove, and a link that shares the list
- * by email (`share`: the link's words), sent from the visitor's own mail app. With none saved, it says how to save one.
- */
 export function WishListView({ browse, share, cartHref }: { browse: { label: string; href: string }; share?: string; cartHref: string }) {
   const loaded = useLoaded();
   const items = useWishList();
@@ -397,7 +379,6 @@ export function WishListView({ browse, share, cartHref }: { browse: { label: str
   );
 }
 
-/** A field of an account form, its words as the original has them. */
 export interface AccountField {
   label: string;
   type: 'text' | 'email' | 'password';
@@ -445,12 +426,7 @@ function Field({ field, action }: { field: AccountField; action: AccountFormProp
   );
 }
 
-/**
- * Sign in, or create an account: the original's form, field for field, with its words. It checks what is typed as a
- * live form would (required fields, an email address), then sends nothing: the password is cleared and a line says
- * nothing was sent, with the phone. Sign-in's "Forgot your password?" opens the reset form in its place, as the
- * original's does; `aside` sits beside it and leads to creating an account.
- */
+/** Checked as a live form would be, then nothing is sent: the password is cleared and a line says so. */
 export function AccountForm({ action, title, text, fields, button, forgot, aside, link, reach }: AccountFormProps) {
   const loaded = useLoaded();
   const [view, setView] = useState<'form' | 'forgot'>('form');
@@ -499,6 +475,7 @@ export function AccountForm({ action, title, text, fields, button, forgot, aside
             </button>
           </div>
           {notSent}
+          <PrivacyLine href={reach.privacy} />
         </form>
       ) : (
         <form onSubmit={(e) => submit(e, 'form')} className="grid gap-m">
@@ -523,6 +500,7 @@ export function AccountForm({ action, title, text, fields, button, forgot, aside
               {link.label}
             </Link>
           )}
+          <PrivacyLine href={reach.privacy} />
         </form>
       )}
     </div>

@@ -1,20 +1,9 @@
 #!/usr/bin/env node
 /**
- * Makes the fact check's fixes, so its agent decides each fix and the run types it. Each finding in fact-check.json
- * carries its fix as exact replacements in the content:
- *
- *   { "verdict": "overstated", "page": "/", "site": "...", "source": "...", "quote": "...",
- *     "edits": [ { "file": "src/content/pages/home.md", "old": "the words as the file has them", "new": "the fix" } ] }
- *
- * `new` is "" for a cut. A finding that needs judgement (a lost fact put back where it belongs) has `fix`, in words,
- * and no `edits`: its agent makes it. One the content cannot take has a `fix` that begins "none:".
- *
- * An edit is made where its `old` occurs once in its file, as written or with any run of space or line breaks for a
- * space; otherwise it is reported and left. Only files in src/content/ are changed. Each edit made is marked
- * `"applied": true`, so a rerun makes only the rest. Then check:page runs on each page changed, the typecheck where
- * a .ts file changed, and check:claims.
- *
- *   node scripts/apply-findings.mjs [--project <folder>] [--part <k>]
+ * Makes the fact check's fixes: each finding's `edits` in fact-check.json (agents/fact-check.md), as exact replacements
+ * in src/content/ only. An edit is made where its `old` occurs once, spacing aside; otherwise it is reported and left.
+ * Edits made are marked `"applied": true`, so a rerun makes only the rest. Then check:page, the typecheck where a .ts
+ * file changed, and check:claims run.
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -34,7 +23,7 @@ changed, and check:claims. It fails where an edit was not made, a finding waits 
 
 const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** Where `old` is in `text`: as written, else with any run of space for a space. { at, length, count }. */
+/** As written, else with any run of space for a space. */
 export function locate(text, old) {
   const exact = text.split(old).length - 1;
   if (exact) return { at: text.indexOf(old), length: old.length, count: exact };
@@ -43,7 +32,7 @@ export function locate(text, old) {
   return found.length ? { at: found[0].index, length: found[0][0].length, count: found.length } : { at: -1, length: 0, count: 0 };
 }
 
-/** `text` with `old` at `at` replaced by `replacement`; a cut leaves no doubled space or space before punctuation. */
+/** A cut leaves no doubled space or space before punctuation. */
 function replaceAt(text, at, length, replacement) {
   let before = text.slice(0, at);
   let after = text.slice(at + length);
@@ -54,19 +43,14 @@ function replaceAt(text, at, length, replacement) {
   return before + replacement + after;
 }
 
-/** The findings files to apply: fact-check.json and each part's, or one part's. */
 export function findingsFiles(project, part = null) {
   if (part) return [`fact-check-${part}.json`].filter((name) => existsSync(join(project, name)));
   return readdirSync(project).filter((name) => /^fact-check(-\d+)?\.json$/.test(name)).sort();
 }
 
-/**
- * Makes the edits of each findings file in `project`, writes the content changed and marks each edit made. Returns
- * { files: [{ name, part }], made, already, missed: [line], byHand: [line], changed: [path] }.
- */
 export function applyFindings(project, { part = null } = {}) {
   const content = resolve(project, 'src/content');
-  const texts = new Map(); // path -> its text, edits made
+  const texts = new Map();
   const result = { files: [], made: 0, already: 0, missed: [], byHand: [], changed: [] };
   for (const name of findingsFiles(project, part)) {
     const file = join(project, name);

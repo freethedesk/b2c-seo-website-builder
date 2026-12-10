@@ -1,10 +1,9 @@
 'use client';
 
-/* Component library, shared base. Not edited per site (docs/components.md). */
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 
-/** Resets scroll on client-side navigation, unless the URL has a hash. `scroll-behavior` is forced to `auto` so a global `smooth` does not animate it. A page's own load is left to the browser (links are plain `<a>`, common/Link.tsx): it opens at the top or the hash, and Back or a reload returns to where the visitor was. */
+/** `scroll-behavior` is forced to `auto` so a global `smooth` doesn't animate it. A full page load is the browser's. */
 export function ScrollToTop() {
   const pathname = usePathname();
   const shown = useRef(pathname);

@@ -1,5 +1,3 @@
-// The picker's tiles, drawn by the library: a tile to a page of the site is a plain link; one to another site opens in
-// a new tab, nofollow, as every outside link does (lib/outside.ts), so check:links passes it.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';

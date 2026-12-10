@@ -1,25 +1,18 @@
-// The newest Google reviews of a place, read from Google Maps for the reviews step (agents/reviews.md). Open the
-// place on Google Maps in English (`hl=en`) and click its Reviews tab, then run this file's whole text with the
-// browser's JavaScript tool. It sorts the reviews by newest, scrolls the panel until WANT are loaded or no more come,
-// opens each "More", and waits until no text ends in "…" (10 seconds at most).
-//
-// The JavaScript tool returns only about 1,000 characters, so the reviews stay on the page, in `window.reviewsRead`
-// ({ sorted, loaded, blank, reviews: [{ name, date, stars, text, cut }], part(k) }), and it returns a summary:
-// { sorted, loaded, read, blank, cut, fiveStar, parts, stars }. `cut`: how many texts still end in "…". `blank`:
-// reviews read without a name, a date or stars. `stars`: each review's stars, newest first. Then read the five-star
-// reviews with text with `window.reviewsRead.part(1)`, part(2) and so on up to `parts`: plain text, under 800
-// characters each. A long review runs on into the next part: join the two exactly. Google changes its page often:
-// where it finds no reviews, or can read nothing of them, it throws and says so.
+// Reads a place's newest Google reviews for agents/reviews.md: on its Google Maps Reviews tab (hl=en), run this whole
+// file with the browser's JavaScript tool. That tool returns only about 1,000 characters, so the reviews stay in
+// `window.reviewsRead` and it returns a summary { sorted, loaded, read, blank, cut, fiveStar, parts, stars }: `cut`
+// texts still end in "…", `blank` reviews lack a name, date or stars. Read the five-star texts with
+// `window.reviewsRead.part(1)` up to `part(parts)`; a long review runs on into the next part, so join them exactly.
 await (async () => {
   const WANT = 60;
   const PART = 800;
   const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
   const changed = "Google's page has changed: read the reviews with the page-text tool instead, and say so in your hand-back.";
-  // Google marks a review and its buttons with data-review-id: a review's card is the outermost.
+  // A review and its buttons all carry data-review-id: the card is the outermost.
   const cards = () => [...new Map([...document.querySelectorAll('[data-review-id]')]
     .filter((el) => !el.parentElement?.closest('[data-review-id]'))
     .map((el) => [el.getAttribute('data-review-id'), el])).values()];
-  // The owner's reply has a text of its own: never the review's.
+  // The owner's reply has its own text: never the review's.
   const textOf = (card) => {
     const all = [...card.querySelectorAll('div, span')];
     const reply = all.find((el) => /^response from the owner/i.test(el.textContent.trim()));
@@ -40,7 +33,6 @@ await (async () => {
   let pane = cards()[0]?.parentElement;
   if (!pane) throw new Error(`reviews-extract: the reviews did not come back after sorting by newest. Run this again. If they still don't, ${changed}`);
   while (pane && !(pane.scrollHeight > pane.clientHeight + 10 && /auto|scroll/.test(getComputedStyle(pane).overflowY))) pane = pane.parentElement;
-  // No pane that scrolls: every review is on the screen already.
   for (let last = 0, still = 0, round = 0; pane && cards().length < WANT && still < 3 && round < 20; round++) {
     pane.scrollTop = pane.scrollHeight;
     await sleep(1500);
@@ -48,8 +40,7 @@ await (async () => {
     last = cards().length;
   }
 
-  // A "More" opens its review's whole text a moment later. Read again until no text ends in "…", clicking a "More"
-  // still shown once its last click is 3 seconds old.
+  // A "More" opens the whole text a moment later: read again until none ends in "…", re-clicking a "More" after 3s.
   const clicked = new Map();
   for (let waited = 0; waited <= 10000; waited += 500) {
     const open = cards().slice(0, WANT).filter((card) => /…$/.test(textOf(card)));
@@ -78,7 +69,6 @@ await (async () => {
   const blank = reviews.filter((review) => !review.name || !review.date || !review.stars).length;
   if (blank === reviews.length) throw new Error(`reviews-extract: found ${reviews.length} reviews, but no name, date or stars in any. ${changed}`);
 
-  // The five-star reviews with text, numbered as read (newest first), in parts the tool returns whole.
   const parts = [];
   let part = '';
   reviews.forEach((review, at) => {

@@ -8,3 +8,5 @@ next-env.d.ts
 .built/
 capture/html/
 capture/originals/
+.wrangler/
+.dev.vars*

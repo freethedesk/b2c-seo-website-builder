@@ -5,10 +5,8 @@ import type { Business, Review } from '@/lib/business';
 import { reviewDisplay, reviewsLabel } from '@/lib/reviews';
 
 /**
- * The business's real five-star Google reviews, scrolling,
- * with the reviews as data and the display rules in `lib/reviews.ts`: no carousel for a regulated health practice
- * or with fewer than three usable reviews, the rating only at 4.7 or above, the count only at 30 or more, and always
- * labelled a selection with a link to every review on Google (ACCC: a selection must not pass as the whole picture).
+ * The display rules are in lib/reviews.ts. Always labelled a selection, with a link to every review on Google (ACCC: a
+ * selection must not pass as the whole picture).
  */
 
 /* eslint-disable no-restricted-syntax -- Google's own brand colours, not ours to tokenise */
@@ -76,14 +74,9 @@ function ReviewCard({ review, url }: { review: Review; url: string }) {
 }
 
 /**
- * `heading={false}` makes the rating line a label rather than an h2, for a site that shows the carousel on every page
- * (a heading repeated on every page blurs what each is about). `path` is the page the carousel is on: a page
- * other than home shows the reviews about it first, then the general ones (`reviewsFor`, lib/reviews.ts). The label
- * never says the reviews are about the page, since the ones that fill it out are not. `title` words the heading in the page's own terms where the rules show no rating, in place of
- * "What our customers say" (a heading names its subject); a rating line, where shown, still wins.
- * `kicker` replaces the label, which says "Recent" only where no review shown is a year old or more; the label then
- * sits under the title ("Shown here: ..."), so a selection always says it is one.
- * All additive: without them the carousel renders as before.
+ * `heading={false}`: the rating line as a label, for a carousel on every page. The label never says the reviews are
+ * about the page, since the ones that fill it out are not. `kicker` replaces the label, which then sits under the
+ * title, so a selection always says it is one.
  */
 export function ReviewCarousel({
   business,

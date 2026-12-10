@@ -1,18 +1,13 @@
-/* Component library, shared base. Not edited per site (docs/components.md). */
 import React from 'react';
 import Link from '@/components/common/Link';
 import type { FaqItem } from '@/types/FaqItem';
 import { outside } from '@/lib/outside';
 
-/**
- * Renders an FAQ answer, linking the first case-insensitive occurrence of each `links` phrase. Missing phrases are skipped,
- * so copy edits degrade to plain text. The answer string is untouched; it feeds `FAQPage` schema.
- */
+/** The answer string is untouched: it feeds `FAQPage` schema. A phrase that's missing leaves plain text. */
 export function renderFaqAnswer(faq: FaqItem): React.ReactNode {
   const { answer, links } = faq;
   if (!links?.length) return answer;
 
-  // Find each phrase's range, skipping phrases that miss or overlap.
   const ranges: { start: number; end: number; href: string }[] = [];
   const lower = answer.toLowerCase();
   for (const { phrase, href } of links) {

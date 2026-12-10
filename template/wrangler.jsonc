@@ -1,0 +1,14 @@
+// Cloudflare serves out/ as static assets; only /api/* runs the worker (worker/index.ts), for the enquiry form.
+// The Resend key is a host secret, never here: `npx wrangler secret put RESEND_API_KEY`.
+{
+  // The business's slug (business.ts) makes a good Worker name.
+  "name": "site",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-10",
+  "assets": {
+    "directory": "./out",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*"]
+  },
+  "observability": { "enabled": true }
+}

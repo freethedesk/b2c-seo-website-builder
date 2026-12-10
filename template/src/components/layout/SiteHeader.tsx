@@ -1,4 +1,3 @@
-/* Component library, shared base. Not edited per site (docs/components.md). */
 import Link from '@/components/common/Link';
 import type { ReactNode } from 'react';
 
@@ -9,7 +8,6 @@ import { outside } from '@/lib/outside';
 import { cn } from '@/lib/utils';
 
 interface SiteHeaderProps {
-  /** Logo, wordmark, or both — already wrapped in its own home link. */
   logo: ReactNode;
   /** The single nav source: desktop renders links and dropdowns, the mobile panel flattens the same array. */
   items: readonly NavItem[];
@@ -17,23 +15,15 @@ interface SiteHeaderProps {
   cta?: ReactNode;
   /** The same CTA for the mobile panel, where it needs `mobileNavCtaClassName`. */
   mobileCta?: ReactNode;
-  /** Desktop-only extras after the CTA — a contact block, an account menu. */
   actions?: ReactNode;
-  /** Extra rows at the foot of the mobile panel. */
   mobileExtra?: ReactNode;
-  /** Controls beside the menu button below the `nav` breakpoint — a call icon, an account button. */
   mobileActions?: ReactNode;
-  /** Announcement strip above the nav row, inside the sticky container. */
   banner?: ReactNode;
-  /** Frosted rather than solid; load-bearing for the site that has one. */
   translucent?: boolean;
   linkStyle?: NavLinkStyle;
 }
 
-/**
- * Sticky header: a desktop row above the `nav` breakpoint, a hamburger panel below it.
- * A Server Component; height comes from each site's `--header-height` / `--header-height-lg`.
- */
+/** A Server Component; its height comes from the site's `--header-height` / `--header-height-lg`. */
 export function SiteHeader({
   logo,
   items,
@@ -57,13 +47,15 @@ export function SiteHeader({
     >
       {banner}
 
-      {/* Full viewport width with the gutter, not the content shell: the header is chrome. */}
       {/* eslint-disable-next-line no-restricted-syntax -- --header-height and --gutter are named tokens; var() references are not one-off values */}
       <div className="flex min-h-[var(--header-height)] w-full items-center justify-between gap-l px-[var(--gutter)] lg:min-h-[var(--header-height-lg)]">
-        {logo}
+        {/* From the `nav` breakpoint the logo keeps its full size; below it, it may shrink to fit a phone's row. */}
+        <div className="nav:shrink-0">{logo}</div>
 
+        {/* A menu too long for the row wraps rather than squeeze the logo: wrap-reverse puts the overflow (phone,
+            button) on a line above, so the links keep the bottom line and their dropdowns hang from its edge. */}
         <nav
-          className="nav:flex hidden items-center gap-l self-stretch"
+          className="nav:flex hidden flex-wrap-reverse items-center justify-end gap-x-l self-stretch"
           aria-label="Primary navigation"
         >
           {items.map((item) =>

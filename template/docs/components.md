@@ -39,6 +39,7 @@ comes from the site's theme (`src/app/theme.css`, see [token-contract.md](token-
 | The related-pages plan | `src/content/related.ts` |
 | The pages | `src/content/pages/*.md`, `src/content/services/*.md` |
 | Old addresses to redirect | `src/content/redirects.json` |
+| The host (Cloudflare) and the enquiry form's sender | `wrangler.jsonc`, `worker/` ("Enquiry forms") |
 | The theme and fonts | `src/app/theme.css`, `src/app/layout.tsx` |
 | Custom components | `src/app/_components/` |
 | Photos, logo, files | `public/` |
@@ -120,7 +121,7 @@ Each has a `type`, and may have an `id` and a `band` (`page` or `muted`; not `re
 | `picker` | `title`, `lead?`, `items` (`{ label, href }`), `closing?` | needs in the customer's words, each a tile to its page |
 | `cards` | `cards` (paths), `title?`, `lead?`, `columns?` (3; or 2 or 4), `shape?` (4/3), `link?` | a card per page: its title, summary and photo (a page's `imageFocus` kept) |
 | `reviews` | `label?` | the Google reviews carousel (at least five reviews) |
-| `steps` | `title`, `lead?`, `steps` (`{ title, text }`) | numbered steps |
+| `steps` | `title`, `lead?`, `steps` (`{ title, text }`) | numbered steps; the columns follow the count, never one card alone in a row: 3 across from a tablet, 5 as 3 + 2 then one row from 1280px, 4 and 6 in pairs then 4 or 3 across |
 | `photos` | `photos` (a file, or `{ file, alt?, caption?, href?, focus? }`), `title?`, `lead?`, `shape?` (4/3; `own`: each whole, in columns), `link?` | a photo grid |
 | `area` | `title`, `text`, `lines` | where the business works, beside contact lines |
 | `faqs` | `title`, `kicker?`, `items`; or none of them | questions; with no `items`, the page's own `faqs`, here |
@@ -129,7 +130,7 @@ Each has a `type`, and may have an `id` and a `band` (`page` or `muted`; not `re
 | `cart` | `link` (back to the products), `shipping?` (the shipping calculator: below) | a shop's cart: lines, quantities, subtotal, Check out |
 | `wishlist` | `link`, `share?` (the words of a share-by-email link) | the saved products, each with Add to cart and Remove |
 | `account` | `action` (`sign-in` or `create`), `fields` (`{ label, type, required?, autocomplete? }`), `button`, `title?`, `text?`, `forgot?`, `aside?`, `link?` | the original's sign-in or create-account form, sending nothing |
-| `people` | `people` (`{ name, role?, image?, imageAlt?, focus?, line?, bio? }`), `title?`, `lead?`, `shape?` | a card each: the photo over the name, role and `line` (one short line, 120 characters at most), four across from a laptop. A person with no photo gets a card of words, never a stand-in face. Where anyone has a `bio` (Markdown: paragraphs and links), each photo beside the name, role and bio instead |
+| `people` | `people` (`{ name, role?, image?, imageAlt?, focus?, line?, bio? }`), `title?`, `lead?`, `shape?` | a card each: the photo over the name, role and `line` (one short line, 120 characters at most). The columns follow the count, so a row has no empty place: 3 or 4 across from a tablet, 5 as 3 + 2 then one row from 1280px; one or two keep about the size of a card four across. A person with no photo gets a tinted card of words as tall as the others in its row, never a stand-in face. Where anyone has a `bio` (Markdown: paragraphs and links), each photo beside the name, role and bio instead |
 | `badges` | `items` (`{ file, alt, href? }`), `label?`, `title?`, `lead?` | small logos in a row, each at its own size; `href` opens in a new tab, nofollow |
 | `service-area` | `areas` (a name, or `{ name, href }`) or `groups` (`{ title, areas }`), `map?` (`true`: the business's map; or an embed address), `note?`, `title?`, `lead?` | the suburbs served, in columns, beside the map from a laptop up |
 | `custom` | `name`, `title?`, `settings?` | a custom component, by name (below) |
@@ -157,7 +158,9 @@ ways is never cut.
 every page, for a site whose original has one: `title` and `text?` (the original's own words), `label?` (the email
 field's, default "Email address"), `button?` (default "Subscribe"), and `send?` (`action`, `emailName`, `fields?`:
 where the original's form posts). Until the site goes live a submit sends nothing and says so, as the enquiry form
-does, and `send` is in no page.
+does, and `send` is in no page. In live mode (`live.mode: 'live'`) the box is a plain form post to `send`, so the
+list stays on the service the business already uses, with no key and no server; the visitor sees that service's own
+page after. Unproven: it has not been run against a real service.
 
 **Measuring** (`business.live.analyticsId`, `Measure`): with a GA4 measurement ID set, every page loads Google's tag
 and sends an event when a visitor presses a phone number (`call_click`), an email address (`email_click`), a map link
@@ -171,9 +174,9 @@ build.
 **Chat** (`business.chat`, `ChatButton`): where the original has a chat (the inventory's `addons`, kind `chat`), the
 new site keeps it: a button in the bottom corner with the original's words (`label`, default "Chat with us"), above
 the call bar on a phone, that opens a chat window with the original's opening message (`greeting`, word for word).
-A visitor can write and send, but until the site goes live nothing is sent: the message is marked "Not sent", with
-the phone and email. Going live connects the business's own service (`provider`, `script`): not built yet, as forms
-sending is not. Shopify Inbox is made for Shopify's own storefront, so test it on the new host before promising it.
+A visitor can write and send, but nothing is sent: the message is marked "Not sent", with the phone and email. That
+stays so in live mode: a chat message has no address to answer, so it does not go through the enquiry form's
+sender. Going live is meant to connect the business's own service (`provider`, `script`): not built yet. Shopify Inbox is made for Shopify's own storefront, so test it on the new host before promising it.
 
 **Badges** (`footer.badges`, `enquiry.badges`: `{ label?, items: [{ file, alt, href? }] }`, `BadgeRow`): a
 membership, health funds accepted, an award, as the original shows them: small in the footer under the blurb, and in
@@ -190,7 +193,7 @@ a section or page that does not exist. Two `faqs` blocks with no `items`, or one
 the site's `alts`. A `formDefaults` answer the
 form does not offer. A related topic or list that names no page. A related block with fewer than four cards, where
 the site has four other pages it could link (every other page, where it has fewer; home and stubs aside). A missing
-image file.
+image file. In live mode, a site not fully set ("Preview or live").
 
 ## The pieces
 
@@ -210,7 +213,7 @@ image file.
 | `ContactLines`, `CallPanel` | `blocks.tsx` | `items`; `title`, `line?`, `buttons`, `email?` |
 | `ContactSplit`, `MapSplit`, `SplitText` | `blocks.tsx` | the form beside the details (`details.extra` under them); the map beside a line; words beside a photo (`shape?`, `focus?`) |
 | `People` | `blocks.tsx` | `people` (`{ name, role?, image?, focus?, line?, bio? }`, bio as html), `shape?`, `name` ('h3'), `narrow` (false): `PeopleCards` unless anyone has a bio |
-| `PeopleCards` | `blocks.tsx` | `people`, `shape` ('4/5'), `name` ('h3'), `narrow` (false: three across at most) |
+| `PeopleCards` | `blocks.tsx` | `people`, `shape` ('4/5'), `name` ('h3'), `narrow` (false: three across at most); columns by count (`PEOPLE_COLUMNS`) |
 | `BadgeRow` | `blocks.tsx` | `badges` (`{ src, alt, width, height, href? }`), `label?`, `onDark` (false), `small` (false) |
 | `ServiceArea` | `blocks.tsx` | `places?` or `groups?`, `map?` (`{ embed, title }`), `note?`, `group` ('h3'), `narrow` (false) |
 | `LocationList` | `blocks.tsx` | `locations` (`{ name, address, note?, phone?, hours, mapLink? }`) |
@@ -333,16 +336,18 @@ left empty.
 | `hours` | rows of `{ days, dayCodes, opens?, closes?, label, appointment? }`: `days` and `label` as a person reads them ("Monday to Friday", "7am – 5pm"), `dayCodes` from `Mon` to `Sun`, `opens` and `closes` as `HH:MM`; `[]` for none | the info bar, the footer, the markup. A row without times is a closed day, unless `appointment: true` |
 | `timeZone` | `Australia/Perth` and the like | `LocationBlock`'s open-now line |
 | `social?` | profile addresses: `facebook`, `instagram`, `youtube`, `x`, `linkedin`, `tiktok` | the footer, with `footer.social: true`; a contact line, by `key` |
-| `logo` | `{ src, width, height }`, its real size | the header, 40px high (48px from 1024px; `header.logoSize: 'tall'`: 64px and 80px), and the footer, 48px |
+| `logo` | `{ src, width, height }`, its real size | the header, 40px high (48px from 1024px; `header.logoSize: 'tall'`: 56px and 64px, inside the default header), and the footer, 48px |
 | `schemaType` | the schema.org type (`Plumber`, `Dentist`, `LocalBusiness`) | the markup |
 | `regulatedHealth` | a registered health profession | true: no reviews and no rating |
-| `reviews?`, `enquiryForm?`, `chat?`, `live?` | "Reviews", "Enquiry forms", "Chat", "Measuring" | |
+| `privacy` | the privacy page's path: the plan's page marked `privacy` (a stub in a preview) | every form that asks for details ("Enquiry forms"), and the footer's last line where no column links it |
+| `reviews?`, `enquiryForm?`, `chat?`, `live?` | "Reviews", "Enquiry forms", "Chat", "Measuring"; `live.forms`: "Enquiry forms"; `live.mode`, `live.searchConsole`: "Preview or live" | |
 
 ### The header and the menu
 
 The header holds the logo, which links home; the menu; the phone, or each header line; and the main button. On a
-desktop, the info bar above it gives the hours and the address (`infoBar: false` for none). On a phone, the menu
-folds behind a button beside Call.
+desktop, the info bar above it gives the hours and the address (`infoBar: false` for none). From 1024px the logo
+keeps its size: a menu too long for the row puts the phone, then the button, on a small line above the links. On a
+phone, the menu folds behind a button beside Call.
 
 `nav` is a list of `{ label, href }`. An item with `items` opens a list (a dropdown on a desktop, a section on a
 phone) and draws no link of its own: its `href` is only a key, so the list holds the hub's link too.
@@ -352,7 +357,8 @@ phone) and draws no link of its own: its `href` is only a key, so the list holds
 Top to bottom: the sign-up box (`footer.signup`); the logo (`footer.logo`, else the business's), the `blurb`, the
 social links and the badges; the link `columns` (`{ label, links: [{ label, href }] }`); a column made from the
 facts: the address under `addressLabel` ("Visit", or "Contact" with no street), the hours, each phone line and the
-email, and the licences; then "© <year> <name>." The columns hold links only.
+email, and the licences; then "© <year> <name>.", with the privacy page where no column links it. The columns hold
+links only.
 
 ### The other settings
 
@@ -433,9 +439,35 @@ label, and any field's `hint` (one line under it), may link a page, written as M
 [terms](/terms/)`. A label is the field's words alone: the form marks a required field with * and adds a "* Required"
 line, so a label holds no asterisk, "(required)" or colon. A `select` opens on a blank "Choose one"; a radio group
 starts with none picked. The form is drawn in the enquiry band and the `contact` block, with `submitLabel` on its
-button. **It sends nothing.** A valid submit is replaced by a note saying nothing was sent, with the phone number to
-call (`sentNote` words it otherwise, for a business whose original has no form). Before a site goes live, the form
-has to be connected to somewhere that receives it.
+button.
+
+**In a preview it sends nothing.** A valid submit is replaced by a note saying nothing was sent, with the phone
+number to call (`sentNote` words it otherwise, for a business whose original has no form).
+
+**In live mode it sends** (`live.mode: 'live'` and `live.forms` set: `enquiryEndpoint`, `lib/forms.ts`). The form
+posts to the site's worker on Cloudflare (`/api/enquiry`, `worker/enquiry.ts`), which emails it through Resend to
+`live.forms.to`, from `live.forms.from`, with the visitor's email address to reply to. Nothing is stored but the
+email. Sent: a note says so (and `generate_lead` is measured then, not before). Failed: the worker's reason, with the
+phone and email, and the form stays filled in to try again. `live.forms` is `{ to, from }`: `to` the business's own
+inbox, `from` an address on a domain verified in the Resend account whose key is the host's secret
+`RESEND_API_KEY`. The worker reads `business.ts` when it is built, so where an enquiry goes is never taken from the
+post. The build refuses live mode with a form and no `live.forms`.
+
+The spam checks. The live form adds a trap field only a bot fills in (`_website`: visually hidden, `aria-hidden`,
+out of the tab order, no autofill) and how long the form was open (`_elapsed`); the worker drops a filled trap
+quietly, refuses a send within three seconds, and checks the form's own required fields, choices, an email address
+that looks like one, lengths (500 characters a line, 5,000 a text box), files (the field's `max`, 10 MB in all) and
+links (three at most). Any other field posted is ignored. Each refusal is JSON, `{ ok: false, error, message,
+field? }`. If spam still gets through on a site, Cloudflare's Turnstile is the fallback: not built; the form and the
+worker mark where it goes (`TURNSTILE`).
+
+A custom component that draws `EnquiryForm` itself passes `send={enquiryEndpoint(site.business)}` and
+`email={site.business.email}`, or it stays a preview's form on the live site.
+
+Every form that asks for a visitor's details links the privacy page (`business.privacy`) inside it: the enquiry form
+under its button, unless a field's label or hint links it already; the sign-up box, a stock alert and the account
+forms too. A custom component's form adds `<PrivacyLine href={site.business.privacy} />`
+(`components/site/PrivacyLine.tsx`). `check:links` fails a form without one.
 
 ## Reviews
 
@@ -459,17 +491,47 @@ newest first: up to 40, so each service has reviews of its own to lead with. The
 about in its own words; the plan makes it pages in `business.ts`.
 What was read from the profile is saved as `capture/gbp.txt`, so the fact check can cite it.
 
-## Not indexed by default
+## Preview or live
 
-`robots.txt` disallows everything and every page is `noindex`. That is right while the redesign sits anywhere but
-the business's own domain.
+A site is a preview until `business.live.mode` is `'live'` (`src/lib/live.ts`). The switch changes what is built,
+not where it is published.
+
+- **A preview** (`mode` absent or `'preview'`): every page is `noindex` and `robots.txt` disallows everything. That
+  is right while the redesign sits anywhere but the business's own domain.
+- **Live**: the `noindex` comes off every page but the private ones (a cart, a wish list, an account page keep theirs),
+  every page carries Google's verification tag (`live.searchConsole`: the tag's `content` value, from Search
+  Console's HTML-tag method), and `robots.txt` allows crawling and names the sitemap.
+- **Every build, preview or live**, writes into `out/`, at the real address (`business.url`): `sitemap.xml` (every
+  page but stubs and private pages, home first), `robots.txt`, `llms.txt` (the business, how to reach it, and each
+  page with one line, services first) and `manifest.webmanifest` (the name, the home page's description, the favicon),
+  from the routes `src/app/sitemap.ts`, `robots.ts`, `manifest.ts` and `llms.txt/route.ts`. A site keeps no
+  `public/robots.txt`: it would clash with the route.
+- **The host's redirects**: after the build, `out/_redirects` holds the plan's old addresses
+  (`src/content/redirects.json`), one `<from> <to> 301` line each, in Cloudflare's format. Cloudflare takes 2,000 lines
+  at most; each address is written as given, then without or with its last slash while there is room. Left out, and
+  listed: an address with a query string (Cloudflare matches none), one holding `*` or `:` (a pattern there), and one
+  that is still a page.
+- **The build refuses a half-set live site.** In live mode `npm run build` (so `npm run check`) fails, before
+  building, with a line for each: `url` is not the real address (an example, a local name or an IP), the site has an
+  enquiry form and no `live.forms`, it has a sign-up box with no `footer.signup.send`, a page is still a stub, or the
+  plan has more old addresses than Cloudflare's 2,000. `node scripts/live-check.mjs` runs the same check alone.
+- **The going-live guide.** `npm run launch-guide` writes `LAUNCH.md` in the project: this site's steps to go live, in
+  order, from its own files (business.ts, data.ts, `src/content/redirects.json`, wrangler.jsonc), for the person or
+  their own agent. A private GitHub repo; the Worker on Cloudflare (Workers Builds: `npm run build`, then
+  `npx wrangler deploy`) at its free address, still a preview; the domain's email records carried over before it
+  moves (a hard stop: it looks up the MX, SPF, DMARC and common DKIM records once, `--no-dns` not); Resend and
+  `RESEND_API_KEY` where there is an enquiry form; the `live` block to set; the domain; the checks after (old
+  addresses, the sitemap, robots.txt, llms.txt, no `noindex`, a test enquiry, a sign-up, the analytics events); Search
+  Console; the old site kept a few weeks. A step the site has no use for is left out. It sets wrangler.jsonc's Worker
+  name to the slug while it is still `site`. A full build's finish runs it; run it again after business.ts or the plan
+  changes.
 
 ## Checks
 
 | Changed | Run |
 |---|---|
 | Anything | `npm run check` (lint, typecheck, text scale, build, links, photos) |
-| A link | `npm run check:links` fails a link or old address that goes nowhere, a link to a section (`#id`, `/services/#gas`) whose page has no such id, and an id given twice on one page |
+| A link | `npm run check:links` fails a link or old address that goes nowhere, a link to a section (`#id`, `/services/#gas`) whose page has no such id, an id given twice on one page, and a page or a form asking for details that does not link the plan's privacy page |
 | A photo | `npm run check:photos` fails a page that shows one photo twice (a section photo repeating the hero). It lists to look at: same-named sizes; photos that look alike in a product grid (a box marked `data-area="products"`, or cards with Add to cart); one alt on different photos; one photo with different alts |
 | How a page looks | `npm run check:look`, then look at the pages with `serve`, `shoot` and `tiles` (below) |
 | Tokens | `npm run tokens:text-scale` |
@@ -477,7 +539,7 @@ the business's own domain.
 The npm scripts: `check`, `lint`, `typecheck`, `build`, `dev`, `serve`, `test`, `check:look`, `check:links`,
 `check:photos`, `check:text-scale`, `tokens:text-scale`, `check:page`, `check:plan`, `check:claims`,
 `apply-findings`, `checks`, `capture`, `inventory`, `sheet`, `shoot`, `tiles`, `assemble`, `foundation`, `brief`,
-`built-text`, `log`, `estimate`, `wordmark`, `legal:source`, `check:legal`, `docs`. Each one in `scripts/` prints its
+`built-text`, `log`, `estimate`, `wordmark`, `legal:source`, `check:legal`, `docs`, `launch-guide`. Each one in `scripts/` prints its
 options and rules with `npm run <name> -- --help`: that, and these docs, are the reference, not the scripts' source.
 `npm run -s docs -- "<heading>"` prints one section of these docs; with no heading, it lists them.
 
@@ -487,7 +549,9 @@ options and rules with `npm run <name> -- --help`: that, and these docs, are the
 |---|---|---|
 | `npm run assemble` | writes the redirects from the plan and a page for each stub of a preview, and copies every photo and document the pages name from `capture/` into `public/` | `--force`: rewrite the stub pages changed since it wrote them |
 | `npm run check` | lint, typecheck, text scale, build, links, photos | |
-| `npm run serve` | serves `out/` with the redirects, as a host would, until stopped | `--port 4400`, `--root out`, `--redirects <file>` |
+| `npm run build` | checks a live site is fully set (`scripts/live-check.mjs`), builds `out/`, then turns `.html` folders into files, drops Next's page data and writes `out/_redirects` ("Preview or live") | |
+| `npm run serve` | serves `out/` with the redirects, as a host would, until stopped, on 4400 or the next free port | `--port <n>` (that port only), `--open` (opens the default browser), `--root out`, `--redirects <file>` |
+| `npm run launch-guide` | writes `LAUNCH.md`, this site's going-live guide ("Preview or live") | `--no-dns` (no email records lookup), `--out <file>` |
 | `npm run check:look` | every page on a 390px phone and a 1440px desktop: overflow, images, the phone's call button, contrast, headings, and tap targets on the phone; dead space warned. The full results go to `.look/look.json` | `--port <n>`: the build served there, else served there; `--only <checks>`; `--json <file>`; `--root <build>`; `--url <live site>` |
 | `npm run shoot` | a whole-page shot in headless Chrome, named by page and device in `.look/shots/`. Over 16,384 device pixels it is drawn in parts and joined; it stops at 40,000 CSS pixels | `--url <page>`, or `--list <jobs.json>`: `[{ url, out?, device?, width?, viewport?, selector?, pad?, scale?, clip?, still?, hide?, click? }]`. `--out <png>`; `--device phone` (390px at 2x) or `desktop` (1440px, the default); `--width 320,1024` (under 1024 a phone); `--viewport`: the first screen only; `--selector <css>`: one element (`--pad`, `--scale`), an embed too; `--clip x,y,w,h`; `--still`: no animation; `--hide <css>`; `--click <css>`, or `--click menu`: the phone menu open, one screen |
 | `npm run tiles -- <shot.png>` | cuts a tall shot into screens, `<shot>-1.jpg` and on, beside it | `--height 1600`, `--width 900` |
@@ -502,7 +566,7 @@ options and rules with `npm run <name> -- --help`: that, and these docs, are the
 | `plan.json` | the plan | pages, redirects, jobs, brand, the business's country (`region`), and the sections of its rules that apply (`legal`, in `references/legal/<region>/`). `npm run check:plan` fails one that loses a page or a job |
 | `src/content/redirects.json`, `public/images/`, `public/resources/` | `npm run assemble` | the plan's redirects, and each photo and document the site names, copied from the capture |
 | `.look/brief/` | `npm run brief -- write <batch>` | everything a writer batch needs, in parts for one Read each. `npm run -s brief -- build` prints the part of the plan a build uses |
-| `.built/` | `npm run built-text` | the built site as a visitor reads it, a text file a page. `--parts 25` splits a large site's fact check into parts; `--new` leaves out the pages a preview built and checked, where their words have not changed; `--changed` keeps only the pages whose words changed since the last check; `--checked` records the words as checked, and later `--new` and `--changed` runs compare against that record |
+| `.built/` | `npm run built-text` | the built site as a visitor reads it, a text file a page. `--parts 25` splits a large site's fact check into parts; `--new` leaves out the carried pages an older preview checked, where their words have not changed (a preview has no fact check: with no check recorded, it leaves out none); `--changed` keeps only the pages whose words changed since the last check; `--checked` records the words as checked, and later `--new` and `--changed` runs compare against that record |
 | A page file | a writer | `npm run check:page -- <file>` checks one page against the contract and the plan, without building |
 | `claims.json`, `fact-check.json` | the fact check | what the owner must settle and what must change, each with the original's words for it, and each fix as `edits`. `npm run check:claims` fails a quote it cannot find; `npm run apply-findings` makes the edits |
 | `legal/` | the optional legal pass | `report.md`, numbered concerns for the person to choose from; `report.json`, the same for the check; `sources/`, each law or guidance page quoted, saved as text with its address and the date read (`npm run legal:source`). `npm run check:legal` fails a quote it cannot find in its source |

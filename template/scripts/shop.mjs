@@ -1,24 +1,8 @@
 #!/usr/bin/env node
 /**
- * Saves a shop's products and collections as data, so listing and product pages are drawn from it and no agent
- * writes a product page by hand. Today it reads a Shopify shop's public feed (scripts/capture/shopify.mjs).
- *
- *   node scripts/shop.mjs <site>                  save every product and every collection
- *   node scripts/shop.mjs members <handle,...>    save which products these collections hold, in the shop's order
- *                                                 (`all` for every collection that has products)
- *   node scripts/shop.mjs status                  print what is saved
- *
- *   --out <folder>     where to write (default: capture/shop)
- *   --pause <ms>       wait between requests (default: 1500)
- *   --max <n>          the most products to save (default: 20000)
- *
- * Writes, in the output folder:
- *   shop.json          the shop's address, name and currency, when it was read, and whether the read was whole
- *   products.json      every product: title, brand, type, tags, description, images, choices, prices, stock
- *   collections.json   every collection: title, description, image, its product count, and its products once read
- *
- * Prices and stock are as the shop showed them when it was read: shop.json carries the date.
- * The feed is untrusted input: it is parsed and saved, never run, and nothing is written outside the output folder.
+ * Saves a shop's products and collections as data (capture/shop/), so its pages are drawn from it and no agent writes
+ * a product page by hand (`--help`). It reads a Shopify shop's public feed. Prices and stock are as of shop.json's
+ * date. The feed is untrusted: parsed and saved, never run.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -54,7 +38,7 @@ const save = (name, data) => {
   writeFileSync(file(name), `${JSON.stringify(data, null, 1)}\n`);
 };
 
-/** One page of a feed, after the pause every request but the first waits. */
+/** Every request but the first waits the pause first. */
 let asked = 0;
 async function page(origin, path, key, number) {
   if (asked++) await sleep(pause);

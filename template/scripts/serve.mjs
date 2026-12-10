@@ -1,33 +1,33 @@
 #!/usr/bin/env node
 /**
- * Serves the built site (`out/`) at http://localhost:4400/, as a static host would: `/x/` is `/x/index.html`, and
- * each old address in src/content/redirects.json answers with a permanent redirect to its new one, as the host will
- * send it. Build first (`npm run build`).
- *
- *   node scripts/serve.mjs [--port 4400] [--root out] [--redirects src/content/redirects.json]
- *
- * An old address matches with or without its last slash; one written with a query (`/?quote=c`) matches only that
- * query. A port already in use is said plainly, with the way out.
+ * Serves the build (`out/`) as a static host would, each old address in redirects.json answering with a permanent
+ * redirect as the host will (`--help`). An old address matches with or without its last slash; one with a query
+ * matches only that query.
  */
+import { spawn } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
+import { connect } from 'node:net';
 import { extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const PROJECT = resolve(fileURLToPath(new URL('..', import.meta.url)));
-const USAGE = 'usage: node scripts/serve.mjs [--port 4400] [--root out] [--redirects src/content/redirects.json]   serves the build, with its redirects, until stopped';
+const USAGE = 'usage: node scripts/serve.mjs [--port 4400] [--open] [--root out] [--redirects src/content/redirects.json]   serves the build, with its redirects, until stopped';
 const HELP = `${USAGE}
 Serves the build (npm run build first) at http://localhost:<port>/, as a static host would:
   /x/ and /x are x/index.html, or x.html where there is one; anything else is 404.html, with a 404.
   Each old address in the redirects file answers 301 to its new one. It matches with or without its last slash;
   one written with a query (/?quote=c) matches only that query. Every answer is noindex.
   It runs until stopped: start it in the background, on a port of your own, and stop it when done
-  (pkill -f "serve.mjs --port <port>"). A port in use fails with a line saying so: pick another.`;
+  (pkill -f "serve.mjs --port <port>"). A port in use fails with a line saying so: pick another.
+  With no --port it takes 4400, or the next free port up to 4429. --open opens the site in the default browser
+  once it answers. It prints the address and the way to stop it.`;
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
   '.txt': 'text/plain', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
   '.webp': 'image/webp', '.woff2': 'font/woff2', '.pdf': 'application/pdf', '.ico': 'image/x-icon', '.xml': 'application/xml',
+  '.webmanifest': 'application/manifest+json',
 };
 
 const bare = (path) => {
@@ -40,7 +40,6 @@ const bare = (path) => {
   return decoded.replace(/(.)\/$/, '$1');
 };
 
-/** The address an old one goes to (`{ redirects: [{ from, to }] }`), or null. `url` is the path and query asked for. */
 export function redirectFor(url, redirects) {
   const [path, query = ''] = url.split('#')[0].split('?');
   for (const { from, to } of redirects) {
@@ -52,7 +51,29 @@ export function redirectFor(url, redirects) {
   return null;
 }
 
-/** The old addresses in `file`, or none when there is no file. */
+export function openCommand(url, platform = process.platform) {
+  if (platform === 'darwin') return ['open', [url], {}];
+  // `start` is a cmd built-in; its first quoted argument is a window title, so an empty one goes first.
+  if (platform === 'win32') return ['cmd', ['/c', 'start', '""', url], { windowsVerbatimArguments: true }];
+  return ['xdg-open', [url], {}];
+}
+
+/** Asks the port: a server bound to only 127.0.0.1 or ::1 doesn't stop a listen on every address. */
+export function answers(port) {
+  const tryHost = (host) =>
+    new Promise((done) => {
+      const socket = connect({ host, port });
+      const end = (yes) => {
+        socket.destroy();
+        done(yes);
+      };
+      socket.setTimeout(500, () => end(false));
+      socket.once('connect', () => end(true));
+      socket.once('error', () => end(false));
+    });
+  return Promise.all([tryHost('127.0.0.1'), tryHost('::1')]).then(([v4, v6]) => v4 || v6);
+}
+
 export function readRedirects(file) {
   if (!file || !existsSync(file)) return [];
   return JSON.parse(readFileSync(file, 'utf8')).redirects ?? [];
@@ -81,10 +102,6 @@ async function fileFor(root, urlPath) {
   }
 }
 
-/**
- * Starts serving `root` on `port`, with `redirects`. Resolves with the server once it listens; rejects with a plain
- * message when the port is in use or cannot be used.
- */
 export function serve({ root, port = 4400, redirects = [] }) {
   const server = createServer(async (req, res) => {
     const url = req.url ?? '/';
@@ -105,12 +122,24 @@ export function serve({ root, port = 4400, redirects = [] }) {
   });
   return new Promise((ready, reject) => {
     server.once('error', (error) => {
-      if (error.code === 'EADDRINUSE') reject(new Error(`port ${port} is in use: another server is running there. Stop it, or pick another port with --port <n>`));
+      if (error.code === 'EADDRINUSE') reject(Object.assign(new Error(`port ${port} is in use: another server is running there. Stop it, or pick another port with --port <n>`), { code: 'EADDRINUSE' }));
       else if (error.code === 'EACCES') reject(new Error(`port ${port} cannot be used without special rights: pick one from 1024 up with --port <n>`));
       else reject(error);
     });
     server.listen(port, () => ready(server));
   });
+}
+
+export async function serveFree({ root, redirects = [], from = 4400, tries = 30 }) {
+  for (let port = from; port < from + tries; port += 1) {
+    if (await answers(port)) continue;
+    try {
+      return await serve({ root, port, redirects });
+    } catch (error) {
+      if (error.code !== 'EADDRINUSE') throw error;
+    }
+  }
+  throw new Error(`ports ${from} to ${from + tries - 1} are all in use: pick one with --port <n>`);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -123,6 +152,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     return at === -1 ? fallback : process.argv[at + 1];
   };
   const root = resolve(PROJECT, value('root', 'out'));
+  const chosen = process.argv.includes('--port');
   const port = Number(value('port', 4400));
   if (!Number.isInteger(port) || port < 0 || port > 65535) {
     console.error(`serve: --port ${value('port')} is not a port\n${USAGE}`);
@@ -133,11 +163,21 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     process.exit(2);
   }
   const redirects = readRedirects(resolve(PROJECT, value('redirects', 'src/content/redirects.json')));
+  let server;
   try {
-    await serve({ root, port, redirects });
+    server = chosen ? await serve({ root, port, redirects }) : await serveFree({ root, redirects });
   } catch (error) {
     console.error(`serve: ${error.message}`);
     process.exit(1);
   }
-  console.log(`site: http://localhost:${port}/${redirects.length ? ` (${redirects.length} old addresses redirected)` : ''}`);
+  const url = `http://localhost:${server.address().port}/`;
+  console.log(`site: ${url}${redirects.length ? ` (${redirects.length} old addresses redirected)` : ''}`);
+  console.log(`stop: ${process.platform === 'win32' ? `taskkill /pid ${process.pid} /f` : `kill ${process.pid}`}`);
+  if (process.argv.includes('--open')) {
+    // It listens already, so the page answers when the browser asks.
+    const [command, args, options] = openCommand(url);
+    const opener = spawn(command, args, { ...options, detached: true, stdio: 'ignore' });
+    opener.once('error', () => console.log(`open ${url} in a browser: ${command} could not be run`));
+    opener.unref();
+  }
 }

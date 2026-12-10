@@ -1,14 +1,10 @@
 'use client';
 
-/* Component library, shared base. Not edited per site (docs/components.md). */
 import { useEffect } from 'react';
 
 import { useDetailsDismiss } from '@/hooks/useDisclosure';
 
-/**
- * Closes the hamburger panel on navigate, outside tap and Escape, and holds the page still while the full-screen
- * menu covers it. The only client code in the panel, so the nav markup stays on the server.
- */
+/** Also holds the page still while the menu covers it. The panel's only client code, so the nav stays server markup. */
 export function NavPanelDismiss() {
   const anchor = useDetailsDismiss();
 

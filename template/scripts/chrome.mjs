@@ -1,14 +1,7 @@
 /**
- * Headless Chrome over the DevTools protocol, for the scripts that draw pages: the look step's screenshots
- * (shoot.mjs), the look check (check-look.mjs), the wordmark (wordmark.mjs) and the capture's reading of what a page's
- * own scripts draw (capture/drawn.mjs, capture/render.mjs). No dependencies: Node's own WebSocket. Chrome is found at
- * CHROME, else its standard install.
- *
- * Each run keeps its profile and Chrome's temp files in a folder of its own in the project's `.look/` (ignored by
- * git), never in the system's temp folder, and the folder is removed when Chrome closes. A folder left by a run that
- * was killed is removed by the next run.
- *
- * Run on its own, it prints an expression's value on a page at each width asked: `--help` says how.
+ * Headless Chrome over the DevTools protocol, with Node's own WebSocket. Each run keeps its profile and temp files in a
+ * folder of its own in the project's `.look/`, never the system's temp folder, removed when Chrome closes; a folder
+ * left by a killed run goes at the next run.
  */
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readlinkSync, rmSync, statSync } from 'node:fs';
@@ -29,13 +22,11 @@ export const chromePath = () => PATHS.find((path) => path && existsSync(path)) ?
 
 export const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
-/** The project's `.look/`: where a run's folder goes unless the caller names another. */
 export const LOOK = join(resolve(fileURLToPath(new URL('..', import.meta.url))), '.look');
 const PREFIX = 'chrome-';
 /** A folder with no Chrome lock this old is a run that never started or was cut short. */
 const STALE_MS = 10 * 60_000;
 
-/** Whether a run folder is left from a run that has gone: its Chrome's lock names a process no longer running. */
 function left(dir, now = Date.now()) {
   try {
     // Chrome's lock is a link to "<host>-<pid>".
@@ -57,7 +48,6 @@ function left(dir, now = Date.now()) {
   }
 }
 
-/** Removes the run folders in `under` that runs killed before they could clean up left behind. */
 export function sweep(under = LOOK) {
   if (!existsSync(under)) return [];
   const gone = [];
@@ -70,11 +60,7 @@ export function sweep(under = LOOK) {
   return gone;
 }
 
-/**
- * A folder for one Chrome run, in `under` (default: the project's .look/): `dir` (remove it when Chrome has gone),
- * `profile` (Chrome's --user-data-dir) and `env`, which sends Chrome's temp files to `dir` too. TMPDIR, TMP and TEMP
- * are the usual names; Chrome on a Mac reads MAC_CHROMIUM_TMPDIR instead.
- */
+/** `env` sends Chrome's temp files to `dir`: TMPDIR, TMP, TEMP, and MAC_CHROMIUM_TMPDIR, read by Chrome on a Mac. */
 export function runFolder(under = LOOK) {
   mkdirSync(under, { recursive: true });
   sweep(under);
@@ -84,7 +70,7 @@ export function runFolder(under = LOOK) {
   return { dir, profile: join(dir, 'profile'), env: { ...process.env, TMPDIR: tmp, TMP: tmp, TEMP: tmp, MAC_CHROMIUM_TMPDIR: tmp } };
 }
 
-/** Removes a run's folder. Chrome may still hold a file for a moment: what is left goes at the next run's sweep. */
+/** Chrome may still hold a file for a moment: what is left goes at the next run's sweep. */
 export function removeRun(dir) {
   try {
     if (dir) rmSync(dir, { recursive: true, force: true });
@@ -93,11 +79,7 @@ export function removeRun(dir) {
   }
 }
 
-/**
- * Starts Chrome with a run folder of its own in `under` (default: the project's .look/), removed by close(). Rejects
- * when Chrome cannot be found, exits early, or is not ready within `timeout`. If the process ends without close() (an
- * error, process.exit), Chrome is stopped and the folder removed on the way out.
- */
+/** If the process ends without close() (an error, process.exit), Chrome is stopped and its folder removed on exit. */
 export async function launch({ under = LOOK, timeout = 30_000 } = {}) {
   const path = chromePath();
   if (!path) throw new Error('Chrome was not found (set CHROME to its path)');
@@ -139,7 +121,6 @@ export async function launch({ under = LOOK, timeout = 30_000 } = {}) {
   }
 }
 
-/** A DevTools connection: `send(method, params, sessionId)`, `once(event, sessionId, timeout)` and `on(listener)`. */
 export function connect(wsUrl) {
   const ws = new WebSocket(wsUrl);
   let id = 0;
@@ -192,7 +173,6 @@ export function connect(wsUrl) {
   });
 }
 
-/** Closes the connection and Chrome, waits for it to go, and removes its run folder. */
 export async function close({ chrome, profile, onExit }, conn = null) {
   try {
     conn?.ws.close();
@@ -222,7 +202,6 @@ For more than an expression, a script of your own in .look/:
   conn.on(listener) hears every event; await close(run, conn) ends Chrome and removes its folder.
 Chrome is found at CHROME, else its standard install. Each run keeps its profile in .look/ and removes it when done.`;
 
-/** The value of `expression` on `url` at each width: [{ width, value }] or [{ width, error }]. */
 export async function evaluate(url, expression, { widths = [1440], wait = 300 } = {}) {
   const run = await launch();
   let conn = null;

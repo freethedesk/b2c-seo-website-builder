@@ -5,11 +5,8 @@ import { focusRingClassName } from '@/lib/controlState';
 import { cn } from '@/lib/utils';
 
 /**
- * Call, for a business whose header shows two or more numbers, on a phone: a Call button with a small arrow that opens
- * a list of the numbers, each with its label ("Office", "Mobile", a person's name), one tap each. In the header it
- * opens down from the nav bar; in the bottom bar (`place="bar"`) it opens up, and `button` is the bar's own class.
- * A native `<details>`: it opens with a tap, Enter or Space, and works before the page's script has loaded; Escape, a
- * tap outside or a chosen number closes it (DropdownDismiss). `data-call-menu` marks it for the look check.
+ * Call on a phone, for two or more header numbers: a native `<details>` list, so it opens before the script loads;
+ * DropdownDismiss closes it. `data-call-menu` marks it for the look check.
  */
 export function CallMenu({ lines, place, button }: { lines: PhoneLine[]; place: 'header' | 'bar'; button?: string }) {
   const header = place === 'header';

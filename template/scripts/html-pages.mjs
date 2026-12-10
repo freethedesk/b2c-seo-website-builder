@@ -1,22 +1,13 @@
 #!/usr/bin/env node
 /**
- * A page kept at a live address that ends in .html (`/perth/electrician.html`, an address Google already ranks)
- * exports as a folder, `<name>.html/index.html`: with trailingSlash on, Next writes every app page that way, whatever
- * its last segment. A static host asked for `/<name>.html` then finds a folder, not the file, and most hosts add no
- * slash to a path ending in a file name, so the live address would not load. This turns each such folder into the
- * file itself, so the export holds the exact path. The folder's RSC payloads go with it: a link to the page then
- * loads it as a full page, which is all a static page needs.
- *
- *   node scripts/html-pages.mjs [<root>]     default out/. `npm run build` runs it (postbuild); a bare
- *                                             `npx next build` skips it: run it after.
- *
- * Nothing else changes: an export with no folder ending in .html is left as it is.
+ * A page kept at an address ending in .html (`/perth/electrician.html`) exports as a folder, `<name>.html/index.html`,
+ * since trailingSlash is on. Most static hosts add no slash to a file name, so the address wouldn't load: this turns
+ * each such folder into the file. `npm run build` runs it (postbuild); a bare `npx next build` doesn't.
  */
 import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/** Every folder under `root` named `*.html` that holds an index.html, replaced by that file; returns their paths. */
 export function flattenHtmlPages(root) {
   const done = [];
   const walk = (dir) => {

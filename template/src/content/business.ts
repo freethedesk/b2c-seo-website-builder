@@ -28,8 +28,7 @@ export const business: Business = {
   bookingUrl: '/contact/#enquiry',
   bookingAction: { label: 'Get a quote', icon: 'quote', callFirst: true, barLabel: 'Quote' },
   address: { street: '12 Example Street', suburb: 'Perth', state: 'WA', postcode: '6000' },
-  // Two locations: the contact block lists both, and the markup has an entry for each. Perth takes the business's
-  // own phone and hours.
+  // Two locations: the contact block lists both. Perth takes the business's own phone and hours.
   locations: [
     { name: 'Perth', address: { street: '12 Example Street', suburb: 'Perth', state: 'WA', postcode: '6000' }, mapLink: 'https://maps.google.com/?q=Perth+WA+6000' },
     {
@@ -77,9 +76,9 @@ export const business: Business = {
       { name: 'email', label: 'Email', type: 'email', autoComplete: 'email' },
       { name: 'job', label: 'Type of job', type: 'select', options: ['Hot water', 'Blocked drain', 'Gas fitting', 'Something else'] },
       { name: 'message', label: 'What do you need done?', type: 'textarea', required: true },
-      // A tick box whose label links a page, with one line under it.
       { name: 'agree', label: 'I have read [how we work](/services/#how-we-work).', type: 'checkbox', hint: 'Example text: a real form keeps its own wording here.' },
     ],
     submitLabel: 'Send enquiry',
   },
+  privacy: '/privacy/',
 };

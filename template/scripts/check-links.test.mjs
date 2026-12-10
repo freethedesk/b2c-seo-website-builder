@@ -1,4 +1,3 @@
-// The links check's section links and ids: a link to #id finds that id on its page, and no page gives one id twice.
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -8,7 +7,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
-import { idsOf, pageFile, sectionLinks } from './check-links.mjs';
+import { formsWithoutPrivacy, idsOf, linksTo, pageFile, sectionLinks } from './check-links.mjs';
 
 const run = promisify(execFile);
 const here = dirname(fileURLToPath(import.meta.url));
@@ -57,4 +56,19 @@ test('the check fails a link to a section no page has, and an id given twice', a
   assert.doesNotMatch(result.stderr, /hot-water|#call/);
   assert.match(result.stdout, /2 section links to no section, 1 ids used twice on a page/);
   rmSync(root, { recursive: true, force: true });
+});
+
+test('every form that asks for a visitor\'s details links the privacy page inside it; a search or a shipping form need not', () => {
+  const line = '<p>Read our <a href="/privacy-policy/">privacy policy</a>.</p>';
+  assert.ok(linksTo('<footer><a href="/privacy-policy">Privacy policy</a></footer>', '/privacy-policy/'));
+  assert.ok(linksTo('<a class="x" href="/privacy-policy/#cookies">Cookies</a>', '/privacy-policy'));
+  assert.ok(!linksTo('<a href="/privacy-policy-old/">Old</a><script>"<a href=\\"/privacy-policy/\\">"</script>', '/privacy-policy/'));
+  const forms = [
+    `<form><input type="email" name="email"><button>Send</button>${line}</form>`,
+    '<form><label>Name <input autocomplete="name"></label><textarea name="message"></textarea><button>Send</button></form>',
+    '<form><input type="tel"></form><p>Read our <a href="/privacy-policy/">privacy policy</a>.</p>',
+    '<form role="search"><input type="email" name="q"></form>',
+    '<form><input autocomplete="postal-code"><button>Work out shipping</button></form>',
+  ].join('');
+  assert.equal(formsWithoutPrivacy(forms, '/privacy-policy/'), 2);
 });

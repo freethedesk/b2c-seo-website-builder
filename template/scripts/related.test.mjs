@@ -1,5 +1,3 @@
-// The related block at the foot of a page, as the content contract builds it: four cards, a shorter block failing the
-// build, and a card that keeps its place without the photo its page already shows.
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -20,7 +18,6 @@ const example = await jiti.import(`${src}/content/business.ts`);
 const business = { ...example.business, reviews: undefined };
 const settings = { nav: [], footer: { blurb: '', columns: [] }, services: { kicker: '' }, panel: { title: '' }, enquiry: { title: '', text: '' } };
 
-/** A site of these pages (path -> frontmatter to add, `stub` for a preview's stub), each with a photo of its own name. */
 function site(pages, related) {
   rmSync(join(root, 'src'), { recursive: true, force: true });
   Object.entries(pages).forEach(([path, { stub, ...extra }], order) => {
@@ -48,13 +45,11 @@ const OTHERS = [A, B, C, '/about/', '/gallery/', '/contact/'];
 test('the pinned pages lead every block, and fill tops a page list of three up to four', () => {
   const made = site(SEVEN, { topics: topics(OTHERS), pinned: [A], fill: [B, C, '/about/', '/gallery/', '/contact/'], by: { [C]: ['/gallery/', B, '/about/'] } });
   assert.deepEqual(cards(made, C), ['a', 'gallery', 'b', 'about']);
-  // Never a card to itself: its place goes to the next in line.
   assert.deepEqual(cards(made, A), ['b', 'c', 'about', 'gallery']);
 });
 
 test('a block short of four, where the site has four other pages to link, fails the build and names each page', () => {
   const made = site(SEVEN, { topics: topics([A, B, C, '/about/', '/gallery/']), by: { [A]: [B, C, '/about/'], [B]: [A], [C]: [A, B, '/about/', '/gallery/'] } });
-  // A page with no list has no block, and nothing to fill.
   assert.throws(() => made.entries(), { message: `${business.slug} related.ts: a related block has four cards: ${A} has 3, ${B} has 1. Fill each from the most relevant other pages` });
 });
 
@@ -82,6 +77,5 @@ test('a card whose photo its page already shows keeps its place without the phot
   assert.deepEqual(cards(made, '/gallery/'), ['a (no photo)', 'b (no photo)', 'c', 'about']);
   // A cards block above shows c's photo.
   assert.deepEqual(cards(made, '/about/'), ['a', 'b', 'c (no photo)', 'gallery']);
-  // Elsewhere every card has its photo.
   assert.deepEqual(cards(made, C), ['a', 'b', 'about', 'gallery']);
 });

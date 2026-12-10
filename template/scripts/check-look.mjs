@@ -1,43 +1,8 @@
 #!/usr/bin/env node
 /**
- * The mechanical half of the look step: loads every page of the built site in headless Chrome, on a phone and a
- * desktop, and checks what a screenshot pass would otherwise have to catch by eye. Whoever built the site still looks
- * at the pages afterwards; this finds the mechanical failures first, in one run.
- *
- *   node scripts/check-look.mjs [--root <build>] [--port <n>] [--only <checks>] [--json <out.json>]
- *   node scripts/check-look.mjs --url <https://site/> [--only <checks>] [--json <out.json>]
- *
- * `--root` is the build to check (default out/, from `npm run build`). The script serves it with scripts/serve.mjs on
- * a free port and stops the server at the end. `--port <n>` checks the build where `npm run serve -- --port <n>`
- * already serves it, else serves it on that port; a server there with another build is an error. `--url` checks a
- * live site instead: its pages are the sitemap's, else every page its links reach, under the URL's folder.
- * `--only dead-space,contrast` runs just those.
- * Devices are the ones scripts/shoot.mjs uses: a 390x844 phone (iPhone UA, touch) and a 1440x900 desktop. Each page is
- * scrolled slowly to the bottom (lazy images) and left to go network-idle, then checked:
- *
- *   overflow  the document scrolls sideways, or a visible element's box passes the viewport's right edge (unless an
- *             ancestor clips it, or it is a fixed drawer parked off-screen). The outermost such element is reported.
- *   images    an <img> that finished loading with no picture; any same-origin request answered 4xx/5xx or failed
- *             (CSS background images included).
- *   phone     a visible tel: link in the site header/nav, on every page and device. Skipped (and said once) when the
- *             site has no tel: link anywhere.
- *   contrast  axe-core's color-contrast rule alone: each failing element, its text and its ratio.
- *   headings  exactly one h1; no empty h1-h3; no h2/h3 whose text is on every page of the site, or on every page of a
- *             template (3+ pages under one path prefix): a template label, not a heading.
- *   tap-targets  on the phone, a link, button or field under 48x48px with another within a fingertip of it
- *             (scripts/tap-targets.mjs, Lighthouse's rule). Links in running text are left out.
- *
- * And one warning, which never fails the run:
- *
- *   dead-space  columns side by side where one column's content is much shorter than its neighbour's, leaving a large
- *             empty area (scripts/dead-space.mjs), on the desktop at 1440px and again narrowed to a 1024px tablet.
- *             Look at each one and judge: some uneven columns are meant.
- *
- * Stdout is short (a summary line per check, the top failures and warnings, the path of the details); the full
- * results, with every page's h1-h3 and each element axe could not judge for contrast (`contrastUnclear`), go to --json
- * (default .look/look.json). Exit 0 when all pass, 1 when any check fails, 2 on a usage or setup error. Chrome is
- * driven by scripts/chrome.mjs: found at CHROME, else its standard install, with its profile in .look/, removed
- * afterwards. No dependencies but axe-core.
+ * The mechanical half of the look step: every page of the build in headless Chrome, on a phone and a desktop, for the
+ * failures a screenshot pass would otherwise catch by eye (`--help`). Exit 0 when all pass, 1 when any check fails, 2
+ * on a usage or setup error. Dead space is only a warning: some uneven columns are meant.
  */
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
@@ -76,8 +41,6 @@ function arg(name) {
   return value;
 }
 
-// ---------------------------------------------------------------- arguments and pages
-
 if (process.argv.includes('--help') || process.argv.includes('-h')) {
   console.log(`usage: node scripts/check-look.mjs [--root <build>] [--port <n>] | --url <https://site/>  [--only <checks>] [--json <out.json>]
 Every page on a 390px phone and a 1440px desktop: overflow, images, phone, contrast, headings; tap targets on the
@@ -94,7 +57,7 @@ if (urlArg) {
     usage(`--url ${urlArg} is not a URL`);
   }
 }
-/** `--only` runs some of the checks (comma-separated). The dead-space warning alone needs only the desktop. */
+/** The dead-space warning alone needs only the desktop. */
 const ONLY = arg('only')?.split(',');
 if (ONLY?.some((check) => ![...CHECKS, 'dead-space'].includes(check))) usage(`--only takes ${[...CHECKS, 'dead-space'].join(',')}`);
 const runs = (check) => !ONLY || ONLY.includes(check);
@@ -105,7 +68,6 @@ const rootArg = arg('root') ?? join(FRONTEND, 'out');
 const ROOT = resolve(rootArg);
 const JSON_OUT = resolve(arg('json') ?? join(FRONTEND, '.look', 'look.json'));
 if (!START && (!existsSync(ROOT) || !statSync(ROOT).isDirectory())) usage(`no build at ${rootArg} (run: npm run build)`);
-/** The folder every page is under: / for a build, the --url's folder for a live site. */
 const BASE = START ? START.pathname.replace(/[^/]*$/, '') : '/';
 
 /** Every page of the site as a URL path: `x/index.html` is `/x/`, a kept `x.html` file is `/x.html`. */
@@ -121,7 +83,6 @@ function findPages(dir, prefix) {
   }
   return pages;
 }
-/** A live site's pages: its sitemap's, else every page its links reach (nav, footer and body) from the --url. */
 async function livePages(start) {
   const inside = (u) => u.origin === start.origin && u.pathname.startsWith(BASE) && !/\.(?!html?$)[a-z0-9]{2,5}$/i.test(u.pathname);
   const get = (url) => fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(20_000) }).catch(() => null);
@@ -165,15 +126,12 @@ async function livePages(start) {
 
 const PAGES = (START ? await livePages(START) : findPages(ROOT, '/')).sort((a, b) => a.length - b.length || a.localeCompare(b));
 if (!PAGES.length) usage(START ? `no pages found from ${START.href}` : `no pages under ${rootArg}`);
-/** A page's path as the site's content writes it: from the --url's folder for a live site. */
 const short = (page) => page.slice(BASE.length - 1) || '/';
 
 const AXE = join(FRONTEND, 'node_modules', 'axe-core', 'axe.min.js');
 if (!existsSync(AXE)) usage(`axe-core is missing (${relative(process.cwd(), AXE)}): run npm install`);
 const AXE_SOURCE = readFileSync(AXE, 'utf8');
 if (!chromePath()) usage('Chrome was not found (set CHROME to its path)');
-
-// ---------------------------------------------------------------- server and Chrome
 
 function freePort() {
   return new Promise((resolvePort, reject) => {
@@ -187,10 +145,7 @@ function freePort() {
   });
 }
 
-/**
- * The build as a server already serves it on --port (`npm run serve -- --port <n>`), or null when nothing answers
- * there. A server that answers with another home page is serving another build: an error.
- */
+/** A server answering with another home page serves another build: an error. */
 async function servedAlready(port) {
   const res = await fetch(`http://localhost:${port}/`, { signal: AbortSignal.timeout(5000) }).catch(() => null);
   if (!res) return null;
@@ -231,8 +186,6 @@ async function startServer() {
   return { server, origin: `http://localhost:${port}` };
 }
 
-// ---------------------------------------------------------------- in-page code
-
 /** Scrolls to the bottom a screen at a time, so lazy images and reveal-on-scroll sections fire. */
 const SCROLL = `(async () => {
   const step = Math.round(innerHeight * 0.6);
@@ -249,7 +202,6 @@ const SCROLL = `(async () => {
   await document.fonts.ready;
 })()`;
 
-/** Runs in the page, scrolled back to the top: overflow, images, tel: links and headings. */
 async function probe() {
   const html = document.documentElement;
   const vw = html.clientWidth;
@@ -273,7 +225,6 @@ async function probe() {
     return parts.join(' > ');
   };
   window.__lookPath = path; // for the contrast step, which runs next in this page
-  /** Hidden from a visitor: not displayed, invisible, transparent, inert or aria-hidden, on itself or an ancestor. */
   const hidden = (el) => {
     for (let e = el; e && e.nodeType === 1; e = e.parentElement) {
       const cs = getComputedStyle(e);
@@ -298,8 +249,8 @@ async function probe() {
     return false;
   };
 
-  // 1. Overflow. The real test of sideways scrolling is to try it.
-  // A phone may zoom out rather than scroll, so the scroll width counts too, unless html/body clip it.
+  // Overflow: try scrolling sideways. A phone may zoom out rather than scroll, so the scroll width counts too, unless
+  // html/body clip it.
   scrollTo(9999, 0);
   const clipsX = [html, document.body].some((e) => /hidden|clip/.test(getComputedStyle(e).overflowX));
   const scrollsBy = Math.max(Math.round(scrollX), clipsX ? 0 : html.scrollWidth - vw);
@@ -325,8 +276,8 @@ async function probe() {
     overflow.push(record);
   }
 
-  // 2. Images that finished loading with nothing to show. decode() rejects only for a really broken one (an SVG with
-  // no intrinsic size can report naturalWidth 0 and still draw).
+  // Images that finished loading with nothing to show. decode() rejects only for a really broken one (an SVG with no
+  // intrinsic size can report naturalWidth 0 and still draw).
   const brokenImages = [];
   let notLoaded = 0;
   for (const img of document.images) {
@@ -341,7 +292,6 @@ async function probe() {
     if (broken) brokenImages.push({ selector: path(img), src, alt: img.getAttribute('alt') ?? '' });
   }
 
-  // 3. tel: links: any on the page, and a visible one in the header or nav.
   const tels = [...document.querySelectorAll('a[href^="tel:"]')];
   const inHeader = tels.filter((a) => a.closest('header, nav, [role=banner]'));
   const visibleTel = inHeader.find((a) => {
@@ -356,7 +306,7 @@ async function probe() {
   const shown = visibleTel ?? callMenu?.parentElement.querySelector('a[href^="tel:"]');
   const tel = { any: tels.length, inHeader: inHeader.length, visible: shown ? shown.getAttribute('href') : null };
 
-  // 5. Headings, as a screen reader meets them (sr-only ones count; display:none ones do not).
+  // Headings as a screen reader meets them: sr-only ones count, display:none ones do not.
   const headings = [...document.querySelectorAll('h1, h2, h3')]
     .filter((h) => {
       for (let e = h; e && e.nodeType === 1; e = e.parentElement) {
@@ -373,7 +323,6 @@ async function probe() {
   return { vw, scrollsBy, overflow, brokenImages, notLoaded, tel, headings };
 }
 
-/** Runs axe's color-contrast rule alone, with the failing element's text and numbers. */
 const CONTRAST = `(async () => {
   const r = await axe.run(document, { runOnly: { type: 'rule', values: ['color-contrast'] }, resultTypes: ['violations', 'incomplete'] });
   // The elements axe could not judge (text over a picture or a gradient), named so they can be found and looked at.
@@ -395,8 +344,6 @@ const CONTRAST = `(async () => {
   }));
   return { failures, incomplete, unclear };
 })()`;
-
-// ---------------------------------------------------------------- one page on one device
 
 async function evaluate(send, sessionId, expression) {
   const { result, exceptionDetails } = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, sessionId);
@@ -465,8 +412,6 @@ async function checkPage(conn, origin, page, deviceName) {
     if (device.mobile && runs('tap-targets')) found.tapTargets = await evaluate(send, sessionId, `(${tapTargets.toString()})(${JSON.stringify(TAP_TARGETS)})`);
     found.network = [...failed.values()];
     if (deviceName === 'desktop' && runs('dead-space')) {
-      // Dead space at 1440, then on the same page narrowed to a tablet, where columns still sit side by side but the
-      // text runs longer.
       const measure = `(${deadSpace.toString()})(${JSON.stringify(DEAD_SPACE)})`;
       found.deadSpace = await evaluate(send, sessionId, measure);
       await send('Emulation.setDeviceMetricsOverride', { ...device, ...TABLET }, sessionId);
@@ -480,8 +425,6 @@ async function checkPage(conn, origin, page, deviceName) {
   }
 }
 
-// ---------------------------------------------------------------- the run
-
 const started = Date.now();
 let server;
 let browser;
@@ -493,7 +436,7 @@ process.on('SIGINT', () => {
   process.exit(2);
 });
 
-const results = {}; // page -> device -> probe result | { error }
+const results = {};
 let origin;
 try {
   try {
@@ -532,9 +475,7 @@ try {
   cleanup();
 }
 
-// ---------------------------------------------------------------- findings
-
-/** Each failure: the check, the page and device, a key that is the same for the same problem on other pages, a line. */
+/** A failure's key is the same for the same problem on other pages. */
 const failures = [];
 const fail = (check, page, device, key, line, detail) => runs(check) && failures.push({ check, page, device, key, line, ...detail });
 const runErrors = [];
@@ -550,7 +491,6 @@ for (const page of PAGES) for (const device of DEVICE_NAMES) {
   if (!found || found.error) runErrors.push({ page, device, error: found?.error ?? 'not run' });
 }
 
-// 1. Overflow
 each((page, device, found) => {
   if (found.scrollsBy > 0) fail('overflow', page, device, `document|${found.scrollsBy}`, `the page scrolls sideways by ${found.scrollsBy}px`, { by: found.scrollsBy });
   for (const o of found.overflow) {
@@ -559,7 +499,6 @@ each((page, device, found) => {
   }
 });
 
-// 2. Images and same-origin requests
 const crossOrigin = [];
 const prefetchMisses = new Set();
 each((page, device, found) => {
@@ -584,7 +523,6 @@ each((page, device, found) => {
   }
 });
 
-// 3. Phone
 let phoneSkipped = null;
 {
   let anyTel = false;
@@ -600,7 +538,6 @@ let phoneSkipped = null;
     });
 }
 
-// 4. Contrast
 each((page, device, found) => {
   for (const c of found.contrast.failures) {
     const colours = c.fg && c.bg ? ` ${c.fg} on ${c.bg}` : '';
@@ -609,7 +546,6 @@ each((page, device, found) => {
   }
 });
 
-// 5. Headings
 each((page, device, found) => {
   const h1s = found.headings.filter((h) => h.level === 1);
   if (h1s.length !== 1) {
@@ -618,7 +554,7 @@ each((page, device, found) => {
   }
   for (const h of found.headings) if (!h.text) fail('headings', page, device, `empty|${h.selector}`, `empty h${h.level} (${h.selector})`);
 });
-/** h2/h3 text on every page of a group: the whole site (3+ pages) and each template (3+ pages under one prefix). */
+/** Template labels: h2/h3 text on every page of the site (3+ pages), or of a template (3+ pages under one prefix). */
 const groups = [];
 if (PAGES.length >= 3) groups.push({ name: 'every page', pages: PAGES });
 const byPrefix = new Map();
@@ -645,14 +581,14 @@ for (const group of groups) {
   }
 }
 
-// 6. Tap targets, on the phone. Keyed by the pair's places, not text: one crowded card style is one finding.
+// Keyed by the pair's places, not text: one crowded card style is one finding.
 each((page, device, found) => {
   for (const t of found.tapTargets ?? []) {
     fail('tap-targets', page, device, `${t.selector}|${t.near.selector}`, `"${t.text}" ${t.width}x${t.height}px is within a fingertip of "${t.near.text}" (${t.selector}; ${t.near.selector})`, { element: t, text: t.text });
   }
 });
 
-// 7. Dead space: a warning to look at and judge, never a failure. Each place once, with what it measured at each width.
+// Dead space: a warning to judge, never a failure. Each place once, with what it measured at each width.
 const warnings = [];
 each((page, _device, found) => {
   for (const d of found.deadSpace ?? []) warnings.push({ check: 'dead-space', page, ...d });
@@ -671,9 +607,6 @@ const placeLines = [...places.values()]
     return `${short(p.page)} ${section}: ${p.short.what}, ${widths}`;
   });
 
-// ---------------------------------------------------------------- report
-
-/** The same problem on several pages and devices is one finding. */
 const grouped = new Map();
 for (const f of failures) {
   const id = `${f.check}|${f.key}`;
@@ -718,7 +651,6 @@ const summary = {
     : `no column leaves a large empty area beside its neighbour (at ${DEVICES.desktop.width} and ${TABLET.width})`,
 };
 if (phoneSkipped) failures.push({ check: 'phone-note', line: phoneSkipped });
-/** Each element axe could not judge, once for the devices and pages it is on. */
 const unclearAt = new Map();
 each((page, device, found) => {
   for (const u of found.contrast.unclear ?? []) {

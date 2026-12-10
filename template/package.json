@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "next dev --port 4400",
+    "prebuild": "node scripts/live-check.mjs",
     "build": "next build",
-    "postbuild": "node scripts/html-pages.mjs && node scripts/drop-route-data.mjs",
+    "postbuild": "node scripts/html-pages.mjs && node scripts/drop-route-data.mjs && node scripts/cloudflare-redirects.mjs",
     "serve": "node scripts/serve.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src",
@@ -35,6 +36,7 @@
     "log": "node scripts/run-log.mjs",
     "estimate": "node scripts/estimate.mjs",
     "own-files": "node scripts/own-files.mjs",
+    "launch-guide": "node scripts/launch-guide.mjs",
     "wordmark": "node scripts/wordmark.mjs",
     "stock": "node scripts/stock.mjs",
     "test": "node --test \"scripts/**/*.test.mjs\"",

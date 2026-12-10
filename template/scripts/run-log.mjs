@@ -1,23 +1,11 @@
 #!/usr/bin/env node
 /**
- * The run record: when each step of a run started and what the run used, so a preview can estimate the full build
- * and a full build can be set beside its estimate. It reads only token counts and times.
+ * The run record (run.json): when each step started and what the run used, so a preview can estimate the full build
+ * and a full build can be set beside its estimate. Agents' usage comes from run-agents.jsonl, a line per agent stop
+ * from the SubagentStop hook (scripts/agent-usage.mjs; an agent's last line counts), the main session's from its
+ * transcript. It reads only token counts and times.
  *
- *   npm run -s log -- start <kind>   begin a run (preview, redesign, full-build); an unfinished run of that kind carries on
- *   npm run -s log -- <step>         mark the start of a step (capture, plan, write ...)
- *   npm run -s log -- wait <step>    wait until an agent marks <step>, the run's latest mark (the build marks `look`
- *                                    once its checks first pass); at once where no run is under way
- *   npm run -s log -- done           finish the run: its pages and the main session's usage are recorded
- *   npm run -s log                   the last run: minutes and tokens by step, beside the estimate where there is one
- *
- *   run.json          { plugin, runs: [ { kind, plugin, started, steps: [{ step, at }], finished, pages, main } ] }
- *   run-agents.jsonl  one line per agent, appended by the plugin's SubagentStop hook (the plugin's
- *                     scripts/agent-usage.mjs): { run, agent, id, started, ended, spans, replies, input, cacheWrite,
- *                     cacheRead, output, model, session }. An agent that stops twice has two lines: the last counts.
- *                     A resumed agent's `spans` are the times it worked, without the wait between.
- *
- * The main session's usage is read from its transcript (`session` in the hook's lines), each reply once, from the
- * run's start. With no hook, only the marks are recorded.
+ *   npm run -s log -- start <kind> | <step> | wait <step> | done      (none: the last run's report)
  */
 import { closeSync, existsSync, openSync, readFileSync, readSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -25,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 
 /** The agent steps, by agent. `components` runs only where the plan names a custom component. */
 export const STEPS = ['photos', 'plan', 'components', 'write', 'build', 'fact-check'];
-/** A step of older runs, kept so their figures still read: `foundation`, before the plan and components took it over. */
+/** A step older runs had, kept so their figures still read. */
 export const OLDER_STEPS = ['foundation'];
 const KINDS = ['input', 'cacheWrite', 'cacheRead', 'output'];
 const FIELDS = { input: 'input_tokens', cacheWrite: 'cache_creation_input_tokens', cacheRead: 'cache_read_input_tokens', output: 'output_tokens' };
@@ -33,9 +21,8 @@ const FIELDS = { input: 'input_tokens', cacheWrite: 'cache_creation_input_tokens
 export const tokensOf = (usage) => KINDS.reduce((sum, kind) => sum + (usage?.[kind] ?? 0), 0);
 
 /**
- * A transcript's usage from byte `from`: each reply (a message id) counted once, from `since` on. Returns the counts,
- * the first and last times, the model most replies used, and where to read on from (`offset`, `last`). `main` skips
- * a subagent's lines, which an older transcript kept in the main file.
+ * Each reply (a message id) counted once, from `since` on. `main` skips a subagent's lines, which older transcripts
+ * kept in the main file.
  */
 export function usageOf(file, { since = '', from = 0, last = null, main = false } = {}) {
   const out = { replies: 0, input: 0, cacheWrite: 0, cacheRead: 0, output: 0, started: null, ended: null, model: null, offset: from, last };
@@ -99,13 +86,11 @@ export function writeRun(project, record) {
   renameSync(`${file}.tmp`, file);
 }
 
-/** The run under way: the last one, unless it is finished. */
 export function currentRun(record) {
   const run = record?.runs?.at(-1);
   return run && !run.finished ? { run, number: record.runs.length } : null;
 }
 
-/** The hook's lines, the last line of each agent kept. */
 export function agentLines(project) {
   const file = join(project, 'run-agents.jsonl');
   if (!existsSync(file)) return [];
@@ -123,7 +108,6 @@ export function agentLines(project) {
 
 const minutes = (from, to) => (from && to ? Math.max(0, (Date.parse(to) - Date.parse(from)) / 60000) : 0);
 
-/** The times an agent worked: from its start to its end, or its `spans` where it was resumed. */
 export const spansOf = (line) => (line.spans?.length ? line.spans : line.started && line.ended ? [[line.started, line.ended]] : []);
 const busy = (line) => spansOf(line).reduce((sum, [from, to]) => sum + minutes(from, to), 0);
 
@@ -137,9 +121,8 @@ export function besideMinutes(lines, others) {
 }
 
 /**
- * What one run used, by step: each agent step's tokens and minutes worked (a writer step's minutes are its longest
- * writer's, as writers run at once), how many agents ran it, and the main session's tokens. The fact check's
- * `beside` is the part of its minutes it ran beside the build.
+ * A writer step's minutes are its longest writer's, as writers run at once. The fact check's `beside` is the part of
+ * its minutes it ran beside the build.
  */
 export function usageByStep(run, lines) {
   const steps = {};
@@ -158,14 +141,13 @@ export function usageByStep(run, lines) {
   return { steps, agents, main, minutes: minutes(run.started, end) };
 }
 
-/** The run's lines from the hook: stamped with its number, or, for a line with none, inside its times. */
+/** Stamped with its number, or, for a line with none, inside the run's times. */
 export function linesOfRun(record, number, lines) {
   const run = record.runs[number - 1];
   const next = record.runs[number]?.started;
   return lines.filter((line) => (line.run ? line.run === number : line.started >= run.started && (!next || line.started < next)));
 }
 
-/** The main session's usage since the run started, read on from where the last mark stopped. */
 function refreshMain(project, record, number) {
   const run = record.runs[number - 1];
   run.main ??= [];
@@ -202,10 +184,6 @@ export function mark(project, step, at = now()) {
   return current;
 }
 
-/**
- * Resolves once another agent marks `step`: when it is the latest mark of the run under way, with the mark. Null at
- * once where no run is under way.
- */
 export async function waitFor(project, step, every = 5000) {
   for (;;) {
     const current = currentRun(readRun(project));
@@ -243,7 +221,6 @@ export function finish(project, at = now()) {
 const M = (tokens) => `${(tokens / 1e6).toFixed(tokens < 1e7 ? 1 : 0)}M`;
 const span = (mins) => (mins >= 90 ? `${Math.floor(mins / 60)} h ${Math.round(mins % 60)} min` : `${Math.round(mins)} min`);
 
-/** The last run in a few lines, beside the estimate (estimate.json) for a full build. */
 export function report(project) {
   const record = readRun(project);
   const run = record?.runs?.at(-1);

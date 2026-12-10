@@ -1,38 +1,13 @@
 #!/usr/bin/env node
 /**
- * Screenshots pages in headless Chrome over the DevTools protocol, with real device emulation (a 390px phone or a
- * 1440px desktop) and full-page capture. Used by the look step and for before/after shots, so the live site and the
- * redesign are shot the same way.
+ * Screenshots pages in headless Chrome with real device emulation, so the live site and the redesign are shot the same
+ * way (`--help`).
  *
- *   node scripts/shoot.mjs --url http://localhost:4400/x/ [--out shot.png] [--device phone|desktop] [--width 320,1024]
- *   node scripts/shoot.mjs --list shots.json      [{ "url": "...", "out": "...", "device": "phone", "width": 320 }]
+ *   --still          stops animations and pins the clock, so an unchanged page always gives the same image
+ *   --hide <css>     takes something out of the way first
+ *   --clip x,y,w,h   a part of the page in CSS pixels: one with no element of its own, or past where a whole page stops
  *
- * With no `--out` (or `"out"`), a shot is named by its page and its device or width, in the project's .look/shots/:
- * `/services/gas/` on a phone is `.look/shots/services-gas-phone.png`, at 1024px `services-gas-1024.png`.
- * `--width N` (or `"width": N`) shoots at that width: below 1024px as a phone (touch, 2x), from 1024px as a desktop,
- * unless `--device` says which. `--width 320,414,1024,1280` shoots each in one run; given an `--out`, each file
- * then has its width added to the name (`home.png` -> `home-320.png`).
- * `--viewport` captures only the first screen (what a visitor sees before scrolling); the default is the whole page.
- * `--selector CSS` (or `"selector": "#timetable"`) captures that one element, for a card showing one section;
- * `--pad N` adds N CSS pixels around it and `--scale N` shoots it at N times the size.
- * `--clip x,y,w,h` (or `"clip": "0,600,720,480"`) captures that part of the page, in CSS pixels from its top left:
- * for a part with no element of its own, or a part of a page past the 40,000 pixels a whole-page shot stops at.
- * An embed from another site (a map, a booking system) is blank in a whole-page shot, because Chrome paints one only
- * while it is on the screen: shoot the embed itself with `--selector`.
- * `npm run tiles -- <shot.png>` cuts a whole-page shot into screens that can be read.
- * `--still` (or `"still": true`) stops animations and pins the clock, so the same page always gives the same image.
- * `--hide CSS` (or `"hide": ".cookie-notice"`) takes something out of the way before the shot. A shot of one element
- * leaves out whatever is fixed or stuck to the screen (a call bar, a sticky header), which would otherwise lie across
- * it.
- * `--click CSS` (or `"click": "#quote summary"`, or a list) clicks the first element shown that matches, before the
- * shot, and waits for what it opens (a `<details>`, or an `aria-expanded` control). `--click menu` opens the library
- * header's phone menu (`summary[aria-label="Navigation menu"]`, shown below 1024px) and shoots the screen, as
- * `--viewport` does, unless `--selector` or `--clip` says otherwise. `--click` can be given more than once.
- * Chrome draws at most 16,384 device pixels down in one go (8,192 CSS pixels on a 2x phone), so a taller shot is
- * drawn in parts and joined: the file is one image, at full size. A whole-page shot stops at 40,000 CSS pixels, and
- * says so, with the `--clip` for the rest.
- * Chrome is driven by scripts/chrome.mjs: found at CHROME, else its standard install, with its profile in .look/,
- * removed afterwards. No dependencies but sharp, to join the parts of a tall shot.
+ * A shot of one element leaves out whatever is fixed or sticky, which would otherwise lie across it.
  */
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -57,12 +32,10 @@ const PART = 16000;
 /** A whole-page shot stops this far down, in CSS pixels: past any page a visitor reads to the end. */
 export const MOST = 40000;
 
-/** Named clicks: what to click, and what is shown once it has opened. */
 export const CLICKS = {
   menu: { selector: 'summary[aria-label="Navigation menu"]', opens: 'nav[aria-label="Mobile navigation"]' },
 };
 
-/** A job's clicks, in order: `click` is a CSS selector, a name from CLICKS, or a list of them. */
 export function clicksOf(job) {
   const list = job.click === undefined || job.click === null || job.click === '' ? [] : [job.click].flat();
   return list.map((click) => {
@@ -71,12 +44,10 @@ export function clicksOf(job) {
   });
 }
 
-/** Whether a job shoots only the screen: asked for, or it opens the phone menu and names no element or part. */
 export function screenOnly(job) {
   return Boolean(job.viewport) || (clicksOf(job).some((click) => click.name === 'menu') && !job.selector && !job.clip);
 }
 
-/** A clip cut into parts Chrome can draw, each no more than PART device pixels tall, top to bottom. */
 export function parts(clip, deviceScaleFactor = 1) {
   const step = Math.floor(PART / (deviceScaleFactor * (clip.scale ?? 1)));
   const cut = [];
@@ -84,14 +55,12 @@ export function parts(clip, deviceScaleFactor = 1) {
   return cut.length ? cut : [clip];
 }
 
-/** The device a job is shot on: its `device` (a width under 1024px with none is a phone), at its `width` if it has one. */
 export function deviceFor(job) {
   const name = job.device ?? (job.width && job.width < WIDE ? 'phone' : 'desktop');
   if (!DEVICES[name]) throw new Error(`--device takes phone or desktop: ${name}`);
   return { name, ...DEVICES[name], ...(job.width ? { width: job.width } : {}) };
 }
 
-/** A shot's file when none is named: the page's path and the device or width, in the project's .look/shots/. */
 export function shotName(url, label, project = PROJECT) {
   let path = url;
   try {
@@ -103,7 +72,6 @@ export function shotName(url, label, project = PROJECT) {
   return join(project, '.look', 'shots', `${page}-${label}.png`);
 }
 
-/** One job for each of its widths (`320,414` or `[320, 414]`), each with the file it is written to. */
 export function expand(job, project = PROJECT) {
   const widths = job.width === undefined || job.width === null ? [undefined] : String(job.width).split(',').map((w) => Number(w.trim()));
   for (const width of widths) {
@@ -137,7 +105,6 @@ function jobs() {
   return expand(job);
 }
 
-/** Clicks each of a job's clicks in turn, waiting for what it opens. */
 async function click(send, sessionId, job) {
   for (const step of clicksOf(job)) {
     const { result } = await send(
@@ -168,7 +135,6 @@ async function click(send, sessionId, job) {
   }
 }
 
-/** Captures a clip, in parts where it is too tall for Chrome to draw at once, joined into one PNG. */
 async function capture(send, sessionId, clip, deviceScaleFactor) {
   const pieces = parts(clip, deviceScaleFactor);
   const shots = [];
