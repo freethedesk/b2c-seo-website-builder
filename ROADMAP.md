@@ -50,6 +50,7 @@ Suggested from the runs so far, where the build had to guess or left it for the 
 10. **Sites you like the look of.** For the design, not the words.
 11. **What you change yourself.** Deals and banners, featured products, opening hours, posts: which do you edit on your site today, where, and how often? Anything changed often has to stay editable without a rebuild.
 12. **Measuring.** Your GA4 measurement ID, if you have one. With it the site measures calls, enquiries, bookings and directions from the first visit.
+13. **Colours and look (the owner, 10 Dec 2026).** Are there colours or a look you want kept or avoided? Colours and fonts can also change cheaply at the end, because they are set in one place (see Design direction).
 
 ## Business types
 
@@ -119,7 +120,6 @@ Found on the first full run, on a clinic's site of about 60 pages.
 
 - **The logo is fixed, the rest is inspiration.** The logo is used unchanged and the palette is built from its colours. The original site's colours, fonts and look are inspiration, not something to copy.
 - **No design options before building (the owner, 10 Dec 2026).** The plugin does not show two or three looks up front. Fewer choices are better, and an owner cannot judge a layout on SEO or conversion. Colours and fonts sit in one central file, the theme (`src/app/theme.css`), so changing them at the end, on request, is the cheap path.
-- **Steering early, later.** Give the person a chance to steer the design near the start of a run, before the pages are written.
 
 ## Reviews
 
