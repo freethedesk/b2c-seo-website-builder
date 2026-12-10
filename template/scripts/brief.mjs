@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
  * What one writer batch needs, gathered in one go, so a writer opens a few files together instead of some thirty
- * one at a time.
+ * one at a time. And the part of the plan the build uses, so it reads no more of plan.json than that.
  *
  *   node scripts/brief.mjs write <batch> [--project <folder>]
+ *   node scripts/brief.mjs build [--project <folder>]
  *
  * <batch> counts plan.json's `writerBatches` from 1. The brief goes to .look/brief/write-<batch>-<part>.md, in parts
  * short enough for one Read each, and the parts' paths are printed. In order:
@@ -12,11 +13,14 @@
  *   - the checks its pages name, a line each;
  *   - each page's `from` pages as captured, each once;
  *   - their lines of photos.txt, with every photo the plan names for the batch;
- *   - capture/shared.txt, what most pages share;
- *   - the business's facts and settings: src/content/business.ts (the reviews' words left out) and data.ts;
+ *   - the business's facts and settings: src/content/business.ts (the reviews' words left out) and data.ts, which
+ *     hold the facts of what most of the original's pages share (capture/shared.txt, left out);
  *   - the region's rules: the opening of its index, then each section plan.json's `legal` names;
  *   - the content contract, from docs/components.md.
  * A line longer than a Read shows (2,000 characters) is broken at a space.
+ *
+ * The build's part is printed: each page's path, kind and blocks (a stub, carried, revise and its own main button
+ * said), the jobs with a new place, the custom components and how many redirects there are.
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -159,8 +163,7 @@ export function writerBrief({ project, batch, references = referencesOf(project)
     add(`==== The photos on these pages and their sources (photos.txt has the rest) ====\n\n${lines.join('\n') || 'None.'}`);
   }
 
-  // What most pages share, and the business's facts.
-  add(`==== What most pages of the original share (capture/shared.txt) ====\n\n${readIf(join(capture, 'shared.txt')) ?? 'None.'}`);
+  // The business's facts: business.ts and data.ts hold what most of the original's pages share.
   const business = readIf(at('src/content/business.ts'));
   add(`==== The business's facts (src/content/business.ts, the reviews' words left out) ====\n\n${business ? withoutReviews(business) : 'Not written yet.'}`);
   add(`==== The menu, footer and site-wide settings (src/content/data.ts) ====\n\n${readIf(at('src/content/data.ts')) ?? 'Not written yet.'}`);
@@ -183,6 +186,28 @@ export function writerBrief({ project, batch, references = referencesOf(project)
   add(`==== The page format (docs/components.md) ====\n\n${section(docs, '## The content contract') ?? 'No "The content contract" in docs/components.md.'}`);
 
   return { pages: want, blocks };
+}
+
+/**
+ * The part of the plan a build uses: each page's path, kind and blocks, with a stub, carried, revise and its own main
+ * button said; the jobs with a new place; the custom components; and the redirects' count. The rest stays in plan.json.
+ */
+export function buildBrief(plan) {
+  const mode = [plan.preview && 'A preview: each stub is a page `npm run assemble` writes.', plan.fromScratch && 'A new site.', (plan.pages ?? []).some((page) => page.carried) && 'Carrying on from a preview.'].filter(Boolean);
+  const page = (entry) => {
+    const kind = [entry.kind, entry.stub && `a stub, "${entry.name}"`, entry.carried && 'carried'].filter(Boolean).join(', ');
+    const more = [entry.blocks?.length && entry.blocks.join(', '), entry.revise && `revise: ${entry.revise}`, entry.action && `own button "${entry.action.label}" -> ${entry.action.href}`].filter(Boolean);
+    return `${entry.path} ${kind}${more.length ? `: ${more.join('; ')}` : ''}`;
+  };
+  const jobs = (plan.jobs ?? []).filter((job) => job.new);
+  const redirects = (plan.redirects ?? []).length + (plan.groups ?? []).filter((group) => group.decision === 'none').length;
+  return [
+    `==== The build's part of plan.json (the rest, a page's purpose, from and photos, is in plan.json) ====${mode.length ? `\n\n${mode.join(' ')}` : ''}`,
+    `== Pages: path, kind and blocks ==\n\n${(plan.pages ?? []).map(page).join('\n')}`,
+    `== Jobs with a new place: each can be done there on the built site ==\n\n${jobs.map((job) => `- ${job.job}: ${job.new}`).join('\n') || 'None.'}`,
+    `== Custom components (src/app/_components/) ==\n\n${(plan.custom ?? []).map((entry) => JSON.stringify(entry)).join('\n') || 'None.'}`,
+    `== Redirects ==\n\n${(plan.redirects ?? []).length} in the plan${redirects > (plan.redirects ?? []).length ? `, and each address of the groups left out` : ''}: \`npm run assemble\` writes them to src/content/redirects.json.`,
+  ].join('\n\n');
 }
 
 /** Blocks packed into parts of at most `limit` characters; a block longer than that is split between lines. */
@@ -219,8 +244,11 @@ export function toParts(blocks, limit = PART) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
-  if (args.includes('--help') || args[0] !== 'write') {
-    console.log('usage: node scripts/brief.mjs write <batch> [--project <folder>]   writes what writer batch <batch> (from 1) needs to .look/brief/, in parts for one Read each, and prints their paths');
+  if (args.includes('--help') || !['write', 'build'].includes(args[0])) {
+    console.log([
+      'usage: npm run -s brief -- write <batch> [--project <folder>]   writes what writer batch <batch> (from 1) needs to .look/brief/, in parts for one Read each, and prints their paths',
+      '       npm run -s brief -- build [--project <folder>]           prints the part of plan.json the build uses: pages, blocks, jobs with a new place, custom components',
+    ].join('\n'));
     process.exit(args.includes('--help') ? 0 : 2);
   }
   const project = resolve(args.includes('--project') ? args[args.indexOf('--project') + 1] : '.');
@@ -228,6 +256,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (!existsSync(join(project, 'plan.json'))) {
     console.error(`brief: no plan.json in ${project}`);
     process.exit(2);
+  }
+  if (args[0] === 'build') {
+    console.log(buildBrief(JSON.parse(readFileSync(join(project, 'plan.json'), 'utf8'))));
+    process.exit(0);
   }
   let brief;
   try {

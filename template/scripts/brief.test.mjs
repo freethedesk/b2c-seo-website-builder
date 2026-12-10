@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { toParts, withoutReviews, wrap, writerBrief } from './brief.mjs';
+import { buildBrief, toParts, withoutReviews, wrap, writerBrief } from './brief.mjs';
 
 const script = fileURLToPath(new URL('./brief.mjs', import.meta.url));
 const site = 'https://www.example.com';
@@ -91,8 +91,8 @@ test("a writer's brief holds what its batch needs, each source once, and nothing
   // The photos of its pages and sources, every page's, the business's own, and the one the plan names.
   for (const file of ['van.webp', 'tank.webp', 'logo.webp', 'owner.webp']) assert.match(brief, new RegExp(`^${file.replace('.', '\\.')} \\|`, 'm'), file);
   assert.doesNotMatch(brief, /meter\.webp/);
-  // What most pages share, the business's facts without the reviews' words, and the settings.
-  assert.match(brief, /\[a\] Call 08 9000 0000/);
+  // The business's facts without the reviews' words, and the settings, which hold what most pages share.
+  assert.doesNotMatch(brief, /\[a\] Call 08 9000 0000/, 'shared.txt is left out: business.ts and data.ts hold its facts');
   assert.match(brief, /name: 'Example Plumbing'/);
   assert.match(brief, /fiveStar: \[\], \/\/ 2 reviews, left out of the brief/);
   assert.doesNotMatch(brief, /Fixed our tank/);
@@ -153,4 +153,24 @@ test('npm run brief -- write <batch> writes the parts to .look/brief/ and prints
   const wrong = spawnSync(process.execPath, [script, 'write', '9', '--project', root], { encoding: 'utf8' });
   assert.equal(wrong.status, 2);
   assert.match(wrong.stderr, /ask for 1 to 2/);
+});
+
+test("the build's brief holds each page's kind and blocks, the jobs with a new place and the custom components", () => {
+  const root = project();
+  const plan = JSON.parse(readFileSync(join(root, 'plan.json'), 'utf8'));
+  plan.jobs = [{ job: 'enquiry form', covers: ['forms[0]'], new: 'the enquiry band' }, { job: 'old login', covers: ['logins[0]'], new: null, dropped: 'staff only' }];
+  plan.pages[1].action = { label: 'Shop online', href: 'https://shop.example.com/' };
+  const brief = buildBrief(plan);
+  assert.match(brief, /A preview: each stub is a page `npm run assemble` writes\./);
+  assert.match(brief, /^\/ home: custom$/m);
+  assert.match(brief, /^\/hot-water\/ service: own button "Shop online" -> https:\/\/shop\.example\.com\/$/m);
+  assert.match(brief, /^\/blocked-drains\/ service, a stub, "Blocked drains"$/m);
+  assert.match(brief, /^- enquiry form: the enquiry band$/m);
+  assert.doesNotMatch(brief, /old login/, 'a dropped job has no place to find');
+  assert.match(brief, /"name":"Timetable"/);
+  assert.match(brief, /2 in the plan/);
+  assert.doesNotMatch(brief, /what and where|van\.webp/, "a page's purpose and photo stay in plan.json");
+  const run = spawnSync(process.execPath, [script, 'build', '--project', root], { encoding: 'utf8' });
+  assert.equal(run.status, 0, run.stderr);
+  assert.match(run.stdout, /== Pages: path, kind and blocks ==/);
 });

@@ -29,6 +29,7 @@
     "docs": "node scripts/docs.mjs",
     "built-text": "node scripts/built-text.mjs",
     "check:claims": "node scripts/check-claims.mjs",
+    "apply-findings": "node scripts/apply-findings.mjs",
     "legal:source": "node scripts/legal-source.mjs",
     "check:legal": "node scripts/check-legal.mjs",
     "log": "node scripts/run-log.mjs",

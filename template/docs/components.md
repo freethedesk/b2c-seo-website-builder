@@ -309,7 +309,8 @@ one (the info bar, the footer, the map block).
 
 ## The shared parts
 
-What `business.ts`, `data.ts` and `related.ts` hold, and where each part shows.
+What `business.ts`, `data.ts` and `related.ts` hold, and where each part shows. Their exact shapes, each field with
+its comment: `npm run -s docs -- Business SiteSettings RelatedSettings`, and any type those name.
 
 ### The business's facts
 
@@ -474,10 +475,11 @@ the business's own domain.
 | Tokens | `npm run tokens:text-scale` |
 
 The npm scripts: `check`, `lint`, `typecheck`, `build`, `dev`, `serve`, `test`, `check:look`, `check:links`,
-`check:photos`, `check:text-scale`, `tokens:text-scale`, `check:page`, `check:plan`, `check:claims`, `checks`,
-`capture`, `inventory`, `sheet`, `shoot`, `tiles`, `assemble`, `foundation`, `brief`, `built-text`, `log`,
-`estimate`, `wordmark`, `legal:source`, `check:legal`. Each one in `scripts/` prints its options with
-`npm run <name> -- --help`.
+`check:photos`, `check:text-scale`, `tokens:text-scale`, `check:page`, `check:plan`, `check:claims`,
+`apply-findings`, `checks`, `capture`, `inventory`, `sheet`, `shoot`, `tiles`, `assemble`, `foundation`, `brief`,
+`built-text`, `log`, `estimate`, `wordmark`, `legal:source`, `check:legal`, `docs`. Each one in `scripts/` prints its
+options and rules with `npm run <name> -- --help`: that, and these docs, are the reference, not the scripts' source.
+`npm run -s docs -- "<heading>"` prints one section of these docs; with no heading, it lists them.
 
 ### The build's tools
 
@@ -490,7 +492,7 @@ The npm scripts: `check`, `lint`, `typecheck`, `build`, `dev`, `serve`, `test`, 
 | `npm run shoot` | a whole-page shot in headless Chrome, named by page and device in `.look/shots/`. Over 16,384 device pixels it is drawn in parts and joined; it stops at 40,000 CSS pixels | `--url <page>`, or `--list <jobs.json>`: `[{ url, out?, device?, width?, viewport?, selector?, pad?, scale?, clip?, still?, hide?, click? }]`. `--out <png>`; `--device phone` (390px at 2x) or `desktop` (1440px, the default); `--width 320,1024` (under 1024 a phone); `--viewport`: the first screen only; `--selector <css>`: one element (`--pad`, `--scale`), an embed too; `--clip x,y,w,h`; `--still`: no animation; `--hide <css>`; `--click <css>`, or `--click menu`: the phone menu open, one screen |
 | `npm run tiles -- <shot.png>` | cuts a tall shot into screens, `<shot>-1.jpg` and on, beside it | `--height 1600`, `--width 900` |
 | `npm run wordmark -- "<name>"` | draws the name as a logo into `capture/images/`, and prints its width to its height | `--font "<face>"`, `--weight 700`, `--colour <hex>`, `--tracking 0.02`, `--stack [N]`: the first N words large over the rest (`wordmark-stacked.png`), `--out <png>`, `--fontfile <ttf>` |
-| `scripts/chrome.mjs` | headless Chrome for a probe of your own: `launch()`, then `connect(wsUrl)` gives `send`, `once` and `on`; `close()` | its profile in `.look/`, removed when it closes |
+| `node scripts/chrome.mjs <url> --eval "<expression>"` | a probe: the expression's value on the page, as JSON, at each width. For more, a script of your own: `launch()`, then `connect(wsUrl)` gives `send`, `once` and `on`; `close()` (`--help`) | `--width 390,1440` (under 1024 a phone; default 1440), `--wait <ms>`. Its profile in `.look/`, removed when it closes |
 
 ## A redesign's own files and tools
 
@@ -499,10 +501,10 @@ The npm scripts: `check`, `lint`, `typecheck`, `build`, `dev`, `serve`, `test`, 
 | `capture/` | `npm run capture`, `npm run inventory` | the original site ([capture.md](capture.md)) |
 | `plan.json` | the plan | pages, redirects, jobs, brand, the business's country (`region`), and the sections of its rules that apply (`legal`, in `references/legal/<region>/`). `npm run check:plan` fails one that loses a page or a job |
 | `src/content/redirects.json`, `public/images/`, `public/resources/` | `npm run assemble` | the plan's redirects, and each photo and document the site names, copied from the capture |
-| `.look/brief/` | `npm run brief -- write <batch>` | everything a writer batch needs, in parts for one Read each |
+| `.look/brief/` | `npm run brief -- write <batch>` | everything a writer batch needs, in parts for one Read each. `npm run -s brief -- build` prints the part of the plan a build uses |
 | `.built/` | `npm run built-text` | the built site as a visitor reads it, a text file a page. `--parts 25` splits a large site's fact check into parts; `--new` leaves out the pages a preview built and checked, where their words have not changed; `--changed` keeps only the pages whose words changed since the last check; `--checked` records the words as checked, and later `--new` and `--changed` runs compare against that record |
 | A page file | a writer | `npm run check:page -- <file>` checks one page against the contract and the plan, without building |
-| `claims.json`, `fact-check.json` | the fact check | what the owner must settle and what must change, each with the original's words for it. `npm run check:claims` fails a quote it cannot find |
+| `claims.json`, `fact-check.json` | the fact check | what the owner must settle and what must change, each with the original's words for it, and each fix as `edits`. `npm run check:claims` fails a quote it cannot find; `npm run apply-findings` makes the edits |
 | `legal/` | the optional legal pass | `report.md`, numbered concerns for the person to choose from; `report.json`, the same for the check; `sources/`, each law or guidance page quoted, saved as text with its address and the date read (`npm run legal:source`). `npm run check:legal` fails a quote it cannot find in its source |
 | `run.json` | `npm run log` | each run (a preview, a full build): its steps' start times, when it finished, the main session's tokens. `npm run -s log` prints the last run |
 | `run-agents.jsonl` | the plugin's hook | one line for each agent that finished: its token counts and times. Nothing else from its transcript |
