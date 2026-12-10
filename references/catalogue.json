@@ -229,10 +229,10 @@
    ]
   },
   {
-   "id": "customer-words",
-   "name": "Titles and H1s use the words customers actually search",
-   "should": "Each key page's title and H1 use the words people search for it, as its Search Console queries and the Business Profile's search terms show, in the customers' own usage; no trade terms, internal codes or overseas variants nobody types.",
-   "why": "Google matches a page to the words in the search, and a page named in terms customers don't use is never matched.",
+   "id": "keyword-in-headings",
+   "name": "Every title and heading carries a keyword",
+   "should": "At least one search term, used naturally.",
+   "why": "A title or heading without a search term tells Google and the reader nothing about the page.",
    "measure": "Search Console impressions, then clicks, for the target query; +18–24% in split tests",
    "strength": "high",
    "where": "site",

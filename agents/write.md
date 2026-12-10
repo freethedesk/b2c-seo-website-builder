@@ -60,8 +60,8 @@ Every page reads as the business's own live site. Nothing on it says how it was 
    it helps, what a visit involves, what happens next.
 6. **Every heading names its subject, in the words people search.** The h1 names what the page is (the service,
    the person and their role, the topic) and the place. A question people ask is the heading, with the answer in
-   the first sentence. One or two search terms a heading: no
-   synonym lists, no place name in every heading, no teaser.
+   the first sentence. The `metaTitle` and every heading carry one or two search terms, used naturally: no synonym
+   lists, no place name in every heading, no teaser.
 7. **The place, naturally:** in the h1, the `metaTitle`, and once or twice in the body.
 8. **The hero.** `lead` is the business's own facts: two sentences, about 35 words, on the home page and a
    service page, and one sentence on any other page. On the home page: first what it treats or does, as its main

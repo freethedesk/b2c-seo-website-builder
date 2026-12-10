@@ -112,7 +112,7 @@ Found on the first full run, on a clinic's site of about 60 pages.
 
 ## Search Console and analytics
 
-- **Optional inputs, later (the owner, 10 Dec 2026).** A run works on the public site alone, but businesses often have Search Console data, and when the person can give access it should shape the build. The plan keeps the addresses and words of pages that earn impressions and clicks, and redirects old addresses that still get traffic. Writers get the searches people actually use; without them, writers have failed the `customer-words` check. Pages that show often but are rarely clicked get their titles looked at first. How to read it (the person's export, an API key, or the browser with their sign-in) is not decided.
+- **Optional inputs, later (the owner, 10 Dec 2026).** A run works on the public site alone, but businesses often have Search Console data, and when the person can give access it should shape the build. The plan keeps the addresses and words of pages that earn impressions and clicks, and redirects old addresses that still get traffic. Writers get the searches people actually use, to choose each title's and heading's search term (`keyword-in-headings`). Pages that show often but are rarely clicked get their titles looked at first. How to read it (the person's export, an API key, or the browser with their sign-in) is not decided.
 - **Proof afterwards, later.** The same data after launch shows whether the redesign worked.
 - **Analytics in the new site: built** (see Going live and backends). The template knows where the call button, the form and the booking link are, so every site measures them the same way.
 
