@@ -1,5 +1,5 @@
 ---
-description: "A preview of a redesign from a site's address: the main pages built, the rest marked not built yet. The rebuild-site command with yes to its preview question, without asking it"
+description: "A preview of a redesign from a site's address: the main pages built for you to review, the rest marked not built yet. The rebuild-site command with yes to its preview question, without asking it"
 argument-hint: "[site address] [folder]"
 ---
 

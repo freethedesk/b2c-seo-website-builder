@@ -80,7 +80,8 @@ headline, a call and a quote button, and the photo left to speak for itself.
    ```
 
 3. **Look at the preview.** It builds the main pages and stops, so you can look before more is spent. It ends with an
-   estimate for the rest, and the one line that builds it.
+   estimate for the rest and the one line that builds it, and asks what to change: the full build's plan takes your
+   changes in.
 
 You need Claude Code 2.1.275 or later, Node.js 22 or later, and Google Chrome.
 
@@ -94,7 +95,7 @@ You need Claude Code 2.1.275 or later, Node.js 22 or later, and Google Chrome.
 | The rest of a preview, from its folder | `/b2c-seo-website-builder:rebuild-site /path/to/example-com` |
 
 Given an address alone, `rebuild-site` asks one question: stop at a preview once the structure and main pages are
-done? Yes is recommended. The full build keeps everything the preview made.
+done? Yes is recommended. The full build keeps everything the preview made, and makes the changes you asked for.
 
 ## In numbers
 
@@ -182,7 +183,7 @@ Each run makes a project folder and works through these stages in it:
 | Write | Writes the pages from the business's own words, several writers at once |
 | Build and look | Builds the site, runs the checks, then looks at the pages on a phone and a desktop and fixes what it sees |
 | Fact check | Full build only: a preview has none, and the full build checks its pages too. Starts while the build looks. Ties every claim on the new site to the original's words and makes the clear-cut fixes, leaving what the owner must confirm. A check fails any quote it cannot find |
-| Hand-over | Opens the built site in your browser, then tells you what the business must confirm, the decisions the plan made, and what is not done. A full build also writes `LAUNCH.md`, the site's own going-live guide |
+| Hand-over | Opens the built site in your browser, then tells you what the business must confirm, the decisions the plan made, and what is not done. A preview then asks what to change, and the full build's plan takes your changes in. A full build also writes `LAUNCH.md`, the site's own going-live guide |
 | Legal pass (optional) | Offered at the end of a full build, and skipped unless you say yes. Works out which laws in the business's country reach its site, reads them that day from official sources, and lists concerns by number: the rule's exact words, a suggested change and the source. You pick which to apply |
 
 The preview and the full build end by serving the site on your machine, at http://localhost:4400/ or the next free

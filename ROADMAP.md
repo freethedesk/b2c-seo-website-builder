@@ -8,9 +8,10 @@ Ideas and plans, written down so they aren't lost. Nothing here is a commitment.
 2. **Preview redesign.** Built: the main pages, and every other page says it isn't built yet. It is recommended
    for sites above about 20 pages, and ends with an estimate of the full build's tokens and time from its own
    figures. The full build carries on from its folder (`redesign <folder>`), keeping its capture, plan, design and
-   built pages; it may change any built page it needs to. A preview has no fact check, so the full build checks every
-   page, the preview's too (the owner, 10 Dec 2026); the estimate counts it. Next: set the estimate's constants
-   again after three carry-ons, and estimate a shop's catalogue (a feed), which it leaves out today.
+   built pages; it may change any built page it needs to. The preview asks what to change, and the full plan takes the
+   changes in, a redesign's as a new site's (the owner, 11 Dec 2026). A preview has no fact check, so the full build
+   checks every page, the preview's too (the owner, 10 Dec 2026); the estimate counts it. Next: set the estimate's
+   constants again after three carry-ons, and estimate a shop's catalogue (a feed), which it leaves out today.
 
    **One way in (the owner, 11 Dec 2026; built, not yet run end to end).** Every build is a front that ends with a
    finished `plan.json`, then one shared workflow, `make`, that builds what the plan lists (components, writers, build

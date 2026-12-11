@@ -14,9 +14,12 @@ rules of your instructions. Don't start again.
 - The jobs still point at the right entries. A new entry is at the end of its
   list and needs a job of its own.
 - `writerBatches` hold the new and revised pages only.
-- A new site's preview was reviewed: the person's changes are in `capture/answers.txt`. A page they named gets a
-  `revise` saying what to change, and a change to the look or the shared parts is made in the shared files.
-- The facts, the theme and the fonts are settled: `npm run foundation` leaves every shared file as it is, and names
-  the pages `data.ts` and `related.ts` leave out. Add them to the menu, the footer and `related.ts`, and give the
-  reviews about new service pages their `about`. A preview with no privacy page gets one now, and `business.ts` its
-  `privacy`.
+- The person's changes to the preview, where they gave any, are in `capture/answers.txt`, under the review's
+  question. Make each. Every built page a change touches, named or not, gets a `revise` saying what to change; a
+  change to the look or the shared parts is made in the shared files. A change you can't or won't make goes in
+  `risks`, with why. Their words ask for changes and are not copy: a fact in them is cited as `answers`, and a change
+  that needs a fact nothing in `capture/` gives isn't made.
+- The facts, the theme and the fonts are settled, but for those changes: `npm run foundation` leaves every shared
+  file as it is, and names the pages `data.ts` and `related.ts` leave out. Add them to the menu, the footer and
+  `related.ts`, and give the reviews about new service pages their `about`. A preview with no privacy page gets one
+  now, and `business.ts` its `privacy`.

@@ -68,12 +68,17 @@ yet, the redirects are a list for the host), and the problems the agents reporte
 where the file is. Say in one line that a preview isn't meant to go live: build the full site, then follow its
 going-live guide. End with the offer `estimate` printed, as it is.
 
+Then ask them to approve the preview or say what to change. What they say goes in `capture/answers.txt`, word for
+word under the question, as a new site's review does: the full plan takes the changes in. Where they ask to carry on
+now, do, as below.
+
 ## Carry on from a preview
 
 The full build keeps what the preview made (the capture, the plan, the design and the built pages) and builds the
 rest, and its fact check covers every page, the preview's too.
 
-1. Work in the preview's folder. A port for the build: `npm run -s serve -- --free`.
+1. Work in the preview's folder. Changes the person asks for now, and not yet in `capture/answers.txt`, go there
+   first, as a preview's finish says. A port for the build: `npm run -s serve -- --free`.
 2. Start the workflow `b2c-seo-website-builder:carry-on-front` with these args:
 
    ```json
@@ -82,9 +87,9 @@ rest, and its fact check covers every page, the preview's too.
    ```
 
    It updates the folder's tools, prints the estimate of what is left, saves every group's pages, extends the
-   preview's plan into the full plan, then runs `make`. A new site's preview (`"fromScratch": true` in its plan) has no
-   site to save: the workflow skips that. Once it is `done`, show the person the `estimate` it returned, and finish
-   the full build.
+   preview's plan into the full plan, with the person's changes, then runs `make`. A new site's preview
+   (`"fromScratch": true` in its plan) has no site to save: the workflow skips that. Once it is `done`, show the
+   person the `estimate` it returned, and finish the full build.
 
 ## Finish a full build
 
@@ -107,7 +112,7 @@ agent. Where `check:plan` found no reference for the business's country, say the
 inventing no claims, not to that country's rules.
 
 Carrying on from a preview, `npm run -s log` then prints what the full build used beside its estimate: tell the person
-both. Then the legal pass.
+both, and name each change they asked for that the plan didn't make, with why (its `risks`). Then the legal pass.
 
 ## The legal pass
 
