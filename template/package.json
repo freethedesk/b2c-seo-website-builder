@@ -35,6 +35,7 @@
     "check:legal": "node scripts/check-legal.mjs",
     "log": "node scripts/run-log.mjs",
     "estimate": "node scripts/estimate.mjs",
+    "chrome": "node scripts/chrome-lock.mjs",
     "own-files": "node scripts/own-files.mjs",
     "launch-guide": "node scripts/launch-guide.mjs",
     "wordmark": "node scripts/wordmark.mjs",

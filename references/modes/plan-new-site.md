@@ -14,7 +14,7 @@ own facts.
   `owner` says.
 - **No logo:** the colours and the two faces are yours, to suit the trade. Draw the name as the logo
   (`npm run wordmark -- "<name>" --font "<heading face>" --colour <hex>`). It prints the mark's width to its height:
-  over 6:1 a mark is small in a phone header, so draw it stacked as well (`--stack`, or `--stack 2` for two words on
+  over 6:1, draw it stacked as well (`--stack`, or `--stack 2` for two words on
   the large line; it writes `wordmark-stacked.png`). Look at what you drew, and name the one that fits as
   `brand.logo`. On a dark footer it gets a light copy (another `--out`) as `footer.logo`.
 - **First, the questions.** Write the plan, then `questions.json`: only what the planned pages need that nothing the
@@ -25,4 +25,4 @@ own facts.
   the answers and the profiles beside them, not an inventory. The form is the short one, with any field the answers
   ask for.
 - `learned`: a line for each choice the competitors taught, naming which of them do it ("All three have a page for
-  each service"). The finish explains the site from these.
+  each service").

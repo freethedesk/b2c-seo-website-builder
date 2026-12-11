@@ -3,9 +3,10 @@
  * After a preview: what the full build should take, from what the preview used. Writes estimate.json and prints the
  * offer to carry on.
  *
- * The pages left (R) are the preview's stubs and the unbuilt pages of groups rebuilt whole. R is rough: a preview plans
- * no new service page it doesn't build, and stubs pages the full plan may redirect. An undecided group gets a line of
- * its own; a group left out adds nothing; a shop's feed isn't estimated yet. Each step scales from the preview's own
+ * The pages left (R) are the preview's stubs and the unbuilt pages of every group, as the full build rebuilds each one
+ * not left out. R is rough: a preview plans no new service page it doesn't build, and stubs pages the full plan may
+ * redirect. An undecided group gets a line of its own, its part of the figure; a group left out adds nothing; a shop's
+ * feed isn't estimated yet. Each step scales from the preview's own
  * figures: writing at its rate a page, the build and the fact check by fits across 24 runs. n = R + 2 pages are
  * written (the hubs and the home page are revised too); each new page kind (K: a folder of three or more pages with
  * none built) adds a custom component. A preview has no fact check, so the full build checks every page, except after
@@ -153,12 +154,12 @@ export function cost({ R, U, K, B }, figures, together = FIT.together) {
 
 const sum = (values) => Object.values(values).reduce((total, value) => total + value, 0);
 
-export function estimate({ plan, map, figures, rebuild = [], together = FIT.together }) {
+export function estimate({ plan, map, figures, together = FIT.together }) {
   const left = pagesLeft(plan, map);
   const B = Math.max(1, left.built);
   const share = figures?.measured && figures.main ? Math.min(0.6, Math.max(0.1, figures.main / figures.agents)) : FIT.share;
-  const whole = (chosen) => {
-    const groups = left.groups.filter((group) => group.decision === 'all' || chosen.includes(group.id));
+  const whole = (without = null) => {
+    const groups = left.groups.filter((group) => (group.decision === 'all' || group.decision === 'sample') && group.id !== without);
     const paths = [...left.oneOff, ...groups.flatMap((group) => group.left)];
     const R = paths.length;
     const U = groups.reduce((total, group) => total + group.unsaved, 0);
@@ -168,17 +169,17 @@ export function estimate({ plan, map, figures, rebuild = [], together = FIT.toge
     const time = sum(spent.minutes);
     return { pages: R, write: spent.n, check: spent.c, kinds: spent.K, capture: U, tokens: spent.tokens, agents, total, low: total * FIT.low, high: total * FIT.high, minutes: spent.minutes, time, timeLow: time * FIT.low, timeHigh: time * FIT.high };
   };
-  const base = whole(rebuild);
-  const options = left.groups.filter((group) => group.decision === 'sample' && !rebuild.includes(group.id));
+  const base = whole();
+  const undecided = left.groups.filter((group) => group.decision === 'sample');
   return {
     measured: Boolean(figures?.measured),
     share,
     built: left.built,
     stubs: left.stubs,
     base,
-    groups: options.map((group) => {
-      const more = whole([...rebuild, group.id]);
-      return { id: group.id, pattern: group.pattern, pages: group.pages, saved: group.saved, tokens: more.total - base.total, minutes: more.time - base.time };
+    groups: undecided.map((group) => {
+      const less = whole(group.id);
+      return { id: group.id, pattern: group.pattern, pages: group.pages, saved: group.saved, tokens: base.total - less.total, minutes: base.time - less.time };
     }),
     catalogue: left.groups.some((group) => group.decision === 'feed'),
   };
@@ -215,7 +216,7 @@ export function offer(result, { figures, map, folder: where }) {
   const took = used < 90 ? `${used} minutes` : `${Math.floor(used / 60)} hours ${used % 60} minutes`;
   const shared = figures?.together ? `; of the main session, which ${figures.together} runs shared, only this preview's share counts` : '';
   const from = result.measured ? `From what this preview used (${Math.round(figures.agents + (figures.main ?? 0))}M tokens, ${took}${shared})` : 'From typical runs';
-  const lines = [`**Next: the full site.** This preview built ${result.built} of the site's ${result.built + result.stubs} pages.`];
+  const lines = [`**Next: the full site.** This preview built ${result.built} of the site's ${result.built + base.pages} pages.`];
   if (!base.pages && !result.groups.length) {
     lines.push('Nothing is left to build: the preview is the whole site.');
     return lines.join(' ');
@@ -229,10 +230,10 @@ export function offer(result, { figures, map, folder: where }) {
   );
   const paragraphs = [lines.join(' ')];
   for (const group of result.groups) {
-    paragraphs.push(`Rebuilding the "${group.id}" group (${group.pattern}) as well (${group.pages} pages, ${group.saved} saved so far) adds about ${millions(group.tokens)} tokens and ${duration(group.minutes)}.`);
+    paragraphs.push(`Includes the "${group.id}" group (${group.pattern}, ${group.pages} pages, ${group.saved} saved so far): about ${millions(group.tokens)} tokens and ${duration(group.minutes)}.`);
   }
   if (result.catalogue) paragraphs.push("The shop's catalogue, built from its feed, is not estimated yet.");
-  if (where) paragraphs.push(`To carry on, run \`/b2c-seo-website-builder:redesign ${where}\`. A new session costs less, because everything it needs is in the folder.`);
+  if (where) paragraphs.push(`To carry on, run \`/b2c-seo-website-builder:rebuild-site ${where}\`. A new session costs less, because everything it needs is in the folder.`);
   return paragraphs.join('\n\n');
 }
 

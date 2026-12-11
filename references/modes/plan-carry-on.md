@@ -5,16 +5,17 @@ rules of your instructions. Don't start again.
 
 - Keep the brand, the built pages' entries, the jobs, `pinned` and `navServices`. Drop `preview`. Mark each page
   the preview built `"carried": true`.
-- Make each stub a full page entry, or a redirect with its reason. Read each stub's sources now: the preview read
-  less.
+- Make each stub a full page entry, or a redirect with its reason. Read each stub's sources now.
 - Plan what the preview left, by those rules: the redirects, each group's `plan` (and `redirectTo`), and any
   service the preview's gap missed.
 - Change any carried page the full site needs changed: give it `revise`, saying what to change. A hub that names
   pages without a link needs it, as do the home page's cards and picker where new pages belong, and any page that
   links a stub now redirected.
-- The jobs still point at the right entries: the inventory keeps their positions. A new entry is at the end of its
+- The jobs still point at the right entries. A new entry is at the end of its
   list and needs a job of its own.
 - `writerBatches` hold the new and revised pages only.
+- A new site's preview was reviewed: the person's changes are in `capture/answers.txt`. A page they named gets a
+  `revise` saying what to change, and a change to the look or the shared parts is made in the shared files.
 - The facts, the theme and the fonts are settled: `npm run foundation` leaves every shared file as it is, and names
   the pages `data.ts` and `related.ts` leave out. Add them to the menu, the footer and `related.ts`, and give the
   reviews about new service pages their `about`. A preview with no privacy page gets one now, and `business.ts` its

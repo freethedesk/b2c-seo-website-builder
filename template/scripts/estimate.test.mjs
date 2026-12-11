@@ -88,38 +88,42 @@ const salon = () => preview({
   tokens: [1.9, 6.1, 20.2, 12.3, 6.9, 6.1], minutes: [3.9, 11.7, 12.9, 10.2, 7.0, 7.6], saved: 63, captureSeconds: 6, previewMinutes: 58,
 });
 
-test("a builder: the blog groups left out, then both rebuilt", () => {
+/** The same preview with every group left out (`download --none`). */
+const leftOut = ({ map, ...rest }) => ({ ...rest, map: { ...map, groups: map.groups.map((group) => ({ ...group, decision: 'none' })) } });
+
+test("a builder: both blog groups rebuilt, as a full build does, and left out", () => {
   const { plan, map, figures } = builder();
   const result = estimate({ plan, map, figures });
-  assert.deepEqual([result.base.pages, result.base.write, result.base.kinds], [49, 51, 0]);
-  range(result.base.agents, 76, 78); // by hand: 77M
-  range(result.base.total, 95, 98); // 97M (70–145M)
-  range(result.base.time, 80, 95); // ~1½ h
-  const both = estimate({ plan, map, figures, rebuild: ['blog', 'blog-2'] }).base;
-  assert.deepEqual([both.pages, both.write, both.kinds, both.capture], [138, 140, 1, 79]);
-  range(both.total, 245, 255); // 250M (175–375M)
-  range(both.time, 170, 200); // ~3 h
+  assert.deepEqual([result.base.pages, result.base.write, result.base.kinds, result.base.capture], [138, 140, 1, 79]);
+  range(result.base.total, 245, 255); // by hand: 250M (175–375M)
+  range(result.base.time, 170, 200); // ~3 h
   // 20 writers: four rounds at five agents at once, two at fifteen. The tokens are the same.
-  const wide = estimate({ plan, map, figures, rebuild: ['blog', 'blog-2'], together: 15 }).base;
-  assert.equal(wide.total, both.total);
-  assert.equal(wide.minutes.write, both.minutes.write / 2);
+  const wide = estimate({ plan, map, figures, together: 15 }).base;
+  assert.equal(wide.total, result.base.total);
+  assert.equal(wide.minutes.write, result.base.minutes.write / 2);
+  const out = estimate(leftOut(builder())).base;
+  assert.deepEqual([out.pages, out.write, out.kinds], [49, 51, 0]);
+  range(out.agents, 76, 78); // by hand: 77M
+  range(out.total, 95, 98); // 97M (70–145M)
+  range(out.time, 80, 95); // ~1½ h
   assert.deepEqual(result.groups.map((group) => [group.id, group.pages, group.saved]), [['blog', 52, 5], ['blog-2', 37, 5]]);
+  for (const group of result.groups) assert.ok(group.tokens > 0 && group.tokens < result.base.total - out.total, group.id);
   const words = offer(result, { figures, map, folder: '/work/builder' });
-  assert.match(words, /This preview built 12 of the site's 71 pages\./);
-  assert.match(words, /builds the 49 pages left\. From what this preview used \(43M tokens, 56 minutes\), it should take about 70–145M tokens and 1–2¼ hours\. Most of those tokens are cached re-reads\./);
+  assert.match(words, /This preview built 12 of the site's 150 pages\./);
+  assert.match(words, /builds the 138 pages left\. From what this preview used \(43M tokens, 56 minutes\), it should take about 175–375M tokens and [^.]+ hours\. Most of those tokens are cached re-reads\./);
   assert.match(words, /keeps the capture \(from 7 December 2026\)/);
-  assert.match(words, /Rebuilding the "blog" group \(\/blog\/\*\) as well \(52 pages, 5 saved so far\) adds about \d+M tokens and/);
-  assert.match(words, /run `\/b2c-seo-website-builder:redesign \/work\/builder`\. A new session costs less/);
+  assert.match(words, /Includes the "blog" group \(\/blog\/\*, 52 pages, 5 saved so far\): about \d+M tokens and/);
+  assert.doesNotMatch(words, /as well|adds about/);
+  assert.match(words, /run `\/b2c-seo-website-builder:rebuild-site \/work\/builder`\. A new session costs less/);
   assert.ok(!/\$|dollar|cost [0-9]/i.test(words), 'no money figures');
 });
 
 test("a painter: its posts are a new kind even with both groups left out; a group's stubs are not counted twice", () => {
-  const { plan, map, figures } = painter();
-  const result = estimate({ plan, map, figures });
+  const out = estimate(leftOut(painter())).base;
   // The hand count took 10 group stubs (R 32, 81M); the preview has 14, so 28 are left and the estimate is a little lower.
-  assert.deepEqual([result.base.pages, result.base.kinds], [28, 1]);
-  range(result.base.total, 72, 82); // by hand: 81M (57–121M)
-  const both = estimate({ plan, map, figures, rebuild: ['services-area', 'services'] }).base;
+  assert.deepEqual([out.pages, out.kinds], [28, 1]);
+  range(out.total, 72, 82); // by hand: 81M (57–121M)
+  const both = estimate(painter()).base;
   assert.deepEqual([both.pages, both.kinds, both.capture], [88, 2, 50]); // 40 suburb pages and 20 room pages, none built
   range(both.total, 180, 196); // by hand: 195M (R 92)
 });
@@ -138,7 +142,7 @@ test("a preview whose plan step drafted the shared files: the full build's plan 
   // The painter again, its plan and foundation as one plan step, and no custom component.
   const now = preview({ ...painterRun, steps: NOW, tokens: [1.8, 2.7 + 3.4, 8.2, 6.9, 8.3], minutes: [4.4, 4.9 + 4.6, 5.4, 9.9, 8.0] });
   assert.deepEqual([older.figures.older, now.figures.older], [true, false]);
-  const [before, after] = [estimate(older).base, estimate(now).base];
+  const [before, after] = [estimate(leftOut(older)).base, estimate(leftOut(now)).base];
   assert.equal(after.kinds, 1);
   assert.ok(!('foundation' in after.tokens) && !('foundation' in after.minutes));
   assert.deepEqual([before.tokens.plan, after.tokens.plan, before.tokens.components, after.tokens.components].map((value) => Math.round(value * 10) / 10), [4.7, 6.1, 5, 5]);
@@ -169,14 +173,14 @@ test('a preview with no fact check: the full build checks every page, the built 
   // The painter again, as a preview runs now: no fact check.
   const now = preview({ ...painterRun, steps: OLDER.slice(0, 5), tokens: painterRun.tokens.slice(0, 5), minutes: painterRun.minutes.slice(0, 5) });
   assert.deepEqual([now.figures.measured, now.figures.checked, checked.figures.checked], [true, false, true]);
-  const [before, after] = [estimate(checked).base, estimate(now).base];
+  const [before, after] = [estimate(leftOut(checked)).base, estimate(leftOut(now)).base];
   // 28 pages left and 12 built: all 40 checked, in two parts, where after a checked preview the 30 written are.
   assert.deepEqual([before.check, after.check], [30, 40]);
   range(after.tokens['fact-check'], 13.1, 13.3); // by the fit: 2.8M a part, 0.19M a page
   range(after.minutes['fact-check'], 10.3, 10.5); // typical minutes, 8 for the 12 pages, scaled to a part of 25
   assert.equal(after.minutes.findings - before.minutes.findings, 2);
   assert.deepEqual([after.tokens.write, after.tokens.build, after.minutes.write], [before.tokens.write, before.tokens.build, before.minutes.write]);
-  const words = offer(estimate(now), { figures: now.figures, map: now.map, folder: '/x' });
+  const words = offer(estimate(leftOut(now)), { figures: now.figures, map: now.map, folder: '/x' });
   assert.match(words, /keeps the capture \(from 7 December 2026\), the plan, the design and the built pages, builds the 28 pages left, and fact-checks all 40 pages\./);
 });
 
@@ -202,7 +206,7 @@ test('nothing left to build, no usage recorded, and a catalogue from a feed', ()
   const nothing = estimate({ plan: whole, map: alone, figures });
   assert.equal(offer(nothing, { figures, map: alone, folder: '/x' }), "**Next: the full site.** This preview built 2 of the site's 2 pages. Nothing is left to build: the preview is the whole site.");
 
-  const { plan, map: builderMap } = builder();
+  const { plan, map: builderMap } = leftOut(builder());
   const typical = estimate({ plan, map: builderMap, figures: null });
   assert.equal(typical.measured, false);
   // 12M and 1.6M for each page written, and the fact check of the 10 built pages not written.
@@ -213,7 +217,7 @@ test('nothing left to build, no usage recorded, and a catalogue from a feed', ()
   shop.plan.groups[0].decision = 'feed';
   const feed = estimate(shop);
   assert.equal(feed.catalogue, true);
-  assert.deepEqual(feed.groups.map((group) => group.id), ['services'], 'a feed is not offered as a group');
+  assert.deepEqual(feed.groups.map((group) => group.id), ['services'], 'a feed has no group line');
   assert.match(offer(feed, { ...shop, folder: '/x' }), /The shop's catalogue, built from its feed, is not estimated yet\./);
 });
 

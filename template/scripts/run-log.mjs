@@ -6,7 +6,7 @@
  * transcript. Where other runs used the same main session at the same time, a run counts only its share of it
  * (settleMain). It reads only token counts and times.
  *
- *   npm run -s log -- start <kind> | <step> | wait <step> | done      (none: the last run's report)
+ *   npm run -s log -- start <kind> | <step> | wait <step> [<step>...] [--most <minutes>] | done      (none: the last run's report)
  */
 import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -85,8 +85,9 @@ export function readRun(project) {
 /** Written whole, then moved into place, so a reader never meets half a file. */
 export function writeRun(project, record) {
   const file = join(project, 'run.json');
-  writeFileSync(`${file}.tmp`, `${JSON.stringify(record, null, 1)}\n`);
-  renameSync(`${file}.tmp`, file);
+  // A file of its own: steps running at once each mark their start.
+  writeFileSync(`${file}.${process.pid}.tmp`, `${JSON.stringify(record, null, 1)}\n`);
+  renameSync(`${file}.${process.pid}.tmp`, file);
 }
 
 export function currentRun(record) {
@@ -266,12 +267,21 @@ export function mark(project, step, at = now()) {
   return current;
 }
 
-export async function waitFor(project, step, every = 5000) {
+/**
+ * Waits for one of `steps` to be marked: it ends once one is the latest mark, or is marked after the wait began. With
+ * `most` minutes, it ends then too, with `{ step: null }`. No run under way: null.
+ */
+export async function waitFor(project, steps, every = 5000, most = null) {
+  const wanted = [steps].flat();
+  const begun = currentRun(readRun(project))?.run.steps?.length ?? 0;
+  const until = most ? Date.now() + most * 60000 : null;
   for (;;) {
     const current = currentRun(readRun(project));
     if (!current) return null;
-    const last = current.run.steps?.at(-1);
-    if (last?.step === step) return last;
+    const marks = current.run.steps ?? [];
+    const found = wanted.includes(marks.at(-1)?.step) ? marks.at(-1) : marks.slice(begun).find((mark) => wanted.includes(mark.step));
+    if (found) return found;
+    if (until && Date.now() >= until) return { step: null };
     await new Promise((done) => setTimeout(done, every));
   }
 }
@@ -323,7 +333,7 @@ export function report(project) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (process.argv.includes('--help')) {
-    console.log('usage: node scripts/run-log.mjs [--project <folder>] [start <kind> | <step> | wait <step> | done]   with none, prints the last run');
+    console.log('usage: node scripts/run-log.mjs [--project <folder>] [start <kind> | <step> | wait <step> [<step>...] [--most <minutes>] | done]   with none, prints the last run');
     process.exit(0);
   }
   const args = process.argv.slice(2);
@@ -333,9 +343,12 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (!word || word === 'report') {
     console.log(report(project));
   } else if (word === 'wait' && kind) {
-    const step = kind.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    const marked = await waitFor(project, step);
-    console.log(marked ? `log: ${step} marked at ${marked.at}` : 'log: no run under way (npm run -s log -- start <kind>)');
+    const most = args.indexOf('--most');
+    const minutes = most === -1 ? null : Number(args.splice(most, 2)[1]) || null;
+    const steps = args.slice(1).map((step) => step.toLowerCase().replace(/[^a-z0-9]+/g, '-'));
+    const marked = await waitFor(project, steps, 5000, minutes);
+    if (!marked) console.log('log: no run under way (npm run -s log -- start <kind>)');
+    else console.log(marked.step ? `log: ${marked.step} marked at ${marked.at}` : `log: still waiting after ${minutes} minutes: run it again`);
   } else if (word === 'start') {
     const { number, carried } = start(project, kind ?? 'redesign');
     console.log(`log: run ${number} (${kind ?? 'redesign'}) ${carried ? 'carries on' : 'started'}`);

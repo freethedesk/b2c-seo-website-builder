@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
-import { openCommand, redirectFor, serve, serveFree } from './serve.mjs';
+import { freePort, openCommand, redirectFor, serve, serveFree } from './serve.mjs';
 
 const run = promisify(execFile);
 const here = dirname(fileURLToPath(import.meta.url));
@@ -84,5 +84,20 @@ test('with no port chosen it takes the next free one, past a server bound to 127
     server?.close();
     other.close();
     rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('--free gives a port nothing uses, passing over one in use', async () => {
+  const other = createServer();
+  await new Promise((done) => other.listen(0, done));
+  const taken = other.address().port;
+  try {
+    assert.equal(await freePort({ from: taken, to: taken + 5, pick: () => 0 }), taken + 1);
+    await assert.rejects(freePort({ from: taken, to: taken }), { message: `ports ${taken} to ${taken} are all in use` });
+    const { stdout } = await run('node', [join(here, 'serve.mjs'), '--free']);
+    const port = Number(stdout.trim());
+    assert.ok(port >= 4430 && port <= 4999, stdout);
+  } finally {
+    other.close();
   }
 });

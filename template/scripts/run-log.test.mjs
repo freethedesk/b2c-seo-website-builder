@@ -98,6 +98,19 @@ test('waiting for a mark another agent makes: it ends once that mark is the late
   assert.deepEqual(await waiting, { step: 'look', at: '2026-12-08T01:09:00.000Z' });
 });
 
+test('waiting for any of several marks: one made after the wait began counts though others follow it; --most ends it', async () => {
+  const project = mkdtempSync(join(tmpdir(), 'run-log-'));
+  start(project, 'redesign', '2026-12-08T01:00:00.000Z');
+  mark(project, 'build', '2026-12-08T01:02:00.000Z');
+  const waiting = waitFor(project, ['look', 'build-ended'], 20);
+  mark(project, 'look', '2026-12-08T01:09:00.000Z');
+  mark(project, 'fact-check', '2026-12-08T01:09:30.000Z');
+  assert.deepEqual(await waiting, { step: 'look', at: '2026-12-08T01:09:00.000Z' });
+  mark(project, 'build-ended', '2026-12-08T01:20:00.000Z');
+  assert.deepEqual(await waitFor(project, ['look', 'build-ended'], 10), { step: 'build-ended', at: '2026-12-08T01:20:00.000Z' });
+  assert.deepEqual(await waitFor(project, 'look', 10, 0.001), { step: null });
+});
+
 test("the main session: a run alone keeps the whole; runs beside it in the same session split each reply among those under way", () => {
   const said = (id, time, output) => JSON.stringify({ type: 'assistant', message: { id, usage: { output_tokens: output } }, timestamp: time });
   const at = (minute) => new Date(Date.parse('2026-12-08T01:00:00.000Z') + minute * 60000).toISOString();

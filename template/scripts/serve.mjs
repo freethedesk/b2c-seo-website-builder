@@ -13,7 +13,7 @@ import { extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const PROJECT = resolve(fileURLToPath(new URL('..', import.meta.url)));
-const USAGE = 'usage: node scripts/serve.mjs [--port 4400] [--open] [--root out] [--redirects src/content/redirects.json]   serves the build, with its redirects, until stopped';
+const USAGE = 'usage: node scripts/serve.mjs [--port 4400] [--open] [--root out] [--redirects src/content/redirects.json]   serves the build, with its redirects, until stopped\n       node scripts/serve.mjs --free   prints a free port for a step to serve on, and stops';
 const HELP = `${USAGE}
 Serves the build (npm run build first) at http://localhost:<port>/, as a static host would:
   /x/ and /x are x/index.html, or x.html where there is one; anything else is 404.html, with a 404.
@@ -22,7 +22,9 @@ Serves the build (npm run build first) at http://localhost:<port>/, as a static 
   It runs until stopped: start it in the background, on a port of your own, and stop it when done
   (pkill -f "serve.mjs --port <port>"). A port in use fails with a line saying so: pick another.
   With no --port it takes 4400, or the next free port up to 4429. --open opens the site in the default browser
-  once it answers. It prints the address and the way to stop it.`;
+  once it answers. It prints the address and the way to stop it.
+--free prints a port nothing uses, from 4430 to 4999 at random, and stops: a run picks one for the step that serves
+  its build, so runs at once don't clash.`;
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
   '.txt': 'text/plain', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
@@ -142,9 +144,33 @@ export async function serveFree({ root, redirects = [], from = 4400, tries = 30 
   throw new Error(`ports ${from} to ${from + tries - 1} are all in use: pick one with --port <n>`);
 }
 
+/**
+ * A port nothing answers on, for a run to give the step that serves its build. Picked at random from 4430 to 4999,
+ * above the ports `serve` takes for the person, so runs at once rarely pick the same one.
+ */
+export async function freePort({ from = 4430, to = 4999, pick = Math.random } = {}) {
+  const span = to - from + 1;
+  const first = Math.floor(pick() * span);
+  for (let step = 0; step < span; step += 1) {
+    const port = from + ((first + step) % span);
+    if (await answers(port)) continue;
+    const free = await new Promise((done) => {
+      const probe = createServer();
+      probe.once('error', () => done(false));
+      probe.listen(port, () => probe.close(() => done(true)));
+    });
+    if (free) return port;
+  }
+  throw new Error(`ports ${from} to ${to} are all in use`);
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (process.argv.includes('--help') || process.argv.includes('-h')) {
     console.log(HELP);
+    process.exit(0);
+  }
+  if (process.argv.includes('--free')) {
+    console.log(await freePort());
     process.exit(0);
   }
   const value = (name, fallback) => {

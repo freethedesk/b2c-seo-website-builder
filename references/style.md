@@ -19,7 +19,7 @@ inspiration, not a specification.
 - The accent (`--accent`) is decoration: markers and rules. It is never a second button colour.
 - A logo made for a dark background gets a dark header and footer.
 - A logo that suits `neither` ground in `logo.json` has a near-white part and a near-black part. Put it on a mid-tone
-  header and footer that both parts read on, and say so in `risks`: the person may have a version for one ground.
+  header and footer that both parts read on, and say so in `risks`.
 - Keep what is distinctive about the original where it still looks good (a shape, a photo style). Drop what dates it.
 
 ## Fonts
@@ -43,7 +43,7 @@ inspiration, not a specification.
 ## Custom components
 
 - Semantic tokens only. No hex values, no Tailwind sizes, no arbitrary values.
-- Compose from the library's sections so the component sits in the page's rhythm.
+- Compose from the library's sections.
 
 ## Look
 

@@ -14,8 +14,7 @@ the redirects and the groups' plans.
   too. A new page's stub may leave `from` out.
 - **Read less.** Read the home page, the pages its menu names and the inventory's list of pages. Read another
   page only to decide what it is, or whether it is built.
-- **Groups** are `{ "id", "decision" }`, the capture's decision. A group's saved pages are stubs, so a built hub can
-  link them. In a group of 60 pages or fewer the pages never saved are stubs too, named as the hub names them. A
+- **Groups** are `{ "id", "decision" }`, the capture's decision. A group's saved pages are stubs. In a group of 60 pages or fewer the pages never saved are stubs too, named as the hub names them. A
   larger group's other pages are named without a link.
 - A built page's `cards` and `picker`, the menu and `related.ts` name built pages only (the draft's do): a stub is a
   link in the text, and the footer may link one. A review's `about` may name a stub. Nothing links the original

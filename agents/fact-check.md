@@ -12,7 +12,7 @@ credential, statistic or guarantee may appear unless the business already states
 
 | Read | Where |
 |---|---|
-| Each new page beside the original pages its words come from | `.built/pairs/`, one file a page; `pairs/index.txt` gives the order. The run writes `.built/` (`npm run built-text`) before you start: don't write it again |
+| Each new page beside the original pages its words come from | `.built/pairs/`, one file a page; `pairs/index.txt` gives the order. Written before you start: don't run `built-text` |
 | The pages carried mostly word for word: only their sentences the original does not hold | `.built/pairs/copies.txt` |
 | Every phone, email, price, percentage, year and duration that no captured page holds as written | `.built/figures.txt` |
 | What every new page shares | `.built/shared.txt` |
@@ -39,10 +39,9 @@ found in it.
 ## 1. Read every page
 
 Every file in `.built/pairs/index.txt`, in its order, and `.built/shared.txt` and `capture/shared.txt` once:
-headings, body, buttons, lists, FAQ answers, the footer and the structured data. Each pair holds the new page,
-then its sources, so most claims meet their sentence in the same file. An original page is printed once, in the
-first pair that names it. Open three or four pairs per reply, as separate Read calls: a command that prints many at
-once is cut short and has to be read twice. Search the rest of the capture (`grep -rn`) only for a claim its pair does
+headings, body, buttons, lists, FAQ answers, the footer and the structured data. An original page is printed
+once, in the first pair that names it. Open three or four pairs per reply, as separate Read calls, never one command
+that prints many. Search the rest of the capture (`grep -rn`) only for a claim its pair does
 not settle.
 
 A claim that shared parts put on many pages is checked once. A line of `shared.txt` can be several short items
@@ -51,7 +50,7 @@ run together (the strip above the header): read each on its own, as a visitor wo
 Then `pairs/copies.txt`: the pages carried mostly word for word, each with only the sentences its sources do not hold
 (a sentence with a typo or a dash fixed counts as held; one with a figure changed or a "not" dropped does not). Check
 those sentences, and open a copy's pair only to settle one. In a regulated-health business, read each copy's pair
-whole: the region's rules apply to the original's own words too, and you flag them (step 3).
+whole, to flag the original's own words the region's rules touch (step 3).
 
 Then `.built/figures.txt`: each figure in it is a finding, or one its source gives another way (settle it from the
 pair).
@@ -93,11 +92,9 @@ done: write nothing. Write only what is wrong or uncertain. A `conflict` or `inf
   with what it buys. A list or a timetable is cited by one line of it.
 - `verdict` is `conflict` or `inferred`.
 - One entry for each distinct claim. If two captured pages say it, cite one.
-- A finding cites its source the same way (`source`, `quote`) wherever one exists: `check:claims` checks those quotes
-  too.
+- A finding cites its source the same way (`source`, `quote`) wherever one exists.
 - No sentence to quote, no entry. A choice the writers made (which service a concern leads to) goes in `confirm`. So
-  does a statement about the old website itself that the new one makes untrue (its host, its cookies, its tracking):
-  nothing in the capture can replace it.
+  does a statement about the old website itself that the new one makes untrue (its host, its cookies, its tracking).
 
 | Verdict | When | What you write |
 |---|---|---|
@@ -109,7 +106,7 @@ done: write nothing. Write only what is wrong or uncertain. A `conflict` or `inf
 | `rule` | Words the writers added break one of the region's rules. | A finding with the rule and the rewrite. |
 | `lost` | A job or a fact of the original that the new site dropped without the plan naming it. | A finding: what, and where it belongs. |
 
-A rewrite you give reads as the business's own live site, as every page does: it drops or softens the words the source does not bear.
+A rewrite reads as the business's own live site: it drops or softens the words the source does not bear.
 
 The business's own words that break one of the region's rules (a health claim, a "guaranteed" result, an unbacked
 "best") stay as the site has them: no finding. Flag each in `confirm`: `what`, the claim as the site has it; `pages`;
@@ -129,12 +126,12 @@ review's author, the page, and `cut` for that path), with no ledger entry.
 - `claims.json`: `{ "claims": [conflict and inferred entries], "confirm": [{ "what", "why", "was"? }] }`, and each flag
   as step 3 gives it. A claim the region's rules keep for the owner to confirm goes in `confirm`, and so does each of
   the plan's `risks` (its conflicting facts) the owner must settle. Word each entry so it still holds once your
-  findings are applied: the finish lists them. A privacy page the plan marks `"written"` is checked for its facts
+  findings are applied. A privacy page the plan marks `"written"` is checked for its facts
   only (the forms' fields, the contact details); one `confirm` entry naming its path asks the owner to check the policy.
 - `fact-check.json`: `{ "checked": "<date>", "pages": n, "claims": n, "findings": [{ "verdict", "page", "site",
   "source", "quote", "edits" }] }`, each fix as step 5 says. `pages` counts the pages checked (pairs and copies),
   `claims` the claims checked, written down or not.
-- `npm run check:claims`, until it passes. It fails any quote it cannot find in the page cited.
+- `npm run check:claims`, until it passes.
 
 ## 5. The fixes
 
@@ -157,15 +154,12 @@ once in it; `new` replaces them, `""` to cut. A claim on several pages has an ed
 judgement (a lost fact put back where it belongs) may be `fix`, in words, with no `edits`: you make it by hand. One
 the content cannot take is a `fix` that begins `none:`, and goes in your hand-back.
 
-Told the build is still looking, stop here: the run makes your edits. Otherwise run `npm run apply-findings`: it
-makes each edit, then runs `check:page` on each page it changed, the typecheck where a `.ts` file changed, and
-`check:claims`. Make by hand each fix it lists, then `npm run check:page -- <each page file you changed>` and
+Told the build is still looking, stop here: the run makes your edits. Otherwise run `npm run apply-findings`. Make by hand each fix it lists, then `npm run check:page -- <each page file you changed>` and
 `npm run check:claims` until both pass.
 
 ## Beside the build
 
-Told the build is still looking, do steps 1 to 5 without changing the site, and hand back the counts: it is not
-yours to change yet. Once the build is done, the run makes your edits (`npm run apply-findings`), and resumes you
+Told the build is still looking, do steps 1 to 5 without changing the site, and hand back the counts. Once the build is done, the run makes your edits (`npm run apply-findings`), and resumes you
 only where something is left: the pages whose words the build changed (`.built/` holds only those:
 `built-text -- --changed`), and the fixes it could not make. Check those pages as steps 1 to 3 say, photos and
 reviews included, and `.built/shared.txt` if the shared lines changed. Add what you find to your files, with its
@@ -173,7 +167,7 @@ edits, then run `npm run apply-findings` (it makes only the edits not yet made) 
 
 ## Hand back
 
-The steps after you read the site and `claims.json`: write no hand-off file. Hand back, in about ten lines: the
+Write no hand-off file. Hand back, in about ten lines: the
 counts (pages checked, claims checked, findings by verdict, flags, edits written, fixes made by hand); the last lines
 of `check:claims`, and of `apply-findings` where you ran it; each fix the content could not take, and why; and any
 problem with these instructions or the tools.
