@@ -52,6 +52,15 @@ test('the marketplace entry points at the tag on GitHub, with no version of its 
   assert.equal(repoFromRemote('git@github.com:o/r.git'), 'o/r');
 });
 
+test('this repo: the marketplace entry is pinned to the tag of plugin.json version, and only plugin.json has a version', () => {
+  const plugin = JSON.parse(readFileSync(join(root, '.claude-plugin/plugin.json'), 'utf8'));
+  const entry = JSON.parse(readFileSync(join(root, '.claude-plugin/marketplace.json'), 'utf8')).plugins.find((p) => p.name === plugin.name);
+  assert.deepEqual(entry.source, { source: 'github', repo: 'freethedesk/b2c-seo-website-builder', ref: `v${plugin.version}` });
+  assert.equal(entry.version, undefined);
+  assert.doesNotMatch(entry.description, /\bv?\d+\.\d+\.\d+\b/, 'no version history in the marketplace description');
+  assert.match(readFileSync(join(root, 'CHANGELOG.md'), 'utf8'), new RegExp(`^## \\[${plugin.version.replaceAll('.', '\\.')}\\] - \\d{4}-\\d{2}-\\d{2}$`, 'm'));
+});
+
 test('a release commits the bump, the changelog, the pin and the badge, and tags the commit', () => {
   const dir = mkdtempSync(join(tmpdir(), 'release-'));
   try {
