@@ -50,7 +50,7 @@ a demonstration, and its reviews are samples.
    documented strategies so that every page is built for both.
 3. **The fundamentals are enough.** Google wants sites that are clear and useful, and it has spent years getting better
    at telling the difference. Clear means a page for each service, in the words people search. Useful means the answer,
-   the price and the phone number are easy to find. Get that right and there's nothing left to hack.
+   the price and the phone number are easy to find.
 4. **In business, boring is better.** A small to medium-sized business doesn't need a site that wins design awards. It
    needs a professional aesthetic that conveys trust and gets out of the way. The plugin customises a generic toolbox
    of options to fit the brand, text and images of the business.
@@ -66,19 +66,14 @@ Every one of the plugin's 104 checks cites its sources, 339 links in all. Half o
 own, and the other sources include published split tests, local search research and usability studies. Each check is
 graded high, medium or low by the strength of its evidence.
 
-A grade is a label, not a promise. Many of the strongest studies were run on large sites, so the plan names the checks
-each page rests on, and you can look any choice up.
+Grades describe the evidence, not your results. The plan names the checks behind each page, so any choice can be traced
+back to its source.
 
 [Read all 104 checks](references/catalogue.json)
 
 ![Animated scene: a page is built block by block, and as each block lands a citation tag from a stack of study cards pins to it: clear labels, a call button up top, real reviews, plain service names, hours and area, and contact on every page. Six blocks, six sources pinned.](docs/readme/10-evidence.svg)
 
 ## Common questions
-
-**Will an AI website redesign rank better on Google?**
-Probably, but it can't be guaranteed. A lot goes into rankings beyond the website itself. The plugin makes the changes
-the evidence supports, each with its sources, and your Search Console figures before and after will tell you how much
-they helped.
 
 **How long does a website redesign take with Claude Code?**
 Expect a preview to take about 20 minutes and around 12M tokens, mostly cache reads. The full build depends on the size
@@ -104,6 +99,11 @@ is a Next.js project of its own, not a theme for the old platform.
 **How do I update a Claude Code plugin?**
 Turn on auto-update for its marketplace in `/plugin`, or run `/plugin marketplace update b2c-seo-website-builder`, then
 `/reload-plugins`.
+
+**Will an AI website redesign rank better on Google?**
+Probably, but it can't be guaranteed. A lot goes into rankings beyond the website itself. The plugin makes the changes
+the evidence supports, each with its sources, and your Search Console figures before and after will tell you how much
+they helped.
 
 **Who makes b2c-seo-website-builder?**
 We are [freethedesk](https://freethedesk.com.au), a web and SEO studio in Perth, Western Australia. It began as the
@@ -142,8 +142,7 @@ Then start with **Start here: it asks what you need**:
 
 ## Reference
 
-The technical detail behind the page above. **Status: early development.** Every stage exists and has been run on real
-sites, but not yet on many kinds of site: expect rough edges.
+The technical detail behind the page above.
 
 [SECURITY.md](SECURITY.md) says how to report a security problem, and what the plugin runs, fetches, installs and writes.
 
@@ -179,7 +178,7 @@ Each run makes a project folder and works through these stages in it:
 | Custom components | Only where the plan names one: builds what the library has no block for, such as a class timetable, beside the writers |
 | Write | Writes the pages from the business's own words, several writers at once |
 | Build and look | Builds the site, runs the checks, then looks at the pages on a phone and a desktop and fixes what it sees |
-| Fact check | Full build only, and it checks the preview's pages too. Starts while the build looks. Ties every claim to the original's words and makes the clear-cut fixes, leaving what the owner must confirm. A check fails any quote it cannot find |
+| Fact check | Full build only. Starts while the build looks. Ties every claim to the original's words and makes the clear-cut fixes, leaving what the owner must confirm. A check fails any quote it cannot find |
 | Hand-over | Opens the built site in your browser, then tells you what the business must confirm, the decisions the plan made, and what is not done. A preview then asks you to approve it or say what to change |
 | Legal pass (optional) | Offered at the end of a full build, and skipped unless you say yes. Works out which laws in the business's country reach its site, reads them that day from official sources, and lists concerns by number. You pick which to apply |
 
