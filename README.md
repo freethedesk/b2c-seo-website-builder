@@ -23,6 +23,8 @@ Then start it, and it asks what you need:
 
 ## See it in action
 
+![Animated scene: a camera character looks at each of a made-up plumber's old photos in turn, keeps the sharp team photo and a real job, skips the logo, a stock photo and a blurry one, and places the best as the new page's hero photo.](docs/readme/09-photos.svg)
+
 Three made-up businesses, each with a dated website of the kind the plugin is for. The before is the old site; the
 after is the plugin's redesign of it: the same business, the same facts. Each picture shows both on a desktop and a
 phone; the links open each site.
@@ -58,6 +60,8 @@ headline, a call and a quote button, and the photo left to speak for itself.
 [After](https://previews.freethedesk.com.au/rushwater-trees-and-stumps/)
 
 ## How do you install and run it?
+
+![Animated scene: /b2c-seo-website-builder:rebuild-site is typed in a terminal and asks whether there is an existing website. The answer is an address, each step (capture, photos, reviews, plan, write, build, hand-over) reports done, and a browser beside it builds the preview of a made-up plumber's home page section by section until the preview is ready.](docs/readme/05-terminal.svg)
 
 1. **Install.** One line in Claude Code (2.1.275 or later):
 
@@ -115,6 +119,8 @@ run.
 
 ## How does it decide what to change?
 
+![Animated scene: a page is built block by block, and as each block lands a citation tag from a stack of study cards pins to it: clear labels, a call button up top, real reviews, plain service names, hours and area, and contact on every page. Six blocks, six sources pinned.](docs/readme/10-evidence.svg)
+
 Every one of the plugin's 104 checks cites its sources, 339 links in all, in
 [references/catalogue.json](references/catalogue.json). Half of the checks cite a page of Google's own, and the other
 sources include published split tests (SearchPilot, Semrush), local search research (Sterling Sky, BrightLocal) and
@@ -162,6 +168,8 @@ kind of site, which is on the [roadmap](ROADMAP.md).
 Until it goes live, the site is a preview: every page is `noindex` and the enquiry form sends nothing.
 
 ## How a run works
+
+![Animated scene: six agents, photos, reviews, plan, write, build and fact-check, each fill in their part of a site wireframe in turn: the photos, the five-star reviews word for word, the site map and redirects, the pages written from the business's own words, the build at phone and desktop widths, and every claim tied back.](docs/readme/03-team.svg)
 
 Each run makes a project folder and works through these stages in it:
 
