@@ -145,6 +145,8 @@ Then start with **Start here: it asks what you need**:
 The technical detail behind the page above. **Status: early development.** Every stage exists and has been run on real
 sites, but not yet on many kinds of site: expect rough edges.
 
+[SECURITY.md](SECURITY.md) says how to report a security problem, and what the plugin runs, fetches, installs and writes.
+
 ### What you get
 
 A project folder on your computer. Nothing is published or put live. After the full build it holds:
