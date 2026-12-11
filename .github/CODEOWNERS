@@ -1,0 +1,27 @@
+# Who reviews what in b2c-seo-website-builder.
+#
+# Every pull request asks @ethanbetts63 for a review. The paths named below are
+# the ones that run code or prompts on a user's machine, or that decide what is
+# installed and what CI trusts, so they stay listed by name even if more
+# reviewers are added to the default line later.
+
+# Default: everything.
+*                     @ethanbetts63
+
+# Prompts and orchestration: what the agents are told and what they may run.
+/agents/              @ethanbetts63
+/commands/            @ethanbetts63
+/workflows/           @ethanbetts63
+/hooks/               @ethanbetts63
+
+# Code that runs on the user's machine, in the plugin and in every built project.
+/scripts/             @ethanbetts63
+/template/scripts/    @ethanbetts63
+
+# Distribution: the marketplace entry and the pinned release.
+/.claude-plugin/      @ethanbetts63
+
+# CI, repository settings and the rules agents follow in this repo.
+/.github/             @ethanbetts63
+/SECURITY.md          @ethanbetts63
+/CLAUDE.md            @ethanbetts63

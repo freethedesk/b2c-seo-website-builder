@@ -13,6 +13,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `/tmp`, removed when the look ends; the screenshots and results stay in `.look/`. Projects from an older copy get
   the fix with `--update`.
 
+### Security
+
+- The repository's CI actions are pinned to full commit SHAs, and every change to the agents, commands, workflows,
+  hook, scripts, marketplace entry and CI asks for the maintainer's review (`.github/CODEOWNERS`).
+
+### Documentation
+
+- `CONTRIBUTING.md` says how to run the plugin from a clone, run the tests and send a pull request, with a code of
+  conduct, a pull request template, and bug and feature forms. Security reports still go privately, as `SECURITY.md`
+  says.
+
 ## [0.4.0] - 2026-12-12
 
 Feature release: one command to start every build, a preview that takes your changes, and the first security work.

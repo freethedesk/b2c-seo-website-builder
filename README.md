@@ -170,6 +170,8 @@ The technical detail behind the page above.
 
 [SECURITY.md](SECURITY.md) says how to report a security problem, and what the plugin runs, fetches, installs and writes.
 
+[CONTRIBUTING.md](CONTRIBUTING.md) says how to run the plugin from a clone, run the tests and send a pull request.
+
 ### What you get
 
 A project folder on your computer. Nothing is published or put live. After the full build it holds:

@@ -1,0 +1,44 @@
+name: Bug report
+description: Something in the plugin failed or did the wrong thing
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Security problems go to SECURITY.md, not here. Use a made-up business name if you need one in an example.
+  - type: input
+    id: version
+    attributes:
+      label: Plugin version
+      description: The version in `.claude-plugin/plugin.json`, or `claude plugin list`
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: OS, Node and Claude Code versions
+      description: e.g. macOS 15, Node 22.11, Claude Code 2.1
+    validations:
+      required: true
+  - type: input
+    id: command
+    attributes:
+      label: Command and step
+      description: e.g. `/b2c-seo-website-builder:build-site`, failed at the look step
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: What happened
+      description: The error or output, copied in full
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
