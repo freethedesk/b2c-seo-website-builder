@@ -38,8 +38,8 @@ Out of scope:
 
 **Runs**
 
-- The commands you start (`rebuild-site`, `preview-rebuild-site`, `build-new-site`), which run the plugin's agents
-  and workflows in Claude Code, with the permissions you give it.
+- The commands you start, or Claude starts when you ask it to (`build-site`, `preview-build-site`), which run the
+  plugin's agents and workflows in Claude Code, with the permissions you give it.
 - Node scripts from `scripts/` and the project's own `scripts/` (copied from `template/`), through `node` and `npm run`.
 - Your installed Chrome, headless, for screenshots and checks, with a throwaway profile in the project's `.look/`.
 - A local web server for the built site, on a free port, when a run or you ask for one (`npm run serve`).

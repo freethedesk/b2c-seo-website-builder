@@ -25,7 +25,8 @@ For each agent:
 Every build ends in the `make` workflow (`b2c-seo-website-builder:make`), which builds what the finished plan lists:
 the custom components, the writers, the build and its look, and the fact check beside the look (not in a preview). A
 redesign's front (`redesign-front`) and a preview's full build (`carry-on-front`) are workflows that run make
-themselves, inline; a new site's front is the command's own steps, which start make once the plan is done.
+themselves, inline; a new site's front is the build-site command's own steps (`references/modes/new-site.md`), which
+start make once the plan is done.
 
 - **No Workflow tool** (ToolSearch doesn't find it): tell the person a build needs workflows, turned on in `/config`,
   and stop.

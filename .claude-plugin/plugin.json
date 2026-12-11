@@ -1,7 +1,7 @@
 {
   "name": "b2c-seo-website-builder",
   "version": "0.3.0",
-  "description": "Redesign any website from its URL, or build one for a business with none. Rebuilds it in React, with every SEO and UX change backed by a cited study. Not a cloner: it rebuilds the site better and cites the evidence for every change.",
+  "description": "Redesign any website for SEO from its URL, or build one for a business with none: ask Claude to redesign your site, or run build-site. Builds it in React, with every SEO and UX change backed by a cited study, and fact-checks every claim against the business's own words.",
   "license": "MIT",
   "author": {
     "name": "FreeTheDesk",
@@ -13,7 +13,8 @@
     "local-seo",
     "react",
     "nextjs",
-    "website-cloner"
+    "website-builder",
+    "small-business"
   ],
   "userConfig": {
     "agents_at_once": {

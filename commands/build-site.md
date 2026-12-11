@@ -1,26 +1,29 @@
 ---
-description: "Start here: redesign a website from its address, with a preview of its main pages first (recommended) or in one go; or build the rest of a preview from its folder. Captures the site, plans the new one, writes and builds it, and fact-checks it against the original"
-argument-hint: "[site address or preview folder] [folder] [--full]"
+description: "Redesigns a website for SEO from its address, or builds one for a business with no website: captures the site, plans a better one, writes and builds it in React, and fact-checks it. Start here for \"redesign my website\", \"rebuild example.com\", \"make my site better for SEO\" or \"I don't have a website, build me one\". Shows a preview of the main pages first (recommended), or builds the rest of a preview from its folder"
+argument-hint: "[address or preview folder] [folder] [--full]"
 ---
 
-# Redesign a site
+# Build a site
 
-You run one redesign, from a site's address to the built site. Workflows run its steps: you start them, and finish.
-The person decides where a step says so.
+You run one build, to the built site: a redesign from a site's address, or a new site for a business with none.
+Workflows run its steps: you start them, and finish. The person decides where a step says so.
+
+**Before spending anything**, unless the person typed this command with an address: confirm the address (or that it's
+a new site), and say a preview takes about 20 minutes and around 12M tokens, mostly cache reads.
 
 The site and folder: `$ARGUMENTS` (an address, then optionally a folder name and `--full`; or a preview's folder).
 
 - **A preview's folder** (its `plan.json` has `"preview": true`, or it holds `plan-preview.json`): carry on from it,
-  as "Carry on from a preview" below says.
+  as "Carry on from a preview" below says, a redesign's preview or a new site's (`"fromScratch": true`) alike.
 - **An address**: unless `--full` is given, ask one question, the preview question:
 
   > Stop and show you a preview once the structure and main pages are done? (recommended) I'll also give you an
   > updated token estimate for the full build then.
 
   Yes: a preview. No, or `--full`: the full build.
-- **Neither**: ask one question: "Do you have an existing website you want to improve?" Yes: ask for its address,
-  then the preview question. No: build a new site instead, from the first step of
-  `${CLAUDE_PLUGIN_ROOT}/commands/build-new-site.md`.
+- **Neither**: ask one question: "Do you have a website you want to improve?" Yes: ask for its address, then the
+  preview question. No: a new site. Read `${CLAUDE_PLUGIN_ROOT}/references/modes/new-site.md` and follow it from its
+  first step, `<plugin>` there being `${CLAUDE_PLUGIN_ROOT}`.
 
 ## Settings
 
@@ -88,7 +91,8 @@ rest, and its fact check covers every page, the preview's too.
    It updates the folder's tools, prints the estimate of what is left, saves every group's pages, extends the
    preview's plan into the full plan, with the person's changes, then runs `make`. A new site's preview
    (`"fromScratch": true` in its plan) has no site to save: the workflow skips that. Once it is `done`, show the
-   person the `estimate` it returned, and finish the full build.
+   person the `estimate` it returned, and finish the full build (a new site's as step 10 of
+   `${CLAUDE_PLUGIN_ROOT}/references/modes/new-site.md` says).
 
 ## Finish a full build
 

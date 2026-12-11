@@ -19,7 +19,7 @@ test('the reference every command reads, and every workflow brief, has the data 
   for (const file of ['references/run.md', ...readdirSync(join(root, 'workflows')).map((file) => `workflows/${file}`)]) {
     assert.ok(read(file).includes(RULE), `${file} lacks the data rule`);
   }
-  for (const file of readdirSync(join(root, 'commands'))) assert.match(read(`commands/${file}`), /references\/run\.md|commands\/rebuild-site\.md/, `commands/${file} never reads references/run.md`);
+  for (const file of readdirSync(join(root, 'commands'))) assert.match(read(`commands/${file}`), /references\/run\.md|commands\/build-site\.md/, `commands/${file} never reads references/run.md`);
 });
 
 test('the reviews agent has only the tools it uses, and works only in its own tab', () => {

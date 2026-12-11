@@ -233,7 +233,7 @@ export function offer(result, { figures, map, folder: where }) {
     paragraphs.push(`Includes the "${group.id}" group (${group.pattern}, ${group.pages} pages, ${group.saved} saved so far): about ${millions(group.tokens)} tokens and ${duration(group.minutes)}.`);
   }
   if (result.catalogue) paragraphs.push("The shop's catalogue, built from its feed, is not estimated yet.");
-  if (where) paragraphs.push(`To carry on, run \`/b2c-seo-website-builder:rebuild-site ${where}\`. A new session costs less, because everything it needs is in the folder.`);
+  if (where) paragraphs.push(`To carry on, run \`/b2c-seo-website-builder:build-site ${where}\`. A new session costs less, because everything it needs is in the folder.`);
   return paragraphs.join('\n\n');
 }
 

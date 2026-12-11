@@ -114,7 +114,7 @@ test("a builder: both blog groups rebuilt, as a full build does, and left out", 
   assert.match(words, /keeps the capture \(from 7 December 2026\)/);
   assert.match(words, /Includes the "blog" group \(\/blog\/\*, 52 pages, 5 saved so far\): about \d+M tokens and/);
   assert.doesNotMatch(words, /as well|adds about/);
-  assert.match(words, /run `\/b2c-seo-website-builder:rebuild-site \/work\/builder`\. A new session costs less/);
+  assert.match(words, /run `\/b2c-seo-website-builder:build-site \/work\/builder`\. A new session costs less/);
   assert.ok(!/\$|dollar|cost [0-9]/i.test(words), 'no money figures');
 });
 

@@ -1,31 +1,16 @@
----
-description: "Build a site for a business with no website to start from: a few questions, three local competitors that rank to learn from, then a preview and the full build. Every fact on it is the business's own"
-argument-hint: "[folder]"
----
-
 # A new site, with no site to start from
 
-You build a site for a business that has no website to improve. You run the scripts and the browser yourself and
-hand each agent step to its agent, up to the plan; then the `make` workflow builds it. It is the redesign in another
-order, with the business's answers and three competitors where a capture would be: read
-`${CLAUDE_PLUGIN_ROOT}/commands/rebuild-site.md` first. Where this says nothing different, do what it says.
+The build-site command's path for a business that has no website to improve. You run the scripts and the browser
+yourself and hand each agent step to its agent, up to the plan; then the `make` workflow builds it. It is the redesign
+in another order, with the business's answers and three competitors where a capture would be. Where this says nothing
+different, do what the build-site command says, its settings included. `<plugin>` is the plugin's folder, as the
+command gives it.
 
-The folder: `$ARGUMENTS`, else one named for the business.
-
-## Settings
-
-The person's settings, from `/plugin`. `user_config.<key>` anywhere in the plugin means the value here; one that
-reads unfilled takes its default.
-
-- Agents at once (`agents_at_once`): ${user_config.agents_at_once} (default 5).
-- Model and effort per step (`step_models`, `step_efforts`): "${user_config.step_models}" and
-  "${user_config.step_efforts}" (default blank).
-- Legal pass (`legal_pass`): ${user_config.legal_pass} (default offer).
-- Preview page cap (`preview_pages`): ${user_config.preview_pages} (default 10).
+The folder: the one the command was given, else one named for the business.
 
 ## Throughout
 
-- The rebuild-site command's "Throughout" holds, `references/run.md` included. The run is a new site.
+- The build-site command's "Throughout" holds, `references/run.md` included. The run is a new site.
 - **Nothing about the business goes on the site that it didn't say.** Its sources are its own: its answers, its
   Google profile, its social pages, any old site. A part about the business with nothing to fill it is left out.
   What a page says about its subject (what a service is, how it goes, what customers ask) is written freely, in
@@ -53,9 +38,10 @@ reads unfilled takes its default.
 2. **Round 1.** Ask, as few as possible: the name as customers should see it; what they do, in a line; where they
    are based, and how far they travel (or whether customers come to them); links to anywhere they are already online
    (Google Business Profile, Facebook, Instagram, an old site); competitors they know or sites they like, if any; and
-   the folder holding their logo and photos. Then the rebuild-site command's preview question.
+   the folder holding their logo and photos. Then the build-site command's preview question (a
+   preview-build-site run skips it: the answer is yes).
 
-   Start the project: `node "${CLAUDE_PLUGIN_ROOT}/scripts/new-project.mjs" --scratch <folder>`. Work in it from here
+   Start the project: `node "<plugin>/scripts/new-project.mjs" --scratch <folder>`. Work in it from here
    on, `npm run -s log -- start preview` for a preview (`start redesign` without one), and write the answers. Then `npm run own-files -- <their folder>`. Where it says
    the logo falls short, tell them exactly what it says, and carry on with what they have.
 
@@ -121,15 +107,15 @@ reads unfilled takes its default.
    It writes, builds and looks; without a preview, it fact-checks too. Once it is `done`: a preview goes on to step
    8, the full build to step 10.
 
-8. **Review.** `npm run -s log -- done`, then `npm run -s estimate -- --together ${user_config.agents_at_once}`. Open
-   the preview for the person, as the rebuild-site command's preview finish does. Tell them where it is, which pages are built,
+8. **Review.** `npm run -s log -- done`, then `npm run -s estimate -- --together <agents at once>`. Open
+   the preview for the person, as the build-site command's preview finish does. Tell them where it is, which pages are built,
    what the business has to confirm (the plan's `risks`), and how long the full build should take. Ask them to
    approve it or say what to change. What they say goes in `capture/answers.txt`.
 
-9. **Full build.** The rebuild-site command's "Carry on from a preview", up to its finish (step 10 here). The plan takes
+9. **Full build.** The build-site command's "Carry on from a preview", up to its finish (step 10 here). The plan takes
    in the person's changes, as its carry-on mode says.
 
-10. **Finish**, as the rebuild-site command's "Finish a full build", with one change: the report says why the site is built the way it is, from the plan's `learned`, each pointing at what the ranking
+10. **Finish**, as the build-site command's "Finish a full build", with one change: the report says why the site is built the way it is, from the plan's `learned`, each pointing at what the ranking
     competitors do. A site with no domain yet says so: the domain is bought first, in the business's name, and
-    `npm run -s launch-guide` run again once `business.ts` has it. Then the legal pass, as the rebuild-site command's "The
+    `npm run -s launch-guide` run again once `business.ts` has it. Then the legal pass, as the build-site command's "The
     legal pass" says.

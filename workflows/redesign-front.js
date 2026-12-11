@@ -1,7 +1,7 @@
 export const meta = {
   name: 'redesign-front',
   description: 'Runs the front of a redesign from its address, the capture to the finished plan, as agents in order, then the make workflow that builds what the plan lists',
-  whenToUse: 'Started by /b2c-seo-website-builder:rebuild-site (and /b2c-seo-website-builder:preview-rebuild-site) once it has made the project, with the project folder, the scope (preview or full) and the settings as args. Not on its own.',
+  whenToUse: 'Started by /b2c-seo-website-builder:build-site (and /b2c-seo-website-builder:preview-build-site) once it has made the project, with the project folder, the scope (preview or full) and the settings as args. Not on its own.',
   phases: [
     { title: 'Capture', detail: 'the capture, the logo, the inventory, the photo sheets and the industry, by one script agent' },
     { title: 'Photos and reviews', detail: 'the photos agent, and the reviews agent beside it unless reviews are skipped' },

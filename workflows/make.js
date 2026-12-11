@@ -1,7 +1,7 @@
 export const meta = {
   name: 'make',
   description: "Builds what a redesign's finished plan lists: the custom components, the writers, the build and its look, and the fact check beside the look",
-  whenToUse: 'Started by the redesign-front and carry-on-front workflows once their plan is done, or by /b2c-seo-website-builder:build-new-site once its plan is, with the project folder, the plan\'s figures and the settings as args. Not on its own.',
+  whenToUse: 'Started by the redesign-front and carry-on-front workflows once their plan is done, or by /b2c-seo-website-builder:build-site\'s new-site steps once their plan is, with the project folder, the plan\'s figures and the settings as args. Not on its own.',
   phases: [
     { title: 'Write', detail: "one writer for each of the plan's batches, and the components agent where the plan names custom components" },
     { title: 'Build', detail: 'the build, its checks and its look' },

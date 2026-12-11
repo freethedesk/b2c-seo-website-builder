@@ -23,11 +23,12 @@ Free and open source · [MIT licence](LICENSE) · [Sample output](https://previe
    /plugin install b2c-seo-website-builder --marketplace freethedesk/b2c-seo-website-builder
    ```
 
-2. **Start it.** Run the one command. It asks whether you have a site to improve and takes you down the right path: a
-   redesign from its address, or a new site from a few questions.
+2. **Start it.** Ask Claude: *redesign https://your-site.com*. Or run the command directly. Without an address, it
+   asks whether you have a site to improve and takes you down the right path: a redesign from its address, or a new
+   site from a few questions.
 
    ```
-   /b2c-seo-website-builder:rebuild-site
+   /b2c-seo-website-builder:build-site
    ```
 
 ## Want to click through a live before and after?
@@ -129,7 +130,7 @@ Or the marketplace first:
 Then start with **Start here: it asks what you need**:
 
 ```
-/b2c-seo-website-builder:rebuild-site
+/b2c-seo-website-builder:build-site
 ```
 
 **You need** Claude Code 2.1.275 or later, Node.js 22 or later, and Google Chrome.
@@ -205,12 +206,13 @@ machine.
 
 ### A new site, for a business with none
 
-`/b2c-seo-website-builder:build-new-site`, or `rebuild-site` answered "no" to its first question, takes five steps: a
-few questions (have your logo and photos in one folder); three local competitors that rank on Google for what you do,
-found in your own Chrome, for you to approve; the questions the planned pages need, mostly boxes to tick; a preview to
-review, if you want one (recommended); and the full build. Every fact on the site is one the business gave or has
-published (its answers, its Google profile, its social pages). The competitors shape which pages there are and what
-each covers; none of their words, claims or photos are used. With no logo, the name is drawn as a wordmark.
+Asked for in plain words (*I don't have a website, build me one*), or with `build-site` answered "no" to its first
+question, a new site takes five steps: a few questions (have your logo and photos in one folder); three local
+competitors that rank on Google for what you do, found in your own Chrome, for you to approve; the questions the
+planned pages need, mostly boxes to tick; a preview to review, if you want one (recommended); and the full build.
+Every fact on the site is one the business gave or has published (its answers, its Google profile, its social pages).
+The competitors shape which pages there are and what each covers; none of their words, claims or photos are used. With
+no logo, the name is drawn as a wordmark.
 
 ### Your Chrome
 
@@ -237,16 +239,19 @@ from the next session.
 
 ### Other commands
 
-`rebuild-site` asks what you need. If you already know, skip the questions:
+There are two. `build-site` asks what you need; asked in plain words ("redesign my website", "rebuild example.com",
+"I don't have a website, build me one"), Claude starts it too, and first confirms the address and what a preview costs.
+If you already know, skip the questions:
 
 | You want | Run |
 |---|---|
-| A preview of a site you have | `/b2c-seo-website-builder:preview-rebuild-site https://example.com` |
-| The whole site in one go, with no preview | `/b2c-seo-website-builder:rebuild-site https://example.com --full` |
-| A new site, for a business with none | `/b2c-seo-website-builder:build-new-site` |
-| The rest of a preview, from its folder | `/b2c-seo-website-builder:rebuild-site /path/to/example-com` |
+| A preview of a site you have, with no questions | `/b2c-seo-website-builder:preview-build-site https://example.com` |
+| The whole site in one go, with no preview | `/b2c-seo-website-builder:build-site https://example.com --full` |
+| A new site, for a business with none | `/b2c-seo-website-builder:build-site`, answered "no" |
+| A new site's preview, with no preview question | `/b2c-seo-website-builder:preview-build-site` |
+| The rest of a preview, from its folder | `/b2c-seo-website-builder:build-site /path/to/example-com` |
 
-Given an address alone, `rebuild-site` asks one question: stop at a preview once the structure and main pages are done?
+Given an address alone, `build-site` asks one question: stop at a preview once the structure and main pages are done?
 Yes is recommended. The full build keeps everything the preview made, and makes the changes you asked for.
 
 ### What's in this repo
@@ -254,7 +259,7 @@ Yes is recommended. The full build keeps everything the preview made, and makes 
 | Folder | Holds |
 |---|---|
 | `.claude-plugin/` | The plugin manifest and its settings |
-| `commands/` | The slash commands: `rebuild-site` (start here), `preview-rebuild-site` and `build-new-site` |
+| `commands/` | The slash commands: `build-site` (start here) and `preview-build-site` |
 | `agents/` | The specialist agents: `photos`, `reviews`, `plan`, `components`, `write`, `build`, `fact-check`, and the optional `legal` pass |
 | `workflows/` | `redesign-front` (the capture to the plan, for a preview or the full build), `carry-on-front` (a preview's full plan) and `make` (the components to the fact check, from a finished plan) |
 | `hooks/` | The hook that records each agent's token counts and times, for the estimate |

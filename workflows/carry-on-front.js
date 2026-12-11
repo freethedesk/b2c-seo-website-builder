@@ -1,7 +1,7 @@
 export const meta = {
   name: 'carry-on-front',
   description: "Runs the front of a preview's full build, the updated tools to the full plan, as agents in order, then the make workflow that builds what the plan lists",
-  whenToUse: "Started by /b2c-seo-website-builder:rebuild-site given a preview's folder, with the project folder, the plugin's folder and the settings as args. Not on its own.",
+  whenToUse: "Started by /b2c-seo-website-builder:build-site given a preview's folder, with the project folder, the plugin's folder and the settings as args. Not on its own.",
   phases: [
     { title: 'Update', detail: "the tools brought up to date, the estimate, and every group's pages saved, by one script agent" },
     { title: 'Photos', detail: 'the photos agent, where the new pages brought images' },

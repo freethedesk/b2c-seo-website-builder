@@ -5,7 +5,7 @@ What is still to do. Nothing here is a commitment.
 ## Tools
 
 - Report only: check an existing site against the catalogue and list the changes with their sources, without redesigning it.
-- Run a full build, a carry-on and `build-new-site` end to end on the workflows, and test resuming a stopped run.
+- Run a full build, a carry-on and a new site (`build-site`) end to end on the workflows, and test resuming a stopped run.
 - Reset the preview estimate's constants after three carry-ons, and estimate a shop's catalogue from its feed.
 - A start quiz for redesigns: products, the main action, booking, address, prices, photos, page groups, look, GA4.
 
