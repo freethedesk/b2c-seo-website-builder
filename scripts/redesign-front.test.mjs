@@ -17,7 +17,6 @@ const ARGS = {
   stepModels: 'write=sonnet, plan=opus, fact-check=opus',
   stepEfforts: 'plan=high',
   previewPages: 8,
-  googleReviews: 'use',
 };
 const FULL = { ...ARGS, scope: 'full' };
 const front = (args, answer, more) => run('redesign-front', args, answer, more);
@@ -120,14 +119,11 @@ test('make that cannot start stops the front, naming it', async () => {
   assert.deepEqual(result.resumeArgs.rerun, { make: 1 });
 });
 
-test('reviews skipped by the setting, or for regulated health; an unfilled setting reads them', async () => {
-  const skipped = await front({ ...ARGS, googleReviews: 'skip' });
-  assert.equal(skipped.of('reviews').length, 0);
-  assert.match(skipped.result.reviews, /the google_reviews setting is skip/);
+test('reviews skipped only for regulated health; unfilled settings take their defaults', async () => {
   const health = await front(ARGS, answers({ capture: { regulatedHealth: true, industry: 'physiotherapy' } }));
   assert.equal(health.of('reviews').length, 0);
   assert.match(health.of('plan')[0].prompt, /The industry: physiotherapy \(a regulated health profession\)\./);
-  const unfilled = await front({ ...ARGS, googleReviews: '${user_config.google_reviews}', stepModels: '${user_config.step_models}', previewPages: '' });
+  const unfilled = await front({ ...ARGS, stepModels: '${user_config.step_models}', previewPages: '' });
   assert.equal(unfilled.of('reviews').length, 1);
   assert.match(unfilled.of('plan')[0].prompt, /The preview page cap: 10\./);
   const linked = await front(ARGS, answers({ capture: { profileLink: 'https://maps.google.com/?cid=1' } }));

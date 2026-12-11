@@ -48,13 +48,6 @@
       "description": "At the end of a full build: offer it (the answer defaults to no), always run it, or never.",
       "options": ["offer", "always", "never"],
       "default": "offer"
-    },
-    "google_reviews": {
-      "type": "string",
-      "title": "Google reviews through Chrome",
-      "description": "Read the business's Google reviews in your browser: use (when a browser tool is connected) or skip.",
-      "options": ["use", "skip"],
-      "default": "use"
     }
   }
 }

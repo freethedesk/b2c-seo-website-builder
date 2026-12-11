@@ -15,5 +15,4 @@ yes, without asking it. With no address, start where it starts with neither. Its
 - Model and effort per step (`step_models`, `step_efforts`): "${user_config.step_models}" and
   "${user_config.step_efforts}" (default blank).
 - Preview page cap (`preview_pages`): ${user_config.preview_pages} (default 10).
-- Google reviews (`google_reviews`): ${user_config.google_reviews} (default use).
 - Legal pass (`legal_pass`): ${user_config.legal_pass} (default offer).

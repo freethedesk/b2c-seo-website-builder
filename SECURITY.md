@@ -49,9 +49,8 @@ Out of scope:
 **Fetches**
 
 - The site you name: its pages, images and documents. For a new site, the sites of the competitors you approve.
-- The business's Google profile and reviews, in your own Chrome through Claude in Chrome, in a tab of its own, unless
-  the Google reviews setting is `skip`. A new site's competitor searches use it too. It never signs in, posts or
-  answers a CAPTCHA.
+- The business's Google profile and reviews, in your own Chrome through Claude in Chrome, in a tab of its own, when it
+  is connected. A new site's competitor searches use it too. It never signs in, posts or answers a CAPTCHA.
 - Law sources from official sites, only in the optional legal pass.
 - npm packages from the npm registry, and the site's fonts from Google Fonts when it builds.
 

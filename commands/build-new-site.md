@@ -20,7 +20,6 @@ reads unfilled takes its default.
 - Agents at once (`agents_at_once`): ${user_config.agents_at_once} (default 5).
 - Model and effort per step (`step_models`, `step_efforts`): "${user_config.step_models}" and
   "${user_config.step_efforts}" (default blank).
-- Google reviews (`google_reviews`): ${user_config.google_reviews} (default use).
 - Legal pass (`legal_pass`): ${user_config.legal_pass} (default offer).
 - Preview page cap (`preview_pages`): ${user_config.preview_pages} (default 10).
 
@@ -79,10 +78,9 @@ reads unfilled takes its default.
      `npm run own-files -- <their folder>` again.
    - Their Google profile and social pages, in the browser: what each says, word for word. Take Chrome's lock as in
      step 3 and release it before the reviews; refused or blocked, skip these pages and the reviews, and say so.
-     Then their reviews, beside the photos agent. Skip them for regulated health. Otherwise the setting decides
-     (${user_config.google_reviews}): `skip` skips them; otherwise hand the `reviews` agent the project and the
-     profile's link. Reading them needs a browser tool: with none, skip them. Skipped, blocked by Google, or where it finds no profile, say at the end that the site has no
-     reviews.
+     Then their reviews, beside the photos agent: hand the `reviews` agent the project and the profile's link. Skip
+     them for regulated health, and with no browser tool connected. Skipped, blocked by Google, or where it finds no
+     profile, say at the end in one line that the site has no reviews, and why.
    - Photos: with a logo, look at it: it is right if it shows the business's name or mark. Record it,
      `npm run capture -- logo <file>` for its file in `capture/images/`, or `logo none` (the plan draws a wordmark).
      Then `npm run sheet -- --capture`, and hand the `photos` agent the project.

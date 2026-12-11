@@ -28,7 +28,6 @@ The site and folder: `$ARGUMENTS` (an address, then optionally a folder name and
 - Model and effort per step (`step_models`, `step_efforts`): "${user_config.step_models}" and
   "${user_config.step_efforts}" (default blank).
 - Preview page cap (`preview_pages`): ${user_config.preview_pages} (default 10).
-- Google reviews (`google_reviews`): ${user_config.google_reviews} (default use).
 - Legal pass (`legal_pass`): ${user_config.legal_pass} (default offer).
 
 ## Throughout
@@ -50,7 +49,7 @@ The site and folder: `$ARGUMENTS` (an address, then optionally a folder name and
    ```json
    { "project": "<the project folder's full path>", "address": "<the site's address>", "scope": "<preview or full>",
      "port": <the port>, "agentsAtOnce": <agents at once>, "stepModels": "<model per step>",
-     "stepEfforts": "<effort per step>", "previewPages": <preview page cap>, "googleReviews": "<use or skip>" }
+     "stepEfforts": "<effort per step>", "previewPages": <preview page cap> }
    ```
 
    It captures the site, finds the logo, the photos and the reviews, plans the new site (a preview its main pages,
@@ -104,8 +103,9 @@ rule it may break, and the safer wording. The site keeps the business's own word
 safer wording, made as the legal pass makes a change. Then: what the business has to confirm (the other `confirm`
 entries, and what the fact check left for the owner), the decisions the plan made, what was left out, and the problems
 the agents reported. Name the pages the capture could not save or found over the limit (its hand-back, in `steps`).
-Where the reviews were skipped, blocked by Google, or found no profile, say the site has no reviews. Where the
-workflow's `factCheck` has `claimsPass` or `checksPass` false, say what failed (`failing`). Then run
+Where the reviews were skipped (no browser connected, or regulated health), blocked by Google, or found no profile,
+say in one line that the site has no reviews, and why. Where the workflow's `factCheck` has `claimsPass` or
+`checksPass` false, say what failed (`failing`). Then run
 `npm run -s launch-guide` and say, in a line or two: the site stays a preview (not indexed, the form sends nothing)
 until it goes live, and `LAUNCH.md` in the project folder is its going-live guide, step by step, for them or their own
 agent. Where `check:plan` found no reference for the business's country, say there is none yet: the site was held to

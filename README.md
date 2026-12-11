@@ -235,7 +235,6 @@ from the next session.
 | Effort per step | none | `step=effort` pairs (`low`, `medium`, `high`, `xhigh`, `max`), such as `plan=high`. A step not listed runs at its usual effort |
 | Preview page cap | 10 | The most pages a preview builds. The others wait for the full build |
 | Legal pass | offer | At the end of a full build: `offer` it (the answer defaults to no), run it `always`, or `never` |
-| Google reviews through Chrome | use | `use` reads the business's Google reviews in your browser when a browser tool such as Claude in Chrome is connected, `skip` leaves them out |
 
 ### Other commands
 

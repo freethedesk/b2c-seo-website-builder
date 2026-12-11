@@ -10,7 +10,7 @@ export const meta = {
   ],
 }
 
-// args: { project, address, scope, port, agentsAtOnce, stepModels, stepEfforts, previewPages, googleReviews, rerun }.
+// args: { project, address, scope, port, agentsAtOnce, stepModels, stepEfforts, previewPages, rerun }.
 // scope: preview (the main pages saved and planned, every other page a stub) or full (every group saved, every page
 // planned). A setting left unfilled (blank, or the raw `${user_config.x}` text) takes its default. `rerun` comes only
 // from a stopped run's resumeArgs: it changes the brief of each step that stopped, so a resume runs it again.
@@ -209,7 +209,6 @@ if (!absolute || !address || !scope) {
 if (atOnce > slots) log(`agents at once is ${atOnce}; a workflow runs at most 10 at once`)
 const preview = scope === 'preview'
 const previewPages = whole(input.previewPages, 10, 1)
-const googleReviews = input.googleReviews === 'skip' ? 'skip' : 'use'
 const RUN = preview ? 'The run is a preview.' : 'The run is a full build.'
 
 const SCRIPTS = shape({
@@ -257,10 +256,7 @@ if (site.nearlyNothing) {
 
 // 2. The photos, and the reviews beside them.
 phase('Photos and reviews')
-const reviewsSkipped =
-  googleReviews === 'skip' ? 'skipped: the google_reviews setting is skip'
-  : site.regulatedHealth ? 'skipped: a regulated health business shows no reviews'
-  : null
+const reviewsSkipped = site.regulatedHealth ? 'skipped: a regulated health business shows no reviews' : null
 if (reviewsSkipped) log(`reviews ${reviewsSkipped}`)
 const reviewsLines = site.profileLink ? [`The profile's link: ${site.profileLink}`] : []
 const [photos, reviews] = await parallel([
