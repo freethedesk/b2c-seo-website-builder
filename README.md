@@ -11,7 +11,7 @@ Builds professional sites optimized for SEO and UX.
 
 [![Claude Code plugin](https://img.shields.io/badge/Claude_Code-plugin-3b5b7a?style=flat)](https://www.freethedesk.com.au/b2c-seo-website-builder)
 [![MIT licence](https://img.shields.io/badge/licence-MIT-3b5b7a?style=flat)](LICENSE)
-[![Version 0.3.0](https://img.shields.io/badge/version-0.3.0-3b5b7a?style=flat)](.claude-plugin/plugin.json)
+[![Version 0.4.0](https://img.shields.io/badge/version-0.4.0-3b5b7a?style=flat)](.claude-plugin/plugin.json)
 [![104 sourced checks](https://img.shields.io/badge/checks-104_sourced-3b5b7a?style=flat)](references/catalogue.json)
 [![Tests](https://github.com/freethedesk/b2c-seo-website-builder/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/freethedesk/b2c-seo-website-builder/actions/workflows/tests.yml)
 

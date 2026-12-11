@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-12
+
 Feature release: one command to start every build, a preview that takes your changes, and the first security work.
 The commands and two settings change names or go, so read the first section before you run it again.
 
