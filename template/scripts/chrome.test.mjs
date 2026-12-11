@@ -1,20 +1,44 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readlinkSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readlinkSync, realpathSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { hostname, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { chromePath, close, launch, runFolder, sweep } from './chrome.mjs';
+import { SOCKET_MAX, chromePath, close, connect, launch, removeRun, runFolder, sweep, tempFolder } from './chrome.mjs';
 
-test('a run folder holds the profile, and sends Chrome\'s temp files there too', () => {
+test('a run folder holds the profile, and sends Chrome\'s temp files to a short folder of its own, which removeRun() removes too', () => {
   const under = mkdtempSync(join(tmpdir(), 'look-'));
   const run = runFolder(under);
   assert.ok(run.dir.startsWith(join(under, 'chrome-')));
   assert.equal(run.profile, join(run.dir, 'profile'));
-  for (const name of ['TMPDIR', 'TMP', 'TEMP', 'MAC_CHROMIUM_TMPDIR']) assert.equal(run.env[name], join(run.dir, 'tmp'));
-  assert.ok(existsSync(join(run.dir, 'tmp')));
+  for (const name of ['TMPDIR', 'TMP', 'TEMP', 'MAC_CHROMIUM_TMPDIR']) assert.equal(run.env[name], run.tmp);
+  assert.ok(existsSync(run.tmp));
+  if (process.platform === 'win32') assert.equal(run.tmp, join(run.dir, 'tmp'));
+  else {
+    assert.match(run.tmp, /^\/tmp\/b2c-look-\w{6}$/);
+    assert.equal(readlinkSync(join(run.dir, 'tmp')), run.tmp);
+  }
+  removeRun(run.dir);
+  assert.ok(!existsSync(run.tmp) && !existsSync(run.dir));
+  rmSync(under, { recursive: true, force: true });
+});
+
+test('the temp folder goes in the first place short enough and writable; with none, a plain error names the cause', () => {
+  const under = mkdtempSync(join(tmpdir(), 'look-'));
+  const long = join(under, 'x'.repeat(SOCKET_MAX));
+  const missing = join(under, 'missing');
+  const short = mkdtempSync('/tmp/t-');
+  const made = tempFolder(join(under, 'fallback'), { places: [long, missing, short], platform: 'linux' });
+  assert.ok(made.startsWith(join(short, 'b2c-look-')), made);
+  assert.throws(() => tempFolder(join(under, 'fallback'), { places: [long, missing], platform: 'linux' }), /Chrome's socket would not fit: a socket's path may be at most \d+ characters here/);
+  // Windows has no such socket: the folder stays in the run folder.
+  assert.equal(tempFolder(join(under, 'win'), { places: [], platform: 'win32' }), join(under, 'win'));
+  // A run that cannot have one leaves no run folder behind.
+  assert.throws(() => runFolder(join(under, 'look'), { places: [long], platform: 'linux' }), /would not fit/);
+  assert.deepEqual(readdirSync(join(under, 'look')), []);
+  rmSync(short, { recursive: true, force: true });
   rmSync(under, { recursive: true, force: true });
 });
 
@@ -39,15 +63,12 @@ test('a folder left by a killed run goes; one whose Chrome still runs, or that h
   rmSync(under, { recursive: true, force: true });
 });
 
-test('Chrome runs with its profile and temp files in the folder it is given, and close() removes them', { skip: !chromePath(), timeout: 60_000 }, async () => {
+test('Chrome runs with its profile in the folder it is given, and close() removes it', { skip: !chromePath(), timeout: 60_000 }, async () => {
   const under = mkdtempSync(join(tmpdir(), 'look-'));
   const listeners = process.listenerCount('exit');
   const browser = await launch({ under });
   try {
     assert.ok(browser.profile.startsWith(under));
-    const socket = join(browser.profile, 'profile', 'SingletonSocket');
-    // Chrome's socket lives in its temp folder: inside the run folder, not the system's.
-    if (process.platform !== 'win32') assert.ok(readlinkSync(socket).startsWith(browser.profile), readlinkSync(socket));
     assert.equal(process.listenerCount('exit'), listeners + 1);
   } finally {
     await close(browser);
@@ -55,6 +76,34 @@ test('Chrome runs with its profile and temp files in the folder it is given, and
   assert.deepEqual(readdirSync(under), []);
   assert.equal(process.listenerCount('exit'), listeners);
   rmSync(under, { recursive: true, force: true });
+});
+
+test('a project in a folder too deep for a socket path: Chrome starts, its socket is in /tmp, and close() removes both', { skip: !chromePath() || process.platform === 'win32', timeout: 60_000 }, async () => {
+  const base = mkdtempSync(join(tmpdir(), 'deep-'));
+  const under = join(base, 'a-business-with-a-long-name', 'projects-of-this-year', 'its-redesign-in-a-deep-folder', 'template', '.look');
+  assert.ok(under.length > 108, `${under.length} characters`);
+  const browser = await launch({ under });
+  let tmp;
+  try {
+    const socket = join(browser.profile, 'profile', 'SingletonSocket');
+    tmp = readlinkSync(join(browser.profile, 'tmp'));
+    assert.match(tmp, /^\/tmp\/b2c-look-\w{6}$/);
+    // Chrome's socket is in the short folder, real and within the limit; its profile stays in the project.
+    const target = readlinkSync(socket);
+    assert.ok(target.startsWith(realpathSync(tmp)) || target.startsWith(tmp), target);
+    assert.ok(target.length <= SOCKET_MAX, target);
+    assert.ok(lstatSync(target).isSocket());
+    const conn = await connect(browser.wsUrl);
+    const { targetId } = await conn.send('Target.createTarget', { url: 'about:blank' });
+    assert.ok(targetId);
+    await close(browser, conn);
+  } catch (error) {
+    await close(browser);
+    throw error;
+  }
+  assert.deepEqual(readdirSync(under), []);
+  assert.ok(!existsSync(tmp), tmp);
+  rmSync(base, { recursive: true, force: true });
 });
 
 test('run on its own, it prints an expression on a page at each width, and an error as one', { skip: !chromePath(), timeout: 60_000 }, () => {

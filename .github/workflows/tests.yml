@@ -22,18 +22,13 @@ jobs:
           cache-dependency-path: template/package-lock.json
       - name: Plugin scripts
         run: node --test "scripts/*.test.mjs"
-      # Chrome keeps its temp files in template/.look/, and on Linux its socket path there must stay under 108
-      # characters, which the runner's checkout path is too long for. So the repo runs from a short copy (the
-      # template's tests read the plugin's references/ beside it).
-      - name: Copy the repo to a short path
-        run: cp -R . /tmp/repo
       - name: Install the template
-        working-directory: /tmp/repo/template
+        working-directory: template
         run: npm ci --ignore-scripts
       - name: Template tests
-        working-directory: /tmp/repo/template
+        working-directory: template
         run: npm test
       # Lint, typecheck, text scale, build, then links and photos in the built site.
       - name: Template checks
-        working-directory: /tmp/repo/template
+        working-directory: template
         run: npm run check

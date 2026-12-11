@@ -1,11 +1,12 @@
 /**
- * Headless Chrome over the DevTools protocol, with Node's own WebSocket. Each run keeps its profile and temp files in a
- * folder of its own in the project's `.look/`, never the system's temp folder, removed when Chrome closes; a folder
- * left by a killed run goes at the next run.
+ * Headless Chrome over the DevTools protocol, with Node's own WebSocket. Each run keeps its profile in a folder of its
+ * own in the project's `.look/`, removed when Chrome closes; a folder left by a killed run goes at the next run.
+ * Chrome's temp files, where it makes its socket, go in a short folder of the run's own in /tmp: a socket's path may
+ * be at most 103 characters on a Mac and 107 on Linux, too few for a project in a deep folder.
  */
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readlinkSync, rmSync, statSync } from 'node:fs';
-import { hostname } from 'node:os';
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readlinkSync, rmSync, statSync, symlinkSync } from 'node:fs';
+import { hostname, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -54,26 +55,72 @@ export function sweep(under = LOOK) {
   for (const name of readdirSync(under)) {
     const dir = join(under, name);
     if (!name.startsWith(PREFIX) || !left(dir)) continue;
-    rmSync(dir, { recursive: true, force: true });
+    removeRun(dir);
     gone.push(dir);
   }
   return gone;
 }
 
-/** `env` sends Chrome's temp files to `dir`: TMPDIR, TMP, TEMP, and MAC_CHROMIUM_TMPDIR, read by Chrome on a Mac. */
-export function runFolder(under = LOOK) {
+/** The longest socket path, less its last character for the end byte: sun_path is 104 bytes on a Mac, 108 on Linux. */
+export const SOCKET_MAX = process.platform === 'darwin' ? 103 : 107;
+/** What Chrome adds to its temp folder for its socket: "/.org.chromium.Chromium.XXXXXX/SingletonSocket", the longest. */
+export const SOCKET_TAIL = '/.org.chromium.Chromium.XXXXXX/SingletonSocket'.length;
+/** Where a run's temp folder may go, first that is writable and short enough: /tmp itself, as a Mac's own is long. */
+export const SHORT_PLACES = ['/tmp', tmpdir()];
+const SHORT_PREFIX = 'b2c-look-';
+
+/**
+ * A folder for Chrome's temp files whose socket path fits, or an error that says why none does. Windows has no such
+ * socket, so there it is `fallback`, in the run folder.
+ */
+export function tempFolder(fallback, { places = SHORT_PLACES, platform = process.platform } = {}) {
+  if (platform === 'win32') {
+    mkdirSync(fallback);
+    return fallback;
+  }
+  for (const place of places) {
+    if (!place || place.length + 1 + SHORT_PREFIX.length + 6 + SOCKET_TAIL > SOCKET_MAX) continue;
+    try {
+      return mkdtempSync(join(place, SHORT_PREFIX));
+    } catch {
+      /* Not writable here: the next place. */
+    }
+  }
+  throw new Error(
+    `Chrome's socket would not fit: a socket's path may be at most ${SOCKET_MAX} characters here, and no short temp folder could be made (tried ${places.filter(Boolean).join(', ')}). Make /tmp writable, or set TMPDIR to a short folder.`,
+  );
+}
+
+/**
+ * `env` sends Chrome's temp files to a short folder of the run's own (`tempFolder`): TMPDIR, TMP, TEMP, and
+ * MAC_CHROMIUM_TMPDIR, read by Chrome on a Mac. The run folder's `tmp` links to it, so removeRun() and sweep() find it.
+ */
+export function runFolder(under = LOOK, options = {}) {
   mkdirSync(under, { recursive: true });
   sweep(under);
   const dir = mkdtempSync(join(under, PREFIX));
-  const tmp = join(dir, 'tmp');
-  mkdirSync(tmp);
-  return { dir, profile: join(dir, 'profile'), env: { ...process.env, TMPDIR: tmp, TMP: tmp, TEMP: tmp, MAC_CHROMIUM_TMPDIR: tmp } };
+  let tmp;
+  try {
+    tmp = tempFolder(join(dir, 'tmp'), options);
+    if (tmp !== join(dir, 'tmp')) symlinkSync(tmp, join(dir, 'tmp'));
+  } catch (error) {
+    removeRun(dir);
+    throw error;
+  }
+  return { dir, tmp, profile: join(dir, 'profile'), env: { ...process.env, TMPDIR: tmp, TMP: tmp, TEMP: tmp, MAC_CHROMIUM_TMPDIR: tmp } };
 }
 
-/** Chrome may still hold a file for a moment: what is left goes at the next run's sweep. */
+/** The run folder and its temp folder. Chrome may still hold a file for a moment: what is left goes at the next sweep. */
 export function removeRun(dir) {
+  if (!dir) return;
   try {
-    if (dir) rmSync(dir, { recursive: true, force: true });
+    const link = join(dir, 'tmp');
+    if (lstatSync(link).isSymbolicLink()) rmSync(readlinkSync(link), { recursive: true, force: true });
+  } catch {
+    /* No temp folder of its own. */
+  }
+  try {
+    rmSync(dir, { recursive: true, force: true });
   } catch {
     /* Left for the next sweep. */
   }
@@ -200,7 +247,8 @@ For more than an expression, a script of your own in .look/:
   const run = await launch(); const conn = await connect(run.wsUrl);
   conn.send(method, params, sessionId) sends a DevTools command; conn.once(event, sessionId, timeout) waits for one;
   conn.on(listener) hears every event; await close(run, conn) ends Chrome and removes its folder.
-Chrome is found at CHROME, else its standard install. Each run keeps its profile in .look/ and removes it when done.`;
+Chrome is found at CHROME, else its standard install. Each run keeps its profile in .look/, its temp files in a short
+folder in /tmp, and removes both when done.`;
 
 export async function evaluate(url, expression, { widths = [1440], wait = 300 } = {}) {
   const run = await launch();

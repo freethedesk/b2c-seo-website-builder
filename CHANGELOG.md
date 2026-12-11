@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- The look step failed when the project lived in a long path. Chrome's temp files now go in a short folder in
+  `/tmp`, removed when the look ends; the screenshots and results stay in `.look/`. Projects from an older copy get
+  the fix with `--update`.
+
 ## [0.4.0] - 2026-12-12
 
 Feature release: one command to start every build, a preview that takes your changes, and the first security work.
