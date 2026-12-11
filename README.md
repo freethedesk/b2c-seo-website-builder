@@ -1,17 +1,36 @@
 # b2c-seo-website-builder
 
-**A free Claude Code plugin.** Input any website's URL or business idea and Claude Code builds an SEO and UX optimized
-website. The same business and facts, rebuilt cohesively using tested components. Every change is backed by a cited
-study.
+**Free, open source B2C website generator for Claude Code.**\
+Builds professional sites optimized for SEO and UX.
 
-Install in Claude Code:
+[Install](#how-do-you-install-and-run-it) · [See it](#want-to-click-through-a-live-before-and-after) ·
+[What it believes](#what-does-the-plugin-believe) · [How it decides](#how-does-it-decide-what-to-change) ·
+[Questions](#common-questions) · [Reference](#reference)
 
-```
-/plugin install b2c-seo-website-builder --marketplace freethedesk/b2c-seo-website-builder
-```
+[![Claude Code plugin](https://img.shields.io/badge/Claude_Code-plugin-3b5b7a?style=flat)](https://www.freethedesk.com.au/b2c-seo-website-builder)
+[![MIT licence](https://img.shields.io/badge/licence-MIT-3b5b7a?style=flat)](LICENSE)
+[![Version 0.3.0](https://img.shields.io/badge/version-0.3.0-3b5b7a?style=flat)](.claude-plugin/plugin.json)
+[![104 sourced checks](https://img.shields.io/badge/checks-104_sourced-3b5b7a?style=flat)](references/catalogue.json)
+[![Tests](https://github.com/freethedesk/b2c-seo-website-builder/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/freethedesk/b2c-seo-website-builder/actions/workflows/tests.yml)
 
-Free and open source · [MIT licence](LICENSE) · [Sample output](https://previews.freethedesk.com.au/kentia-pools/) ·
-[Plugin page](https://www.freethedesk.com.au/b2c-seo-website-builder)
+b2c-seo-website-builder is a free Claude Code plugin. Input any website's URL or business idea and Claude Code builds an
+SEO and UX optimized website. The same business and facts, rebuilt cohesively using tested components. Every change is
+backed by a cited study.
+
+It does what a good web designer and SEO would, on every page:
+
+- **Search.** A page for each service, titled and headed in the words people search, with clean addresses, a working
+  sitemap and business markup.
+- **Customers.** The call, booking or enquiry on a phone's first screen, short forms, clear buttons, prices where they
+  can be shown, and real reviews linked to their source.
+- **Phones and speed.** Pages that fit a phone, with tap targets big enough for thumbs, images that load lazily, and
+  Core Web Vitals checked.
+- **Local search.** The same name, address and phone everywhere, the service area set, and the street address on the
+  site where customers can visit.
+- **AI search.** AI crawlers allowed, facts AI tools can read correctly, and an `llms.txt`.
+- **Facts.** Every claim on the new site tied back to the business's own words by the full build's fact check.
+
+And much more. Its 8 specialist agents base their decisions on 104 checks that cite 339 sources.
 
 ## How do you install and run it?
 
@@ -23,7 +42,7 @@ Free and open source · [MIT licence](LICENSE) · [Sample output](https://previe
    /plugin install b2c-seo-website-builder --marketplace freethedesk/b2c-seo-website-builder
    ```
 
-2. **Start it.** Ask Claude: *redesign https://your-site.com*. Or run the command directly. Without an address, it
+2. **Start it.** Ask Claude: *redesign https://example.com*. Or run the command directly. Without an address, it
    asks whether you have a site to improve and takes you down the right path: a redesign from its address, or a new
    site from a few questions.
 

@@ -11,3 +11,11 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+  # The workflow's actions, kept on their major versions.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
