@@ -255,6 +255,7 @@ test('a photo shown twice on a page is found, but not a phone copy beside a desk
   const { repeatedPhotos } = await import('./check-photos.mjs');
   const page = (main) => `<header><img src="/images/logo.png"></header><main>${main}</main><footer><img src="/images/logo.png"></footer>`;
   assert.deepEqual(repeatedPhotos(page('<img src="/images/logo.png"><img src="/images/logo.png"><img src="/images/team.webp">')).twice, [], 'the logo standing in on two cards is not a repeat');
+  assert.deepEqual(repeatedPhotos(page('<ul data-badges=""><li><img src="/images/badge.webp"></li></ul><ul data-badges=""><li><img src="/images/badge.webp"></li></ul>')).twice, [], "a badge in the hero's row and a badges block's is not a repeat");
   assert.deepEqual(repeatedPhotos(page('<img class="w-full lg:hidden" src="/images/hero.webp"><div class="relative hidden lg:block"><img src="/images/hero.webp"></div><img src="/images/team.webp">')), { twice: [], same: [], alike: [], products: [] });
   assert.deepEqual(repeatedPhotos(page('<img src="/images/hero.webp"><a><img src="/images/hero.webp"></a><img src="/images/team-300.webp"><img src="/images/team.webp"><img src="/images/pool-150x150.webp"><img src="/images/pool-sq-300.webp">')), {
     twice: ['/images/hero.webp'],

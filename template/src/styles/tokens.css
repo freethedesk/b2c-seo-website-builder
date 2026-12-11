@@ -111,6 +111,8 @@
   --max-width-3xl: 48rem;
 
   --container-copy: 35rem;
+  /* A caption beside a badge: two short lines. */
+  --container-caption: 11ch;
   /* Two reading measures for long-form pages: a hero's panel, and the article column. */
   --container-measure-tight: 36rem;
   --container-measure-wide: 48rem;

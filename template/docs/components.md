@@ -72,8 +72,9 @@ and `imageFocus` (the hero photo's frame: below), `kicker`, `sections` (the body
 (a form field's starting answer, in the enquiry band's form and a `contact` block's), `enquiry` (`false` for none, or
 `{ id?, title?, text? }`). The six from `title` to `lead` are required.
 
-**A fixed page** adds `summary`, `buttons` (default true), `action` (below), `rating` (home only), `panel` (default
-true: the body beside the call panel) and `alts` (one alt per photo for the whole site). Home needs an `image` and a
+**A fixed page** adds `summary`, `buttons` (default true), `action` (below), `rating` (home only), `heroBadge` (home
+only: the badge on the hero photo, below), `panel` (default true: the body beside the call panel) and
+`alts` (one alt per photo for the whole site). Home needs an `image` and a
 `kicker`, and has no body: its content is its blocks. `heroVisual` names a `custom` component drawn in the hero in
 place of the photo.
 
@@ -104,13 +105,14 @@ which adds both, or spreads `{...outside(href)}`; one written as HTML writes the
 
 **What the library adds around the words.** The hero: the `kicker` over the h1 (a service page's is `data.ts`'s
 `services.kicker` unless it sets its own), then Call and the main button (`buttons: false` drops them; a button to the
-page it is on is left off). The body: beside the call panel on a service page, and on a fixed page unless
-`panel: false`; each of its `photos` in a grid under its h2 (an h2 with the id `photos` gathers them all). The page's
-`faqs`: under "Common questions" unless `faqsTitle` says otherwise. The closing band (id `enquiry`, unless `data.ts`
-sets another): on a service page "Ask us about" its `menuLabel`, the first letter lowered; on a fixed page `data.ts`'s
-`enquiry.title`. A `contact` block's id is `enquiry` too unless it sets one, so its page sets `enquiry: false`. A card
-in a `cards` block shows its page's title, `summary` (a fixed page with none: its whole `lead`) and hero photo; a
-related card's line is the `summary`, else the shorter first sentence of the `lead` and the `metaDescription`.
+page it is on is left off); on home, the site's badges ("Badges", below). The body: beside the call panel on a service
+page, and on a fixed page unless `panel: false`; each of its `photos` in a grid under its h2 (an h2 with the id
+`photos` gathers them all). The page's `faqs`: under "Common questions" unless `faqsTitle` says otherwise. The closing
+band (id `enquiry`, unless `data.ts` sets another): on a service page "Ask us about" its `menuLabel`, the first letter
+lowered; on a fixed page `data.ts`'s `enquiry.title`. A `contact` block's id is `enquiry` too unless it sets one, so
+its page sets `enquiry: false`. A card in a `cards` block shows its page's title, `summary` (a fixed page with none:
+its whole `lead`) and hero photo; a related card's line is the `summary`, else the shorter first sentence of the
+`lead` and the `metaDescription`.
 
 ### Blocks
 
@@ -132,13 +134,14 @@ Each has a `type`, and may have an `id` and a `band` (`page` or `muted`; not `re
 | `wishlist` | `link`, `share?` (the words of a share-by-email link) | the saved products, each with Add to cart and Remove |
 | `account` | `action` (`sign-in` or `create`), `fields` (`{ label, type, required?, autocomplete? }`), `button`, `title?`, `text?`, `forgot?`, `aside?`, `link?` | the original's sign-in or create-account form, sending nothing |
 | `people` | `people` (`{ name, role?, image?, imageAlt?, focus?, line?, bio? }`), `title?`, `lead?`, `shape?` | a card each: the photo over the name, role and `line` (one short line, 120 characters at most). The columns follow the count, so a row has no empty place: 3 or 4 across from a tablet, 5 as 3 + 2 then one row from 1280px; one or two keep about the size of a card four across. A person with no photo gets a tinted card of words as tall as the others in its row, never a stand-in face. Where anyone has a `bio` (Markdown: paragraphs and links), each photo beside the name, role and bio instead |
-| `badges` | `items` (`{ file, alt, href? }`), `label?`, `title?`, `lead?` | small logos in a row, each at its own size; `href` opens in a new tab, nofollow |
+| `badges` | `items` (`{ file, alt, href? }`), `label?`, `title?`, `lead?`, `image?`, `imageAlt?`, `shape?`, `focus?` | small logos in a row, each at its own size; `href` opens in a new tab, nofollow. With an `image`: the title, lead and logos beside the photo, framed as a split's, stacked on a phone |
 | `service-area` | `areas` (a name, or `{ name, href }`) or `groups` (`{ title, areas }`), `map?` (`true`: the business's map; or an embed address), `note?`, `title?`, `lead?` | the suburbs served, in columns, beside the map from a laptop up |
 | `custom` | `name`, `title?`, `settings?` | a custom component, by name (below) |
 
 Every block takes `after`: `hero`, or a body section's h2 id. `cards`, `photos`, `people`, `badges`,
 `service-area` and `custom` placed after a section sit inside the body's column, under that section and its
-photos, and drop their `title`, `lead`, `link`, `id` and `band`. Any other block placed there breaks the body: the
+photos, and drop their `title`, `lead`, `link`, `id` and `band`. Any other block placed there breaks the body (so
+does a `badges` block with an `image`): the
 sections before it, the block in its own band, then the sections after it (the call panel stays beside the first
 part). A contact line is `{ label, key }` for a fact of `business.ts` (`phone`, `email`, `address`, `facebook`,
 `instagram`, `youtube`, `linkedin`, `x`, `tiktok`) or `{ label, value, href? }` (`href` a `tel:`, `sms:`, `mailto:`
@@ -183,7 +186,13 @@ sender. Going live is meant to connect the business's own service (`provider`, `
 **Badges** (`footer.badges`, `enquiry.badges`: `{ label?, items: [{ file, alt, href? }] }`, `BadgeRow`): a
 membership, health funds accepted, an award, as the original shows them: small in the footer under the blurb, and in
 the enquiry band and the contact block beside the form. A page with a `badges` block of its own leaves out the
-enquiry band's. A badge file is WebP, PNG or JPEG, never SVG: the build reads each one's size and fails on an SVG.
+enquiry band's. The home hero shows one, the business's best (a licence or registration, then a trade membership, then
+an award), on a small white card with one line beside it: on a desktop over the photo's bottom edge, on a phone on the
+photo strip's bottom corner, so Call stays where it was; on the left, or the right where the photo's `imageFocus` is
+left of centre; under a `heroVisual`. `heroBadge: { file, caption }` in home.md sets it: `file` one of the site's
+badges (the footer's, the enquiry band's, a home `badges` block's; default the footer's first, else the enquiry band's),
+`caption` the business's own words for it (default its alt). `heroBadge: false` leaves it out; a site with none has no
+card. A badge file is WebP, PNG or JPEG, never SVG: the build reads each one's size and fails on an SVG.
 
 The menu, the footer, the other settings and the related block: "The shared parts", below.
 
@@ -205,7 +214,7 @@ image file. In live mode, a site not fully set ("Preview or live").
 | `siteHelpers(business, options?)` | `lib/site-helpers.ts` | `href(path)`, `asset(file)`: addresses as served; `pic(file, alt)`, `smallPic` (its 800px copy): `{ src, alt, width, height }`; `tile(file, alt, { caption?, to?, focus? })`: a `PhotoGrid` tile; `md(text)`: Markdown as html for `Prose` (`pages.tsx`); and `canonical`, `crumb`, `size`, `pageButtons`, `buttonsFor(action?)`, `ownAction`, `onDark`, `keepPhone`, `prose`, `faqItems` |
 | `SiteLayout` | `SitePages.tsx` | `site`, `fonts`, `children` |
 | `homeRoute`, `contentRoutes` | `SitePages.tsx` | `site`, `{ custom? }` |
-| `HomeHero` | `heroes.tsx` | `eyebrow`, `title`, `lead`, `buttons`, `image?`, `visual?`, `note?`, `textLink?`, `aspect` ('4/3'), `focus` ('lower') |
+| `HomeHero` | `heroes.tsx` | `eyebrow`, `title`, `lead`, `buttons`, `image?`, `visual?`, `note?`, `textLink?`, `credential?` (`{ badge, caption }`), `aspect` ('4/3'), `focus` ('lower') |
 | `InnerHero` | `heroes.tsx` | `crumbs`, `eyebrow?`, `title`, `lead?`, `buttons?`, `image?`, `shape?`, `focus?`, `children?` |
 | `Section`, `SectionHeading` | `sections.tsx` | `band` ('page'; or `muted`, `tint`, `dark`), `id?`; `title`, `lead?`, `eyebrow?`, `heading` (true) |
 | `PhotoGrid` | `blocks.tsx` | `photos`, `narrow` (false), `shape` ('4/3') |
@@ -213,10 +222,10 @@ image file. In live mode, a site not fully set ("Preview or live").
 | `ServiceCards` | `blocks.tsx` | `cards`, `columns` (4), `title` ('p'), `fallback?`, `closing?`, `shape` ('4/3') |
 | `Steps` | `blocks.tsx` | `steps`, `title` ('p') |
 | `ContactLines`, `CallPanel` | `blocks.tsx` | `items`; `title`, `line?`, `buttons`, `email?` |
-| `ContactSplit`, `MapSplit`, `SplitText` | `blocks.tsx` | the form beside the details (`details.extra` under them); the map beside a line; words beside a photo (`shape?`, `focus?`) |
+| `ContactSplit`, `MapSplit`, `SplitText` | `blocks.tsx` | the form beside the details (`details.extra` under them); the map beside a line; words beside a photo (`paragraphs?`, `shape?`, `focus?`, `children?` under the words) |
 | `People` | `blocks.tsx` | `people` (`{ name, role?, image?, focus?, line?, bio? }`, bio as html), `shape?`, `name` ('h3'), `narrow` (false): `PeopleCards` unless anyone has a bio |
 | `PeopleCards` | `blocks.tsx` | `people`, `shape` ('4/5'), `name` ('h3'), `narrow` (false: three across at most); columns by count (`PEOPLE_COLUMNS`) |
-| `BadgeRow` | `blocks.tsx` | `badges` (`{ src, alt, width, height, href? }`), `label?`, `onDark` (false), `small` (false) |
+| `BadgeRow` | `blocks.tsx` | `badges` (`{ src, alt, width, height, href? }`), `label?`, `onDark` (false), `small` (false), `tight` (false: 32px tall on a phone, as `small` from lg), `end` (false: lined up on the right), `className?` |
 | `ServiceArea` | `blocks.tsx` | `places?` or `groups?`, `map?` (`{ embed, title }`), `note?`, `group` ('h3'), `narrow` (false) |
 | `LocationList` | `blocks.tsx` | `locations` (`{ name, address, note?, phone?, hours, mapLink? }`) |
 | `CallMenu` | `CallMenu.tsx` | `lines`, `place` (`header` or `bar`): Call with a list of the header's numbers |
@@ -535,14 +544,14 @@ not where it is published.
 |---|---|
 | Anything | `npm run check` (lint, typecheck, text scale, build, links, photos) |
 | A link | `npm run check:links` fails a link or old address that goes nowhere, a link to a section (`#id`, `/services/#gas`) whose page has no such id, an id given twice on one page, and a page or a form asking for details that does not link the plan's privacy page |
-| A photo | `npm run check:photos` fails a page that shows one photo twice (a section photo repeating the hero). It lists to look at: same-named sizes; photos that look alike in a product grid (a box marked `data-area="products"`, or cards with Add to cart); one alt on different photos; one photo with different alts |
+| A photo | `npm run check:photos` fails a page that shows one photo twice (a section photo repeating the hero; a logo in a badge row is no photo). It lists to look at: same-named sizes; photos that look alike in a product grid (a box marked `data-area="products"`, or cards with Add to cart); one alt on different photos; one photo with different alts |
 | How a page looks | `npm run check:look`, then look at the pages with `serve`, `shoot` and `tiles` (below) |
 | Tokens | `npm run tokens:text-scale` |
 
 The npm scripts: `check`, `lint`, `typecheck`, `build`, `dev`, `serve`, `test`, `check:look`, `check:links`,
 `check:photos`, `check:text-scale`, `tokens:text-scale`, `check:page`, `check:plan`, `check:claims`,
 `apply-findings`, `checks`, `capture`, `inventory`, `sheet`, `shoot`, `tiles`, `assemble`, `foundation`, `brief`,
-`built-text`, `log`, `estimate`, `wordmark`, `legal:source`, `check:legal`, `docs`, `launch-guide`. Each one in `scripts/` prints its
+`built-text`, `log`, `estimate`, `chrome`, `wordmark`, `legal:source`, `check:legal`, `docs`, `launch-guide`. Each one in `scripts/` prints its
 options and rules with `npm run <name> -- --help`: that, and these docs, are the reference, not the scripts' source.
 `npm run -s docs -- "<heading>"` prints one section of these docs; with no heading, it lists them.
 
@@ -553,7 +562,7 @@ options and rules with `npm run <name> -- --help`: that, and these docs, are the
 | `npm run assemble` | writes the redirects from the plan and a page for each stub of a preview, and copies every photo and document the pages name from `capture/` into `public/` | `--force`: rewrite the stub pages changed since it wrote them |
 | `npm run check` | lint, typecheck, text scale, build, links, photos | |
 | `npm run build` | checks a live site is fully set (`scripts/live-check.mjs`), builds `out/`, then turns `.html` folders into files, drops Next's page data and writes `out/_redirects` ("Preview or live") | |
-| `npm run serve` | serves `out/` with the redirects, as a host would, until stopped, on 4400 or the next free port | `--port <n>` (that port only), `--open` (opens the default browser), `--root out`, `--redirects <file>` |
+| `npm run serve` | serves `out/` with the redirects, as a host would, until stopped, on 4400 or the next free port | `--port <n>` (that port only), `--open` (opens the default browser), `--root out`, `--redirects <file>`; `--free` prints a free port for a step to serve on, and stops |
 | `npm run launch-guide` | writes `LAUNCH.md`, this site's going-live guide ("Preview or live") | `--no-dns` (no email records lookup), `--out <file>` |
 | `npm run check:look` | every page on a 390px phone and a 1440px desktop: overflow, images, the phone's call button, contrast, headings, and tap targets on the phone; dead space warned. The full results go to `.look/look.json` | `--port <n>`: the build served there, else served there; `--only <checks>`; `--json <file>`; `--root <build>`; `--url <live site>` |
 | `npm run shoot` | a whole-page shot in headless Chrome, named by page and device in `.look/shots/`. Over 16,384 device pixels it is drawn in parts and joined; it stops at 40,000 CSS pixels | `--url <page>`, or `--list <jobs.json>`: `[{ url, out?, device?, width?, viewport?, selector?, pad?, scale?, clip?, still?, hide?, click? }]`; a url is a full address, or a site path (`/about/`) with `--port <n>`, the port the build is served on. `--out <png>`; `--device phone` (390px at 2x) or `desktop` (1440px, the default); `--width 320,1024` (under 1024 a phone); `--viewport`: the first screen only; `--selector <css>`: one element (`--pad`, `--scale`), an embed too; `--clip x,y,w,h`; `--still`: no animation; `--hide <css>`; `--click <css>`, or `--click menu`: the phone menu open, one screen |

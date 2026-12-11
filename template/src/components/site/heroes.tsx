@@ -3,6 +3,7 @@ import Link from '@/components/common/Link';
 import type { ReactNode } from 'react';
 
 import { Breadcrumbs, type BreadcrumbItem } from '@/components/layout/Breadcrumbs';
+import { BadgeRow, type Badge } from '@/components/site/blocks';
 import { Kicker } from '@/components/site/Kicker';
 import { ButtonRow, type ButtonLink } from '@/components/site/sections';
 import { ASPECT, focusStyle, isLandscape, phoneShape, type Focus, type Shape } from '@/lib/photo-shape';
@@ -15,9 +16,33 @@ function isSmall(image: Picture): boolean {
   return Math.max(image.width, image.height) < 640;
 }
 
+/** The home hero's credential: one of the business's badges and its own words for it. */
+export interface HeroBadge {
+  badge: Badge;
+  caption: string;
+}
+
+/** The side the badge card keeps to: away from the photo's focus, so it never sits on the subject. */
+function cardSide(focus: Focus): 'left' | 'right' {
+  const x = focus === 'left' ? 0 : focus === 'right' ? 100 : focus.includes('%') ? parseFloat(focus) : 50;
+  return x < 50 ? 'right' : 'left';
+}
+
+/** A small white card: the badge on its plate and its caption beside it; smaller on a phone, where it sits on the photo. */
+function CredentialCard({ credential, className }: { credential: HeroBadge; className?: string }) {
+  return (
+    <div className={cn('flex w-fit items-center gap-3xs rounded-lg border border-border-default bg-surface-page p-2xs shadow-m lg:gap-s lg:p-s', className)}>
+      <BadgeRow badges={[credential.badge]} tight className="shrink-0" />
+      <p className="m-0 max-w-caption text-body-sm leading-snug font-strong text-text-primary">{credential.caption}</p>
+    </div>
+  );
+}
+
 /**
  * On a phone, a 2:1 strip of the photo, then the kicker, h1, buttons and lead, so the first screen says what the
  * business does, where, and how to call. `visual` takes the photo's place with a component of the site's own.
+ * `credential`: a card with one badge and its caption, over the photo's bottom edge on a desktop and on the strip's
+ * bottom corner on a phone, on the side away from `focus`; under the `visual` where there is one.
  */
 export function HomeHero({
   eyebrow,
@@ -28,6 +53,7 @@ export function HomeHero({
   visual,
   note,
   textLink,
+  credential,
   aspect = '4/3',
   focus = 'lower',
 }: {
@@ -39,24 +65,30 @@ export function HomeHero({
   visual?: ReactNode;
   note?: { text: string; href?: string; stars?: boolean };
   textLink?: { href: string; label: string };
+  /** The business's best badge (a licence, a membership, an award) and its own words for it. */
+  credential?: HeroBadge;
   aspect?: Shape;
   /** Which part of the photo the phone's strip and the frame keep. Default: a little below the middle. */
   focus?: Focus;
 }) {
   const small = !!image && isSmall(image);
+  const side = cardSide(focus);
   return (
     <section data-area="hero" className={cn('hero-bg bg-surface-muted', visual && 'overflow-hidden')}>
       {image && !visual && !small && (
-        <Image
-          src={image.src}
-          alt={image.alt}
-          width={image.width}
-          height={image.height}
-          priority
-          sizes="100vw"
-          style={focusStyle(focus)}
-          className="aspect-[2/1] w-full object-cover sm:aspect-[5/2] lg:hidden"
-        />
+        <div className="relative lg:hidden">
+          <Image
+            src={image.src}
+            alt={image.alt}
+            width={image.width}
+            height={image.height}
+            priority
+            sizes="100vw"
+            style={focusStyle(focus)}
+            className="aspect-[2/1] w-full object-cover sm:aspect-[5/2]"
+          />
+          {credential && <CredentialCard credential={credential} className={cn('absolute bottom-xs', side === 'left' ? 'left-xs' : 'right-xs')} />}
+        </div>
       )}
       <div
         className={cn(
@@ -104,32 +136,43 @@ export function HomeHero({
             </p>
           )}
         </div>
-        {visual && <div className="min-w-0">{visual}</div>}
-        {image && !visual && (
-        <div className={cn('relative', small ? 'justify-self-center lg:justify-self-end' : 'hidden lg:block')}>
-          <div aria-hidden="true" className="absolute -top-m -right-m h-2/5 w-2/5 rounded-lg bg-accent" />
-          {small ? (
-            <Image
-              src={image.src}
-              alt={image.alt}
-              width={image.width}
-              height={image.height}
-              priority
-              sizes={`${image.width}px`}
-              className="relative h-auto w-auto max-w-full rounded-lg shadow-l"
-            />
-          ) : (
-            <Image
-              src={image.src}
-              alt={image.alt}
-              width={image.width}
-              height={image.height}
-              sizes="55vw"
-              style={focusStyle(focus)}
-              className={cn('relative w-full rounded-lg object-cover shadow-l', ASPECT.base[aspect])}
-            />
-          )}
-        </div>
+        {(visual || image) && (
+          <div className={cn('min-w-0', visual ? undefined : small ? 'justify-self-center lg:justify-self-end' : 'hidden lg:block')}>
+            {visual}
+            {visual && credential && <CredentialCard credential={credential} className="mt-l" />}
+            {image && !visual && (
+              <div className="relative">
+                <div aria-hidden="true" className="absolute -top-m -right-m h-2/5 w-2/5 rounded-lg bg-accent" />
+                {small ? (
+                  <Image
+                    src={image.src}
+                    alt={image.alt}
+                    width={image.width}
+                    height={image.height}
+                    priority
+                    sizes={`${image.width}px`}
+                    className="relative h-auto w-auto max-w-full rounded-lg shadow-l"
+                  />
+                ) : (
+                  <Image
+                    src={image.src}
+                    alt={image.alt}
+                    width={image.width}
+                    height={image.height}
+                    sizes="55vw"
+                    style={focusStyle(focus)}
+                    className={cn('relative w-full rounded-lg object-cover shadow-l', ASPECT.base[aspect])}
+                  />
+                )}
+                {credential && (
+                  <CredentialCard
+                    credential={credential}
+                    className={cn('absolute bottom-0 z-10 translate-y-1/2', side === 'left' ? (small ? 'left-s' : '-left-xl') : small ? 'right-s' : '-right-m')}
+                  />
+                )}
+              </div>
+            )}
+          </div>
         )}
       </div>
     </section>

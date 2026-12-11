@@ -459,21 +459,26 @@ export function MapSplit({ title, text, embed, link, mapTitle }: { title: string
   );
 }
 
-/** A landscape photo keeps its own shape; any other is 4:5 beside the words, 3:2 on a phone, unless `shape` says. */
+/**
+ * A landscape photo keeps its own shape; any other is 4:5 beside the words, 3:2 on a phone, unless `shape` says.
+ * `children` go under the words (a badges block's logos).
+ */
 export function SplitText({
   heading,
-  paragraphs,
+  paragraphs = [],
   link,
   image,
   shape,
   focus,
+  children,
 }: {
   heading: ReactNode;
-  paragraphs: string[];
+  paragraphs?: string[];
   link?: TileLink;
   image: Picture;
   shape?: Shape;
   focus?: Focus;
+  children?: ReactNode;
 }) {
   const frame: Shape = shape ?? (isLandscape(image) ? 'own' : '4/5');
   const tall = frame !== 'own' && ratioOf(frame) < 1;
@@ -481,13 +486,16 @@ export function SplitText({
     <div className="grid items-center gap-xl md:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] md:gap-2xl">
       <div className="max-w-measure-wide">
         {heading}
-        <div className="grid gap-m text-lead text-text-secondary">
-          {paragraphs.map((p) => (
-            <p key={p} className="m-0">
-              {p}
-            </p>
-          ))}
-        </div>
+        {paragraphs.length > 0 && (
+          <div className="grid gap-m text-lead text-text-secondary">
+            {paragraphs.map((p) => (
+              <p key={p} className="m-0">
+                {p}
+              </p>
+            ))}
+          </div>
+        )}
+        {children && <div className={cn(paragraphs.length > 0 && 'mt-l')}>{children}</div>}
         {link && (
           <p className="mt-l mb-0">
             <MoreLink href={link.href} label={link.label} />
@@ -628,13 +636,33 @@ export interface Badge extends Picture {
   href?: string;
 }
 
-/** Each drawn at its own size, never larger, at most 80px tall, on a light plate so it shows on any band. */
-export function BadgeRow({ badges, label, onDark = false, small = false }: { badges: Badge[]; label?: string; onDark?: boolean; small?: boolean }) {
+/**
+ * Each drawn at its own size, never larger, at most 80px tall (48px `small`; `tight`: 32px on a phone on a slimmer
+ * plate, as `small` from lg), on a light plate so it shows on any band.
+ * `end`: the row lines up on the right. The list is marked `data-badges`: npm run check:photos counts no logo in it.
+ */
+export function BadgeRow({
+  badges,
+  label,
+  onDark = false,
+  small = false,
+  tight = false,
+  end = false,
+  className,
+}: {
+  badges: Badge[];
+  label?: string;
+  onDark?: boolean;
+  small?: boolean;
+  tight?: boolean;
+  end?: boolean;
+  className?: string;
+}) {
   if (!badges.length) return null;
   return (
-    <div className="grid gap-s">
+    <div className={cn('grid gap-s', className)}>
       {label && <p className={cn('m-0 text-label font-strong tracking-label uppercase', onDark ? 'text-text-on-dark-muted' : 'text-text-muted')}>{label}</p>}
-      <ul className={cn('m-0 flex list-none flex-wrap items-center p-0', small ? 'gap-xs' : 'gap-s')}>
+      <ul data-badges="" className={cn('m-0 flex list-none flex-wrap items-center p-0', small || tight ? 'gap-xs' : 'gap-s', end && 'justify-end')}>
         {badges.map((badge) => {
           const logo = (
             <Image
@@ -644,10 +672,10 @@ export function BadgeRow({ badges, label, onDark = false, small = false }: { bad
               height={badge.height}
               sizes={`${badge.width}px`}
               loading="lazy"
-              className={cn('block h-auto w-auto max-w-full', small ? 'max-h-12' : 'max-h-20')}
+              className={cn('block h-auto w-auto max-w-full', tight ? 'max-h-8 lg:max-h-12' : small ? 'max-h-12' : 'max-h-20')}
             />
           );
-          const plate = cn('flex items-center rounded-md bg-surface-page', small ? 'p-2xs' : 'p-xs', !onDark && 'border border-border-default');
+          const plate = cn('flex items-center rounded-md bg-surface-page', tight ? 'p-3xs lg:p-2xs' : small ? 'p-2xs' : 'p-xs', !onDark && 'border border-border-default');
           return (
             <li key={badge.src} className="max-w-full">
               {badge.href ? (

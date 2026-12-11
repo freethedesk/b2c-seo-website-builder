@@ -56,7 +56,7 @@ export function FaqBand({
                   +
                 </span>
               </summary>
-              <p className="mt-0 mb-ml max-w-measure-wide text-body text-text-secondary">{renderFaqAnswer(item)}</p>
+              <p className="mt-0 pb-ml max-w-measure-wide text-body text-text-secondary">{renderFaqAnswer(item)}</p>
             </details>
           ))}
         </div>

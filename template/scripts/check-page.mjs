@@ -76,6 +76,7 @@ export function checkPage({ file, raw, schemas, plan, fileExists, links = null }
     if (block.type === 'split') photos.push([block.image, block.imageAlt]);
     if (block.type === 'people') for (const person of block.people) if (person.image) photos.push([person.image, person.imageAlt]);
     if (block.type === 'badges') for (const badge of block.items) photos.push([badge.file, badge.alt]);
+    if (block.type === 'badges' && block.image) photos.push([block.image, block.imageAlt]);
     if (block.type === 'photos') for (const photo of block.photos) photos.push(typeof photo === 'string' ? [photo, d.alts?.[photo]] : [photo.file, photo.alt ?? d.alts?.[photo.file]]);
   }
   const named = new Set(photos.map(([name]) => name));

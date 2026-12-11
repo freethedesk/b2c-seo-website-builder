@@ -47,6 +47,13 @@ test('a person on a card has a name, maybe a role, a photo and one short line; a
   assert.deepEqual(people([{ name: 'Sam', image: '/images/drain.webp' }]), ['frontmatter "blocks.0.people.0": a person with a photo has an imageAlt']);
 });
 
+test('a badges block may stand beside a photo, which has an alt and is there', () => {
+  const badges = (more) => check('/x/src/content/services/drains.md', service({ blocks: [{ type: 'badges', title: 'Licensed', items: [{ file: '/images/drain.webp', alt: 'A member' }], ...more }] }));
+  assert.deepEqual(badges({ image: '/images/drain.webp', imageAlt: 'A drain being cleared', shape: '4/5', focus: 'upper' }), []);
+  assert.deepEqual(badges({ image: '/images/drain.webp' }), ['frontmatter "blocks.0": a badges block with a photo has an imageAlt']);
+  assert.deepEqual(badges({ image: '/images/van.webp', imageAlt: 'The van' }), ['/images/van.webp: no such file in public/ or the capture']);
+});
+
 test('each kind of slip is named', () => {
   assert.deepEqual(check('/x/src/content/services/drains.md', service({ colour: 'blue', order: 'first' })), [
     'frontmatter "order": Invalid input: expected number, received string',

@@ -37,7 +37,7 @@ import {
   type PageCard,
   type PersonCard,
 } from '@/components/site/blocks';
-import { HomeHero, InnerHero } from '@/components/site/heroes';
+import { HomeHero, InnerHero, type HeroBadge } from '@/components/site/heroes';
 import { ArticleLayout, Prose } from '@/components/site/pages';
 import { Section, SectionHeading, type Band } from '@/components/site/sections';
 import { AccountForm, CartView, WishListView, type Reach } from '@/components/site/ShopLists';
@@ -250,8 +250,12 @@ function MoreFrom({ site, link }: { site: Site; link?: { label: string; href: st
   );
 }
 
-/** Blocks drawn inside the body's column when placed `after` one of its sections. Any other placed there breaks the body. */
+/**
+ * Blocks drawn inside the body's column when placed `after` one of its sections. Any other placed there breaks the
+ * body, as does a badges block with a photo.
+ */
 const IN_BODY = new Set<Block['type']>(['cards', 'photos', 'custom', 'people', 'badges', 'service-area']);
+const inBody = (b: Block) => IN_BODY.has(b.type) && !(b.type === 'badges' && b.image);
 
 function personCards(site: Site, block: Extract<Block, { type: 'people' }>): PersonCard[] {
   return block.people.map((p) => ({
@@ -355,7 +359,7 @@ function Body({
     <>
       {parts.map((part, i) => {
         const mine = gallery ? (part.id === 'photos' ? photos : []) : photos.filter((ph) => ph.section === part.id && part.id);
-        const blocks = entry.data.blocks.filter((b) => b.after && b.after === part.id && IN_BODY.has(b.type));
+        const blocks = entry.data.blocks.filter((b) => b.after && b.after === part.id && inBody(b));
         return (
           <div key={part.id || i} className={cn(i > 0 && 'mt-2xl')}>
             <div className={cn(measure && 'max-w-measure-wide')}>
@@ -526,13 +530,24 @@ function BandBlock({ site, entry, block, band, custom }: { site: Site; entry: Co
           <People people={personCards(site, block)} shape={block.shape} name={block.title ? 'h3' : 'h2'} />
         </Section>
       );
-    case 'badges':
+    case 'badges': {
+      const heading = block.title && <SectionHeading title={block.title} lead={block.lead} />;
+      const row = <BadgeRow badges={badgeList(site, block.items)} label={block.label} />;
       return (
         <Section id={block.id} band={band}>
-          {block.title && <SectionHeading title={block.title} lead={block.lead} />}
-          <BadgeRow badges={badgeList(site, block.items)} label={block.label} />
+          {block.image ? (
+            <SplitText heading={heading} image={helpers.smallPic(block.image, block.imageAlt ?? '')} shape={block.shape} focus={block.focus}>
+              {row}
+            </SplitText>
+          ) : (
+            <>
+              {heading}
+              {row}
+            </>
+          )}
         </Section>
       );
+    }
     case 'service-area':
       return (
         <Section id={block.id} band={band}>
@@ -543,6 +558,23 @@ function BandBlock({ site, entry, block, band, custom }: { site: Site; entry: Co
     case 'custom':
       return <Custom site={site} entry={entry} block={block} place="band" band={band} custom={custom} />;
   }
+}
+
+/**
+ * The home hero's one badge: the one `heroBadge.file` names among the site's (the footer's, the enquiry band's, the
+ * home page's badges blocks'), else the footer's first, else the enquiry band's; captioned in `heroBadge.caption`, else
+ * its alt. None: no card.
+ */
+function heroBadge(site: Site, entry: ContentEntry): HeroBadge | undefined {
+  const pick = entry.kind === 'page' ? entry.data.heroBadge : false;
+  if (pick === false) return undefined;
+  const { settings } = site;
+  const own = entry.data.blocks.flatMap((b) => (b.type === 'badges' ? b.items : []));
+  const items = [...(settings.footer.badges?.items ?? []), ...(settings.enquiry.badges?.items ?? []), ...own];
+  const item = pick.file ? items.find((b) => b.file === pick.file) : items[0];
+  if (pick.file && !item) throw new Error(`${site.slug}: home's heroBadge names ${pick.file}, none of the site's badges (footer, enquiry band, home's badges blocks)`);
+  if (!item) return undefined;
+  return { badge: badgeList(site, [item])[0], caption: pick.caption ?? item.alt };
 }
 
 /** The page has a badges block of its own: the enquiry band's logos are not drawn twice. */
@@ -600,6 +632,7 @@ function PageView({ site, entry, custom }: { site: Site; entry: ContentEntry; cu
         focus={d.imageFocus}
         visual={visual}
         note={reviews?.rating ? { text: `${reviews.rating.toFixed(1)} on Google`, href: reviews.url, stars: true } : undefined}
+        credential={heroBadge(site, entry)}
       />
     );
   } else {
@@ -619,7 +652,7 @@ function PageView({ site, entry, custom }: { site: Site; entry: ContentEntry; cu
     const panel = entry.kind === 'service' || entry.data.panel;
     const gallery = parts.some((p) => p.id === 'photos');
     // A run of sections ends after one with a band-level block placed after it: the band, then the body goes on.
-    const breaks = (id: string) => d.blocks.filter((b) => inSection(b) && b.after === id && !IN_BODY.has(b.type));
+    const breaks = (id: string) => d.blocks.filter((b) => inSection(b) && b.after === id && !inBody(b));
     let run: typeof parts = [];
     let first = true;
     const flush = () => {

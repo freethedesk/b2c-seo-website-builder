@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -15,7 +15,7 @@ const root = mkdtempSync(join(tmpdir(), 'page-action-'));
 process.chdir(root);
 const jiti = createJiti(import.meta.url, { alias: { '@': src }, jsx: { runtime: 'automatic' } });
 const { defineSite } = await jiti.import(`${src}/lib/site-content.ts`);
-const { contentRoutes } = await jiti.import(`${src}/components/site/SitePages.tsx`);
+const { contentRoutes, homeRoute } = await jiti.import(`${src}/components/site/SitePages.tsx`);
 const { BUTTON } = await jiti.import(`${src}/components/site/buttons.ts`);
 const example = await jiti.import(`${src}/content/business.ts`);
 
@@ -24,7 +24,7 @@ const business = { ...example.business, reviews: undefined, phones: undefined, b
 const settings = { nav: [], footer: { blurb: '', columns: [] }, services: { kicker: '' }, panel: { title: 'Talk to us' }, enquiry: { title: 'Ask us', text: 'Ask anything.' } };
 const STORE = 'https://shop.example.com/store?ref=site';
 
-function site(pages) {
+function site(pages, more = {}) {
   rmSync(join(root, 'src'), { recursive: true, force: true });
   mkdirSync(join(root, 'src/content/pages'), { recursive: true });
   for (const [path, extra] of Object.entries({ '/': { image: '/images/home.webp', imageAlt: 'The salon', kicker: 'Skin care' }, ...pages })) {
@@ -33,7 +33,7 @@ function site(pages) {
     const yaml = Object.entries(front).filter(([, value]) => value !== undefined).map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join('\n');
     writeFileSync(join(root, 'src/content/pages', `${name}.md`), `---\n${yaml}\n---\n${path === '/' ? '' : '<h2 id="what">What we stock</h2>\n\nWords.\n'}`);
   }
-  return defineSite({ business, settings, related: { topics: {} } });
+  return defineSite({ business, settings: { ...settings, ...more }, related: { topics: {} } });
 }
 
 async function buttons(made, path) {
@@ -84,4 +84,36 @@ test("a page's formDefaults fill the contact block's form as they fill the enqui
   const chosen = $('select[name="job"]').map((_, el) => $(el).find('option[selected]').text()).get();
   assert.ok(form.fields.some((field) => field.name === 'job'), 'the example form has a job field');
   assert.deepEqual(chosen, ['Gas fitting', 'Gas fitting']);
+});
+
+test("the home hero shows one badge on a card: the one heroBadge names, else the footer's first, captioned", async () => {
+  // The home page draws its photo and the badge at their true sizes, so the files are there.
+  mkdirSync(join(root, 'public/images'), { recursive: true });
+  for (const file of ['hero.png', 'badge-member.png', 'badge-award.png']) cpSync(fileURLToPath(new URL(`../public/images/${file}`, import.meta.url)), join(root, 'public/images', file));
+  const member = { file: '/images/badge-member.png', alt: 'Trade group member', href: 'https://www.example.com/group' };
+  const award = { file: '/images/badge-award.png', alt: 'Safety award' };
+  const home = (extra = {}) => ({ '/': { image: '/images/hero.png', imageAlt: 'The salon', kicker: 'Skin care', ...extra } });
+  // Each card: where it sits (its classes), its badge's alt, and its caption.
+  const hero = async (made) => {
+    const $ = load(renderToStaticMarkup(homeRoute(made).Page()));
+    return $('[data-area="hero"] [data-badges]')
+      .map((_, ul) => {
+        const card = $(ul).parent().parent();
+        return { at: card.attr('class').split(' ').filter((c) => /^(absolute|bottom-|-?left-|-?right-|translate-)/.test(c)).join(' '), badge: $(ul).find('img').attr('alt'), caption: card.children('p').text() };
+      })
+      .get();
+  };
+  const both = { footer: { ...settings.footer, badges: { items: [member] } }, enquiry: { ...settings.enquiry, badges: { label: 'Member of', items: [member, award] } } };
+  // One card on the phone's strip, one over the desktop photo's bottom edge; both at the left by default.
+  assert.deepEqual(await hero(site(home(), both)), [
+    { at: 'absolute bottom-xs left-xs', badge: 'Trade group member', caption: 'Trade group member' },
+    { at: 'absolute bottom-0 translate-y-1/2 -left-xl', badge: 'Trade group member', caption: 'Trade group member' },
+  ]);
+  const named = await hero(site(home({ heroBadge: { file: award.file, caption: 'Safety award 2024' } }), both));
+  assert.deepEqual(named.map((card) => [card.badge, card.caption]), [['Safety award', 'Safety award 2024'], ['Safety award', 'Safety award 2024']]);
+  // A photo whose subject is left of centre keeps the card on the right.
+  assert.deepEqual((await hero(site(home({ imageFocus: '30% 50%' }), both))).map((card) => card.at), ['absolute bottom-xs right-xs', 'absolute bottom-0 translate-y-1/2 -right-m']);
+  assert.deepEqual(await hero(site(home({ heroBadge: false }), both)), [], 'heroBadge: false leaves it out');
+  assert.deepEqual(await hero(site(home())), [], 'no badges, no card');
+  await assert.rejects(async () => hero(site(home({ heroBadge: { file: '/images/badge-none.png' } }), both)), /heroBadge names \/images\/badge-none.png, none of the site's badges/);
 });

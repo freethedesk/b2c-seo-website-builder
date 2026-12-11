@@ -195,10 +195,25 @@ export const blockSchema = z.discriminatedUnion('type', [
   z
     .object({ type: z.literal('people'), ...at, title: z.string().optional(), lead: z.string().optional(), people: z.array(person).min(1), shape: shapeSchema.optional() })
     .strict(),
-  /** Small logos in a row, each at its own size: memberships, health funds accepted, suppliers' marks, awards. */
+  /**
+   * Small logos in a row, each at its own size: memberships, health funds accepted, suppliers' marks, awards. With an
+   * `image`: the title, lead and logos beside the photo, as a split draws it (`shape`, `focus`).
+   */
   z
-    .object({ type: z.literal('badges'), ...at, title: z.string().optional(), lead: z.string().optional(), label: z.string().optional(), items: z.array(badgeSchema).min(1) })
-    .strict(),
+    .object({
+      type: z.literal('badges'),
+      ...at,
+      title: z.string().optional(),
+      lead: z.string().optional(),
+      label: z.string().optional(),
+      items: z.array(badgeSchema).min(1),
+      image: z.string().optional(),
+      imageAlt: z.string().optional(),
+      shape: shapeSchema.optional(),
+      focus: focusSchema.optional(),
+    })
+    .strict()
+    .refine((b) => !b.image || Boolean(b.imageAlt?.trim()), 'a badges block with a photo has an imageAlt'),
   /** `areas`, or titled `groups`; `map`: true for business.ts mapEmbed, or an embed's address showing the area. */
   z
     .object({
@@ -266,6 +281,13 @@ export const pageSchema = z
     action: pageAction.optional(),
     /** Home: the Google rating under the buttons, linking the reviews (only where lib/reviews.ts shows a rating). */
     rating: z.boolean().default(false),
+    /**
+     * Home: one of the site's badges on a card on the hero photo. `file`: which (default the footer's first, else the
+     * enquiry band's); `caption`: the business's words for it (default its alt). False: none.
+     */
+    heroBadge: z
+      .union([z.literal(false), z.object({ file: z.string().min(1).optional(), caption: z.string().min(1).optional() }).strict()])
+      .default({}),
     /** Home: a component the route names in `custom`, drawn in the hero in place of the photo. */
     heroVisual: z.string().optional(),
     /** The body beside the call panel (true) or across the page (false). Default true. */
@@ -463,7 +485,10 @@ export function defineSite({ business, settings, related }: { business: Business
         if (b.after && !h2.has(b.after) && b.after !== 'hero') throw new Error(`${from}: no section '${b.after}' to put a ${b.type} block after`);
         if (b.type === 'faqs' && b.items && !b.title) throw new Error(`${from}: a faqs block with items has a title`);
         if (b.type === 'people') for (const p of b.people) if (p.image) used.push([from, p.image, p.imageAlt!]);
-        if (b.type === 'badges') b.items.forEach((badge) => helpers.size(badge.file));
+        if (b.type === 'badges') {
+          b.items.forEach((badge) => helpers.size(badge.file));
+          if (b.image) used.push([from, b.image, b.imageAlt!]);
+        }
         if (b.type === 'service-area') {
           if (Boolean(b.areas?.length) === Boolean(b.groups?.length)) throw new Error(`${from}: a service-area block has areas or groups, one of the two`);
           for (const a of [...(b.areas ?? []), ...(b.groups ?? []).flatMap((g) => g.areas)]) if (typeof a !== 'string') known(a.href, from);
@@ -537,6 +562,7 @@ export function defineSite({ business, settings, related }: { business: Business
     const files = [e.data.image, ...e.data.photos.map((ph) => ph.file)];
     for (const b of e.data.blocks) {
       if (b.type === 'split') files.push(b.image);
+      if (b.type === 'badges' && b.image) files.push(b.image);
       if (b.type === 'people') files.push(...b.people.map((p) => p.image ?? ''));
       if (b.type === 'photos') files.push(...b.photos.map((ph) => (typeof ph === 'string' ? ph : ph.file)));
       if (b.type === 'cards') files.push(...b.cards.map((c) => byKey.get(pathKey(c))?.data.image ?? ''));

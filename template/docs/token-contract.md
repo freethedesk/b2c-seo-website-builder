@@ -125,6 +125,6 @@ that fail.
 - A `var()` naming a token that does not exist makes the whole declaration invalid.
 - `max-w-` takes a space step's name before a width's: `max-w-s` is 12px, not a small width. The widths are
   `max-w-3xs` to `max-w-xs` (16 to 20rem), `max-w-sm` to `max-w-lg`, `max-w-xl` to `max-w-3xl` (36 to 48rem),
-  `max-w-copy` and `max-w-measure-tight`/`-wide`.
+  `max-w-copy`, `max-w-measure-tight`/`-wide` and `max-w-caption` (11ch: a caption beside a badge).
 
 Lint catches the first two and the last.
