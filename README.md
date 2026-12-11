@@ -1,3 +1,5 @@
+<img src="docs/readme/14b-opener-journey-ranked.svg" width="1200" alt="Animated scene: a customer searches for a plumber, scrolls past five competitors to the old site's vague result and leaves at its popup; after the rebuild, the new result is first and the visit ends in a call." />
+
 # b2c-seo-website-builder
 
 **Free, open source B2C website generator for Claude Code.**\
@@ -12,6 +14,8 @@ Builds professional sites optimized for SEO and UX.
 [![Version 0.3.0](https://img.shields.io/badge/version-0.3.0-3b5b7a?style=flat)](.claude-plugin/plugin.json)
 [![104 sourced checks](https://img.shields.io/badge/checks-104_sourced-3b5b7a?style=flat)](references/catalogue.json)
 [![Tests](https://github.com/freethedesk/b2c-seo-website-builder/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/freethedesk/b2c-seo-website-builder/actions/workflows/tests.yml)
+
+## What does it do?
 
 b2c-seo-website-builder is a free Claude Code plugin. Input any website's URL or business idea and Claude Code builds an
 SEO and UX optimized website. The same business and facts, rebuilt cohesively using tested components. Every change is
@@ -117,8 +121,8 @@ draws parts of a page with scripts, the capture reads that page in a hidden Chro
 is a Next.js project of its own, not a theme for the old platform.
 
 **How do I update a Claude Code plugin?**
-Turn on auto-update for its marketplace in `/plugin`, or run `/plugin marketplace update b2c-seo-website-builder`, then
-`/reload-plugins`.
+Turn on auto-update for its marketplace in `/plugin`, or select the marketplace there and choose Update marketplace,
+then run `/reload-plugins`.
 
 **Will an AI website redesign rank better on Google?**
 Probably, but it can't be guaranteed. A lot goes into rankings beyond the website itself. The plugin makes the changes
