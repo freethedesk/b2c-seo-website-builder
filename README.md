@@ -15,7 +15,7 @@ Free and open source · [MIT licence](LICENSE) · [Sample output](https://previe
 
 ## How do you install and run it?
 
-![Animated scene: /b2c-seo-website-builder:rebuild-site is typed in a terminal and asks whether there is an existing website. The answer is an address, each step (capture, photos, reviews, plan, write, build, hand-over) reports done, and a browser beside it builds the preview of a made-up plumber's home page section by section until the preview is ready.](docs/readme/05-terminal.svg)
+![Animated scene: /b2c-seo-website-builder:build-site is typed in a terminal and asks whether there is an existing website. The answer is an address, each step (capture, photos, reviews, plan, write, build, hand-over) reports done, and a browser beside it builds the preview of a made-up plumber's home page section by section until the preview is ready.](docs/readme/05-terminal.svg)
 
 1. **Install.** One line in Claude Code.
 
