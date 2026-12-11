@@ -11,13 +11,21 @@ Ideas and plans, written down so they aren't lost. Nothing here is a commitment.
    built pages; it may change any built page it needs to. A preview has no fact check, so the full build checks every
    page, the preview's too (the owner, 10 Dec 2026); the estimate counts it. Next: set the estimate's constants
    again after three carry-ons, and estimate a shop's catalogue (a feed), which it leaves out today.
+
+   **One way in (the owner, 11 Dec 2026; built, not yet run end to end).** Every build is a front that ends with a
+   finished `plan.json`, then one shared workflow, `make`, that builds what the plan lists (components, writers, build
+   and look, the fact check beside the look). `redesign-front` (scope `preview` or `full`) and `carry-on-front` run
+   `make` inside them, so a stopped run resumes as one; `build-new-site`'s front stays in the conversation and starts `make`.
+   `rebuild-site <address>` asks one question, whether to stop at a preview (recommended); `--full` answers no, and
+   `preview-rebuild-site <address>` answers yes.
 3. **Report only.** Not being built yet. Checks an existing site against the catalogue and outputs the recommended changes with their sources, without redesigning anything. This suits people who want the research-backed recommendations but don't want to adopt our style and design. The full redesign does not audit the original site: its goal is to carry the site's content and functions over to a better site, so this tool is where "what was wrong with the old site" belongs.
 
 ## A new site, with no old one
 
-Built (9 Dec 2026), not yet run end to end: `new-site`, also reached from `preview` with no address. The person sees
-five steps: a few questions; three local competitors that rank, found in their own Chrome, to approve; the questions
-the planned pages need, mostly boxes to tick; a preview to review; the full build.
+Built (9 Dec 2026), not yet run end to end: `build-new-site`, also reached from `rebuild-site` or `preview-rebuild-site` with no address.
+The person sees five steps: a few questions, the preview question among them; three local competitors that rank,
+found in their own Chrome, to approve; the questions the planned pages need, mostly boxes to tick; a preview to
+review, where they want one; the full build.
 
 - **The business's own words are the only source of claims about it:** its answers (`capture/answers.txt`), its
   Google profile, its social pages and any old site, each cited by the fact check as a captured page is. Where it says
@@ -96,7 +104,7 @@ A redesign copies a site and improves it, so everything the original does must s
 
 ## Large sites and page groups
 
-- **Capture lists every page and groups them.** One-off pages are read one by one. Pages that share a layout (posts, products, suburb pages) form a group: a few are saved and read, and the person decides per group whether to rebuild it, merge it or leave it out. Nothing is dropped silently. This part is built.
+- **Capture lists every page and groups them.** One-off pages are read one by one. Pages that share a layout (posts, products, suburb pages) form a group: a few are saved and read, and a full build rebuilds every group. Nothing is dropped silently. This part is built.
 - **Filling a group from a template, later.** An agent reads a few pages of a group and writes its template and a rule for pulling each page's parts. A script applies the rule to the rest and lists the pages that did not fit. The words come across unchanged, and the improvements come through the template.
 - **A kind of page for groups, later.** The component library has fixed pages and services. It needs a third kind for a group that shares one layout.
 - **Groups that are really one, later.** A blog filed under category folders shows up as one group per category. Capture should say when groups share a layout.
@@ -139,7 +147,7 @@ Found on the first full run, on a clinic's site of about 60 pages.
 ## Country and legal checks
 
 - **Country as a fact: started (9 Dec 2026).** The plan records the business's country (`region`, from its address,
-  phone format, currency and domain; the person is asked only when it is unclear), and the plan, writers and fact
+  phone format, currency and domain; the likeliest where it is unclear), and the plan, writers and fact
   check keep to the sections of `references/legal/<region>/` that the plan names as applying (`legal`): Australia,
   the USA, the UK and the EU so far. With no reference for the country, the run holds to inventing no claims and
   says so at the end. Still to do: the component library assumes Australia in places (the country in the structured
