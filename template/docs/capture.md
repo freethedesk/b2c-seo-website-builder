@@ -35,6 +35,12 @@ A site's pages are sorted into:
   with the same folder (`/blog/*`) or the same sitemap, or 40 or more whose addresses start or end with the same
   word (`/tiling-*`).
 
+A page the home page's main menu links to is a main page: it is never put in a group, and does not count towards
+one. The menu is the header and navigation, found by tag (`<header>`, `<nav>`), by role, or by name on sites with
+neither (`<ul id="navigation">`); never the footer. So twelve service pages under `/services/` that the menu lists
+stay one-off pages, while a blog the menu names two posts of is still a group of the rest. A sitemap named for the
+site's own pages (`page-sitemap.xml`, `pages-sitemap.xml`, `sitemap_main.xml`) is never a group either.
+
 From each group capture saves five pages and reports how alike they are, in layout and in words. Pages with the
 same layout and nearly the same words are usually doorway pages. Then someone decides, per group:
 
@@ -56,7 +62,7 @@ Everything goes in `capture/`. Nothing is written anywhere else.
 
 | File | Holds |
 |---|---|
-| `site-map.json` | Every address: where it was found, its group, its state (`saved`, `listed`, `redirect`, `failed`, `over-limit`), and the groups with their decisions. `linked` marks a page the home page links to, which only decides what is saved first: a page without it may still be linked from elsewhere |
+| `site-map.json` | Every address: where it was found, its group, its state (`saved`, `listed`, `redirect`, `failed`, `over-limit`), and the groups with their decisions. `linked` marks a page the home page links to, which only decides what is saved first: a page without it may still be linked from elsewhere. `menu` marks one its main menu links to, which is never in a group |
 | `index.json` | Each saved page's address and its text file |
 | `pages/<name>.txt` | What the page says that most other pages do not, one piece a line, in page order |
 | `shared.txt` | The lines at least half of the pages carry (menus, the footer, repeated forms), as many times as they carry them |
@@ -66,7 +72,7 @@ Everything goes in `capture/`. Nothing is written anywhere else.
 | `originals/` | Every image as served (not committed) |
 | `images.json` | Each image's address, file and size |
 | `resources/` | PDFs and documents the pages link to, on the site or wherever the site keeps its images |
-| `logo.json` | The likely logo (`best`) and the other `candidates`, with their colours and the ground they suit; `chosen`, the logo someone confirmed by eye |
+| `logo.json` | The likely logo (`best`) and the other `candidates`, with their colours and the ground they suit (`suits`: `light`, `dark`, or `neither` when a near-white part and a near-black part would each vanish on one; `vanishes` gives the share of each); `chosen`, the logo someone confirmed by eye |
 | `drawn.json` | What each one-off page showed once its own scripts ran (below) |
 | `colours.json` | The original site's colours, from its drawn pages (below) |
 | `inventory.json` | What the site does, written by `npm run inventory` (below) |

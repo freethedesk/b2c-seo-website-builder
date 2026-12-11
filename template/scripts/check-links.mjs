@@ -8,6 +8,8 @@ import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { existsExact } from './cloudflare-redirects.mjs';
+
 /** The page's own markup, without scripts, styles and templates, whose text is not the page's elements. */
 const markup = (html) => html.replace(/<(script|style|template)\b[\s\S]*?<\/\1>/gi, '');
 
@@ -151,7 +153,8 @@ Fails:
       else if (anchor && page && !idsAt(page).has(decode(anchor))) {
         broken.set(to, [`redirects.json (from ${from}): the page has no section with id="${anchor}"`]);
       }
-      if (existsSync(join(ROOT, from, 'index.html'))) broken.set(from, ['redirects.json: an old address that is still a page']);
+      // Letter case and all: an old /Tall-Fences/ beside the page /tall-fences/ is a redirect, though macOS finds one folder.
+      if (existsExact(ROOT, join(from, 'index.html'))) broken.set(from, ['redirects.json: an old address that is still a page']);
     }
   }
   for (const [url, from] of broken) console.error(`broken: ${url}  <- ${from.slice(0, 3).join(', ')}`);

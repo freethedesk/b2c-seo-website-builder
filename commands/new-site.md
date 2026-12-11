@@ -24,6 +24,7 @@ default.
   effort named for its step, and pass neither where none is.
 - Google reviews (`google_reviews`): ${user_config.google_reviews} (default use).
 - Legal pass (`legal_pass`): ${user_config.legal_pass} (default offer).
+- Preview page cap (`preview_pages`): ${user_config.preview_pages} (default 10).
 
 ## Throughout
 
@@ -101,8 +102,8 @@ default.
    - if they like: years in business, the team's names, a sentence or two on why choose them.
 
    A question skipped stays skipped. Write the answers, then hand the `plan` agent the project again to finish the
-   plan from them and write the shared files, and run `npm run check:plan`. Tell the person the pages, the brand
-   direction, and what the plan learned from the competitors.
+   plan from them and write the shared files, and run `npm run check:plan -- --preview-pages <the preview page cap>`.
+   Tell the person the pages, the brand direction, and what the plan learned from the competitors.
 
 7. **Preview.** The preview command's steps 8 to 10: components, write, build and look. No fact check: the full
    build checks every page.

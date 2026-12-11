@@ -1,7 +1,8 @@
 // Reads a place's newest Google reviews for agents/reviews.md: on its Google Maps Reviews tab (hl=en), run this whole
 // file with the browser's JavaScript tool. That tool returns only about 1,000 characters, so the reviews stay in
 // `window.reviewsRead` and it returns a summary { sorted, loaded, read, blank, cut, fiveStar, parts, stars }: `cut`
-// texts still end in "…", `blank` reviews lack a name, date or stars. Read the five-star texts with
+// texts still end in "…" beside a "More" (one ending in "…" with no "More" is whole), `blank` reviews lack a name, date
+// or stars. Read the five-star texts with
 // `window.reviewsRead.part(1)` up to `part(parts)`; a long review runs on into the next part, so join them exactly.
 await (async () => {
   const WANT = 60;
@@ -19,6 +20,10 @@ await (async () => {
     return ([...card.querySelectorAll('.wiI7pd')].find((el) => !reply?.contains(el))?.innerText ?? '').trim();
   };
   const isMore = (button) => /^(see )?more$/i.test(button.textContent.trim()) || /^see more$/i.test(button.getAttribute('aria-label') ?? '');
+  const moreOf = (card) => [...card.querySelectorAll('button')].filter((button) => isMore(button) && button.getClientRects().length > 0);
+  // Cut off: Google ends the text in "…" and shows a "More" that opens the rest. One ending in "…" with no "More" (an
+  // emoji, then "…") is whole: the reviewer wrote it so.
+  const cutOff = (card) => /…$/.test(textOf(card)) && moreOf(card).length > 0;
 
   const tab = document.querySelector('[role="tab"][aria-selected="true"]');
   if (tab && !/review/i.test(`${tab.textContent} ${tab.getAttribute('aria-label')}`)) throw new Error('reviews-extract: the Reviews tab is not open. Open it and run this again.');
@@ -40,12 +45,12 @@ await (async () => {
     last = cards().length;
   }
 
-  // A "More" opens the whole text a moment later: read again until none ends in "…", re-clicking a "More" after 3s.
+  // A "More" opens the whole text a moment later: read again until none is cut off, re-clicking a "More" after 3s.
   const clicked = new Map();
   for (let waited = 0; waited <= 10000; waited += 500) {
-    const open = cards().slice(0, WANT).filter((card) => /…$/.test(textOf(card)));
+    const open = cards().slice(0, WANT).filter(cutOff);
     if (!open.length) break;
-    for (const button of open.flatMap((card) => [...card.querySelectorAll('button')].filter(isMore))) {
+    for (const button of open.flatMap(moreOf)) {
       if (waited - (clicked.get(button) ?? -Infinity) < 3000) continue;
       clicked.set(button, waited);
       button.click();
@@ -63,7 +68,7 @@ await (async () => {
       date: (card.querySelector('.rsqaWe')?.textContent || all('span').map((el) => el.textContent.trim()).find((words) => ago.test(words)) || '').trim(),
       stars: Number(/\d/.exec(stars ?? '')?.[0]) || null,
       text,
-      cut: /…$/.test(text),
+      cut: cutOff(card),
     };
   });
   const blank = reviews.filter((review) => !review.name || !review.date || !review.stars).length;

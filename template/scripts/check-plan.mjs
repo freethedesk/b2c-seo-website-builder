@@ -19,8 +19,10 @@ const REGION = /^[a-z]{2}$/;
 const LETS_GO = /^\s*(words|not theirs|off subject|poor)\b/i;
 const PRIVACY = /privac/i;
 const FAQ_PAGE = /^(faqs?|frequently-asked-questions|questions)$/i;
+/** The preview page cap's default, the plugin's `preview_pages` setting unfilled. */
+export const PREVIEW_PAGES = 10;
 
-export const HELP = `usage: npm run check:plan -- [--capture capture] [--plan plan.json]
+export const HELP = `usage: npm run check:plan -- [--capture capture] [--plan plan.json] [--preview-pages <n>]
 Checks plan.json against the capture, photos.txt, the references and plan-preview.json. It fails:
   The plan  "site", "industry", "regulatedHealth" (true or false), "pages", "jobs", "writerBatches" and "redirects"
             (a preview may leave it out) missing; "region" not two lower-case letters (uk, not gb; eu for a member
@@ -37,6 +39,7 @@ Checks plan.json against the capture, photos.txt, the references and plan-previe
             not theirs, off subject or poor.
             Blocks: ${BLOCKS.join(', ')}.
   A stub    in a plan that is not a preview, or in a writer batch.
+  The cap   a preview building more pages (not stubs) than --preview-pages <n>, its page cap (10 when not given).
   Carried   "carried" in a preview or on a stub; "revise" not a sentence, or on a page not carried; a page of
             plan-preview.json neither a page nor a redirect; one it built not "carried"; one it left a stub "carried".
   Redirects with no "from" path, "to" or "why"; listed twice; also a page; to a redirected address (a chain), or to
@@ -87,7 +90,7 @@ export function openingPhotos(text) {
   return openers;
 }
 
-export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => true, served = () => false, photosText = null, previewPlan = null, named = new Set(), regions = null, links = null }) {
+export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => true, served = () => false, photosText = null, previewPlan = null, named = new Set(), regions = null, links = null, previewPages = PREVIEW_PAGES }) {
   const problems = [];
   const list = (key) => (Array.isArray(plan[key]) ? plan[key] : (problems.push(`"${key}" is missing or is not a list`), []));
   const pages = list('pages');
@@ -171,6 +174,8 @@ export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => t
   if (homes.length !== 1 || pathOf(homes[0].path ?? '') !== '/') problems.push('there must be one page of kind "home", at /');
   const stubs = new Set(pages.filter((page) => page.stub && typeof page.path === 'string').map((page) => pathOf(page.path)));
   if (stubs.has('/')) problems.push('the home page cannot be a stub');
+  const builds = pages.filter((page) => !page.stub).length;
+  if (plan.preview && builds > previewPages) problems.push(`a preview builds ${previewPages} page${previewPages === 1 ? '' : 's'} at most; this one builds ${builds}, ${builds - previewPages} over: make the rest stubs, keeping the pages a customer opens first`);
 
   const redirected = new Set();
   const inRebuiltGroup = (path) => planGroups.some((group) => group.decision === 'all' && captured.get(path)?.group === group.id);
@@ -334,6 +339,12 @@ export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => t
   };
 }
 
+/** The --preview-pages value: a whole number from 1, else (unfilled, as the setting's raw text) the default. */
+export function previewCap(value) {
+  const cap = Number(value);
+  return Number.isInteger(cap) && cap >= 1 ? cap : PREVIEW_PAGES;
+}
+
 /** A file at this path once npm run assemble has run: in public/, or a document or photo it copies from capture/. */
 export function servedFile(project, path) {
   const file = path.replace(/^\/+/, '');
@@ -388,6 +399,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     named: new Set(namedSources(capture).keys()),
     regions: legalSections(legal),
     links: capturedLinks(capture),
+    previewPages: previewCap(option('--preview-pages', '')),
   });
   if (problems.length) {
     console.error(`check-plan: ${problems.length} problem${problems.length === 1 ? '' : 's'}\n${problems.map((problem) => `  - ${problem}`).join('\n')}`);

@@ -11,7 +11,7 @@ import { promisify } from 'node:util';
 import sharp from 'sharp';
 
 import { chromePath } from './chrome.mjs';
-import { clicksOf, deviceFor, expand, parts, screenOnly, shotName } from './shoot.mjs';
+import { addressOf, clicksOf, deviceFor, expand, parts, screenOnly, shotName } from './shoot.mjs';
 
 const run = promisify(execFile);
 const here = dirname(fileURLToPath(import.meta.url));
@@ -52,6 +52,16 @@ test('shoot draws a page at each width it is given', { skip: !chromePath(), time
     server.close();
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('a site path is shot at the build served on --port; a full address as it is', () => {
+  assert.equal(addressOf('/services/hot-water/', '4600'), 'http://localhost:4600/services/hot-water/');
+  assert.equal(addressOf('/', 4600), 'http://localhost:4600/');
+  assert.equal(addressOf('https://www.example.com/about/', '4600'), 'https://www.example.com/about/');
+  assert.equal(addressOf('http://localhost:4600/about/'), 'http://localhost:4600/about/');
+  assert.throws(() => addressOf('/about/'), /add --port <n>/);
+  assert.throws(() => addressOf('/about/', 'abc'), /--port takes the port/);
+  assert.deepEqual(expand({ url: addressOf('/about/', '4600'), device: 'phone' }, '/p').map((job) => job.out), ['/p/.look/shots/about-phone.png']);
 });
 
 test('a click is a CSS selector or a named one, alone or in a list; the phone menu shoots the screen', () => {

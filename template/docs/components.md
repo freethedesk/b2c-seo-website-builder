@@ -68,9 +68,9 @@ Every frontmatter is strict: a key the library does not read fails the build. Pa
 **Every page** (`pages/*.md` and `services/*.md`): `title`, `path`, `metaTitle` (70 characters at most),
 `metaDescription` (170 at most), `h1`, `lead`, `image` and `imageAlt` (empty or absent for no photo), `imageShape`
 and `imageFocus` (the hero photo's frame: below), `kicker`, `sections` (the body's h2 and h3 ids in order), `photos`
-(`{ file, alt, section, focus? }`, each under its h2), `blocks`,
-`faqsTitle` and `faqs` (`{ q, a }`), `formDefaults` (a form field's starting answer), `enquiry` (`false` for none,
-or `{ id?, title?, text? }`). The six from `title` to `lead` are required.
+(`{ file, alt, section, focus? }`, each under its h2), `blocks`, `faqsTitle` and `faqs` (`{ q, a }`), `formDefaults`
+(a form field's starting answer, in the enquiry band's form and a `contact` block's), `enquiry` (`false` for none, or
+`{ id?, title?, text? }`). The six from `title` to `lead` are required.
 
 **A fixed page** adds `summary`, `buttons` (default true), `action` (below), `rating` (home only), `panel` (default
 true: the body beside the call panel) and `alts` (one alt per photo for the whole site). Home needs an `image` and a
@@ -512,7 +512,8 @@ not where it is published.
   (`src/content/redirects.json`), one `<from> <to> 301` line each, in Cloudflare's format. Cloudflare takes 2,000 lines
   at most; each address is written as given, then without or with its last slash while there is room. Left out, and
   listed: an address with a query string (Cloudflare matches none), one holding `*` or `:` (a pattern there), and one
-  that is still a page.
+  that is still a page, letter case and all (an old `/Tall-Fences/` beside the page `/tall-fences/` is a redirect,
+  though macOS finds one folder). An escape in an address is kept as it is: `%3F` stays `%3F`.
 - **The build refuses a half-set live site.** In live mode `npm run build` (so `npm run check`) fails, before
   building, with a line for each: `url` is not the real address (an example, a local name or an IP), the site has an
   enquiry form and no `live.forms`, it has a sign-up box with no `footer.signup.send`, a page is still a stub, or the
@@ -555,7 +556,7 @@ options and rules with `npm run <name> -- --help`: that, and these docs, are the
 | `npm run serve` | serves `out/` with the redirects, as a host would, until stopped, on 4400 or the next free port | `--port <n>` (that port only), `--open` (opens the default browser), `--root out`, `--redirects <file>` |
 | `npm run launch-guide` | writes `LAUNCH.md`, this site's going-live guide ("Preview or live") | `--no-dns` (no email records lookup), `--out <file>` |
 | `npm run check:look` | every page on a 390px phone and a 1440px desktop: overflow, images, the phone's call button, contrast, headings, and tap targets on the phone; dead space warned. The full results go to `.look/look.json` | `--port <n>`: the build served there, else served there; `--only <checks>`; `--json <file>`; `--root <build>`; `--url <live site>` |
-| `npm run shoot` | a whole-page shot in headless Chrome, named by page and device in `.look/shots/`. Over 16,384 device pixels it is drawn in parts and joined; it stops at 40,000 CSS pixels | `--url <page>`, or `--list <jobs.json>`: `[{ url, out?, device?, width?, viewport?, selector?, pad?, scale?, clip?, still?, hide?, click? }]`. `--out <png>`; `--device phone` (390px at 2x) or `desktop` (1440px, the default); `--width 320,1024` (under 1024 a phone); `--viewport`: the first screen only; `--selector <css>`: one element (`--pad`, `--scale`), an embed too; `--clip x,y,w,h`; `--still`: no animation; `--hide <css>`; `--click <css>`, or `--click menu`: the phone menu open, one screen |
+| `npm run shoot` | a whole-page shot in headless Chrome, named by page and device in `.look/shots/`. Over 16,384 device pixels it is drawn in parts and joined; it stops at 40,000 CSS pixels | `--url <page>`, or `--list <jobs.json>`: `[{ url, out?, device?, width?, viewport?, selector?, pad?, scale?, clip?, still?, hide?, click? }]`; a url is a full address, or a site path (`/about/`) with `--port <n>`, the port the build is served on. `--out <png>`; `--device phone` (390px at 2x) or `desktop` (1440px, the default); `--width 320,1024` (under 1024 a phone); `--viewport`: the first screen only; `--selector <css>`: one element (`--pad`, `--scale`), an embed too; `--clip x,y,w,h`; `--still`: no animation; `--hide <css>`; `--click <css>`, or `--click menu`: the phone menu open, one screen |
 | `npm run tiles -- <shot.png>` | cuts a tall shot into screens, `<shot>-1.jpg` and on, beside it | `--height 1600`, `--width 900` |
 | `npm run wordmark -- "<name>"` | draws the name as a logo into `capture/images/`, and prints its width to its height | `--font "<face>"`, `--weight 700`, `--colour <hex>`, `--tracking 0.02`, `--stack [N]`: the first N words large over the rest (`wordmark-stacked.png`), `--out <png>`, `--fontfile <ttf>` |
 | `node scripts/chrome.mjs <url> --eval "<expression>"` | a probe: the expression's value on the page, as JSON, at each width. For more, a script of your own: `launch()`, then `connect(wsUrl)` gives `send`, `once` and `on`; `close()` (`--help`) | `--width 390,1440` (under 1024 a phone; default 1440), `--wait <ms>`. Its profile in `.look/`, removed when it closes |

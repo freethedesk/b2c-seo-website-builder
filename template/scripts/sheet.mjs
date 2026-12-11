@@ -142,10 +142,11 @@ export function capturedList(drawn, small, skipped = [], total = 0, done = 0) {
     }
   };
   const line = (photo) => {
-    // Every page it is on, as paths: a writer picks a page's photos by them. One on most pages says so instead.
+    // Every page it is on, as paths, all of them: a writer picks a page's photos by them. One on most pages says so
+    // instead.
     const listed = (urls) => {
       const pages = [...urls].map(path);
-      return total > 5 && pages.length >= total * 0.8 ? `every page (${pages.length} of ${total})` : pages.length > 14 ? `${pages.slice(0, 12).join(' ')} and ${pages.length - 12} more pages` : pages.join(' ');
+      return total > 5 && pages.length >= total * 0.8 ? `every page (${pages.length} of ${total})` : pages.join(' ');
     };
     const where = photo.pages.size ? listed(photo.pages) : '(on no saved page)';
     const alts = [...photo.alts].slice(0, 2).map((alt) => JSON.stringify(alt)).join(' / ');

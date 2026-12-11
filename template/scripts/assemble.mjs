@@ -22,13 +22,20 @@ Brings the plan and the capture into the site, so nothing is copied by hand. Wri
              (.look/assembled.json records what it wrote), unless --force. A stub the plan no longer has is removed.
   files      every /images/<name> and /resources/<name> named in a .md, .ts, .tsx, .css or .json file under
              src/content/ or src/app/ is copied from capture/images/ or capture/resources/ to the same path in
-             public/. A file already in public/ with the same bytes is left; one changed in capture/ is copied again.
+             public/. A bare image name is /images/<name>, as the site reads it: as an image field's value (a
+             badge's file: badge.webp), or in quotes in a custom component where capture/images/ has it. A file already in public/ with the same bytes is left; one changed in capture/ is copied again.
              The plan's logo from outside capture/images/ is the foundation's copy, and is left as it is.
   Fails a name with no file in public/ or capture/. Lists a name in public/ but not capture/: a fresh public/
   would lose it, so keep a copy in capture/.`;
 
 const KINDS = ['images', 'resources'];
 const NAMED = /(?<![\w.-])\/(images|resources)\/([^\s"'`()<>#?,\\]+)/g;
+// The site reads an image named by its bare file name as /images/<name> (imageFile in src/lib/site-helpers.ts).
+const PICTURE = String.raw`[\w][\w.%-]*\.(?:webp|png|jpe?g|gif|avif)`;
+/** Bare, as an image field's value (a badge's `file`, a photo's `image`): named, as /images/<name> is. */
+const KEYED = new RegExp(String.raw`\b(?:file|image|photo)["']?\s*[:=]\s*["'\`]?(${PICTURE})(?=["'\`]|\s*$|\s*[,}\]])`, 'gim');
+/** Bare, in quotes anywhere else (a custom component's list of photos): copied where the capture has it. */
+const QUOTED = new RegExp(String.raw`["'\`](${PICTURE})["'\`]`, 'gi');
 const READ = /\.(md|ts|tsx|css|json)$/;
 
 const walk = (dir) => (existsSync(dir) ? readdirSync(dir).flatMap((name) => (statSync(join(dir, name)).isDirectory() ? walk(join(dir, name)) : [join(dir, name)])) : []);
@@ -200,15 +207,22 @@ export function assemble(project, { force = false } = {}) {
   }
 
   const wanted = new Map();
+  const decoded = (raw) => {
+    try {
+      return decodeURIComponent(raw);
+    } catch {
+      return raw; // Used as written.
+    }
+  };
   for (const file of [...walk(at('src/content')), ...walk(at('src/app'))].filter((name) => READ.test(name))) {
-    for (const [, kind, raw] of readFileSync(file, 'utf8').matchAll(NAMED)) {
-      let name = raw.replace(/[.:;]+$/, '');
-      try {
-        name = decodeURIComponent(name);
-      } catch {
-        /* Used as written. */
-      }
-      if (!wanted.has(`${kind}/${name}`)) wanted.set(`${kind}/${name}`, file.slice(project.length + 1));
+    const text = readFileSync(file, 'utf8');
+    const namedIn = file.slice(project.length + 1);
+    const want = (path) => wanted.has(path) || wanted.set(path, namedIn);
+    for (const [, kind, raw] of text.matchAll(NAMED)) want(`${kind}/${decoded(raw.replace(/[.:;]+$/, ''))}`);
+    for (const [, raw] of text.matchAll(KEYED)) want(`images/${decoded(raw)}`);
+    for (const [, raw] of text.matchAll(QUOTED)) {
+      const name = decoded(raw);
+      if (existsSync(at('capture/images', name)) || existsSync(at('public/images', name))) want(`images/${name}`);
     }
   }
   // The plan's logo from outside capture/images/ is copied in by `npm run foundation`: its copy is not the capture's.

@@ -162,3 +162,34 @@ test('a photo changed or replaced in the capture since it was copied is copied a
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('a badge named by its bare file name is copied as /images/<name>, and fails where it is nowhere', () => {
+  const root = project({
+    'src/content/data.ts': "export const settings = { footer: { badges: { items: [{ file: 'trade-member.webp', alt: 'A member' }, { file: '/images/award.png', alt: 'An award' }] } } };\n",
+    'capture/images/trade-member.webp': 'mark',
+    'capture/images/award.png': 'award',
+  });
+  try {
+    assert.deepEqual(assemble(root).copied.sort(), ['images/award.png', 'images/trade-member.webp']);
+    assert.equal(readFileSync(join(root, 'public/images/trade-member.webp'), 'utf8'), 'mark');
+    writeFileSync(join(root, 'src/content/data.ts'), "export const settings = { enquiry: { badges: { items: [{ file: 'gone.webp', alt: 'Gone' }] } } };\n");
+    assert.deepEqual(assemble(root).missing, ['/images/gone.webp (named in src/content/data.ts)']);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a custom component's bare image names are copied where the capture has them; other quoted names are left", () => {
+  const root = project({
+    'src/app/_components/FloorPlans.tsx': "const PLANS = [{ name: 'Plan A', plan: 'plan-a.webp' }, { name: 'Plan B', plan: 'plan-b.jpg' }];\nconst NOTE = 'see diagram.png';\nexport const ICON = 'not-in-capture.webp';\n",
+    'capture/images/plan-a.webp': 'plan',
+    'capture/images/plan-b.jpg': 'plan',
+  });
+  try {
+    const done = assemble(root);
+    assert.deepEqual([done.copied.sort(), done.missing], [['images/plan-a.webp', 'images/plan-b.jpg'], []]);
+    assert.ok(existsSync(join(root, 'public/images/plan-a.webp')));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

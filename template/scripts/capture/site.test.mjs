@@ -78,6 +78,7 @@ test('the site is mapped, grouped and saved, with nothing dropped silently', asy
   assert.deepEqual(map.groups.map((g) => [g.id, g.pattern, g.count, g.decision, g.sample.length]), [['blog', '/blog/*', 30, 'sample', 5]]);
   assert.ok(map.groups[0].layoutAlike > 0.95 && map.groups[0].textAlike < 0.3, 'same layout, different words');
 
+  assert.deepEqual(map.pages.filter((page) => page.menu).map((page) => new URL(page.url).pathname).sort(), ['/', '/about/', '/blog/', '/contact/', '/services/']);
   assert.deepEqual(states(map, (page) => !page.group), ['/ saved', '/about/ saved', '/blog/ saved', '/contact/ saved', '/hidden-page/ saved', '/old-about/ redirect', '/services/ saved']);
   assert.equal(map.pages.find((page) => page.url.endsWith('/hidden-page/')).from, 'link');
   assert.equal(map.pages.find((page) => page.url.endsWith('/old-about/')).to, `${origin}/about/`);

@@ -74,3 +74,14 @@ test('the contract fails an action to no page of the site, one with its buttons 
   assert.throws(() => site({ '/shop/': { action: { label: 'Shop online', href: STORE }, buttons: false } }).entries(), /a page with an action shows its buttons/);
   assert.throws(() => site({ '/shop/': { action: { label: 'Shop our skincare online', href: STORE } } }).entries(), /the phone's bottom bar fits 16 characters: give a shorter barLabel/);
 });
+
+test("a page's formDefaults fill the contact block's form as they fill the enquiry band's", async () => {
+  const form = example.business.enquiryForm;
+  const contact = { type: 'contact', id: 'ask', after: 'hero', title: 'Ask us', text: 'Send it.', formLabel: 'A message', details: { id: 'details', title: 'Details', lines: [{ label: 'Call', key: 'phone' }] } };
+  const made = site({ '/contact/': { blocks: [contact], formDefaults: { job: 'Gas fitting' } } });
+  const page = await contentRoutes(made).Page({ params: Promise.resolve({ path: ['contact'] }) });
+  const $ = load(renderToStaticMarkup(page));
+  const chosen = $('select[name="job"]').map((_, el) => $(el).find('option[selected]').text()).get();
+  assert.ok(form.fields.some((field) => field.name === 'job'), 'the example form has a job field');
+  assert.deepEqual(chosen, ['Gas fitting', 'Gas fitting']);
+});

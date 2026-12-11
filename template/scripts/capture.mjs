@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 import { chromePath } from './chrome.mjs';
 import { readDrawn, siteColours } from './capture/drawn.mjs';
-import { groupPages, groupStats, layoutSignature, looksLikeArchive, patternTest, pickSample } from './capture/groups.mjs';
+import { groupPages, groupStats, layoutSignature, looksLikeArchive, menuLinks, patternTest, pickSample } from './capture/groups.mjs';
 import { analyseLogo, cleanSvg, createImageStore } from './capture/images.mjs';
 import { chooseLogo, logoCandidates } from './capture/logo.mjs';
 import { allowHost, decodeHtml, get, sleep } from './capture/net.mjs';
@@ -304,18 +304,21 @@ async function mapSite(address) {
   const onSite = (url) => (moved ? `${site.origin}${new URL(url).pathname}${new URL(url).search}` : url);
 
   const homeLinks = [];
-  readPage(home.html, site.home).$('a[href]').each((_, a) => {
+  const { $: home$ } = readPage(home.html, site.home);
+  home$('a[href]').each((_, a) => {
     const clean = site.clean(a.attribs.href, site.home);
     if (clean) homeLinks.push(clean);
   });
   const linked = new Set(homeLinks.map((url) => site.key(url)));
+  // The main menu's pages are the site's main pages: never put in a group. Matched in any case, as menus and sitemaps differ.
+  const menu = new Set(menuLinks(home$, site.home).map((url) => site.clean(url)).filter(Boolean).map((url) => site.key(url).toLowerCase()));
 
   const add = (url, from, extra = {}) => {
     const clean = site.clean(url);
     if (!clean) return;
     const key = site.key(clean);
     if (byKey.has(key)) return;
-    const record = { url: clean, from, ...extra, ...(linked.has(key) || from === 'also' ? { linked: true } : {}), group: null, state: 'listed' };
+    const record = { url: clean, from, ...extra, ...(linked.has(key) || from === 'also' ? { linked: true } : {}), ...(menu.has(key.toLowerCase()) ? { menu: true } : {}), group: null, state: 'listed' };
     byKey.set(key, record);
     map.pages.push(record);
   };

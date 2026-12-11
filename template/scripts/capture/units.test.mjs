@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { load as cheerioLoad } from 'cheerio';
 
 import { siteColours, tidyReading } from './drawn.mjs';
-import { groupPages, patternTest, pickSample, sitemapType } from './groups.mjs';
+import { groupPages, menuLinks, patternTest, pickSample, sitemapType } from './groups.mjs';
 import { fileKey, originalOf, pictureKey } from './images.mjs';
 import { chooseLogo, logoCandidates, logoOf } from './logo.mjs';
 import { decodeHtml, isPublicUrl } from './net.mjs';
@@ -67,6 +67,52 @@ test('pages are grouped by folder, by sitemap, then by a shared word', () => {
   assert.ok(patternTest('/#/#/*')('https://x.test/2025/11/x/'));
   assert.ok(patternTest('/tiling-*')('https://x.test/tiling-perth'));
   assert.equal(pickSample(groups[0].urls, 5).length, 5);
+});
+
+test('a sitemap named for the main pages is never a group', () => {
+  assert.equal(sitemapType('sitemap_main.xml'), '');
+  assert.equal(sitemapType('pages-sitemap.xml'), '');
+  assert.equal(sitemapType('post-sitemap.xml'), 'post');
+  const pages = Array.from({ length: 30 }, (_, i) => ({ url: `https://x.test/page-${i}.html`, sitemap: 'sitemap_main.xml' }));
+  assert.deepEqual(groupPages(pages).groups, []);
+});
+
+test('a page the main menu links to is never put in a group', () => {
+  const urls = (count, make) => Array.from({ length: count }, (_, i) => make(i));
+  const pages = [
+    // 14 service pages in one folder, 12 of them in the menu: the 2 left are too few to be a group.
+    ...urls(14, (i) => ({ url: `https://x.test/services/service-${i}/`, ...(i < 12 ? { menu: true } : {}) })),
+    // A blog whose newest posts the menu names: the rest are still a group.
+    ...urls(20, (i) => ({ url: `https://x.test/blog/post-${i}/`, ...(i < 2 ? { menu: true } : {}) })),
+  ];
+  const { groups, oneOff } = groupPages(pages);
+  assert.deepEqual(groups.map((g) => [g.id, g.urls.length]), [['blog', 18]]);
+  assert.ok(!groups[0].urls.includes('https://x.test/blog/post-0/'));
+  assert.deepEqual(oneOff, [...pages.slice(0, 14), ...pages.slice(14, 16)].map((page) => page.url));
+});
+
+test("the main menu is read from the header and navigation, by tag or by name, never the footer", () => {
+  const links = (html) => menuLinks(cheerioLoad(html), 'https://x.test/').map((url) => new URL(url).pathname).sort();
+  // Tags: a header and its nav. A footer's nav and a post's own header are not the menu.
+  assert.deepEqual(
+    links(`<body><header><a href="/">Home</a><nav><a href="/services/drains/">Drains</a></nav></header>
+      <main><h1>Plumbers</h1><article><header><a href="/blog/a-post/">A post</a></header></article><a href="/services/gas/">Gas</a></main>
+      <footer><nav><a href="/privacy/">Privacy</a></nav></footer></body>`),
+    ['/', '/services/drains/'],
+  );
+  // An old site with no such tags names its boxes: a list with the id "navigation". A footer box's menu is left out.
+  assert.deepEqual(
+    links(`<body><div id="header"><a href="/">Logo</a></div><ul id="navigation"><li><a href="/content/page/about.html">About</a></li>
+      <li><a href="/content/page/fees.html">Fees</a></li></ul><div id="content"><h1>Lawyers</h1><a href="/content/page/links.html">Links</a></div>
+      <div class="site-footer"><ul class="footer-menu"><li><a href="/content/page/privacy.html">Privacy</a></li></ul></div></body>`),
+    ['/', '/content/page/about.html', '/content/page/fees.html'],
+  );
+  // A wrapper named for a menu or a footer that holds the whole page is neither: only the boxes inside it count.
+  assert.deepEqual(
+    links(`<body class="menu-closed has_footer_widgets"><div class="page-wrap footer-sticky"><nav class="main-nav"><a href="/about/">About</a></nav>
+      <main><h1>Welcome</h1><a href="/blog/a-post/">A post</a></main></div></body>`),
+    ['/about/'],
+  );
 });
 
 test('a page is read whole, whatever tags hold its words', () => {

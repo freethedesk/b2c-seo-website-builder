@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 
-import { LINE_LIMIT, STATIC_LIMIT, otherForm, redirectLines, writeRedirects } from './cloudflare-redirects.mjs';
+import { LINE_LIMIT, STATIC_LIMIT, existsExact, otherForm, pageIn, redirectLines, writeRedirects } from './cloudflare-redirects.mjs';
 
 const work = mkdtempSync(join(tmpdir(), 'cf-redirects-'));
 after(() => rmSync(work, { recursive: true, force: true }));
@@ -87,4 +87,26 @@ test('writes out/_redirects from redirects.json, leaving out an address that is 
   mkdirSync(empty);
   assert.deepEqual(writeRedirects(empty, join(work, 'none.json')).lines, []);
   assert.ok(!existsSync(join(empty, '_redirects')));
+});
+
+test('an encoded ? (%3F) or other escape in an old address is written once encoded, never %253F', () => {
+  const { lines } = redirectLines([
+    { from: '/tips/which-paint%3F', to: '/tips/' },
+    { from: '/notes/before-%e2%80%93-after%3F/', to: '/notes/' },
+  ]);
+  assert.deepEqual(lines.slice(0, 2), ['/tips/which-paint%3F /tips/ 301', '/notes/before-%E2%80%93-after%3F/ /notes/ 301']);
+  assert.ok(lines.every((line) => !line.includes('%25')));
+});
+
+test('an old address that differs from a page only in letter case is a redirect, not the page, even where the disk ignores case', () => {
+  const root = join(work, 'case');
+  mkdirSync(join(root, 'fences/tall-fences'), { recursive: true });
+  writeFileSync(join(root, 'fences/tall-fences/index.html'), '<html></html>');
+  const isPage = pageIn(root);
+  assert.deepEqual([isPage('/fences/tall-fences/'), isPage('/fences/Tall-Fences/'), isPage('/fences/tall-Fences')], [true, false, false]);
+  assert.equal(existsExact(root, 'Fences/tall-fences/index.html'), false);
+  const file = join(work, 'case.json');
+  writeFileSync(file, JSON.stringify({ redirects: [{ from: '/fences/tall-Fences/', to: '/fences/tall-fences/' }] }));
+  const { lines, skipped } = writeRedirects(root, file);
+  assert.deepEqual([lines, skipped], [['/fences/tall-Fences/ /fences/tall-fences/ 301', '/fences/tall-Fences /fences/tall-fences/ 301'], []]);
 });

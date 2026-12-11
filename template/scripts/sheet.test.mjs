@@ -36,6 +36,14 @@ test("each page's opening photo is marked: the first large photo before its seco
   assert.match(capturedList(photos.filter((photo) => photo.file === 'slide-1.webp'), [], [], 3), /\| opens: \/$/);
 });
 
+test("list.txt names every page a photo is on, however many: none is cut off", () => {
+  const paths = Array.from({ length: 20 }, (_, at) => `/job-${at + 1}/`);
+  const photo = { file: 'fence.webp', width: 1200, height: 800, pages: new Set(paths.map((p) => `https://x.test${p}`)), alts: new Set(), opens: new Set() };
+  const line = capturedList([photo], [], [], 60);
+  assert.equal(line, `1. fence.webp | 1200x800 | on: ${paths.join(' ')}`);
+  assert.match(capturedList([photo], [], [], 22), /on: every page \(20 of 22\)/, 'one on most pages says so');
+});
+
 test('a full build after a preview draws only the images photos.txt does not describe yet', () => {
   const known = described('# kept as the preview wrote it\nvan.webp | 2048x1152 | photo | hero | the van | on: / | opens: /\nteam.webp | 900x600 | photo | body | the team | on: /about/\n');
   assert.deepEqual([...known], ['van.webp', 'team.webp']);

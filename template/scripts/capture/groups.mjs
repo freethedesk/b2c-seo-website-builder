@@ -20,11 +20,45 @@ function decoded(text) {
 const partsOf = (url) =>
   decoded(new URL(url).pathname).split('/').filter(Boolean).map((part) => (/^\d+$/.test(part) ? '#' : part.toLowerCase()));
 
+/** The type a sitemap's name gives its pages ('post', 'product'), or '' for a site's own pages: page, pages, main. */
 export function sitemapType(name = '') {
   let words = name.toLowerCase().replace(/\.xml(\.gz)?$/, '').split(/[^a-z]+/).filter((w) => w && !['sitemap', 'wp', 'index', 'xml'].includes(w));
   if (words[0] === 'posts' && words.length > 1) words = words.slice(1); // WordPress's own: wp-sitemap-posts-<type>-1.xml
   const type = words.join('-').replace(/s$/, '');
-  return type === 'page' ? '' : type;
+  return ['page', 'main'].includes(type) ? '' : type;
+}
+
+/* A box a site names as its menu or header: <nav class="main-menu">, <ul id="navigation">, <div id="header">. */
+const MENU_WORDS = new Set(['nav', 'navbar', 'navigation', 'menu', 'menubar', 'mainmenu', 'mainnav', 'topmenu', 'topnav', 'navmenu', 'header', 'masthead']);
+const named = (el, words) =>
+  `${el.attribs.id ?? ''} ${el.attribs.class ?? ''}`.toLowerCase().split(/[\s_-]+/).some((word) => words.has(word));
+const FOOTER = new Set(['footer', 'colophon']);
+const PAGE = 'main, article, h1, footer, [role=main], [role=contentinfo]';
+
+/**
+ * The addresses a page's main menu links to: its header and navigation, by tag, role or name, never its footer. A box
+ * that holds the page's main content, an article or its H1 is not a menu, whatever it is called (a body classed
+ * "menu-closed"); the boxes inside it still can be.
+ */
+export function menuLinks($, base) {
+  const links = new Set();
+  $('header, nav, [role=banner], [role=navigation], [id], [class]').each((_, el) => {
+    if (['html', 'body', 'main', 'article', 'footer'].includes(el.name)) return;
+    if (!['header', 'nav'].includes(el.name) && !['banner', 'navigation'].includes(el.attribs.role) && !named(el, MENU_WORDS)) return;
+    const box = $(el);
+    if (box.find(PAGE).length) return;
+    if (box.parents('footer, article, [role=contentinfo]').length) return;
+    // A wrapper classed for its footer ("et_pb_footer_columns4" on the body) holds the whole page: only a footer box counts.
+    if ([el, ...box.parents().toArray()].some((up) => named(up, FOOTER) && !['html', 'body'].includes(up.name) && !$(up).find(PAGE).length)) return;
+    box.find('a[href]').each((_, a) => {
+      try {
+        links.add(new URL(a.attribs.href, base).href);
+      } catch {
+        // Not an address.
+      }
+    });
+  });
+  return [...links];
 }
 
 /* Lists of posts by tag, category, author or month: a CMS makes them, and a rebuild usually leaves them out. */
@@ -44,10 +78,13 @@ export function patternTest(pattern) {
   return (url) => test.test(decoded(new URL(url).pathname));
 }
 
-/** A group needs `min` pages; one found only by a shared word in the address needs `affixMin`, a weaker sign. */
+/**
+ * A group needs `min` pages; one found only by a shared word in the address needs `affixMin`, a weaker sign. A page
+ * marked `menu` (the main menu links to it) is a main page, never a group's: it is not counted towards one either.
+ */
 export function groupPages(pages, { min = 12, affixMin = 40 } = {}) {
   const groups = [];
-  let rest = pages.map((page) => ({ ...page, parts: partsOf(page.url) }));
+  let rest = pages.filter((page) => !page.menu).map((page) => ({ ...page, parts: partsOf(page.url) }));
   const ids = new Set();
   const take = (id, pattern, why, members) => {
     let unique = id || 'group';
@@ -84,7 +121,8 @@ export function groupPages(pages, { min = 12, affixMin = 40 } = {}) {
     if (!best || best[1].length < affixMin) break;
     take(`${best[0].replace(/[*-]/g, '')}-pages`, `/${best[0]}`, 'address', best[1]);
   }
-  return { groups, oneOff: rest.map((page) => page.url) };
+  const grouped = new Set(groups.flatMap((group) => group.urls));
+  return { groups, oneOff: pages.map((page) => page.url).filter((url) => !grouped.has(url)) };
 }
 
 /** Those the home page links first, then an even spread. */

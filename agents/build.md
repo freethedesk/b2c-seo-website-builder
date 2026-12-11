@@ -56,9 +56,10 @@ Every page reads as the business's own live site. Nothing on it says how it was 
 2. Then your own eyes, once `npm run check` is clean, `check:look` passes and every fix they found is made: each
    shot you open is re-read on every later reply, so take none before. Mark that moment once, before the first shot
    (`npm run -s log -- look`): the fact check starts from it, beside you. Shoot one page of every kind on a phone and
-   a desktop, full page (`npm run shoot -- --list <jobs.json>`): the home page, a service page, the contact page,
-   every page with a custom component, and any other layout. Shoot the phone menu open once too (`"click": "menu"`
-   in a job, or `npm run shoot -- --url <page> --device phone --click menu`): every item fits and reads clearly.
+   a desktop, full page (`npm run shoot -- --list <jobs.json> --port <port>`: a job's url may be a site path,
+   `/about/`): the home page, a service page, the contact page, every page with a custom component, and any other
+   layout. Shoot the phone menu open once too (`"click": "menu"` in a job, or
+   `npm run shoot -- --url <page> --device phone --click menu`): every item fits and reads clearly.
    Keep shots and scratch files in `.look/shots/`. `npm run tiles -- <shot.png>` cuts a tall shot into screens you
    can read. A map or a booking system from another site is blank in a whole-page shot: shoot it on its own
    (`"selector": "iframe"`). Open every shot and look, as the owner will, and check by eye each element in

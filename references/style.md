@@ -18,6 +18,8 @@ inspiration, not a specification.
   does, use a darker shade of it and say so in the theme's opening comment.
 - The accent (`--accent`) is decoration: markers and rules. It is never a second button colour.
 - A logo made for a dark background gets a dark header and footer.
+- A logo that suits `neither` ground in `logo.json` has a near-white part and a near-black part. Put it on a mid-tone
+  header and footer that both parts read on, and say so in `risks`: the person may have a version for one ground.
 - Keep what is distinctive about the original where it still looks good (a shape, a photo style). Drop what dates it.
 
 ## Fonts

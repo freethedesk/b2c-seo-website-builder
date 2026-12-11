@@ -9,21 +9,22 @@
  *   - Its docs don't say a source matches with and without its last slash, so each is written as given and then,
  *     while there is room, in its other form.
  */
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const STATIC_LIMIT = 2000;
 export const LINE_LIMIT = 1000;
 
-/** A path or address in its encoded form, keeping escapes already there: no space can split a line. */
-const encode = (value) => {
-  try {
-    return encodeURI(decodeURI(value));
-  } catch {
-    return encodeURI(value);
-  }
-};
+/**
+ * A path or address in its encoded form, keeping escapes already there as they are (%3F stays %3F, never %253F): no
+ * space can split a line.
+ */
+export const encode = (value) =>
+  String(value)
+    .split(/(%[0-9a-f]{2})/i)
+    .map((part, at) => (at % 2 ? part.toUpperCase() : encodeURI(part)))
+    .join('');
 
 const decode = (value) => {
   try {
@@ -40,11 +41,28 @@ export function otherForm(path) {
   return path.endsWith('/') ? path.slice(0, -1) : `${path}/`;
 }
 
+/**
+ * Whether `path` under `root` is there, letter case and all: on a disk that ignores case (macOS), /Tall-Fences/ would
+ * otherwise find the tall-fences/ folder, though the host serves only the address as built.
+ */
+export function existsExact(root, path) {
+  const parts = String(path).split('/').filter(Boolean);
+  let dir = root;
+  for (const part of parts) {
+    let names;
+    try {
+      names = readdirSync(dir);
+    } catch {
+      return false;
+    }
+    if (!names.some((name) => name.normalize('NFC') === part.normalize('NFC'))) return false;
+    dir = join(dir, part);
+  }
+  return existsSync(dir);
+}
+
 export function pageIn(root) {
-  return (path) => {
-    const at = join(root, path);
-    return existsSync(join(at, 'index.html')) || (isFile(path) && existsSync(at));
-  };
+  return (path) => existsExact(root, join(path, 'index.html')) || (isFile(path) && existsExact(root, path));
 }
 
 /** `skipped`: what was left out and why; `over`: old addresses past the limit; `unpaired`: other forms left out. */

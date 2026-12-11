@@ -86,6 +86,16 @@ export function expand(job, project = PROJECT) {
   });
 }
 
+/**
+ * A site path (/about/) is shot at the build served on `port` (npm run serve -- --port <n>); a full address as it is.
+ */
+export function addressOf(url, port) {
+  if (typeof url !== 'string' || !url.startsWith('/') || url.startsWith('//')) return url;
+  if (port === undefined || port === null || port === '') throw new Error(`a site path (${url}) is shot at the build you serve: add --port <n>, the port it is served on`);
+  if (!/^\d+$/.test(String(port)) || Number(port) < 1 || Number(port) > 65535) throw new Error(`--port takes the port the build is served on: ${port}`);
+  return `http://localhost:${port}${url}`;
+}
+
 function arg(name) {
   const at = process.argv.indexOf(`--${name}`);
   return at === -1 ? undefined : process.argv[at + 1];
@@ -93,10 +103,11 @@ function arg(name) {
 
 function jobs() {
   const list = arg('list');
-  if (list) return JSON.parse(readFileSync(list, 'utf8')).flatMap((job) => (clicksOf(job), expand(job)));
-  const url = arg('url');
+  const port = arg('port');
+  if (list) return JSON.parse(readFileSync(list, 'utf8')).flatMap((job) => (clicksOf(job), expand({ ...job, url: addressOf(job.url, port) })));
+  const url = addressOf(arg('url'), port);
   if (!url) {
-    console.error('usage: shoot.mjs --url URL [--out FILE] [--device phone|desktop] [--width N[,N...]] [--viewport | --selector CSS | --clip x,y,w,h] [--click CSS|menu] | --list FILE');
+    console.error('usage: shoot.mjs --url URL|PATH [--port N] [--out FILE] [--device phone|desktop] [--width N[,N...]] [--viewport | --selector CSS | --clip x,y,w,h] [--click CSS|menu] | --list FILE [--port N]');
     process.exit(2);
   }
   const click = process.argv.flatMap((value, at) => (process.argv[at - 1] === '--click' ? [value] : []));
@@ -278,8 +289,9 @@ async function shoot({ send, once }, job) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (process.argv.includes('--help')) {
-    console.log(`usage: node scripts/shoot.mjs --url <url> [--out <png>] [--device phone|desktop] [--width <px>[,<px>...]] [--viewport | --selector <css> [--pad <px>] [--scale <n>] | --clip x,y,w,h] [--still] [--hide <css>] [--click <css>|menu]
-       node scripts/shoot.mjs --list <jobs.json>   a JSON list of { url, out?, device?, width?, viewport?, selector?, pad?, scale?, clip?, still?, hide?, click? }
+    console.log(`usage: node scripts/shoot.mjs --url <url or /path/> [--port <n>] [--out <png>] [--device phone|desktop] [--width <px>[,<px>...]] [--viewport | --selector <css> [--pad <px>] [--scale <n>] | --clip x,y,w,h] [--still] [--hide <css>] [--click <css>|menu]
+       node scripts/shoot.mjs --list <jobs.json> [--port <n>]   a JSON list of { url, out?, device?, width?, viewport?, selector?, pad?, scale?, clip?, still?, hide?, click? }
+A url is a full address, or a site path (/about/) shot at the build served on --port (npm run serve -- --port <n>).
 A phone is 390px wide at 2x, a desktop 1440px (the default). --width shoots at that width: under 1024px as a phone, else
 as a desktop, unless --device says; several widths shoot one file each. With no --out, the file is named by the page and
 the device or width, in .look/shots/ (/services/ on a phone: services-phone.png). --click clicks before the shot;

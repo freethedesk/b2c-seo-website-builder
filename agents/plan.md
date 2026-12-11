@@ -225,8 +225,8 @@ name a case they don't cover in your hand-back. Change none of those folders, no
 - `serviceGap` lists only the services that get a new page, each with its `page`.
 - `writerBatches` puts every page in one batch of about seven, related pages together.
 
-Run `npm run check:plan` (its `--help` lists every rule) and fix what it reports. Run it again whenever you change
-the plan.
+Run `npm run check:plan` (its `--help` lists every rule) and fix what it reports; in a preview, with
+`-- --preview-pages <n>`, n the preview's page cap above. Run it again whenever you change the plan.
 
 ## The shared files
 

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { checkPlan, legalSections, pathOf, servedFile } from './check-plan.mjs';
+import { checkPlan, legalSections, pathOf, previewCap, servedFile } from './check-plan.mjs';
 
 const site = 'https://www.example.com';
 const record = (path, extra = {}) => ({ url: `${site}${path}`, group: null, state: 'saved', ...extra });
@@ -281,6 +281,11 @@ test("a preview plans what it builds and the stubs, the service gap's new pages 
   assert.deepEqual(problems((plan) => delete plan.serviceGap), ['"serviceGap" is missing: a preview plans the service gap too, each new page built or a stub ([] where every service has a page)']);
   assert.deepEqual(problems((plan) => delete plan.serviceGap[0].page), ['serviceGap "gas fitting": "page" is missing: the path of its new page']);
   assert.deepEqual(problems((plan) => delete plan.pages[1].from), ['page /hot-water/: "from" must be a list (empty where no page of the original has its words)', `${site}/old-hot-water/ is in the capture but not in the plan: make it a page, a stub or a source ("from")`]);
+  // The preview page cap counts the pages built, not the stubs; a full build has none.
+  assert.deepEqual(checkPlan({ plan: lean(), map, inventory, checkIds, previewPages: 2 }).problems, []);
+  assert.deepEqual(checkPlan({ plan: lean(), map, inventory, checkIds, previewPages: 1 }).problems, ['a preview builds 1 page at most; this one builds 2, 1 over: make the rest stubs, keeping the pages a customer opens first']);
+  assert.deepEqual(checkPlan({ plan: good(), map, inventory, checkIds, previewPages: 1 }).problems, []);
+  assert.deepEqual([previewCap('14'), previewCap(''), previewCap('${user_config.preview_pages}'), previewCap('0')], [14, 10, 10, 10]);
   const regrouped = lean();
   regrouped.groups[0].decision = 'all';
   assert.match(checkPlan({ plan: regrouped, map, inventory, checkIds }).problems.join('\n'), /the capture says "none", the plan says "all"/);

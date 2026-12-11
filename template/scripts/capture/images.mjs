@@ -172,8 +172,74 @@ export function createImageStore({ dir, originals, known = {} }) {
 const hex = ([r, g, b]) => `#${[r, g, b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
 const distance = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]);
 const luminance = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+const linear = (v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+/** WCAG relative luminance, 0 (black) to 1 (white). */
+const relative = ([r, g, b]) => 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
 
-/** A logo's colours by share, and whether it suits a light or dark ground: the new palette starts here. */
+/*
+ * A part of a transparent logo vanishes on a plain ground when it is under 1.5:1 contrast with it (near-white on white,
+ * near-black on black) and meets the ground: at least 3/4 of the pixels around it are the clear background, not the
+ * logo. A white line of text meets the ground all round; a white glint inside a coloured shape, white letters on the
+ * logo's own badge, or the pale fringe a cut-out keeps along its edge are held by the logo and still read. Such a part
+ * is noticeable at 3% of the logo's marks: a thin line of text under a wordmark is about a tenth of them, while the
+ * fringes and specks that meet the ground stay well under 1%.
+ */
+const PALE = 1;
+const DARK = 2;
+const MEETS_GROUND = 0.75;
+const NOTICEABLE = 0.03;
+const toneOf = (pixel) => {
+  const level = relative(pixel);
+  if (1.05 / (level + 0.05) < 1.5) return PALE;
+  return (level + 0.05) / 0.05 < 1.5 ? DARK : 3;
+};
+
+/** The share of the marks in parts of `tone` that meet the ground. `tones`: 0 for clear, else the pixel's tone. */
+function looseShare(tones, width, height, tone, marks) {
+  const seen = new Uint8Array(tones.length);
+  let loose = 0;
+  for (let start = 0; start < tones.length; start++) {
+    if (tones[start] !== tone || seen[start]) continue;
+    const stack = [start];
+    seen[start] = 1;
+    let size = 0;
+    let ground = 0;
+    let held = 0;
+    while (stack.length) {
+      const p = stack.pop();
+      size++;
+      const x = p % width;
+      const y = (p - x) / width;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const nx = x + dx;
+          const ny = y + dy;
+          if (!dx && !dy) continue;
+          // Past the image's edge is the page's ground.
+          if (nx < 0 || ny < 0 || nx >= width || ny >= height) {
+            ground++;
+            continue;
+          }
+          const q = ny * width + nx;
+          if (tones[q] === tone) {
+            if (!seen[q]) {
+              seen[q] = 1;
+              stack.push(q);
+            }
+          } else if (tones[q] === 0) ground++;
+          else held++;
+        }
+      }
+    }
+    if (ground / (ground + held) >= MEETS_GROUND) loose += size;
+  }
+  return marks ? loose / marks : 0;
+}
+
+/**
+ * A logo's colours by share, and the ground it suits: `light`, `dark`, or `neither` when a transparent logo has a
+ * noticeable near-white part and a noticeable near-black part (it needs a mid-tone ground). The new palette starts here.
+ */
 export async function analyseLogo(bytes) {
   let image;
   try {
@@ -200,6 +266,7 @@ export async function analyseLogo(bytes) {
   let marks = 0;
   let light = 0;
   let grey = 0;
+  const tones = new Uint8Array(info.width * info.height);
   for (let i = 0; i < data.length; i += 4) {
     const pixel = [data[i], data[i + 1], data[i + 2]];
     if (data[i + 3] < 128) {
@@ -208,6 +275,7 @@ export async function analyseLogo(bytes) {
     }
     if (ground && distance(pixel, ground) <= 36) continue;
     marks++;
+    tones[i / 4] = toneOf(pixel);
     if (luminance(pixel) > 190) light++;
     if (Math.max(...pixel) - Math.min(...pixel) < 30) {
       grey++;
@@ -235,11 +303,19 @@ export async function analyseLogo(bytes) {
     .slice(0, 4)
     .map((cluster) => ({ hex: hex(cluster.mean), share: Math.round((cluster.n / Math.max(1, marks)) * 100) / 100 }));
 
+  const transparent = clear / (info.width * info.height) > 0.02;
+  const loose = (tone) => Math.round(looseShare(tones, info.width, info.height, tone, marks) * 1000) / 1000;
+  const vanishes = !ground && transparent ? { onLight: loose(PALE), onDark: loose(DARK) } : null;
+  // A logo drawn in white or pale colours was made for a dark ground, and so is one with a noticeable part a white
+  // ground would hide. Made for dark, a noticeable part a dark ground would hide leaves it no plain ground.
+  const madeFor = (vanishes && vanishes.onLight >= NOTICEABLE) || (marks && light / marks > 0.6) ? 'dark' : 'light';
+  const suits = madeFor === 'dark' && vanishes && vanishes.onDark >= NOTICEABLE ? 'neither' : madeFor;
+
   return {
-    transparent: clear / (info.width * info.height) > 0.02,
+    transparent,
     ownGround: ground ? hex(ground) : null,
-    // A logo drawn in white or pale colours was made for a dark ground.
-    suits: ground ? (luminance(ground) > 128 ? 'light' : 'dark') : marks && light / marks > 0.6 ? 'dark' : 'light',
+    suits: ground ? (luminance(ground) > 128 ? 'light' : 'dark') : suits,
+    ...(vanishes ? { vanishes } : {}),
     colours,
     greyShare: marks ? Math.round((grey / marks) * 100) / 100 : 0,
   };

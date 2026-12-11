@@ -460,7 +460,7 @@ function BandBlock({ site, entry, block, band, custom }: { site: Site; entry: Co
             id={block.id ?? 'enquiry'}
             title={block.title}
             text={block.text}
-            form={<EnquiryCard business={business} id={`${block.id ?? 'enquiry'}-form`} title={block.formLabel} heading={false} note={site.enquiryNote} />}
+            form={<EnquiryCard business={business} id={`${block.id ?? 'enquiry'}-form`} title={block.formLabel} heading={false} note={site.enquiryNote} defaultValues={entry.data.formDefaults} />}
             details={{
               id: block.details.id,
               title: block.details.title,
