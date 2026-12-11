@@ -21,7 +21,7 @@ jobs:
           cache: npm
           cache-dependency-path: template/package-lock.json
       - name: Plugin scripts
-        run: node --test scripts/
+        run: node --test "scripts/*.test.mjs"
       - name: Install the template
         working-directory: template
         run: npm ci --ignore-scripts
