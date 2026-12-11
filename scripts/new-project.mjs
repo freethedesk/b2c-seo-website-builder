@@ -34,10 +34,21 @@ function recordVersion(project) {
   writeFileSync(file, `${JSON.stringify({ ...record, plugin: version }, null, 1)}\n`);
 }
 
-function installIn(target) {
+// The template's package-lock.json, named for the project, so npm ci installs exactly what the plugin was tested with.
+function lockFor(name) {
+  const lock = JSON.parse(readFileSync(join(template, 'package-lock.json'), 'utf8'));
+  lock.name = name;
+  lock.packages[''].name = name;
+  return lock;
+}
+
+// npm ci installs the lockfile exactly. No package in it has an install script (scripts/security.test.mjs), so none
+// is run. A project with packages of its own has no lockfile from the plugin: npm install, still without scripts.
+function installIn(target, exact = true) {
   console.log('new-project: installing (a minute or two)');
-  const done = spawnSync('npm', ['install', '--no-audit', '--no-fund'], { cwd: target, stdio: 'inherit', shell: process.platform === 'win32' });
-  if (done.status !== 0) fail(`npm install failed in ${target}. Fix it there, then carry on.`);
+  const how = exact ? 'ci' : 'install';
+  const done = spawnSync('npm', [how, '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: target, stdio: 'inherit', shell: process.platform === 'win32' });
+  if (done.status !== 0) fail(`npm ${how} failed in ${target}. Fix it there, then carry on.`);
 }
 
 if (args.includes('--update')) {
@@ -88,10 +99,21 @@ if (args.includes('--update')) {
   }
   own.scripts = { ...own.scripts, ...theirs.scripts };
   writeFileSync(packageFile, `${JSON.stringify(own, null, 2)}\n`);
+  // The template's lockfile, where the project has no packages of its own.
+  const names = (settings) => Object.keys({ ...settings.dependencies, ...settings.devDependencies }).sort().join();
+  const exact = names(own) === names(theirs);
+  if (exact) {
+    const lockFile = join(target, 'package-lock.json');
+    const lock = `${JSON.stringify(lockFor(own.name), null, 2)}\n`;
+    if (!existsSync(lockFile) || readFileSync(lockFile, 'utf8') !== lock) {
+      writeFileSync(lockFile, lock);
+      changed = true;
+    }
+  }
   recordVersion(target);
   console.log(`new-project: ${target} updated to the plugin's ${version}: ${[...LIBRARY, 'references', 'package.json scripts'].join(', ')}${added.length ? `; added ${added.join(', ')}` : ''}. Its content is as it was.`);
-  if (changed && install) installIn(target);
-  else if (changed) console.log('new-project: its dependencies changed: run npm install there');
+  if (changed && install) installIn(target, exact);
+  else if (changed) console.log(`new-project: its dependencies changed: run npm ${exact ? 'ci' : 'install'} --ignore-scripts there`);
   // Content written for an older library can use what the library has since changed.
   if (existsSync(join(target, 'node_modules/typescript'))) {
     const typed = spawnSync('npx', ['tsc', '--noEmit', '-p', '.'], { cwd: target, encoding: 'utf8', shell: process.platform === 'win32' });
@@ -158,6 +180,7 @@ const packageFile = join(target, 'package.json');
 const settings = JSON.parse(readFileSync(packageFile, 'utf8'));
 settings.name = basename(target).toLowerCase().replace(/[^a-z0-9-]+/g, '-');
 writeFileSync(packageFile, `${JSON.stringify(settings, null, 2)}\n`);
+writeFileSync(join(target, 'package-lock.json'), `${JSON.stringify(lockFor(settings.name), null, 2)}\n`);
 
 recordVersion(target);
 

@@ -269,7 +269,7 @@ Every redesign starts as a copy of `template/`. It ships with a made-up business
 
 ```
 cd template
-npm install
+npm ci
 npm run check        # lint, typecheck, build, links and repeated photos
 npm run serve        # the built site at http://localhost:4400/, or the next free port; -- --open opens it
 npm run launch-guide # LAUNCH.md: this site's going-live guide, step by step

@@ -129,7 +129,7 @@ if (!PAGES.length) usage(START ? `no pages found from ${START.href}` : `no pages
 const short = (page) => page.slice(BASE.length - 1) || '/';
 
 const AXE = join(FRONTEND, 'node_modules', 'axe-core', 'axe.min.js');
-if (!existsSync(AXE)) usage(`axe-core is missing (${relative(process.cwd(), AXE)}): run npm install`);
+if (!existsSync(AXE)) usage(`axe-core is missing (${relative(process.cwd(), AXE)}): run npm ci`);
 const AXE_SOURCE = readFileSync(AXE, 'utf8');
 if (!chromePath()) usage('Chrome was not found (set CHROME to its path)');
 

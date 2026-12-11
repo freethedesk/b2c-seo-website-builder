@@ -31,3 +31,12 @@ test('the reviews agent has only the tools it uses, and works only in its own ta
   assert.match(read('agents/reviews.md'), /Work only in tabs you opened/);
 });
 
+test('the template lockfile matches package.json and runs no install scripts', () => {
+  const settings = JSON.parse(read('template/package.json'));
+  const lock = JSON.parse(read('template/package-lock.json'));
+  const top = lock.packages[''];
+  assert.deepEqual(top.dependencies, settings.dependencies);
+  assert.deepEqual(top.devDependencies, settings.devDependencies);
+  // new-project installs with npm ci --ignore-scripts: a package that needs its install script would break that.
+  assert.deepEqual(Object.entries(lock.packages).filter(([, entry]) => entry.hasInstallScript).map(([name]) => name), []);
+});

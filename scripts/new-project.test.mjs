@@ -18,6 +18,10 @@ test('a new project has the library, the references and the example set aside', 
   assert.match(stdout, /npm run capture -- map https:\/\/www\.example\.com/);
 
   assert.equal(JSON.parse(readFileSync(join(project, 'package.json'), 'utf8')).name, 'example-com');
+  const lock = JSON.parse(readFileSync(join(project, 'package-lock.json'), 'utf8'));
+  const templateLock = JSON.parse(readFileSync(join(dirname(script), '../template/package-lock.json'), 'utf8'));
+  assert.deepEqual([lock.name, lock.packages[''].name], ['example-com', 'example-com'], 'the lockfile is named for the project');
+  assert.deepEqual(lock.packages['node_modules/next'], templateLock.packages['node_modules/next'], "the lockfile is the template's");
   for (const kept of ['src/components/site/SitePages.tsx', 'scripts/capture.mjs', 'scripts/capture/read.mjs', 'scripts/check-plan.mjs', 'docs/components.md', 'worker/index.ts', 'wrangler.jsonc', 'src/app/robots.ts', 'src/app/sitemap.ts', 'references/catalogue.json', 'references/legal/au.md', 'references/style.md']) {
     assert.ok(existsSync(join(project, kept)), kept);
   }
@@ -74,10 +78,13 @@ test("an update brings a project's tools up to the plugin's and leaves its conte
   }
   const settings = JSON.parse(readFileSync(at('package.json'), 'utf8'));
   writeFileSync(at('package.json'), JSON.stringify({ ...settings, scripts: { ...settings.scripts, lint: 'an older lint', mine: 'its own' } }));
+  writeFileSync(at('package-lock.json'), '{"name":"example-org","lockfileVersion":3,"packages":{"":{"name":"example-org"}}}');
   writeFileSync(at('run.json'), JSON.stringify({ plugin: '0.0.1', runs: [{ kind: 'preview', started: '2026-12-07T01:00:00.000Z', steps: [], finished: '2026-12-07T02:00:00.000Z' }] }));
 
   const { stdout } = await run('node', [script, '--update', project, '--no-install'], { cwd: work });
   assert.match(stdout, /updated .*added src\/app\/not-found\.tsx\. Its content is as it was\./);
+  assert.match(stdout, /run npm ci --ignore-scripts there/);
+  assert.equal(JSON.parse(readFileSync(at('package-lock.json'), 'utf8')).packages['node_modules/next']?.version, JSON.parse(readFileSync(join(dirname(script), '../template/package-lock.json'), 'utf8')).packages['node_modules/next'].version);
   for (const file of ['scripts/check-plan.mjs', 'src/components/site/SitePages.tsx', 'src/app/not-found.tsx', 'worker/enquiry.ts']) assert.equal(readFileSync(at(file), 'utf8'), template(file), file);
   assert.equal(readFileSync(at('references/style.md'), 'utf8'), readFileSync(join(dirname(script), '../references/style.md'), 'utf8'));
   assert.ok(existsSync(at('references/legal/au.md')) && !existsSync(at('references/industries.md')), 'the references are the plugin\'s, retired files gone');
