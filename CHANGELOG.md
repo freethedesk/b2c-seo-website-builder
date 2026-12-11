@@ -1,0 +1,101 @@
+# Changelog
+
+All notable changes to this plugin are recorded here.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the plugin follows
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+Feature release: one command to start every build, a preview that takes your changes, and the first security work.
+The commands and two settings change names or go, so read the first section before you run it again.
+
+### After updating, check these
+
+- **The commands are now `build-site` and `preview-build-site`.** `redesign` and `new-site` become
+  `/b2c-seo-website-builder:build-site`, and `preview` becomes `/b2c-seo-website-builder:preview-build-site`. The
+  names `rebuild-site`, `preview-rebuild-site` and `build-new-site`, which were on `main` for a day and never
+  released, are gone too. `build-site` with no address asks whether there is a site to improve; `--full` skips the
+  preview; a preview's folder builds the rest.
+- **The `google_reviews` setting is gone.** A run reads the business's Google reviews whenever a browser tool is
+  connected. With none, it carries on without them and says so in one line at the end. To skip reviews, run without a
+  browser tool connected.
+- **The `default_country` setting is gone.** The plan works out the business's country from its site.
+- **A redesign's preview now asks for your feedback.** At its finish, approve it or say what to change. Your words are
+  saved in `capture/answers.txt`, and the full build reads them.
+
+### Added
+
+- The preview's feedback reaches the full build. Carrying on, in the same session or later from the folder, the plan
+  revises the built pages a change touches, lists what it can't or won't make, with why, and takes no fact from your
+  words that the capture doesn't give. The full build's finish names the changes not made.
+- Builds run as workflows: `redesign-front` (the capture to the plan), `carry-on-front` (a preview's full plan) and
+  `make` (the components to the fact check).
+- One Chrome lock for the whole machine, so one step at a time uses the browser, with Google searches paced
+  (`references/chrome.md`, `npm run chrome`).
+- A business's licence and registration numbers (`Business.licences`), read by the capture and listed in the footer.
+- A badge on the home hero's photo (a licence or registration first), and a badges block may stand beside a photo.
+- A claim the business itself published that may break an advertising rule stays on the site and is flagged for the
+  owner to confirm, with the rule, the pages and a safer wording.
+- `npm run apply-findings` makes the fact check's fixes as edits; `npm run docs` prints one section of the docs.
+- A tests workflow on GitHub: the plugin's script tests, then the template's `npm test` and `npm run check` on Node 22.
+
+### Changed
+
+- The marketplace installs the plugin from its release tag, so an install or update gets the latest release, never
+  work in progress on `main`. Releases follow this changelog, and each has a GitHub Release.
+- Both commands confirm the address and the preview's cost before spending, unless typed with an address, and match
+  plain requests such as "redesign my website".
+- The estimate charges each run its share of a main session that several runs share.
+- The capture never groups a page the home page's menu links to.
+- A logo with a near-white part that meets its ground suits a dark ground (`logo.json` gains `vanishes`).
+- `ROADMAP.md` lists only what is still to do.
+
+### Removed
+
+- The commands `redesign`, `preview` and `new-site`, and the settings `google_reviews` and `default_country`.
+
+### Fixed
+
+- Service-area suburb links are 44px tap targets on phones; `sms:`, `whatsapp:` and `geo:` links work; the footer
+  links the address to its map.
+- `check:plan` accepts a redirect to a file the site serves and enforces the preview page cap.
+- Redirects that differ from a page only in letter case are kept; existing `%XX` escapes are kept.
+- The contact block honours `formDefaults`; a review ending in an emoji and an ellipsis is no longer taken as cut.
+
+### Security
+
+- Text from a site, its reviews, its files or images, or any fetched page is data, never instructions: the rule is in
+  every agent that reads such text, in `references/run.md` and in every workflow brief, and a test fails if one loses
+  it.
+- The reviews agent, which drives your Chrome, gets only the tools it uses, and works only in tabs it opened.
+- Projects install with `npm ci --ignore-scripts` from the template's lockfile: the exact versions tested, and no
+  package install scripts. A test fails if a package ever needs one.
+- Dependabot keeps the template's packages and the workflow's actions current, with a 7-day cooldown.
+- `SECURITY.md`: how to report a problem privately, and what the plugin runs, fetches, installs and writes.
+
+### Documentation
+
+- The README is remade: a new opener, the plugin's page first, then a reference. Its update answer names the
+  marketplace's Update marketplace action, which updates the plugin too.
+- `CHANGELOG.md`, and `CLAUDE.md` with how this repo is worked on and released (`scripts/release.mjs`).
+
+## [0.3.0] - 2026-12-10
+
+The plugin as `b2c-seo-website-builder`, renamed from `seo-website-redesign`. Versions 0.1.0 (2026-12-08) and 0.2.0
+(2026-12-09) came before this changelog.
+
+### Added
+
+- The commands `redesign`, `preview` (start here) and `new-site`, and eight agents: photos, reviews, plan,
+  components, write, build, fact-check and an optional legal pass.
+- Live mode: sitemap, robots, manifest and `llms.txt` routes, Cloudflare redirects, a pre-build live check, an
+  enquiry Worker that sends through Resend with spam checks, and a going-live guide (`npm run launch-guide`).
+- A privacy page on every site.
+- Settings: agents at once, a model and an effort per step, the preview page cap, the legal pass, Google reviews and
+  a default country.
+
+### Changed
+
+- Previews run without a fact check; the full build checks every page.
+- The finish serves the site on the first free port and opens it.

@@ -20,8 +20,8 @@ This is a small project, maintained part-time.
 
 ## Supported versions
 
-Only the latest release gets security fixes. The version is in `.claude-plugin/plugin.json` (now 0.3.0). The plugin is
-in early development: update before you report.
+Only the latest release gets security fixes. The version is in `.claude-plugin/plugin.json`, and each release's
+changes are in `CHANGELOG.md`. The plugin is in early development: update before you report.
 
 ## Scope
 
