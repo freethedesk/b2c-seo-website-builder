@@ -158,7 +158,7 @@ Then start with **Start here: it asks what you need**:
 /b2c-seo-website-builder:build-site
 ```
 
-**You need** Claude Code 2.1.275 or later, Node.js 22 or later, and Google Chrome.
+**You need** Claude Code 2.1.275 or later, Node.js 22.13 or later, and Google Chrome.
 
 **Found a bug?** Open an issue on GitHub with what you ran and what happened. For anything else, get in touch.
 [Open an issue](https://github.com/freethedesk/b2c-seo-website-builder/issues) ·

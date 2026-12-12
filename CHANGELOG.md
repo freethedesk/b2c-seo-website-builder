@@ -55,6 +55,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The site's buttons and form fields are now shared building blocks (`Button`, `Input`, `Select`, `Checkbox`,
   `Label` and a status box, in `src/components/common/`), so a custom component draws the same ones. They look as
   before; a field with a problem has a red border. `BUTTON` in `buttons.ts` still works for existing components.
+- Node.js 22.13 or later is now needed, up from 22: the built site's lint check runs ESLint 10, which won't start
+  on older Node 22 releases.
 
 ### Security
 

@@ -9,6 +9,7 @@ What is still to do. Nothing here is a commitment.
 - Reset the preview estimate's constants after three carry-ons, and estimate a shop's catalogue from its feed.
 - A start quiz for redesigns: products, the main action, booking, address, prices, photos, page groups, look, GA4.
 - Update the old css-what the template's dev tools pull in through cheerio, once cheerio accepts css-what 8.1.
+- Move the template to TypeScript 7 once typescript-eslint, which Next's lint config uses, supports it (8.75 stops at 6.0).
 
 ## Kinds of business
 
