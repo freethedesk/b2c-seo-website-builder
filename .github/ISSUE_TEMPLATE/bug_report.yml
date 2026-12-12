@@ -15,27 +15,65 @@ body:
     validations:
       required: true
   - type: input
-    id: environment
+    id: os
     attributes:
-      label: OS, Node and Claude Code versions
-      description: e.g. macOS 15, Node 22.11, Claude Code 2.1
+      label: OS
+      description: e.g. macOS 15, Windows 11, Ubuntu 24.04
+    validations:
+      required: true
+  - type: input
+    id: node
+    attributes:
+      label: Node version
+      description: "`node --version`"
+    validations:
+      required: true
+  - type: input
+    id: claude-code
+    attributes:
+      label: Claude Code version
+      description: "`claude --version`"
     validations:
       required: true
   - type: input
     id: command
     attributes:
-      label: Command and step
-      description: e.g. `/b2c-seo-website-builder:build-site`, failed at the look step
+      label: Command
+      description: e.g. `/b2c-seo-website-builder:build-site`
+    validations:
+      required: true
+  - type: dropdown
+    id: step
+    attributes:
+      label: Step that failed
+      options:
+        - Starting the project
+        - Capture
+        - Photos
+        - Reviews
+        - Plan
+        - Components
+        - Write
+        - Build or its look
+        - Fact check
+        - Legal pass
+        - Hand-over
+        - Other, or not sure
     validations:
       required: true
   - type: textarea
     id: output
     attributes:
-      label: What happened
-      description: The error or output, copied in full
+      label: The full error
+      description: The error or output, copied in full from the terminal
       render: shell
     validations:
       required: true
+  - type: input
+    id: site
+    attributes:
+      label: The site's address
+      description: If you can share it. If not, say what kind of site it is (how many pages, a shop or not).
   - type: textarea
     id: expected
     attributes:

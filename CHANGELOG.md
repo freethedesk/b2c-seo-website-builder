@@ -20,6 +20,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   since Claude Code has no way to hide a plugin workflow, but their descriptions now start by saying they are internal
   steps of `build-site`, never run on their own.
 
+### Documentation
+
+- The contributing guide now says what a bug report needs (and the bug form asks for each part), sets out the code
+  guidelines the repo keeps, and explains how to add a template component, an agent or a catalogue check. Contributors
+  are thanked by name in `CONTRIBUTORS.md`.
+
 ## [0.5.0] - 2026-12-12
 
 Feature release: sites look a little tidier (centred badges, a footer badge row, smaller long home titles), and
