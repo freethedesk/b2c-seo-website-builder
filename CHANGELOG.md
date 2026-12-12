@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-12
+
 Fixes release: the look step works in a project with a long path, the CI actions are pinned to commit SHAs, and the
 repository has a contributing guide. Nothing changes in how you run the plugin.
 

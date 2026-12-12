@@ -11,7 +11,7 @@
       "source": {
         "source": "github",
         "repo": "freethedesk/b2c-seo-website-builder",
-        "ref": "v0.4.0"
+        "ref": "v0.4.1"
       },
       "description": "Redesign any website from its URL, or build one for a business with none, with every SEO and UX change backed by a cited study."
     }
