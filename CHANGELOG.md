@@ -50,6 +50,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - LAUNCH.md gains a step to lock the accounts and the domain: two-step sign-in on the registrar, GitHub, Cloudflare,
   Resend and the Google account, the domain's transfer lock, DNSSEC turned back on once the domain is on Cloudflare,
   and a DMARC record where the domain has none.
+- Every built site now sends security headers on Cloudflare (`out/_headers`, written by the build): HTTPS only for a
+  year (its own address, not the business's other subdomains, which may not all have HTTPS), no MIME sniffing, a
+  strict referrer policy, no camera, microphone or location, no framing by other sites, and a Content-Security-Policy
+  that lets in only the site itself and what its settings use: the Google map, Google Analytics where an analytics ID
+  is set, and the live sign-up box's post. Next's inline scripts keep `'unsafe-inline'`: they differ on every page.
+  A custom component that loads a video, booking widget or script from another site needs that site's address in
+  data.ts `loads`; the build fails a page that loads from an address the policy doesn't allow, and names what to add.
+- The build refuses raw HTML in a page's text (a script, a hidden link, a `<br>` or a `<strong>`), listing each by
+  file and line, so text captured from a hacked site can't carry anything onto the new one. A section heading's
+  `<h2 id="...">` line is still fine; everything else is written in Markdown. `npm run check:page` says the same. A map
+  must now be a Google Maps embed address.
 
 ### Documentation
 

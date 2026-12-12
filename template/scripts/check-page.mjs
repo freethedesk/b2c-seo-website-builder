@@ -24,14 +24,19 @@ A file that is not a page (data.ts) is skipped: npm run typecheck checks it. For
   - every link to a page goes to a page of the plan, not to an address the plan redirects;
   - its path is a page of the plan;
   - its \`action\` is the plan's: to a page that is not a stub, or a link the capture holds;
-  - metaTitle is 60 characters at most, metaDescription 155; the h1 is not empty.
+  - metaTitle is 60 characters at most, metaDescription 155; the h1 is not empty;
+  - no raw HTML in its text but a section heading's <h2 id="..."> or <h3 id="..."> line: links, bold, line breaks and
+    tables are Markdown.
 The build checks the whole site afterwards (npm run -s docs -- "What fails the build").`;
 export const WRITE_TO = { metaTitle: 60, metaDescription: 155 };
 const key = (path) => path.split('#')[0].split('?')[0].replace(/(.)\/$/, '$1');
 const FILE = /^\/(images|resources)\//;
 
-/** `plan` may be null; `links` are the capture's web addresses (capture/links.mjs), null with no capture. */
-export function checkPage({ file, raw, schemas, plan, fileExists, links = null }) {
+/**
+ * `plan` may be null; `links` are the capture's web addresses (capture/links.mjs), null with no capture; `rawHtml`,
+ * src/lib/raw-html.ts, finds the tags the build refuses.
+ */
+export function checkPage({ file, raw, schemas, plan, fileExists, links = null, rawHtml = null }) {
   const problems = [];
   const service = basename(dirname(file)) === 'services';
   const { data, content } = matter(raw);
@@ -108,6 +113,12 @@ export function checkPage({ file, raw, schemas, plan, fileExists, links = null }
 
   for (const [field, limit] of Object.entries(WRITE_TO)) if (d[field].length > limit) problems.push(`${field}: ${d[field].length} characters; write to ${limit}`);
   if (!d.h1.trim()) problems.push('h1: empty');
+  if (rawHtml) {
+    const above = raw.slice(0, content ? raw.lastIndexOf(content) : raw.length).split('\n').length - 1;
+    for (const { line, html } of [...rawHtml.rawHtmlInData(data, raw), ...rawHtml.rawHtmlIn(content, above)]) {
+      problems.push(`line ${line}: raw HTML ${html}: write it as Markdown (the build refuses it)`);
+    }
+  }
   return problems;
 }
 
@@ -124,7 +135,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   }
   // The contract is TypeScript with the site's "@/" paths: jiti loads it as the build would.
   const { createJiti } = await import('jiti');
-  const schemas = await createJiti(import.meta.url, { alias: { '@': join(project, 'src') } }).import(join(project, 'src/lib/site-content.ts'));
+  const jiti = createJiti(import.meta.url, { alias: { '@': join(project, 'src') } });
+  const schemas = await jiti.import(join(project, 'src/lib/site-content.ts'));
+  const rawHtml = await jiti.import(join(project, 'src/lib/raw-html.ts'));
   const plan = existsSync(join(project, 'plan.json')) ? JSON.parse(readFileSync(join(project, 'plan.json'), 'utf8')) : null;
   const fileExists = (name) => existsSync(join(project, 'public', name)) || existsSync(join(project, 'capture', name));
   const links = capturedLinks(join(project, 'capture'));
@@ -134,7 +147,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       console.log(`skip ${file}: not a page file (.md); npm run typecheck checks it`);
       continue;
     }
-    const problems = existsSync(file) ? checkPage({ file: resolve(file), raw: readFileSync(file, 'utf8'), schemas, plan, fileExists, links }) : ['no such file'];
+    const problems = existsSync(file) ? checkPage({ file: resolve(file), raw: readFileSync(file, 'utf8'), schemas, plan, fileExists, links, rawHtml }) : ['no such file'];
     if (problems.length) failed += 1;
     console.log(`${problems.length ? 'FAIL' : 'ok  '} ${file}${problems.map((line) => `\n       - ${line}`).join('')}`);
   }

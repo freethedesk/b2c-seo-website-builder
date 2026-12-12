@@ -206,7 +206,12 @@ a section or page that does not exist. Two `faqs` blocks with no `items`, or one
 the site's `alts`. A `formDefaults` answer the
 form does not offer. A related topic or list that names no page. A related block with fewer than four cards, where
 the site has four other pages it could link (every other page, where it has fewer; home and stubs aside). A missing
-image file. In live mode, a site not fully set ("Preview or live").
+image file. In live mode, a site not fully set ("Preview or live"). Raw HTML in a page's text, its body or its
+frontmatter, listed by file and line: Markdown would put it on the page as it is, so text from a hacked site could
+carry a script or hidden links. A body section's `<h2 id="...">` or `<h3 id="...">` line, heading text alone, is the
+one tag kept; a link, bold, a line break or a table is Markdown. A map that is not a Google Maps embed address
+(`business.mapEmbed`, a `service-area` block's `map`). A page that loads from another site the security headers
+block (below).
 
 ## The pieces
 
@@ -307,6 +312,14 @@ blocks:
 ```
 
 Compose it from the library's own pieces where they fit, so it sits in the page's rhythm and takes the theme.
+
+**Another site's frame or script.** The build writes `out/_headers`, security headers for the host with a
+Content-Security-Policy that lets in only the site itself and what its settings name: the map, Google Analytics (with
+`live.analyticsId`) and, live, the sign-up box's post. A custom component that loads from another site (a video's
+frame, a booking system's frame or script) names each origin in data.ts `loads`, by what it loads:
+`loads: { frames: ['https://www.youtube-nocookie.com'] }`; `scripts`, `connect`, `images`, `media` and `styles` the
+same way. The build fails a page whose frame, script, image or form goes elsewhere, naming the origin to add; a script
+the component adds as it runs isn't in the page to read, so list its origin too.
 
 ## On a phone
 

@@ -6,6 +6,7 @@ import { marked } from 'marked';
 import type { z } from 'zod';
 
 import { prefixHtml } from '@/lib/paths';
+import { rawHtmlIn, rawHtmlInData, rawHtmlProblem } from '@/lib/raw-html';
 
 const CONTENT_ROOT = path.join(process.cwd(), 'src', 'content');
 
@@ -17,12 +18,14 @@ export interface Entry<T> {
 
 /**
  * Frontmatter is checked against `schema` at build time, so a missing or misspelled field fails the build instead of
- * rendering blank. The file name is the page's path segment.
+ * rendering blank. Raw HTML in a page's text fails it too, every tag listed (lib/raw-html.ts). The file name is the
+ * page's path segment.
  */
 export function loadCollection<S extends z.ZodType>(slug: string, kind: string, schema: S): Entry<z.infer<S>>[] {
   const dir = path.join(CONTENT_ROOT, kind);
   if (!fs.existsSync(dir)) return [];
-  return fs
+  const html: { file: string; line: number; html: string }[] = [];
+  const entries = fs
     .readdirSync(dir)
     .filter((file) => file.endsWith('.md'))
     .map((file) => {
@@ -32,7 +35,11 @@ export function loadCollection<S extends z.ZodType>(slug: string, kind: string, 
       if (!parsed.success) {
         throw new Error(`${kind}/${file}: ${parsed.error.message}`);
       }
-      const html = prefixHtml(slug, marked.parse(content, { async: false }));
-      return { id: file.replace(/\.md$/, ''), data: parsed.data, html };
+      const above = raw.slice(0, content ? raw.lastIndexOf(content) : raw.length).split('\n').length - 1;
+      const name = `src/content/${kind}/${file}`;
+      for (const found of [...rawHtmlInData(data, raw), ...rawHtmlIn(content, above)]) html.push({ file: name, ...found });
+      return { id: file.replace(/\.md$/, ''), data: parsed.data, html: prefixHtml(slug, marked.parse(content, { async: false })) };
     });
+  if (html.length) throw new Error(rawHtmlProblem(html));
+  return entries;
 }

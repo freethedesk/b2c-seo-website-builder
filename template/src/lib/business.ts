@@ -78,6 +78,7 @@ export interface Business {
    */
   locations?: Location[];
   geo?: { lat: number; lng: number };
+  /** Google Maps' embed address, as its Share > Embed a map gives it, or a My Maps embed (`isMapEmbed`). */
   mapEmbed?: string;
   /**
    * The address on Google Maps (the original's own link where it has one): the info bar, the footer, the contact panel
@@ -231,6 +232,26 @@ export interface EnquiryFormSettings {
   submitLabel: string;
   /** Replaces the default "On the live site this message goes straight to <name>" where the live site has no form. */
   sentNote?: string;
+}
+
+/** Google's own hosts, the global one or a country's (google.com.au). */
+const GOOGLE_HOST = /^(www\.|maps\.)?google\.(com|com?\.[a-z]{2}|[a-z]{2})$/;
+
+/**
+ * Whether `url` is a Google Maps embed: https on a Google host, and `/maps/embed` (Share > Embed a map), `/maps/d/embed`
+ * (My Maps) or `/maps` with `output=embed`. Nothing else may fill the map's frame, so a captured address can't frame
+ * another site in the page.
+ */
+export function isMapEmbed(url: string): boolean {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return false;
+  }
+  if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.port || !GOOGLE_HOST.test(parsed.hostname)) return false;
+  if (/^\/maps(\/d)?\/embed\/?$/.test(parsed.pathname)) return true;
+  return /^\/maps\/?$/.test(parsed.pathname) && parsed.searchParams.get('output') === 'embed';
 }
 
 /** An outside system opens in a new tab; a page of the site in the same tab. */

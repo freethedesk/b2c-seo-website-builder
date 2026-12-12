@@ -119,7 +119,8 @@ make the change it names, and list each change for the fact check.
 **In a new site**, a `from` that is a name is a file of `capture/` (`answers`, the owner's answers; `gbp`, the
 Google profile), in your brief as a page. Nothing comes from `competitors/`.
 
-A link to another site written as HTML carries `rel="nofollow noopener"`. A Markdown link gets it by itself.
+Write links, bold, line breaks and tables in Markdown, never HTML: the build refuses any tag in a page's text but a
+section heading's `<h2 id="...">` line. A Markdown link to another site gets `rel="nofollow noopener"` by itself.
 
 Check each page in the reply that writes it, the Write call then `npm run check:page -- <file>`, until it passes.
 Don't run the build.

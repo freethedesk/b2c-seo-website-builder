@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import type { NavItem } from '@/components/layout/navigation';
-import type { Business } from '@/lib/business';
+import { isMapEmbed, type Business } from '@/lib/business';
 import { loadCollection, type Entry } from '@/lib/content';
 import { MEASUREMENT_ID } from '@/lib/measure';
 import { isOwnPath } from '@/lib/paths';
@@ -223,7 +223,7 @@ export const blockSchema = z.discriminatedUnion('type', [
       lead: z.string().optional(),
       areas: z.array(place).optional(),
       groups: z.array(z.object({ title: z.string(), areas: z.array(place).min(1) }).strict()).optional(),
-      map: z.union([z.boolean(), z.string().regex(/^https:\/\//, 'an embed address')]).optional(),
+      map: z.union([z.boolean(), z.string().refine(isMapEmbed, 'a Google Maps embed address (https://www.google.com/maps/embed?pb=...)')]).optional(),
       note: z.string().optional(),
     })
     .strict(),
@@ -357,6 +357,12 @@ export interface SiteSettings {
   };
   /** Default: /favicon.png when the file exists. */
   favicon?: string;
+  /**
+   * The other sites a custom component loads from, by origin ('https://www.youtube-nocookie.com'): the build lets
+   * exactly these through its Content-Security-Policy (scripts/cloudflare-headers.mjs), and refuses a page that loads
+   * from anywhere else. The map, Google Analytics and the sign-up's post are allowed from their own settings.
+   */
+  loads?: { frames?: string[]; scripts?: string[]; connect?: string[]; images?: string[]; media?: string[]; styles?: string[] };
   /** The business markup's extras: logo and image at their live paths, the areas it serves. */
   schema?: { logo?: string; image?: string; areaServed?: string[] };
   services: {
@@ -447,6 +453,9 @@ export function defineSite({ business, settings, related }: { business: Business
       if (!isOwnPath(to)) return;
       if (!byKey.has(pathKey(to))) throw new Error(`${from}: links ${to}, no page of the site`);
     };
+    if (business.mapEmbed && !isMapEmbed(business.mapEmbed)) {
+      throw new Error(`${S}: business.ts mapEmbed is not a Google Maps embed address (https://www.google.com/maps/embed?pb=..., or maps.google.com/maps?...&output=embed): ${business.mapEmbed}`);
+    }
     const analyticsId = business.live?.analyticsId;
     if (analyticsId !== undefined && !MEASUREMENT_ID.test(analyticsId)) {
       throw new Error(`${S}: live.analyticsId is '${analyticsId}', not a GA4 measurement ID ("G-" then capitals and digits)`);
