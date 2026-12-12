@@ -21,6 +21,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Installing the plugin no longer fails on a computer without GitHub SSH set up ("Host key verification failed"):
   the plugin is now fetched over HTTPS, like the marketplace.
 
+### Documentation
+
+- The README's question headings are reworded, so links to those sections have changed: for example, the install
+  section is now at `#how-do-you-install-the-claude-code-plugin`.
+
 ## [0.4.1] - 2026-12-12
 
 Fixes release: the look step works in a project with a long path, the CI actions are pinned to commit SHAs, and the

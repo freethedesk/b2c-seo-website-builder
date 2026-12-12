@@ -5,9 +5,9 @@
 **Free, open source B2C website generator for Claude Code.**\
 Builds professional sites optimized for SEO and UX.
 
-[Install](#how-do-you-install-and-run-it) · [See it](#want-to-click-through-a-live-before-and-after) ·
-[What it believes](#what-does-the-plugin-believe) · [How it decides](#how-does-it-decide-what-to-change) ·
-[Questions](#common-questions) · [Reference](#reference)
+[Install](#how-do-you-install-the-claude-code-plugin) · [See it](#want-to-click-through-a-live-website-redesign) ·
+[What it believes](#what-does-the-plugin-believe-about-seo-and-ux) ·
+[How it decides](#what-research-backs-each-seo-and-ux-change) · [Questions](#common-questions) · [Reference](#reference)
 
 [![Claude Code plugin](https://img.shields.io/badge/Claude_Code-plugin-3b5b7a?style=flat)](https://www.freethedesk.com.au/b2c-seo-website-builder)
 [![MIT licence](https://img.shields.io/badge/licence-MIT-3b5b7a?style=flat)](LICENSE)
@@ -15,7 +15,7 @@ Builds professional sites optimized for SEO and UX.
 [![104 sourced checks](https://img.shields.io/badge/checks-104_sourced-3b5b7a?style=flat)](references/catalogue.json)
 [![Tests](https://github.com/freethedesk/b2c-seo-website-builder/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/freethedesk/b2c-seo-website-builder/actions/workflows/tests.yml)
 
-## What does it do?
+## What does this SEO website builder do?
 
 b2c-seo-website-builder is a free Claude Code plugin. Input any website's URL or business idea and Claude Code builds an
 SEO and UX optimized website. The same business and facts, rebuilt cohesively using tested components. Every change is
@@ -36,7 +36,7 @@ It does what a good web designer and SEO would, on every page:
 
 And much more. Its 8 specialist agents base their decisions on 104 checks that cite 339 sources.
 
-## How do you install and run it?
+## How do you install the Claude Code plugin?
 
 ![Animated scene: /b2c-seo-website-builder:build-site is typed in a terminal and asks whether there is an existing website. The answer is an address, each step (capture, photos, reviews, plan, write, build, hand-over) reports done, and a browser beside it builds the preview of a made-up plumber's home page section by section until the preview is ready.](docs/readme/05-terminal.svg)
 
@@ -54,7 +54,7 @@ And much more. Its 8 specialist agents base their decisions on 104 checks that c
    /b2c-seo-website-builder:build-site
    ```
 
-## Want to click through a live before and after?
+## Want to click through a live website redesign?
 
 Both sites are live: open the before and the after below and click around. Kentia Pools is a made-up business, shown as
 a demonstration, and its reviews are samples.
@@ -64,7 +64,7 @@ a demonstration, and its reviews are samples.
 [Open the before](https://previews.freethedesk.com.au/kentia-pools-before/) ·
 [Open the after](https://previews.freethedesk.com.au/kentia-pools/)
 
-## What does the plugin believe?
+## What does the plugin believe about SEO and UX?
 
 1. **There are no SEO secrets.** What works is already public. Google's own Search documentation sets the rules, and
    published studies and split tests measure much of the rest: from SearchPilot, Semrush and Ahrefs on search, Nielsen
@@ -84,7 +84,7 @@ a demonstration, and its reviews are samples.
 
 ![Animated scene: six agents, photos, reviews, plan, write, build and fact-check, each fill in their part of a site wireframe in turn: the photos, the five-star reviews word for word, the site map and redirects, the pages written from the business's own words, the build at phone and desktop widths, and every claim tied back.](docs/readme/03-team.svg)
 
-## How does it decide what to change?
+## What research backs each SEO and UX change?
 
 Every one of the plugin's 104 checks cites its sources, 339 links in all. Half of the checks cite a page of Google's
 own, and the other sources include published split tests, local search research and usability studies. Each check is
