@@ -6,6 +6,7 @@ import { Breadcrumbs, type BreadcrumbItem } from '@/components/layout/Breadcrumb
 import { BadgeRow, type Badge } from '@/components/site/blocks';
 import { Kicker } from '@/components/site/Kicker';
 import { ButtonRow, type ButtonLink } from '@/components/site/sections';
+import { heroTitleSize } from '@/lib/hero-title';
 import { ASPECT, focusStyle, isLandscape, phoneShape, type Focus, type Shape } from '@/lib/photo-shape';
 import type { Picture } from '@/lib/site-helpers';
 import { cn } from '@/lib/utils';
@@ -100,7 +101,12 @@ export function HomeHero({
           <div className="mb-s lg:mb-m">
             <Kicker>{eyebrow}</Kicker>
           </div>
-          <h1 className="m-0 text-(length:--site-hero-size) leading-[1.1] font-heavy tracking-(--site-heading-tracking) text-text-primary">{title}</h1>
+          <h1
+            style={{ fontSize: heroTitleSize(title) }}
+            className="m-0 text-(length:--site-hero-size) leading-[1.1] font-heavy tracking-(--site-heading-tracking) text-text-primary"
+          >
+            {title}
+          </h1>
           <div aria-hidden="true" className="mt-l hidden h-[3px] w-16 bg-accent lg:block" />
           <p className="order-last mt-l mb-0 text-lead text-text-muted lg:order-none lg:mb-l">{lead}</p>
           <div className="mt-m lg:mt-0">

@@ -13,6 +13,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   column, rather than lining them up on the left.
 - The footer's badges now run in their own centred row across the footer's whole width, above the copyright line,
   rather than stacking under the short description in the left column.
+- A long home-page title is now set a size or two smaller (from 41 characters, and smaller again from 50), so it
+  stays at three or four lines beside the photo rather than five or six. Short titles keep the full size.
 
 ## [0.4.1] - 2026-12-12
 
