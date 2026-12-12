@@ -185,6 +185,9 @@ A project folder on your computer. Nothing is published or put live. After the f
   must confirm.
 - **`LAUNCH.md`:** the going-live guide written for that site, from a private GitHub repository and Cloudflare to the
   domain, its email records, the checks after and Search Console.
+- **`handover/`:** a short file for each thing to look at after the build, written for the business owner: the facts
+  to confirm, wording that may break advertising rules, more SEO opportunities (each tied to what the build found,
+  with what the business would need to supply), what was left out and why, the plan's choices, and problems.
 - **If you want one, a legal pass:** concerns listed by number, each with the rule's exact words, a suggested change and
   the source. Not legal advice: it never says a site complies.
 
@@ -207,13 +210,13 @@ Each run makes a project folder and works through these stages in it:
 | Write | Writes the pages from the business's own words, several writers at once |
 | Build and look | Builds the site, runs the checks, then looks at the pages on a phone and a desktop and fixes what it sees |
 | Fact check | Full build only. Starts while the build looks. Ties every claim to the original's words and makes the clear-cut fixes, leaving what the owner must confirm. A check fails any quote it cannot find |
-| Hand-over | Opens the built site in your browser, then tells you what the business must confirm, the decisions the plan made, and what is not done. A preview then asks you to approve it or say what to change |
+| Hand-over | Opens the built site in your browser. A preview then tells you what the business must confirm, the decisions the plan made and what is not done, and asks you to approve it or say what to change. The full build says in a few lines how many things need your answer before it goes live, and offers a numbered menu: facts to confirm, wording that may break advertising rules, more SEO opportunities, what was left out, the plan's choices, problems, going live, and the legal pass. Each is a short file in `handover/`, there to come back to |
 | Legal pass (optional) | Offered at the end of a full build, and skipped unless you say yes. Works out which laws in the business's country reach its site, reads them that day from official sources, and lists concerns by number. You pick which to apply |
 
 **Your changes to a preview.** What you say at a preview's end is saved word for word in the project's
 `capture/answers.txt`. When the full build carries on, in the same session or later from the folder, its plan revises
 the built pages a change touches and takes no fact from your words that the capture doesn't give. The full build's
-hand-over names each change it didn't make, and why.
+hand-over names each change it didn't make, and why (`handover/choices.md`).
 
 **Where the site runs.** The preview and the full build end by serving the site at http://localhost:4400/ or the next
 free port; the server stops when you run the `stop:` line it prints. Going live is a separate step you take yourself,
@@ -225,7 +228,7 @@ ends with a finished plan, then one shared workflow, `make`, that builds what th
 preview or the full build) and `carry-on-front` (a preview's full build) run `make` inside them; a new site's front
 asks you questions, so it runs in the conversation and starts `make` once its plan is done. A step that fails is tried
 once more; a run that still stops says which step and why, and resumes from that step once the cause is fixed. Agents
-note any problem with their instructions or tools in `.handoff/problems.md`, and the hand-over points you to it.
+note any problem with their instructions or tools in `.handoff/problems.md`, and the hand-over lists them.
 
 **The estimate.** A hook records each of the plugin's agents' token counts and times in the project folder
 (`run.json`, `run-agents.jsonl`). It reads only those figures from Claude Code's transcripts, and nothing leaves your

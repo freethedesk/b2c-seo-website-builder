@@ -9,6 +9,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- A full build now ends with a short hand-over: the site's address, a line on what was built, how many things need
+  your answer before it goes live, the next steps, and a numbered menu (facts to confirm, wording that may break
+  advertising rules, more SEO opportunities, what was left out, the plan's choices, problems, going live). Each item is
+  a short file in the project's `handover/` folder, written for the business owner, to come back to any time. The SEO
+  opportunities are new: each comes from what the build found, with why it helps and what the business would need to
+  supply. The optional legal pass is now the menu's last item rather than a question; tokens used are in
+  `handover/tokens.md`. A preview's finish is unchanged.
 - The plugin's internal build steps (`make`, `redesign-front` and `carry-on-front`) still show in the slash menu,
   since Claude Code has no way to hide a plugin workflow, but their descriptions now start by saying they are internal
   steps of `build-site`, never run on their own.

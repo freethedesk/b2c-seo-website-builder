@@ -38,6 +38,7 @@
     "chrome": "node scripts/chrome-lock.mjs",
     "own-files": "node scripts/own-files.mjs",
     "launch-guide": "node scripts/launch-guide.mjs",
+    "handover": "node scripts/handover.mjs",
     "wordmark": "node scripts/wordmark.mjs",
     "stock": "node scripts/stock.mjs",
     "test": "node --test \"scripts/**/*.test.mjs\"",

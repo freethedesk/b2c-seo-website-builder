@@ -115,7 +115,7 @@ The folder: the one the command was given, else one named for the business.
 9. **Full build.** The build-site command's "Carry on from a preview", up to its finish (step 10 here). The plan takes
    in the person's changes, as its carry-on mode says.
 
-10. **Finish**, as the build-site command's "Finish a full build", with one change: the report says why the site is built the way it is, from the plan's `learned`, each pointing at what the ranking
-    competitors do. A site with no domain yet says so: the domain is bought first, in the business's name, and
-    `npm run -s launch-guide` run again once `business.ts` has it. Then the legal pass, as the build-site command's "The
-    legal pass" says.
+10. **Finish**, as the build-site command's "Finish a full build" says, the legal pass included. Why the site is built
+    the way it is, from the plan's `learned` (what the ranking competitors do), is in `handover/choices.md`. A site
+    with no domain yet says so in a line before the menu: the domain is bought first, in the business's name, and
+    `npm run -s launch-guide` run again once `business.ts` has it.
