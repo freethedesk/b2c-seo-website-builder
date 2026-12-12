@@ -45,17 +45,21 @@ test('nothing is released without an entry that opens with its kind line', () =>
   assert.throws(() => moveUnreleased(CHANGELOG, '0.4.0', '2026-12-20'), /already/);
 });
 
-test('the marketplace entry points at the tag on GitHub, with no version of its own', () => {
+test('the marketplace entry points at the tag on GitHub over HTTPS, with no version of its own', () => {
   const pinned = pinMarketplace({ plugins: [{ name: 'p', source: './', version: '0.3.0', description: 'd' }] }, 'p', 'o/r', 'v0.4.0');
-  assert.deepEqual(pinned.plugins[0], { name: 'p', source: { source: 'github', repo: 'o/r', ref: 'v0.4.0' }, description: 'd' });
+  assert.deepEqual(pinned.plugins[0], { name: 'p', source: { source: 'url', url: 'https://github.com/o/r.git', ref: 'v0.4.0' }, description: 'd' });
+  const url = { name: 'p', source: { source: 'url', url: 'https://github.com/a/b.git', ref: 'v0.4.0' } };
+  assert.deepEqual(pinMarketplace({ plugins: [url] }, 'p', 'o/r', 'v0.4.1').plugins[0].source, { source: 'url', url: 'https://github.com/a/b.git', ref: 'v0.4.1' });
+  const github = { name: 'p', source: { source: 'github', repo: 'a/b', ref: 'v0.4.0' } };
+  assert.deepEqual(pinMarketplace({ plugins: [github] }, 'p', 'o/r', 'v0.4.1').plugins[0].source, { source: 'url', url: 'https://github.com/a/b.git', ref: 'v0.4.1' });
   assert.equal(repoFromRemote('https://github.com/o/r.git\n'), 'o/r');
   assert.equal(repoFromRemote('git@github.com:o/r.git'), 'o/r');
 });
 
-test('this repo: the marketplace entry is pinned to the tag of plugin.json version, and only plugin.json has a version', () => {
+test('this repo: the marketplace entry is pinned to the tag of plugin.json version over HTTPS, and only plugin.json has a version', () => {
   const plugin = JSON.parse(readFileSync(join(root, '.claude-plugin/plugin.json'), 'utf8'));
   const entry = JSON.parse(readFileSync(join(root, '.claude-plugin/marketplace.json'), 'utf8')).plugins.find((p) => p.name === plugin.name);
-  assert.deepEqual(entry.source, { source: 'github', repo: 'freethedesk/b2c-seo-website-builder', ref: `v${plugin.version}` });
+  assert.deepEqual(entry.source, { source: 'url', url: 'https://github.com/freethedesk/b2c-seo-website-builder.git', ref: `v${plugin.version}` });
   assert.equal(entry.version, undefined);
   assert.doesNotMatch(entry.description, /\bv?\d+\.\d+\.\d+\b/, 'no version history in the marketplace description');
   assert.match(readFileSync(join(root, 'CHANGELOG.md'), 'utf8'), new RegExp(`^## \\[${plugin.version.replaceAll('.', '\\.')}\\] - \\d{4}-\\d{2}-\\d{2}$`, 'm'));
@@ -93,7 +97,7 @@ test('a release commits the bump, the changelog, the pin and the badge, and tags
     assert.equal(git('tag', '-l', '--format=%(contents:subject)', 'v0.4.1'), 'v0.4.1: the photos step stops at the cap');
     assert.equal(git('status', '--porcelain'), '');
     assert.equal(readFileSync(join(dir, '.claude-plugin/plugin.json'), 'utf8'), '{\n  "name": "p",\n  "version": "0.4.1",\n  "keywords": ["a", "b"]\n}\n');
-    assert.deepEqual(JSON.parse(readFileSync(join(dir, '.claude-plugin/marketplace.json'), 'utf8')).plugins[0].source, { source: 'github', repo: 'o/r', ref: 'v0.4.1' });
+    assert.deepEqual(JSON.parse(readFileSync(join(dir, '.claude-plugin/marketplace.json'), 'utf8')).plugins[0].source, { source: 'url', url: 'https://github.com/o/r.git', ref: 'v0.4.1' });
     assert.match(readFileSync(join(dir, 'README.md'), 'utf8'), /Version 0\.4\.1\]\(https:\/\/img\.shields\.io\/badge\/version-0\.4\.1-/);
     assert.match(readFileSync(join(dir, 'CHANGELOG.md'), 'utf8'), /## \[Unreleased\]\n\n## \[0\.4\.1\] - \d{4}-\d{2}-\d{2}\n\nFixes release/);
     assert.equal(run('notes').stdout, 'Fixes release: the photos step stops at the cap.\n\n### Fixed\n\n- The cap.\n');

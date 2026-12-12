@@ -55,11 +55,15 @@ export function entryNotes(changelog, version) {
   return `${changelog.slice(bodyStart, next < 0 ? undefined : next).trim()}\n`;
 }
 
-/** The marketplace with the plugin's entry fetched from GitHub at the tag; the version stays in plugin.json alone. */
+/**
+ * The marketplace with the plugin's entry fetched from GitHub at the tag, over HTTPS (a `url` source: the `github` one
+ * clones over SSH, which fails where no GitHub SSH is set up); the version stays in plugin.json alone.
+ */
 export function pinMarketplace(marketplace, name, repo, tag) {
   const entry = marketplace.plugins.find((plugin) => plugin.name === name);
   if (!entry) throw new Error(`marketplace.json has no entry named ${name}`);
-  entry.source = { source: 'github', repo: entry.source?.repo ?? repo, ref: tag };
+  const from = entry.source?.repo ?? repo;
+  entry.source = { source: 'url', url: entry.source?.url ?? (from && `https://github.com/${from}.git`), ref: tag };
   delete entry.version;
   return marketplace;
 }
@@ -94,7 +98,7 @@ function release(root, bump, summary, validate) {
   const changelog = moveUnreleased(readFileSync(files.changelog, 'utf8'), version, date);
   const repo = repoFromRemote(git('remote', 'get-url', 'origin'));
   const marketplace = pinMarketplace(JSON.parse(readFileSync(files.marketplace, 'utf8')), plugin.name, repo, tag);
-  if (!marketplace.plugins.find((entry) => entry.name === plugin.name).source.repo) throw new Error('no GitHub repo for the marketplace entry');
+  if (!marketplace.plugins.find((entry) => entry.name === plugin.name).source.url) throw new Error('no GitHub repo for the marketplace entry');
 
   writeFileSync(files.changelog, changelog);
   writeFileSync(files.plugin, pluginText.replace(`"version": "${plugin.version}"`, `"version": "${version}"`));

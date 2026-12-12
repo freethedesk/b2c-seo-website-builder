@@ -16,6 +16,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - A long home-page title is now set a size or two smaller (from 41 characters, and smaller again from 50), so it
   stays at three or four lines beside the photo rather than five or six. Short titles keep the full size.
 
+### Fixed
+
+- Installing the plugin no longer fails on a computer without GitHub SSH set up ("Host key verification failed"):
+  the plugin is now fetched over HTTPS, like the marketplace.
+
 ## [0.4.1] - 2026-12-12
 
 Fixes release: the look step works in a project with a long path, the CI actions are pinned to commit SHAs, and the
