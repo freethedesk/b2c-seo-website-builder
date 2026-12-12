@@ -7,7 +7,9 @@ Builds professional sites optimized for SEO and UX.
 
 [Install](#how-do-you-install-the-claude-code-plugin) · [See it](#want-to-click-through-a-live-website-redesign) ·
 [What it believes](#what-does-the-plugin-believe-about-seo-and-ux) ·
-[How it decides](#what-research-backs-each-seo-and-ux-change) · [Questions](#common-questions) · [Reference](#reference)
+[How it decides](#what-research-backs-each-seo-and-ux-change) ·
+[Questions](#common-questions-about-ai-website-redesigns) ·
+[Reference](#reference-how-the-seo-website-builder-works)
 
 [![Claude Code plugin](https://img.shields.io/badge/Claude_Code-plugin-3b5b7a?style=flat)](https://www.freethedesk.com.au/b2c-seo-website-builder)
 [![MIT licence](https://img.shields.io/badge/licence-MIT-3b5b7a?style=flat)](LICENSE)
@@ -97,7 +99,7 @@ back to its source.
 
 ![Animated scene: a page is built block by block, and as each block lands a citation tag from a stack of study cards pins to it: clear labels, a call button up top, real reviews, plain service names, hours and area, and contact on every page. Six blocks, six sources pinned.](docs/readme/10-evidence.svg)
 
-## Common questions
+## Common questions about AI website redesigns
 
 **How long does a website redesign take with Claude Code?**
 Expect a preview to take about 20 minutes and around 12M tokens, mostly cache reads. The full build depends on the size
@@ -109,7 +111,7 @@ It's built not to, though nobody can promise rankings. Pages keep their addresse
 page, and every address that changes gets a redirect to its new page, ready to set up at your host when the site goes
 live.
 
-**Does it make things up?**
+**Will the AI make up facts about my business?**
 It's built not to. It writes from the business's own words, and the full build's fact check ties every claim on the new
 site back to the original. What it can't tie back is fixed or listed for the business to confirm. The preview has no
 fact check yet, and a thin page may get a general explanation of its subject, which promises nothing about the
@@ -133,7 +135,7 @@ they helped.
 We are [freethedesk](https://freethedesk.com.au), a web and SEO studio in Perth, Western Australia. It began as the
 pipeline we use to rebuild sites for local businesses, and we opened it up so anyone running Claude Code can use it.
 
-## Install it, then start a preview
+## How do you preview a website redesign before the full build?
 
 Run the one line in Claude Code, or add the marketplace first.
 
@@ -164,7 +166,7 @@ Then start with **Start here: it asks what you need**:
 
 ---
 
-## Reference
+## Reference: how the SEO website builder works
 
 The technical detail behind the page above.
 
@@ -172,7 +174,7 @@ The technical detail behind the page above.
 
 [CONTRIBUTING.md](CONTRIBUTING.md) says how to run the plugin from a clone, run the tests and send a pull request.
 
-### What you get
+### What you get from a website redesign
 
 A project folder on your computer. Nothing is published or put live. After the full build it holds:
 
@@ -191,7 +193,7 @@ and want a call, a booking or an enquiry. A business that sells products online 
 is on the [roadmap](ROADMAP.md). Until it goes live, the site is a preview: every page is `noindex` and the enquiry
 form sends nothing.
 
-### How a run works
+### How a website redesign run works, step by step
 
 Each run makes a project folder and works through these stages in it:
 
@@ -229,7 +231,7 @@ note any problem with their instructions or tools in `.handoff/problems.md`, and
 (`run.json`, `run-agents.jsonl`). It reads only those figures from Claude Code's transcripts, and nothing leaves your
 machine.
 
-### A new site, for a business with none
+### A new small business website, from a few questions
 
 Asked for in plain words (*I don't have a website, build me one*), or with `build-site` answered "no" to its first
 question, a new site takes five steps: a few questions (have your logo and photos in one folder); three local
@@ -239,7 +241,7 @@ Every fact on the site is one the business gave or has published (its answers, i
 The competitors shape which pages there are and what each covers; none of their words, claims or photos are used. With
 no logo, the name is drawn as a wordmark.
 
-### Your Chrome
+### How it uses your Chrome browser
 
 The steps that use your own Chrome (Claude in Chrome), the reviews and a new site's competitor searches, take turns:
 one lock for the whole computer lets one step at a time use the browser, across runs and projects, and each works in a
@@ -248,7 +250,7 @@ traffic" page is never answered: the step stops, Google is left alone for 90 min
 without it (no reviews; you name the competitors). The lock keeps its state in `~/.cache/b2c-seo-website-builder/chrome/`,
 and `npm run -s chrome -- status` in a project shows it.
 
-### Settings
+### Plugin settings: agents, models and page limits
 
 Change these in `/plugin`: open the plugin on the Installed tab and choose **Configure**, or run
 `/plugin configure b2c-seo-website-builder@b2c-seo-website-builder`. They are also rows in `/config`. A change applies
@@ -262,7 +264,7 @@ from the next session.
 | Preview page cap | 10 | The most pages a preview builds. The others wait for the full build |
 | Legal pass | offer | At the end of a full build: `offer` it (the answer defaults to no), run it `always`, or `never` |
 
-### Other commands
+### Other Claude Code commands in the plugin
 
 There are two. `build-site` asks what you need; asked in plain words ("redesign my website", "rebuild example.com",
 "I don't have a website, build me one"), Claude starts it too, and first confirms the address and what a preview costs.
@@ -279,7 +281,7 @@ If you already know, skip the questions:
 Given an address alone, `build-site` asks one question: stop at a preview once the structure and main pages are done?
 Yes is recommended. The full build keeps everything the preview made, and makes the changes you asked for.
 
-### What's in this repo
+### What's in the plugin's repo
 
 | Folder | Holds |
 |---|---|
@@ -293,7 +295,7 @@ Yes is recommended. The full build keeps everything the preview made, and makes 
 | `template/` | The starter project every site is built from: the component library, the capture tool, the checks and the docs (`template/docs/`) |
 | `docs/` | The README's animated scenes and the before-and-after images |
 
-### The template
+### The Next.js website template it builds on
 
 Every redesign starts as a copy of `template/`. It ships with a made-up business so it can be built and looked at:
 
@@ -313,7 +315,7 @@ each page's words, images and documents, and `npm run inventory` then lists what
 [template/docs/capture.md](template/docs/capture.md). `npm run checks` prints the catalogue one line a check, and
 `npm run checks -- <id>` prints one check in full with its sources.
 
-### Who makes this
+### Who makes this SEO website builder
 
 Built by [FreeTheDesk](https://freethedesk.com.au), a web and SEO studio in Perth, Western Australia. The plugin's page
 is at [freethedesk.com.au/b2c-seo-website-builder](https://www.freethedesk.com.au/b2c-seo-website-builder), and the

@@ -23,8 +23,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Documentation
 
-- The README's question headings are reworded, so links to those sections have changed: for example, the install
-  section is now at `#how-do-you-install-the-claude-code-plugin`.
+- The README's headings are reworded, from its opening questions to the Reference sections and one common question,
+  so links to those sections have changed: for example, the install section is now at
+  `#how-do-you-install-the-claude-code-plugin`, and Settings at `#plugin-settings-agents-models-and-page-limits`.
 
 ## [0.4.1] - 2026-12-12
 
