@@ -73,6 +73,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Documentation
 
+- `SECURITY.md` now also lists the headless Chrome's temp folder in `/tmp` (`b2c-look-XXXXXX`, removed when Chrome
+  closes) among the few things written outside the project folder.
 - The contributing guide now says what a bug report needs (and the bug form asks for each part), sets out the code
   guidelines the repo keeps, and explains how to add a template component, an agent or a catalogue check. Contributors
   are thanked by name in `CONTRIBUTORS.md`.

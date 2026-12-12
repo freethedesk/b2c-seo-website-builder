@@ -62,8 +62,11 @@ Out of scope:
 
 **Writes**
 
-- The project folder it creates in the folder you run it from, and nothing else of yours. Two exceptions:
+- The project folder it creates in the folder you run it from, and nothing else of yours. Three exceptions:
   - The Chrome lock's state, one small file in `~/.cache/b2c-seo-website-builder/chrome/`.
+  - The temp files of the headless Chrome its checks and screenshots use, in a short folder of their own,
+    `/tmp/b2c-look-XXXXXX` (your system temp folder if `/tmp` can't be used; on Windows, inside the project). It is
+    removed when Chrome closes, or at the next run in that project if one was cut short.
   - The tab it opens in your Chrome, which it closes when done.
 - It reads files outside the project only where you point it at them, such as a folder of your logo and photos.
 
