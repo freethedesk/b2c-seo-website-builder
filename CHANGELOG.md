@@ -43,6 +43,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The plugin's internal build steps (`make`, `redesign-front` and `carry-on-front`) still show in the slash menu,
   since Claude Code has no way to hide a plugin workflow, but their descriptions now start by saying they are internal
   steps of `build-site`, never run on their own.
+- The enquiry form now says what is wrong in one place. A submit with a problem shows a box at the top of the form
+  listing every one, each a link to its field, with the problem under the field too, and moves a screen reader and the
+  page to it. The live form's refusals (a field the worker turns down, too many sends in a minute, the check that a
+  person is sending) show in the same box, with the phone and email where the problem isn't one field, and what was
+  typed stays. The sign-up box in the footer says its problem under its field.
+- Each field in the enquiry form now has a most length, the same in the form and in the worker that sends it: 120
+  characters for a name, 150 for an email address, 40 for a phone number, 255 for any other line and 5,000 for a text
+  box (a line used to take 500). The box stops typing there, so a visitor is never refused for a length they couldn't
+  see. The shop's stock alert, shipping calculator and account forms have limits too.
+- The site's buttons and form fields are now shared building blocks (`Button`, `Input`, `Select`, `Checkbox`,
+  `Label` and a status box, in `src/components/common/`), so a custom component draws the same ones. They look as
+  before; a field with a problem has a red border. `BUTTON` in `buttons.ts` still works for existing components.
 
 ### Security
 

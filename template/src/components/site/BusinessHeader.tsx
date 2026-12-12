@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { mobileNavRowClassName, type NavItem } from '@/components/layout/navigation';
-import { BUTTON } from '@/components/site/buttons';
+import { buttonVariants } from '@/components/common/button';
 import { CallMenu } from '@/components/site/CallMenu';
 import { Glyph } from '@/components/site/Glyph';
 import { bookingAction, bookingLink, headerLines, type Business } from '@/lib/business';
@@ -13,10 +13,10 @@ import { siteHref } from '@/lib/paths';
 import { focusRingClassName } from '@/lib/controlState';
 
 /**
- * The buttons are the library's own (BUTTON.primary), not the shell's navCtaClassName: a site's button wears its brand.
+ * The buttons are the library's own (`buttonVariants`), not the shell's navCtaClassName: a site's button wears its brand.
  * SiteHeader takes the button as an element, so the shell needs no change.
  */
-const mobileCtaClassName = `${BUTTON.primary} mt-m w-full justify-between rounded-md text-lead`;
+const mobileCtaClassName = `${buttonVariants({ variant: 'primary' })} mt-m w-full justify-between rounded-md text-lead`;
 
 export function BusinessHeader({
   business,
@@ -57,11 +57,11 @@ export function BusinessHeader({
       }
       cta={
         book.external ? (
-          <a href={book.href} target="_blank" rel="nofollow noopener" className={BUTTON.primary}>
+          <a href={book.href} target="_blank" rel="nofollow noopener" className={buttonVariants({ variant: 'primary' })}>
             {book.label}
           </a>
         ) : (
-          <Link href={book.href} className={BUTTON.primary}>
+          <Link href={book.href} className={buttonVariants({ variant: 'primary' })}>
             {book.label}
           </Link>
         )
@@ -112,6 +112,6 @@ export function BusinessHeader({
   );
 }
 
-/** Written out, not cn(BUTTON.primary, ...): tailwind-merge doesn't know `px-l`, so it would keep both paddings. */
+/** Written out, not cn(buttonVariants(...), ...): tailwind-merge doesn't know `px-l`, so it would keep both paddings. */
 const mobileCallClassName = `inline-flex size-[var(--tap-min)] shrink-0 items-center justify-center rounded-pill bg-action-primary
   text-text-on-brand shadow-s transition-[background,transform] duration-200 hover:-translate-y-px hover:brightness-105 ${focusRingClassName}`;

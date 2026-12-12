@@ -6,7 +6,7 @@
  * taken, Cloudflare Turnstile where business.ts has a site key, then each field, and each file against its `accept`.
  */
 import type { EnquiryField, EnquiryFormSettings } from '../src/lib/business';
-import { ELAPSED_FIELD, MIN_ELAPSED_MS, PAGE_FIELD, TRAP_FIELD, TURNSTILE_FIELD, TURNSTILE_ORIGIN } from '../src/lib/forms';
+import { ELAPSED_FIELD, FILE_MAX_BYTES, fieldProblem, MIN_ELAPSED_MS, PAGE_FIELD, plainLabel, TRAP_FIELD, TURNSTILE_FIELD, TURNSTILE_ORIGIN } from '../src/lib/forms';
 
 /** Cloudflare's Workers rate-limiting binding (wrangler.jsonc `ratelimits`). */
 export interface RateLimit {
@@ -105,12 +105,14 @@ function kinds(accept: string): string {
   return unique.length > 1 ? `${unique.slice(0, -1).join(', ')} or ${unique.at(-1)}` : (unique[0] ?? 'other files');
 }
 
-/** Most characters in a one-line field and in a text box; most links in the whole enquiry. */
-export const LIMITS = { line: 500, text: 5000, links: 3, fileBytes: 10 * 1024 * 1024, filesBytes: 10 * 1024 * 1024 } as const;
+/**
+ * Most links in the whole enquiry, and most bytes a file and all files. Each field's most characters are `fieldMax`'s
+ * (src/lib/forms.ts), the same the form's boxes allow.
+ */
+export const LIMITS = { links: 3, fileBytes: FILE_MAX_BYTES, filesBytes: FILE_MAX_BYTES } as const;
 
 const MAX_BODY = { plain: 100 * 1024, files: LIMITS.filesBytes + 1024 * 1024 } as const;
 
-const EMAIL = /^[^\s@<>()[\],;:"]+@[^\s@<>()[\],;:"]+\.[^\s@<>()[\],;:"]+$/;
 const LINK = /\b(?:https?:\/\/|www\.)\S+/gi;
 
 type Fail = { status: number; error: string; message: string; field?: string };
@@ -120,8 +122,6 @@ function json(status: number, body: Record<string, unknown>, headers: Record<str
 }
 
 const failed = ({ status, ...body }: Fail) => json(status, { ok: false, ...body });
-
-const plainLabel = (label: string) => label.replace(/\[([^\]]+)\]\([^)\s]+\)/g, '$1');
 
 const headerText = (text: string) => text.replace(/[\r\n"<>]+/g, ' ').replace(/\s+/g, ' ').trim();
 
@@ -137,42 +137,24 @@ interface Answer {
   files: File[];
 }
 
+/** The form's own checks (`fieldProblem`, which the page runs too), then each file against its `accept`. */
 function readField(data: FormData, field: EnquiryField): Answer | Fail {
-  const label = plainLabel(field.label);
-  const bad = (status: number, error: string, message: string): Fail => ({ status, error, message, field: field.name });
   const strings = data.getAll(field.name).filter((value): value is string => typeof value === 'string');
+  const files = field.type === 'file' ? data.getAll(field.name).filter((value): value is File => typeof value !== 'string' && value.size > 0) : [];
+  const problem = fieldProblem(field, strings, files);
+  if (problem) return { ...problem, field: field.name };
 
   if (field.type === 'file') {
-    const files = data.getAll(field.name).filter((value): value is File => typeof value !== 'string' && value.size > 0);
-    if (field.required && !files.length) return bad(400, 'required', `${label} is needed.`);
-    if (files.length > (field.max ?? 1)) return bad(400, 'too_many_files', `${label}: send up to ${field.max ?? 1} files.`);
-    if (files.some((file) => file.size > LIMITS.fileBytes)) return bad(413, 'too_large', `${label}: each file can be up to 10 MB.`);
     const accept = field.accept?.trim() || DEFAULT_ACCEPT;
     if (files.some((file) => !acceptsFile(accept, file))) {
       const takes = field.accept?.trim() ? kinds(accept) : 'a photo, a PDF or a document';
-      return bad(415, 'file_type', `${label}: that type of file can't be sent here. Choose ${takes}.`);
+      return { status: 415, error: 'file_type', message: `${plainLabel(field.label)}: that type of file can't be sent here. Choose ${takes}.`, field: field.name };
     }
     return { field, text: files.map((file) => file.name).join(', '), files };
   }
-  if (field.type === 'checkboxes') {
-    const ticked = strings.filter((value) => field.options?.includes(value));
-    if (ticked.length !== strings.length) return bad(400, 'invalid', `${label}: choose from the list.`);
-    if (field.required && !ticked.length) return bad(400, 'required', `${label}: choose at least one.`);
-    return { field, text: ticked.join(', '), files: [] };
-  }
-  if (field.type === 'checkbox') {
-    if (field.required && !strings.length) return bad(400, 'required', `${label} is needed.`);
-    return { field, text: strings.length ? 'Yes' : '', files: [] };
-  }
-  const value = (strings[0] ?? '').trim();
-  if (field.required && !value) return bad(400, 'required', `${label} is needed.`);
-  if (value && (field.type === 'select' || field.type === 'radio') && !field.options?.includes(value)) {
-    return bad(400, 'invalid', `${label}: choose from the list.`);
-  }
-  const most = field.type === 'textarea' ? LIMITS.text : LIMITS.line;
-  if (value.length > most) return bad(400, 'too_long', `${label} can be up to ${most} characters.`);
-  if (value && field.type === 'email' && !EMAIL.test(value)) return bad(400, 'invalid', `${label} doesn't look like an email address.`);
-  return { field, text: value, files: [] };
+  if (field.type === 'checkboxes') return { field, text: strings.filter((value) => field.options?.includes(value)).join(', '), files: [] };
+  if (field.type === 'checkbox') return { field, text: strings.length ? 'Yes' : '', files: [] };
+  return { field, text: (strings[0] ?? '').trim(), files: [] };
 }
 
 function sender(answers: Answer[]): string {

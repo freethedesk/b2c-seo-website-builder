@@ -2,7 +2,7 @@ import Image from 'next/image';
 import Link from '@/components/common/Link';
 import type { ReactNode } from 'react';
 
-import { BUTTON } from '@/components/site/buttons';
+import { buttonVariants, type ButtonVariant } from '@/components/common/button';
 import { Kicker } from '@/components/site/Kicker';
 import { Icon } from '@/components/site/icons';
 import { cn } from '@/lib/utils';
@@ -77,7 +77,7 @@ export function SectionHeading({
 export interface ButtonLink {
   href: string;
   label: string;
-  kind?: keyof typeof BUTTON;
+  kind?: ButtonVariant;
   icon?: 'phone' | 'calendar' | 'quote' | 'pin';
   external?: boolean;
 }
@@ -94,7 +94,7 @@ export function ButtonRow({ buttons, center = false }: { buttons: ButtonLink[]; 
             {b.label}
           </>
         );
-        const className = BUTTON[b.kind ?? 'primary'];
+        const className = buttonVariants({ variant: b.kind ?? 'primary' });
         return b.external || /^(tel:|mailto:|https?:)/.test(b.href) ? (
           <a key={b.label} href={b.href} className={className} {...(b.href.startsWith('http') ? { target: '_blank', rel: 'nofollow noopener' } : {})}>
             {inner}

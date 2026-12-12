@@ -2,10 +2,12 @@
 
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
 
-import { BUTTON } from '@/components/site/buttons';
+import { Button } from '@/components/common/button';
+import { Input } from '@/components/common/input';
+import { Label } from '@/components/common/label';
 import { PrivacyLine } from '@/components/site/PrivacyLine';
 import { HEADING_FACE } from '@/components/site/sections';
-import { focusFieldClassName } from '@/lib/controlState';
+import { FIELD_MAX, fieldProblem } from '@/lib/forms';
 import { sendEvent } from '@/lib/measure';
 import type { FooterSignupSettings } from '@/lib/site-content';
 import { cn } from '@/lib/utils';
@@ -14,9 +16,9 @@ import { cn } from '@/lib/utils';
  * Until live it sends nothing: no action, no request, and the button stays disabled until hydrated, so an early submit
  * can't fall back to a GET. `post` (live mode only) makes it a plain post to the original's own service, so the list
  * stays where the business keeps it. That path is unproven against a real service.
+ *
+ * One field, so a problem is said under it, not in a list at the top; focus goes back to the field.
  */
-
-const FIELD = `block min-h-[var(--tap-min)] w-full rounded-md border border-border-strong bg-surface-page px-m py-s text-body text-text-primary ${focusFieldClassName}`;
 
 const noop = () => () => {};
 
@@ -32,18 +34,26 @@ export function FooterSignup({
   const hydrated = useSyncExternalStore(noop, () => true, () => false);
   const [sent, setSent] = useState(false);
   const note = useRef<HTMLParagraphElement>(null);
+  const box = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     if (sent) note.current?.focus();
   }, [sent]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
+    const problem = fieldProblem({ name: 'email', label, type: 'email', required: true }, [box.current?.value ?? '']);
+    setError(problem?.message ?? '');
+    if (problem) {
+      event.preventDefault();
+      box.current?.focus();
+      return;
+    }
     if (post) {
       sendEvent('newsletter_signup');
       return;
     }
     event.preventDefault();
-    if (!event.currentTarget.reportValidity()) return;
     sendEvent('newsletter_signup');
     setSent(true);
   }
@@ -62,17 +72,31 @@ export function FooterSignup({
           Thanks. Sign-ups aren&rsquo;t open yet, so you have not been added to the list.
         </p>
       ) : (
-        <form onSubmit={submit} method={post ? 'post' : undefined} action={post?.action} aria-labelledby={`${id}-title`} className="grid gap-2xs">
+        <form onSubmit={submit} noValidate method={post ? 'post' : undefined} action={post?.action} aria-labelledby={`${id}-title`} className="grid gap-2xs">
           {post && Object.entries(post.fields ?? {}).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)}
-          <label htmlFor={`${id}-email`} className="text-body-sm font-strong text-text-primary">
-            {label}
-          </label>
+          <Label htmlFor={`${id}-email`}>{label}</Label>
           <div className="flex flex-col gap-s sm:flex-row">
-            <input id={`${id}-email`} type="email" name={post?.emailName ?? 'email'} required autoComplete="email" className={FIELD} />
-            <button type="submit" disabled={!post && !hydrated} className={BUTTON.primary}>
+            <Input
+              ref={box}
+              id={`${id}-email`}
+              type="email"
+              name={post?.emailName ?? 'email'}
+              required
+              autoComplete="email"
+              maxLength={FIELD_MAX.email}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? `${id}-error` : undefined}
+              onChange={() => setError('')}
+            />
+            <Button type="submit" disabled={!post && !hydrated}>
               {button}
-            </button>
+            </Button>
           </div>
+          {error && (
+            <p id={`${id}-error`} className="m-0 text-body-sm font-strong text-text-danger">
+              {error}
+            </p>
+          )}
           <PrivacyLine href={privacy} />
         </form>
       )}

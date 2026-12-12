@@ -263,7 +263,9 @@ block (below).
 | `FaqBand` | `FaqBand.tsx` | `title`, `kicker`, `items`, `band` |
 | `RelatedPages` | `RelatedPages.tsx` | `block`, `band`, `heading` (true) |
 | `ReviewCarousel` | `ReviewCarousel.tsx` | `business`, `heading` (true), `path?`, `title?`, `kicker?` |
-| `BUTTON` | `buttons.ts` | `primary`, `secondary`, `onDarkPrimary`, `onDark` |
+| `Button`, `buttonVariants` | `common/button.tsx` | `variant`: `primary` (default), `secondary`, `onDarkPrimary`, `onDark`; a link that looks like a button takes `buttonVariants({ variant })` as its class (`BUTTON`, `site/buttons.ts`, is the same classes by name) |
+| `Input`, `Textarea`, `Select`, `Checkbox`, `Label` | `common/input.tsx`, `select.tsx`, `checkbox.tsx`, `label.tsx` | the form controls every library form draws: the field box, a tap high, the strong border, danger-coloured where `aria-invalid`; `Label`'s `required` adds the * |
+| `StatusBanner`, `FormErrorSummary` | `common/status-banner.tsx`, `form-error-summary.tsx` | `tone` (`danger`, `warning`, `success`, `info`); a form's list of problems at its top, each a link to its field, with `useErrorSummary` |
 | `ArticlePage`, `ArticlesBand` | `guides/ArticlePage.tsx` | `site`, `entry`: an article's whole page; `site`, `block`, `band`: the `articles` block |
 | `GuideArticle` | `guides/GuideArticle.tsx` | `guide` (`GuidePage`), `author`, `trail`, `tag?`, `imageStyle?`, `placeholder`, `backLink?`, `children` (the body) |
 | `GuideContents` | `guides/GuideContents.tsx` | `sections` (`{ id, text }`): "In this article", a dot on the section being read; none under two sections |
@@ -495,14 +497,22 @@ line, so a label holds no asterisk, "(required)" or colon. A `select` opens on a
 starts with none picked. The form is drawn in the enquiry band and the `contact` block, with `submitLabel` on its
 button.
 
-**In a preview it sends nothing.** A valid submit is replaced by a note saying nothing was sent, with the phone
+**The form checks itself before it sends**, with the worker's own rules (`fieldProblem`, `lib/forms.ts`), so a visitor
+sees the worker's words before anything goes. A failed submit lists every problem in a box at the top of the form,
+which takes the focus; each line is a link to its field, and each field says its problem under it too
+(`aria-invalid`, `aria-describedby`). What was typed stays. Each typed field has a most length by kind (`FIELD_MAX`,
+`fieldMax`): 120 characters for a name, 150 an email address, 40 a phone number, 255 any other line, 5,000 a text
+box. The box stops typing there (`maxLength`), and the worker refuses past the same number.
+
+**In a preview it sends nothing.** A submit that passes the form's checks is replaced by a note saying nothing was sent, with the phone
 number to call (`sentNote` words it otherwise, for a business whose original has no form).
 
 **In live mode it sends** (`live.mode: 'live'` and `live.forms` set: `enquiryEndpoint`, `lib/forms.ts`). The form
 posts to the site's worker on Cloudflare (`/api/enquiry`, `worker/enquiry.ts`), which emails it through Resend to
 `live.forms.to`, from `live.forms.from`, with the visitor's email address to reply to. Nothing is stored but the
-email. Sent: a note says so (and `generate_lead` is measured then, not before). Failed: the worker's reason, with the
-phone and email, and the form stays filled in to try again. `live.forms` is `{ to, from }`: `to` the business's own
+email. Sent: a note says so (and `generate_lead` is measured then, not before). Refused: the worker's reason in the
+box at the top, beside its field where it names one; otherwise with the phone and email. The form stays filled in
+to try again. `live.forms` is `{ to, from }`: `to` the business's own
 inbox, `from` an address on a domain verified in the Resend account whose key is the host's secret
 `RESEND_API_KEY`. The worker reads `business.ts` when it is built, so where an enquiry goes is never taken from the
 post. The build refuses live mode with a form and no `live.forms`.
@@ -512,7 +522,7 @@ out of the tab order, no autofill) and how long the form was open (`_elapsed`). 
 Origin (or, without one, Referer) is not the site's own, and more than 5 a minute from one visitor's address (the
 `ENQUIRY_LIMIT` rate limit in `wrangler.jsonc`: a 429 asking them to wait a minute); it drops a filled trap quietly,
 refuses a send within three seconds, and checks the form's own required fields, choices, an email address that looks
-like one, lengths (500 characters a line, 5,000 a text box), files (the field's `max`, 10 MB each and in all, and each
+like one, lengths (the form's own, above), files (the field's `max`, 10 MB each and in all, and each
 file's extension and type against the field's `accept`: with none, photos, PDFs and office documents; never SVG or
 HTML) and links (three at most). Any other field posted is ignored. Each refusal is JSON, `{ ok: false, error, message,
 field? }`.

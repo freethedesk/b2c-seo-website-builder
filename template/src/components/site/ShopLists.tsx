@@ -4,11 +4,13 @@ import { Heart, Mail, Minus, Plus, ShoppingCart } from 'lucide-react';
 import Link from '@/components/common/Link';
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 
-import { BUTTON } from '@/components/site/buttons';
+import { Button, buttonVariants } from '@/components/common/button';
+import { Input } from '@/components/common/input';
 import { Icon } from '@/components/site/icons';
 import { PrivacyLine } from '@/components/site/PrivacyLine';
 import { ShippingCalculator, StockAlert, type ShippingCountry, type ShippingWords, type StockAlertWords } from '@/components/site/ShopAddons';
-import { focusFieldClassName, focusRingClassName } from '@/lib/controlState';
+import { focusRingClassName } from '@/lib/controlState';
+import { FIELD_MAX } from '@/lib/forms';
 import { amountOf, cart, MOST, priceOf, useCart, useLoaded, useWishList, wishList, type ListItem } from '@/lib/shop-lists';
 import { cn } from '@/lib/utils';
 
@@ -42,7 +44,7 @@ function Note({ children }: { children: ReactNode }) {
 
 function CallButton({ reach, kind = 'primary' }: { reach: Reach; kind?: 'primary' | 'secondary' }) {
   return (
-    <a href={reach.phoneHref} className={cn(BUTTON[kind], 'w-full')}>
+    <a href={reach.phoneHref} className={cn(buttonVariants({ variant: kind }), 'w-full')}>
       <Icon.phone className="size-4" aria-hidden="true" />
       Call {reach.phone}
     </a>
@@ -159,10 +161,10 @@ export function AddToCart({
       )}
       <div className="flex flex-wrap items-stretch gap-s">
         {!none && <Quantity value={quantity} onChange={setQuantity} label={`Quantity of ${item.name}`} />}
-        <button type="button" disabled={!loaded || none} onClick={add} className={cn(BUTTON.primary, 'min-w-48 flex-1 disabled:cursor-not-allowed disabled:opacity-60')}>
+        <Button type="button" disabled={!loaded || none} onClick={add} className="min-w-48 flex-1 disabled:cursor-not-allowed disabled:opacity-60">
           <ShoppingCart className="size-4" aria-hidden="true" />
           {none ? 'Out of stock' : 'Add to cart'}
-        </button>
+        </Button>
       </div>
       <p role="status" className="m-0 text-body-sm text-text-secondary empty:hidden">
         {added && (
@@ -201,10 +203,10 @@ export function WishButton({ item, variant = 'card' }: { item: ListItem; variant
   const saved = useWishList().some((i) => i.key === item.key);
   if (variant === 'panel') {
     return (
-      <button type="button" aria-pressed={saved} disabled={!loaded} onClick={() => wishList.toggle(item)} className={cn(BUTTON.secondary, 'w-full')}>
+      <Button aria-pressed={saved} disabled={!loaded} onClick={() => wishList.toggle(item)} variant="secondary" className="w-full">
         <Heart className={cn('size-4', saved && 'fill-current')} aria-hidden="true" />
         {saved ? 'Saved to wish list' : 'Save to wish list'}
-      </button>
+      </Button>
     );
   }
   return (
@@ -235,7 +237,7 @@ function Empty({ title, text, browse }: { title: string; text?: string; browse: 
     <div className="grid justify-items-start gap-m">
       <p className="m-0 text-lead font-strong text-text-primary">{title}</p>
       {text && <p className="m-0 text-body text-text-secondary">{text}</p>}
-      <Link href={browse.href} className={BUTTON.primary}>
+      <Link href={browse.href} className={buttonVariants({ variant: 'primary' })}>
         {browse.label}
       </Link>
     </div>
@@ -307,9 +309,9 @@ export function CartView({
             <CallButton reach={reach} />
           </Note>
         ) : (
-          <button type="button" onClick={() => setCheckingOut(true)} className={cn(BUTTON.primary, 'w-full')}>
+          <Button onClick={() => setCheckingOut(true)} className="w-full">
             Check out
-          </button>
+          </Button>
         )}
         <Link href={browse.href} className={cn('text-center text-body-sm', TEXT_LINK)}>
           {browse.label}
@@ -345,10 +347,10 @@ export function WishListView({ browse, share, cartHref }: { browse: { label: str
               </span>
             </Link>
             <div className="grid gap-2xs border-t border-border-default p-s">
-              <button type="button" onClick={() => add(item)} className={cn(BUTTON.primary, 'w-full px-s text-body-sm')}>
+              <Button onClick={() => add(item)} className="w-full px-s text-body-sm">
                 <ShoppingCart className="size-4" aria-hidden="true" />
                 Add to cart<span className="sr-only">: {item.name}</span>
-              </button>
+              </Button>
               <button type="button" onClick={() => wishList.remove(item.key)} className={cn('min-h-[var(--tap-min)] text-body-sm', TEXT_LINK, focusRingClassName)}>
                 Remove<span className="sr-only"> {item.name}</span>
               </button>
@@ -401,7 +403,6 @@ export interface AccountFormProps {
   reach: Reach;
 }
 
-const FIELD = `block min-h-[var(--tap-min)] w-full rounded-md border border-border-strong bg-surface-page px-m py-s text-body text-text-primary ${focusFieldClassName}`;
 
 /** The browser's autofill hint for a field: the sign-in's email is the username; a new account's password is new. */
 function autofill(field: AccountField, action: AccountFormProps['action']): string | undefined {
@@ -421,7 +422,7 @@ function Field({ field, action }: { field: AccountField; action: AccountFormProp
         {field.label}
       </label>
       {/* No name: a field without one is never sent, even by a submit before the page has loaded. */}
-      <input id={id} type={field.type} required={field.required} autoComplete={autofill(field, action)} spellCheck={field.type === 'text' ? undefined : false} className={FIELD} />
+      <Input id={id} type={field.type} required={field.required} autoComplete={autofill(field, action)} spellCheck={field.type === 'text' ? undefined : false} maxLength={FIELD_MAX[field.type === 'text' ? 'line' : field.type]} />
     </div>
   );
 }
@@ -453,7 +454,7 @@ export function AccountForm({ action, title, text, fields, button, forgot, aside
       .
     </p>
   );
-  const submitClass = cn(BUTTON.primary, 'w-full disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto');
+  const submitClass = 'w-full disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto';
 
   const card = (
     <div className="grid content-start gap-m rounded-lg border border-border-default bg-surface-page p-m shadow-s sm:p-l">
@@ -467,9 +468,9 @@ export function AccountForm({ action, title, text, fields, button, forgot, aside
           <p className="m-0 text-body text-text-secondary">{forgot.text}</p>
           <Field field={{ label: forgot.field, type: 'email', required: true, autocomplete: 'email' }} action={action} />
           <div className="flex flex-wrap items-center gap-m">
-            <button type="submit" disabled={!loaded} className={submitClass}>
+            <Button type="submit" disabled={!loaded} className={submitClass}>
               {forgot.button}
-            </button>
+            </Button>
             <button type="button" onClick={() => (setView('form'), setTried(null))} className={cn('min-h-[var(--tap-min)] text-body', TEXT_LINK, focusRingClassName)}>
               {forgot.cancel}
             </button>
@@ -485,9 +486,9 @@ export function AccountForm({ action, title, text, fields, button, forgot, aside
             <Field key={field.label} field={field} action={action} />
           ))}
           <div className="flex flex-wrap items-center gap-x-m gap-y-s">
-            <button type="submit" disabled={!loaded} className={submitClass}>
+            <Button type="submit" disabled={!loaded} className={submitClass}>
               {button}
-            </button>
+            </Button>
             {forgot && (
               <button type="button" onClick={() => (setView('forgot'), setTried(null))} className={cn('min-h-[var(--tap-min)] text-body', TEXT_LINK, focusRingClassName)}>
                 {forgot.label}
@@ -513,7 +514,7 @@ export function AccountForm({ action, title, text, fields, button, forgot, aside
       <div className="grid content-start justify-items-start gap-m rounded-lg bg-surface-muted p-m sm:p-l">
         <h2 className="m-0 text-title-sm font-heavy text-text-primary">{aside.title}</h2>
         <p className="m-0 text-body text-text-secondary">{aside.text}</p>
-        <Link href={aside.link.href} className={BUTTON.secondary}>
+        <Link href={aside.link.href} className={buttonVariants({ variant: 'secondary' })}>
           {aside.link.label}
         </Link>
       </div>

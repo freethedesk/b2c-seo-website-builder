@@ -3,10 +3,13 @@
 import { Check, ChevronDown, Weight, type LucideIcon } from 'lucide-react';
 import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 
-import { BUTTON } from '@/components/site/buttons';
+import { Button } from '@/components/common/button';
+import { Input } from '@/components/common/input';
+import { Select } from '@/components/common/select';
 import { PrivacyLine } from '@/components/site/PrivacyLine';
 import type { Reach } from '@/components/site/ShopLists';
-import { focusFieldClassName, focusRingClassName } from '@/lib/controlState';
+import { focusRingClassName } from '@/lib/controlState';
+import { FIELD_MAX } from '@/lib/forms';
 import { countriesFrom, fillIn, isEmail, phoneDigits, type Label, type LabelIcon, type LabelTone } from '@/lib/shop-addons';
 import { useLoaded } from '@/lib/shop-lists';
 import { cn } from '@/lib/utils';
@@ -18,7 +21,6 @@ import { cn } from '@/lib/utils';
  */
 
 const TEXT_LINK = 'font-strong text-text-action underline-offset-4 hover:underline';
-const FIELD = `block min-h-[var(--tap-min)] w-full rounded-md border border-border-strong bg-surface-page px-m py-s text-body text-text-primary ${focusFieldClassName}`;
 const LABEL = 'text-body-sm font-strong text-text-primary';
 
 function NotSent({ said, ask, reach }: { said: string; ask: string; reach: Reach }) {
@@ -114,7 +116,7 @@ export function StockAlert({
           <label htmlFor={`${id}-field`} className="sr-only">
             {words.emailPlaceholder}
           </label>
-          <input
+          <Input
             key="email"
             ref={field}
             id={`${id}-field`}
@@ -122,10 +124,10 @@ export function StockAlert({
             autoComplete="email"
             spellCheck={false}
             placeholder={words.emailPlaceholder}
+            maxLength={FIELD_MAX.email}
             aria-invalid={Boolean(error)}
             aria-describedby={described}
             onInput={() => setSent(false)}
-            className={FIELD}
           />
         </div>
       ) : (
@@ -151,7 +153,7 @@ export function StockAlert({
             <label htmlFor={`${id}-field`} className="sr-only">
               Mobile number
             </label>
-            <input
+            <Input
               key="sms"
               ref={field}
               id={`${id}-field`}
@@ -159,10 +161,10 @@ export function StockAlert({
               inputMode="tel"
               autoComplete="tel-national"
               placeholder={words.phonePlaceholder}
+              maxLength={FIELD_MAX.phone}
               aria-invalid={Boolean(error)}
               aria-describedby={described}
               onInput={() => setSent(false)}
-              className={FIELD}
             />
           </div>
         </div>
@@ -172,9 +174,9 @@ export function StockAlert({
           {error}
         </p>
       )}
-      <button type="submit" disabled={!loaded} className={cn(BUTTON.primary, 'w-full disabled:cursor-not-allowed disabled:opacity-60')}>
+      <Button type="submit" disabled={!loaded} className="w-full disabled:cursor-not-allowed disabled:opacity-60">
         {words.button}
-      </button>
+      </Button>
       {sent && (
         <NotSent said="This form can’t send alerts yet, so nothing was sent." ask={`To ask when ${product}${choice ? ` (${choice})` : ''} is back in stock`} reach={reach} />
       )}
@@ -334,47 +336,47 @@ export function ShippingCalculator({ words, countries, reach }: { words: Shippin
       <div className="grid gap-s sm:grid-cols-3">
         <Field label={words.country ?? 'Country'}>
           {(id) => (
-            <select id={id} value={code} onChange={(e) => choose(e.target.value)} autoComplete="country" required className={FIELD}>
+            <Select id={id} value={code} onChange={(e) => choose(e.target.value)} autoComplete="country" required>
               {countries.map((c) => (
                 <option key={c.code} value={c.code}>
                   {c.name}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
         </Field>
         {country.states && (
           <Field label={words.state ?? 'State'}>
             {(id) => (
-              <select id={id} value={state} onChange={(e) => (setState(e.target.value), setAsked(null))} autoComplete="address-level1" required className={FIELD}>
+              <Select id={id} value={state} onChange={(e) => (setState(e.target.value), setAsked(null))} autoComplete="address-level1" required>
                 {country.states!.map((s) => (
                   <option key={s} value={s}>
                     {s}
                   </option>
                 ))}
-              </select>
+              </Select>
             )}
           </Field>
         )}
         <Field label={words.postcode}>
           {(id) => (
-            <input
+            <Input
               id={id}
               type="text"
               inputMode={country.postcode && DIGITS.test(country.postcode) ? 'numeric' : undefined}
               autoComplete="postal-code"
               required
               pattern={country.postcode}
+              maxLength={FIELD_MAX.postcode}
               value={postcode}
               onChange={(e) => (setPostcode(e.target.value), setAsked(null))}
-              className={FIELD}
             />
           )}
         </Field>
       </div>
-      <button type="submit" disabled={!loaded} className={cn(BUTTON.secondary, 'w-full disabled:cursor-not-allowed disabled:opacity-60 sm:w-fit')}>
+      <Button type="submit" disabled={!loaded} variant="secondary" className="w-full disabled:cursor-not-allowed disabled:opacity-60 sm:w-fit">
         {words.button}
-      </button>
+      </Button>
       {asked && <NotSent said="Shipping rates can’t be worked out here yet, so none is shown." ask={`For the rate to ${asked}`} reach={reach} />}
       {words.note && <p className="m-0 border-t border-border-default pt-s text-body-sm font-strong text-text-secondary">{words.note}</p>}
     </form>

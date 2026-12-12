@@ -149,8 +149,9 @@ test('required fields, choices, the email address and lengths are checked, namin
     [{ email: 'not an address' }, 'invalid', 'email'],
     [{ job: 'Roofing' }, 'invalid', 'job'],
     [{ when: ['Evening'] }, 'invalid', 'when'],
-    [{ name: 'x'.repeat(LIMITS.line + 1) }, 'too_long', 'name'],
-    [{ message: 'x'.repeat(LIMITS.text + 1) }, 'too_long', 'message'],
+    [{ name: 'x'.repeat(forms.FIELD_MAX.name + 1) }, 'too_long', 'name'],
+    [{ email: `${'x'.repeat(forms.FIELD_MAX.email)}@acme.com.au` }, 'too_long', 'email'],
+    [{ message: 'x'.repeat(forms.FIELD_MAX.note + 1) }, 'too_long', 'message'],
   ];
   for (const [values, error, field] of cases) {
     const { status, body } = await answer(await handleEnquiry(post(values), ENV, SITE));
@@ -161,6 +162,23 @@ test('required fields, choices, the email address and lengths are checked, namin
     assert.ok(body.message);
   }
   assert.equal(calls.length, 0);
+});
+
+test('each field has one most length, by kind, and the form and the worker read the same one', async () => {
+  const most = (field) => forms.fieldMax({ name: 'x', type: 'text', ...field });
+  assert.equal(most({ type: 'textarea' }), forms.FIELD_MAX.note);
+  assert.equal(most({ type: 'email' }), forms.FIELD_MAX.email);
+  assert.equal(most({ type: 'tel' }), forms.FIELD_MAX.phone);
+  assert.equal(most({ autoComplete: 'given-name' }), forms.FIELD_MAX.name);
+  assert.equal(most({ name: 'fullName' }), forms.FIELD_MAX.name);
+  assert.equal(most({ name: 'suburb' }), forms.FIELD_MAX.line);
+  // A field at its most is taken; one character over is not, in the form's check and the worker's alike.
+  const name = SITE.form.fields[0];
+  assert.equal(forms.fieldProblem(name, ['x'.repeat(forms.FIELD_MAX.name)]), null);
+  assert.equal(forms.fieldProblem(name, ['x'.repeat(forms.FIELD_MAX.name + 1)])?.error, 'too_long');
+  resend();
+  const { body } = await answer(await handleEnquiry(post({ name: 'x'.repeat(forms.FIELD_MAX.name + 1) }), ENV, SITE));
+  assert.equal(body.message, forms.fieldProblem(name, ['x'.repeat(forms.FIELD_MAX.name + 1)]).message);
 });
 
 test('more links than an enquiry needs: refused', async () => {
@@ -416,4 +434,42 @@ test('Turnstile: the live form with a site key has the widget\'s place; a previe
   assert.equal(forms.turnstileSiteKey(live), '1x00000000000000000000AA');
   assert.equal(forms.turnstileSiteKey({ live: { ...live.live, mode: 'preview' } }), undefined);
   assert.equal(forms.turnstileSiteKey({ live: { ...live.live, turnstileSiteKey: undefined } }), undefined);
+});
+
+test('the form checks itself: each box stops at its field\'s most length, and the browser\'s own check is off', async () => {
+  const { EnquiryForm } = await jiti.import(`${src}/components/site/EnquiryForm.tsx`);
+  const html = renderToStaticMarkup(h(EnquiryForm, { form: SITE.form, businessName: 'Acme', phone: '0491 570 156', phoneHref: 'tel:+61491570156', privacy: '/privacy/' }));
+  assert.match(html, /<form[^>]* novalidate=""/i);
+  const most = (name) => Number(html.match(new RegExp(`name="${name}"[^>]*maxLength="(\\d+)"|maxLength="(\\d+)"[^>]*name="${name}"`, 'i'))?.slice(1).find(Boolean));
+  assert.equal(most('name'), forms.FIELD_MAX.name);
+  assert.equal(most('email'), forms.FIELD_MAX.email);
+  assert.equal(most('message'), forms.FIELD_MAX.note);
+  // Nothing is wrong before a submit: no summary, no field marked.
+  assert.doesNotMatch(html, /aria-invalid="|role="alert"/);
+});
+
+test('a failed submit: every problem in the form\'s order, each linking to its field; the worker\'s refusal the same way', async () => {
+  const { formProblems, summaryItems, answerProblems } = await jiti.import(`${src}/lib/formErrors.ts`);
+  const data = new FormData();
+  data.set('email', 'not an address');
+  data.set('message', 'x'.repeat(forms.FIELD_MAX.note + 1));
+  data.set('photos', new File([], ''));
+  const errors = formProblems(SITE.form.fields, data);
+  assert.deepEqual(Object.keys(errors), ['name', 'email', 'agree', 'message']);
+  assert.equal(errors.message, `Message can be up to ${forms.FIELD_MAX.note} characters.`);
+  assert.equal(errors.agree, 'I agree to the terms is needed.');
+  const order = SITE.form.fields.map((f) => ({ name: f.name, target: `f-${f.name}` }));
+  assert.deepEqual(summaryItems({ message: 'M', name: 'N' }, order), [{ message: 'N', target: 'f-name' }, { message: 'M', target: 'f-message' }]);
+  const names = order.map((o) => o.name);
+  assert.deepEqual(answerProblems({ field: 'email', message: 'Bad email' }, names, 'x'), { fields: { email: 'Bad email' } });
+  assert.deepEqual(answerProblems({ error: 'rate_limited', message: 'Wait a minute' }, names, 'x'), { fields: {}, form: 'Wait a minute' });
+  assert.deepEqual(answerProblems({ field: 'nope' }, names, 'Not sent'), { fields: {}, form: 'Not sent' });
+
+  const { FormErrorSummary } = await jiti.import(`${src}/components/common/form-error-summary.tsx`);
+  const box = renderToStaticMarkup(h(FormErrorSummary, { errors: [{ message: 'Name is needed.', target: 'f-name' }, { message: 'Try again later.' }] }));
+  assert.match(box, /role="alert"/);
+  assert.match(box, /tabindex="-1"/i);
+  assert.match(box, /<a href="#f-name"[^>]*>Name is needed\.<\/a>/);
+  assert.match(box, /<li>Try again later\.<\/li>/);
+  assert.equal(renderToStaticMarkup(h(FormErrorSummary, { errors: [] })), '');
 });

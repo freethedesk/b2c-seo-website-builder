@@ -1,13 +1,18 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
 
-import { BUTTON } from '@/components/site/buttons';
+import { Button, buttonVariants } from '@/components/common/button';
+import { Checkbox } from '@/components/common/checkbox';
+import { FormErrorSummary, useErrorSummary } from '@/components/common/form-error-summary';
+import { Input, Textarea } from '@/components/common/input';
+import { Label, RequiredMark } from '@/components/common/label';
+import { Select } from '@/components/common/select';
 import { Icon } from '@/components/site/icons';
 import { linksPage, PrivacyLine } from '@/components/site/PrivacyLine';
 import type { EnquiryField, EnquiryFormSettings } from '@/lib/business';
-import { focusFieldClassName } from '@/lib/controlState';
-import { ELAPSED_FIELD, PAGE_FIELD, TRAP_FIELD, TURNSTILE_FIELD, TURNSTILE_SCRIPT } from '@/lib/forms';
+import { answerProblems, formProblems } from '@/lib/formErrors';
+import { ELAPSED_FIELD, fieldMax, PAGE_FIELD, TRAP_FIELD, TURNSTILE_FIELD, TURNSTILE_SCRIPT } from '@/lib/forms';
 import { sendEvent } from '@/lib/measure';
 import { siteHref } from '@/lib/paths';
 import { cn } from '@/lib/utils';
@@ -15,11 +20,12 @@ import { cn } from '@/lib/utils';
 /**
  * The live site's enquiry form, field for field. In a preview it sends nothing: no action, no fetch; the button stays
  * disabled until hydrated, so an early submit can't fall back to a GET. Live, with `send`, it posts with the spam
- * checks' fields, and with `turnstile` loads Cloudflare's check that a person is sending; a failure keeps the form
- * filled in.
+ * checks' fields, and with `turnstile` loads Cloudflare's check that a person is sending.
+ *
+ * The form checks itself before anything is sent, with the worker's own rules (`fieldProblem`, lib/forms.ts): a
+ * failed submit lists every problem in a box at the top, each a link to its field, with a line under each field too.
+ * The worker's refusal (a field, the rate limit, Turnstile) shows the same way. Whatever was typed stays.
  */
-
-const FIELD = `block min-h-[var(--tap-min)] w-full rounded-md border border-border-strong bg-surface-page px-m py-s text-body text-text-primary ${focusFieldClassName}`;
 
 const noop = () => () => {};
 
@@ -69,13 +75,14 @@ export function EnquiryForm({
   const hydrated = useSyncExternalStore(noop, () => true, () => false);
   const [sent, setSent] = useState(false);
   const [sending, setSending] = useState(false);
-  const [problem, setProblem] = useState('');
   // Each failed send spends the Turnstile token, so the widget runs again.
   const [tries, setTries] = useState(0);
   const challenge = send ? turnstile : undefined;
   const note = useRef<HTMLDivElement>(null);
-  const failure = useRef<HTMLDivElement>(null);
   const opened = useRef(0);
+  const order = useMemo(() => form.fields.map((field) => ({ name: field.name, target: controlId(id, field) })), [form.fields, id]);
+  const problems = useErrorSummary(order);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     opened.current = Date.now();
@@ -85,32 +92,35 @@ export function EnquiryForm({
     if (sent) note.current?.focus();
   }, [sent]);
 
-  useEffect(() => {
-    if (problem) failure.current?.focus();
-  }, [problem]);
+  /** A refusal for the whole form, not one field: the summary says so and offers the phone. */
+  function refuse(message: string) {
+    setFailed(true);
+    problems.report({}, message);
+  }
 
   async function post(target: HTMLFormElement, to: string) {
     const data = new FormData(target);
     data.set(ELAPSED_FIELD, String(Date.now() - opened.current));
     data.set(PAGE_FIELD, window.location.pathname);
     if (challenge && !data.get(TURNSTILE_FIELD)) {
-      setProblem("Wait for the check that you're a person to finish, then send it again.");
+      refuse("Wait for the check that you're a person to finish, then send it again.");
       return;
     }
     setSending(true);
-    setProblem('');
     try {
       const response = await fetch(to, { method: 'POST', body: data, headers: { accept: 'application/json' } });
-      const answer = (await response.json().catch(() => ({}))) as { ok?: boolean; message?: string };
+      const answer = (await response.json().catch(() => ({}))) as { ok?: boolean; message?: string; field?: string };
       if (response.ok && answer.ok) {
         sendEvent('generate_lead', { lead_source: 'enquiry form' });
         setSent(true);
       } else {
-        setProblem(answer.message ?? 'The message could not be sent.');
+        const { fields, form: whole } = answerProblems(answer, order.map((o) => o.name), 'The message could not be sent.');
+        setFailed(Boolean(whole));
+        problems.report(fields, whole);
         setTries((n) => n + 1);
       }
     } catch {
-      setProblem('The message could not be sent: the connection failed.');
+      refuse('The message could not be sent: the connection failed.');
       setTries((n) => n + 1);
     } finally {
       setSending(false);
@@ -119,7 +129,10 @@ export function EnquiryForm({
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!event.currentTarget.reportValidity()) return;
+    const found = formProblems(form.fields, new FormData(event.currentTarget));
+    setFailed(false);
+    if (Object.keys(found).length) return problems.report(found);
+    problems.clear();
     if (send) {
       if (!sending) void post(event.currentTarget, send);
       return;
@@ -145,7 +158,7 @@ export function EnquiryForm({
           )}
         </p>
         <div>
-          <a href={phoneHref} className={BUTTON.primary}>
+          <a href={phoneHref} className={buttonVariants({ variant: 'primary' })}>
             <Icon.phone className="size-4" aria-hidden="true" />
             Call {phone}
           </a>
@@ -157,7 +170,20 @@ export function EnquiryForm({
   const anyRequired = form.fields.some((f) => f.required);
   const linked = form.fields.some((f) => linksPage(`${f.label} ${f.hint ?? ''}`, privacy));
   return (
-    <form onSubmit={submit} aria-busy={sending || undefined} className="grid gap-m sm:grid-cols-2">
+    // noValidate: the form's own check names every problem at once, where the browser's stops at the first.
+    <form
+      onSubmit={submit}
+      onChange={(event) => problems.clearField((event.target as EventTarget & { name: string }).name)}
+      noValidate
+      aria-busy={sending || undefined}
+      className="grid gap-m sm:grid-cols-2"
+    >
+      <FormErrorSummary
+        errors={problems.items}
+        heading={failed ? 'The message was not sent' : undefined}
+        action={failed && <Reach phone={phone} phoneHref={phoneHref} email={email} />}
+        className="sm:col-span-2"
+      />
       {send && <Trap />}
       {anyRequired && (
         <p className="m-0 text-body-sm text-text-muted sm:col-span-2">
@@ -165,37 +191,44 @@ export function EnquiryForm({
         </p>
       )}
       {form.fields.map((field) => (
-        <Field key={field.name} field={field} id={`${id}-${field.name}`} defaultValue={defaultValues[field.name]} />
+        <Field key={field.name} field={field} id={`${id}-${field.name}`} defaultValue={defaultValues[field.name]} error={problems.fields[field.name]} />
       ))}
-      {problem && (
-        <div ref={failure} tabIndex={-1} role="alert" className="grid gap-2xs rounded-md border border-border-strong p-m text-body text-text-primary outline-none sm:col-span-2">
-          <p className="m-0 font-strong">{problem}</p>
-          <p className="m-0">
-            Call{' '}
-            <a href={phoneHref} className="font-strong text-text-action underline underline-offset-2">
-              {phone}
-            </a>
-            {email && (
-              <>
-                {' '}or email{' '}
-                <a href={`mailto:${email}`} className="font-strong [overflow-wrap:anywhere] text-text-action underline underline-offset-2">
-                  {email}
-                </a>
-              </>
-            )}
-            , or try again.
-          </p>
-        </div>
-      )}
       {challenge && <Challenge siteKey={challenge} tries={tries} />}
       <div className="sm:col-span-2">
-        <button type="submit" disabled={!hydrated || sending} className={cn(BUTTON.primary, 'cursor-pointer disabled:cursor-wait disabled:opacity-55')}>
+        <Button type="submit" disabled={!hydrated || sending} className="cursor-pointer disabled:cursor-wait disabled:opacity-55">
           {form.submitLabel}
-        </button>
+        </Button>
       </div>
       {!linked && <PrivacyLine href={privacy} className="sm:col-span-2" />}
     </form>
   );
+}
+
+/** The way round a send that failed. */
+function Reach({ phone, phoneHref, email }: { phone: string; phoneHref: string; email?: string }) {
+  const link = 'font-strong text-text-danger underline underline-offset-2';
+  return (
+    <p className="m-0">
+      Call{' '}
+      <a href={phoneHref} className={link}>
+        {phone}
+      </a>
+      {email && (
+        <>
+          {' '}or email{' '}
+          <a href={`mailto:${email}`} className={cn(link, '[overflow-wrap:anywhere]')}>
+            {email}
+          </a>
+        </>
+      )}
+      , or try again.
+    </p>
+  );
+}
+
+/** The control a summary line moves to: a group's first choice, else the field itself. */
+function controlId(formId: string, field: EnquiryField) {
+  return field.type === 'radio' || field.type === 'checkboxes' ? `${formId}-${field.name}-0` : `${formId}-${field.name}`;
 }
 
 interface TurnstileApi {
@@ -269,33 +302,44 @@ function Trap() {
   );
 }
 
-function Mark({ required }: { required?: boolean }) {
-  return required ? <span aria-hidden="true" className="text-text-danger"> *</span> : null;
+/** The field's own line under it, which `aria-describedby` reads with the field. */
+function Problem({ id, children }: { id: string; children?: string }) {
+  return children ? (
+    <p id={id} className="m-0 text-body-sm font-strong text-text-danger">
+      {children}
+    </p>
+  ) : null;
 }
 
-function Field({ field, id, defaultValue }: { field: EnquiryField; id: string; defaultValue?: string }) {
-  if (field.type === 'radio' || field.type === 'checkboxes') return <ChoiceGroup field={field} id={id} />;
+/** The ids `aria-describedby` names: the hint, then the problem. */
+const describedBy = (id: string, hint?: string, error?: string) => [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ') || undefined;
+
+function Field({ field, id, defaultValue, error }: { field: EnquiryField; id: string; defaultValue?: string; error?: string }) {
+  if (field.type === 'radio' || field.type === 'checkboxes') return <ChoiceGroup field={field} id={id} error={error} />;
   if (field.type === 'checkbox') {
     return (
-      <label htmlFor={id} className="flex min-h-[var(--tap-min)] cursor-pointer items-start gap-s text-body-sm text-text-secondary sm:col-span-2">
-        <input
-          id={id}
-          name={field.name}
-          type="checkbox"
-          required={field.required}
-          aria-describedby={field.hint ? `${id}-hint` : undefined}
-          className="mt-3xs size-5 shrink-0 cursor-pointer accent-action-primary"
-        />
-        <span>
-          {withLinks(field.label)}
-          <Mark required={field.required} />
-          {field.hint && (
-            <span id={`${id}-hint`} className="mt-3xs block text-text-muted">
-              {withLinks(field.hint)}
-            </span>
-          )}
-        </span>
-      </label>
+      <div data-field className="grid gap-2xs sm:col-span-2">
+        <label htmlFor={id} className="flex min-h-[var(--tap-min)] cursor-pointer items-start gap-s text-body-sm text-text-secondary">
+          <Checkbox
+            id={id}
+            name={field.name}
+            required={field.required}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={describedBy(id, field.hint, error)}
+            className="mt-3xs"
+          />
+          <span>
+            {withLinks(field.label)}
+            {field.required && <RequiredMark />}
+            {field.hint && (
+              <span id={`${id}-hint`} className="mt-3xs block text-text-muted">
+                {withLinks(field.hint)}
+              </span>
+            )}
+          </span>
+        </label>
+        <Problem id={`${id}-error`}>{error}</Problem>
+      </div>
     );
   }
   const common = {
@@ -304,67 +348,61 @@ function Field({ field, id, defaultValue }: { field: EnquiryField; id: string; d
     required: field.required,
     autoComplete: field.autoComplete,
     placeholder: field.placeholder,
-    'aria-describedby': field.hint ? `${id}-hint` : undefined,
+    'aria-invalid': error ? true : undefined,
+    'aria-describedby': describedBy(id, field.hint, error),
   };
   return (
-    <div className={cn('grid content-start gap-2xs', !field.half && 'sm:col-span-2')}>
-      <label htmlFor={id} className="text-body-sm font-strong text-text-primary">
+    <div data-field className={cn('grid content-start gap-2xs', !field.half && 'sm:col-span-2')}>
+      <Label htmlFor={id} required={field.required}>
         {field.label}
-        <Mark required={field.required} />
-      </label>
+      </Label>
       {field.type === 'textarea' ? (
-        <textarea {...common} defaultValue={defaultValue} rows={5} className={cn(FIELD, 'resize-y')} />
+        <Textarea {...common} defaultValue={defaultValue} rows={5} maxLength={fieldMax(field)} />
       ) : field.type === 'select' ? (
         // A blank first choice, so nothing is picked for the visitor and a required select can be left unanswered.
-        <select {...common} defaultValue={defaultValue && field.options?.includes(defaultValue) ? defaultValue : ''} className={cn(FIELD, 'cursor-pointer')}>
+        <Select {...common} defaultValue={defaultValue && field.options?.includes(defaultValue) ? defaultValue : ''}>
           <option value="">Choose one</option>
           {(field.options ?? []).map((option) => (
             <option key={option} value={option}>
               {option}
             </option>
           ))}
-        </select>
+        </Select>
       ) : field.type === 'file' ? (
-        // A native file picker (plans, photos); nothing is read or uploaded. No defaultValue: a file input takes none.
-        <input
+        // A native file picker (plans, photos); a preview reads and uploads nothing. No defaultValue: a file input takes none.
+        <Input
           {...common}
           type="file"
           accept={field.accept}
           multiple={(field.max ?? 1) > 1}
-          onChange={(event) => {
-            const input = event.currentTarget;
-            const most = field.max ?? 1;
-            input.setCustomValidity(most > 1 && (input.files?.length ?? 0) > most ? `Choose up to ${most} files.` : '');
-          }}
-          className={cn(FIELD, 'cursor-pointer file:mr-s file:cursor-pointer file:rounded-sm file:border-0 file:bg-surface-muted file:px-s file:py-2xs file:text-body-sm file:font-strong file:text-text-primary')}
+          className="cursor-pointer file:mr-s file:cursor-pointer file:rounded-sm file:border-0 file:bg-surface-muted file:px-s file:py-2xs file:text-body-sm file:font-strong file:text-text-primary"
         />
       ) : (
-        <input {...common} defaultValue={defaultValue} type={field.type === 'datetime' ? 'datetime-local' : field.type} className={FIELD} />
+        <Input
+          {...common}
+          defaultValue={defaultValue}
+          type={field.type === 'datetime' ? 'datetime-local' : field.type}
+          maxLength={['text', 'email', 'tel'].includes(field.type) ? fieldMax(field) : undefined}
+        />
       )}
       {field.hint && (
         <p id={`${id}-hint`} className="m-0 text-body-sm text-text-muted">
           {withLinks(field.hint)}
         </p>
       )}
+      <Problem id={`${id}-error`}>{error}</Problem>
     </div>
   );
 }
 
-/** A required checkbox group marks its first box invalid while none is ticked, so the browser's check stops there. */
-function ChoiceGroup({ field, id }: { field: EnquiryField; id: string }) {
+/** Radios, or checkboxes where several may be ticked: the legend names the group, each box its choice. */
+function ChoiceGroup({ field, id, error }: { field: EnquiryField; id: string; error?: string }) {
   const multiple = field.type === 'checkboxes';
-  const [ticked, setTicked] = useState(0);
-  const first = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (multiple) first.current?.setCustomValidity(field.required && ticked === 0 ? 'Choose at least one.' : '');
-  }, [multiple, field.required, ticked]);
-
   return (
-    <fieldset className={cn('m-0 grid content-start gap-2xs border-0 p-0', !field.half && 'sm:col-span-2')}>
+    <fieldset data-field className={cn('m-0 grid content-start gap-2xs border-0 p-0', !field.half && 'sm:col-span-2')}>
       <legend className="mb-2xs p-0 text-body-sm font-strong text-text-primary">
         {field.label}
-        <Mark required={field.required} />
+        {field.required && <RequiredMark />}
       </legend>
       <div className="flex flex-wrap gap-x-l gap-y-2xs">
         {(field.options ?? []).map((option, i) => (
@@ -373,20 +411,20 @@ function ChoiceGroup({ field, id }: { field: EnquiryField; id: string }) {
             htmlFor={`${id}-${i}`}
             className="flex min-h-[var(--tap-min)] cursor-pointer items-center gap-s text-body text-text-secondary"
           >
-            <input
-              ref={i === 0 ? first : undefined}
+            <Checkbox
               id={`${id}-${i}`}
               name={field.name}
               value={option}
               type={multiple ? 'checkbox' : 'radio'}
               required={!multiple && field.required}
-              onChange={multiple ? (e) => setTicked((n) => n + (e.currentTarget.checked ? 1 : -1)) : undefined}
-              className="size-5 shrink-0 cursor-pointer accent-action-primary"
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? `${id}-error` : undefined}
             />
             {option}
           </label>
         ))}
       </div>
+      <Problem id={`${id}-error`}>{error}</Problem>
     </fieldset>
   );
 }

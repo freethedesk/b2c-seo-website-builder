@@ -3,11 +3,10 @@
 import { SendHorizontal, X } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 
-import { BUTTON } from '@/components/site/buttons';
+import { Button } from '@/components/common/button';
 import { Icon } from '@/components/site/icons';
 import type { Business } from '@/lib/business';
 import { sendEvent } from '@/lib/measure';
-import { cn } from '@/lib/utils';
 
 /**
  * The original's chat, kept: until live a message is marked "Not sent", with the phone and email. Going live means the
@@ -114,13 +113,13 @@ export function ChatButton({ business }: { business: ChatBusiness }) {
               }}
               className="min-w-0 flex-1 resize-none rounded-md border border-border-default bg-surface-page px-s py-xs text-body-sm text-text-primary"
             />
-            <button type="submit" aria-label="Send" disabled={!draft.trim()} className={cn(BUTTON.primary, 'px-s disabled:opacity-50')}>
+            <Button type="submit" aria-label="Send" disabled={!draft.trim()} className="px-s disabled:opacity-50">
               <SendHorizontal className="size-4 shrink-0" aria-hidden="true" />
-            </button>
+            </Button>
           </form>
         </div>
       )}
-      <button
+      <Button
         ref={button}
         type="button"
         aria-expanded={open}
@@ -129,11 +128,11 @@ export function ChatButton({ business }: { business: ChatBusiness }) {
           if (!open) sendEvent('chat_open', { area: 'chat' });
           setOpen(!open);
         }}
-        className={cn(BUTTON.primary, 'shadow-l')}
+        className="shadow-l"
       >
         <Icon.chat className="size-4 shrink-0" aria-hidden="true" />
         {label}
-      </button>
+      </Button>
     </div>
   );
 }
