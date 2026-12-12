@@ -15,6 +15,7 @@ export default {
         url: business.url,
         form: business.enquiryForm,
         forms: live ? business.live?.forms : undefined,
+        turnstile: live ? business.live?.turnstileSiteKey?.trim() || undefined : undefined,
       });
     }
     return Response.json({ ok: false, error: 'not_found', message: 'Nothing is here.' }, { status: 404 });

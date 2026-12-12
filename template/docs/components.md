@@ -353,7 +353,7 @@ left empty.
 | `schemaType` | the schema.org type (`Plumber`, `Dentist`, `LocalBusiness`) | the markup |
 | `regulatedHealth` | a registered health profession | true: no reviews and no rating |
 | `privacy` | the privacy page's path: the plan's page marked `privacy` (a stub in a preview) | every form that asks for details ("Enquiry forms"), and the footer's last line where no column links it |
-| `reviews?`, `enquiryForm?`, `chat?`, `live?` | "Reviews", "Enquiry forms", "Chat", "Measuring"; `live.forms`: "Enquiry forms"; `live.mode`, `live.searchConsole`: "Preview or live" | |
+| `reviews?`, `enquiryForm?`, `chat?`, `live?` | "Reviews", "Enquiry forms", "Chat", "Measuring"; `live.forms`, `live.turnstileSiteKey`: "Enquiry forms"; `live.mode`, `live.searchConsole`: "Preview or live" | |
 
 ### The header and the menu
 
@@ -467,15 +467,24 @@ inbox, `from` an address on a domain verified in the Resend account whose key is
 post. The build refuses live mode with a form and no `live.forms`.
 
 The spam checks. The live form adds a trap field only a bot fills in (`_website`: visually hidden, `aria-hidden`,
-out of the tab order, no autofill) and how long the form was open (`_elapsed`); the worker drops a filled trap
-quietly, refuses a send within three seconds, and checks the form's own required fields, choices, an email address
-that looks like one, lengths (500 characters a line, 5,000 a text box), files (the field's `max`, 10 MB in all) and
-links (three at most). Any other field posted is ignored. Each refusal is JSON, `{ ok: false, error, message,
-field? }`. If spam still gets through on a site, Cloudflare's Turnstile is the fallback: not built; the form and the
-worker mark where it goes (`TURNSTILE`).
+out of the tab order, no autofill) and how long the form was open (`_elapsed`). The worker refuses a post whose
+Origin (or, without one, Referer) is not the site's own, and more than 5 a minute from one visitor's address (the
+`ENQUIRY_LIMIT` rate limit in `wrangler.jsonc`: a 429 asking them to wait a minute); it drops a filled trap quietly,
+refuses a send within three seconds, and checks the form's own required fields, choices, an email address that looks
+like one, lengths (500 characters a line, 5,000 a text box), files (the field's `max`, 10 MB each and in all, and each
+file's extension and type against the field's `accept`: with none, photos, PDFs and office documents; never SVG or
+HTML) and links (three at most). Any other field posted is ignored. Each refusal is JSON, `{ ok: false, error, message,
+field? }`.
 
-A custom component that draws `EnquiryForm` itself passes `send={enquiryEndpoint(site.business)}` and
-`email={site.business.email}`, or it stays a preview's form on the live site.
+**Turnstile**, Cloudflare's check that a person is sending, is on where `live.turnstileSiteKey` is set (the widget's
+public site key; `turnstileSiteKey`, `lib/forms.ts`) and its secret is the host's `TURNSTILE_SECRET_KEY`. The live form
+then loads Cloudflare's script and widget above the button (a preview loads nothing), and the worker checks each token
+with Cloudflare's Siteverify: no token, a refused one, or the site key without the secret, and nothing is sent. The
+build's Content-Security-Policy allows `challenges.cloudflare.com` then. LAUNCH.md walks the owner through it.
+
+A custom component that draws `EnquiryForm` itself passes `send={enquiryEndpoint(site.business)}`,
+`turnstile={turnstileSiteKey(site.business)}` and `email={site.business.email}`, or it stays a preview's form on the
+live site.
 
 Every form that asks for a visitor's details links the privacy page (`business.privacy`) inside it: the enquiry form
 under its button, unless a field's label or hint links it already; the sign-up box, a stock alert and the account

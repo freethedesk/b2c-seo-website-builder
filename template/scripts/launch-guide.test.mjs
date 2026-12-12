@@ -32,14 +32,16 @@ test('the steps come in the roadmap order, each one the person does says what do
     '2. The site on Cloudflare, at its free address, still a preview (you)',
     '3. Email records: the hard stop (you)',
     '4. Where the enquiry form sends: Resend (you)',
-    '5. Live mode',
-    '6. Put the site on www.harbourplumbing.com.au (you)',
-    '7. Check the live site',
-    '8. Google Search Console (you)',
-    '9. Keep the old site a few weeks (you)',
+    '5. Keep bots off the form: Turnstile (you, recommended)',
+    '6. Lock the accounts and the domain (you)',
+    '7. Live mode',
+    '8. Put the site on www.harbourplumbing.com.au (you)',
+    '9. Check the live site',
+    '10. Google Search Console (you)',
+    '11. Keep the old site a few weeks (you)',
   ]);
   const sections = text.split(/^## /m).slice(1);
-  for (const section of sections.filter((s) => /^\d+\. .*\(you\)/.test(s) && !/^(3|9)\./.test(s))) {
+  for (const section of sections.filter((s) => /^\d+\. .*\(you\)/.test(s) && !/^(3|11)\./.test(s))) {
     assert.match(section, /\*\*Until this is done:\*\*/, section.split('\n')[0]);
   }
   assert.match(text, /\*\*Stop here until this step is done\.\*\*/);
@@ -68,8 +70,11 @@ test("the guide is the site's own: its name, domain, Worker, inbox and pages", (
 test('steps that do not apply are left out: no form, no sign-up, analytics set or not', () => {
   const plain = guide(siteWith({ enquiryForm: undefined }));
   assert.doesNotMatch(plain, /Resend|RESEND_API_KEY|forms:|test enquiry|An enquiry arrives/);
-  assert.match(plain, /^## 4\. Live mode$/m, 'the steps after close up');
-  assert.match(plain, /In the property from step 4, press/);
+  assert.doesNotMatch(plain, /Turnstile|TURNSTILE/);
+  assert.match(plain, /^## 4\. Lock the accounts and the domain \(you\)$/m);
+  assert.doesNotMatch(plain.split('## 4.')[1].split('## 5.')[0], /Resend/, 'no form: no Resend account to lock');
+  assert.match(plain, /^## 5\. Live mode$/m, 'the steps after close up');
+  assert.match(plain, /In the property from step 5, press/);
   assert.doesNotMatch(plain, /sign-up|Sign-up/);
   assert.match(plain, /\*\*You, optional:\*\* to measure calls/, 'no analytics: offered once, as optional');
   assert.doesNotMatch(plain, /Measuring works/);
@@ -96,7 +101,7 @@ test("old addresses: a few to try, and the ones Cloudflare's file can't hold, wi
     { from: '/about/', to: '/contact/' },
   ];
   const text = guide(siteWith(), { redirects });
-  assert.match(text, /- Old addresses: 3 old addresses sent on to their new pages; 2 that Cloudflare's file can't hold are listed in step 7/);
+  assert.match(text, /- Old addresses: 3 old addresses sent on to their new pages; 2 that Cloudflare's file can't hold are listed in step 9/);
   assert.match(text, /- https:\/\/www\.harbourplumbing\.com\.au\/old-gas\/ → \/services\/gas-fitting\//);
   assert.match(text, /`\/\?page_id=12` \(to \/about\/\): Cloudflare matches no query string/);
   assert.match(text, /`\/about\/` \(to \/contact\/\): still a page of the site/);
@@ -150,6 +155,47 @@ test('the email records are looked up and named in the hard stop, a mail server 
   assert.match(onIt, /DNS is already on Cloudflare/);
   assert.match(onIt, /No MX record was found/);
   assert.match(onIt, /No DKIM record was found under the common names tried/);
+});
+
+test('Turnstile: its widget, the secret on the Worker before the site key in business.ts, and the free address to test on', () => {
+  const text = guide(siteWith());
+  const step = text.split('## 5.')[1].split('## 6.')[0];
+  assert.match(step, /\*\*Turnstile\*\* > \*\*Add widget\*\*/);
+  assert.match(step, /`www\.harbourplumbing\.com\.au`, `harbourplumbing\.com\.au` and the free address's `example-plumbing\.<your-account>\.workers\.dev`/);
+  assert.match(step, /name `TURNSTILE_SECRET_KEY`/);
+  assert.match(step, /in step 7\. Add the secret first/);
+  assert.doesNotMatch(text, /turnstileSiteKey: '[^<]/, 'no key yet: no made-up key in the live block');
+  assert.match(text, /With Turnstile \(step 5\), add a line inside it/);
+  assert.match(text, /free address is missing from the widget's hostnames \(step 5\)/);
+  assert.match(text, /at most 5 enquiries a minute from one visitor/);
+
+  const set = guide(siteWith({ live: { turnstileSiteKey: '0x4AAAAAAAexample' } }));
+  assert.match(set, /turnstileSiteKey: '0x4AAAAAAAexample',/);
+  assert.match(set, /already has its site key \(`0x4AAAAAAAexample`\)/);
+});
+
+test('the accounts step: two-step sign-in on each, the transfer lock, DNSSEC back on, and DMARC where there is none', async () => {
+  const apex = 'harbourplumbing.com.au';
+  const section = (text) => text.split('## 6.')[1].split('## 7.')[0];
+  const unknown = section(guide(siteWith()));
+  for (const account of ['registrar', 'GitHub', 'Cloudflare', 'Resend', 'Analytics, Search Console and the Business Profile']) assert.match(unknown, new RegExp(account));
+  assert.match(unknown, /Whoever controls these controls the site, its domain and its email/);
+  assert.match(unknown, /transfer lock/);
+  assert.match(unknown, /`whois harbourplumbing\.com\.au \| grep -i status` shows `clientTransferProhibited`/);
+  assert.match(unknown, /It was turned off at the registrar in step 3/);
+  assert.match(unknown, /\*\*DNS\*\* > \*\*Settings\*\* > \*\*DNSSEC\*\* > \*\*Enable DNSSEC\*\*/);
+  assert.match(unknown, /DS record/);
+  assert.match(unknown, /dig \+short TXT _dmarc\.harbourplumbing\.com\.au/, 'not looked up: how to check');
+  assert.match(unknown, /`v=DMARC1; p=none; rua=mailto:<an inbox at harbourplumbing\.com\.au>`/, "the business's email is on another domain");
+
+  const zone = (dmarc) => resolverOf({ [apex]: { ns: ['ns1.oldhost.net'], mx: [{ exchange: 'mx.oldhost.net', priority: 10 }] }, ...(dmarc ? { [`_dmarc.${apex}`]: { txt: [['v=DMARC1; p=none;']] } } : {}) });
+  const none = section(guide(siteWith({ email: `office@${apex}` }), {}, await lookupEmail(apex, { resolver: zone(false), date: new Date('2026-12-10T00:00:00Z') })));
+  assert.match(none, /DMARC: harbourplumbing\.com\.au has none\*\* \(looked up 2026-12-10\)/);
+  assert.match(none, /name `_dmarc`, content `v=DMARC1; p=none; rua=mailto:office@harbourplumbing\.com\.au`/);
+  assert.match(none, /DMARC Management/);
+  const has = section(guide(siteWith(), {}, await lookupEmail(apex, { resolver: zone(true) })));
+  assert.match(has, /has a record already \(step 3 carried it over\)\. Nothing to add\./);
+  assert.doesNotMatch(has, /p=none; rua/);
 });
 
 test('a new site keeps no old site, and a site not on its real address says so', () => {

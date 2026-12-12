@@ -2,7 +2,8 @@
 /**
  * Writes LAUNCH.md, the going-live guide, from the site's own files: plain steps for a person with no web development
  * skills, or for their own agent. It looks up the domain's email records once, so the hard stop before the domain moves
- * names what is there. Steps that don't apply (no form, sign-up box or analytics) are left out. While wrangler.jsonc
+ * names what is there, and the account-security step says whether DMARC is missing. Steps that don't apply (no form,
+ * sign-up box or analytics) are left out. While wrangler.jsonc
  * still names the Worker `site`, it is set to the business's slug.
  */
 import { Resolver } from 'node:dns/promises';
@@ -68,6 +69,7 @@ export function factsOf(site, live, { redirects = [], isPage, worker, git = fals
           to: business.live?.forms?.to ?? business.email ?? null,
           from: business.live?.forms?.from ?? `website@${hosts.apex}`,
           set: Boolean(business.live?.forms),
+          turnstile: business.live?.turnstileSiteKey?.trim() || null,
         }
       : null,
     signup: signup ? { title: signup.title, action: signup.send?.action ?? null } : null,
@@ -162,6 +164,7 @@ function liveBlock(f) {
   const lines = ['  live: {', "    mode: 'live',", `    searchConsole: '${f.searchConsole ?? 'THE-CODE-FROM-SEARCH-CONSOLE'}',`];
   if (f.analyticsId) lines.push(`    analyticsId: '${f.analyticsId}',`);
   if (f.form) lines.push(`    forms: { to: '${f.form.to ?? 'THE-BUSINESS-INBOX'}', from: '${f.form.from}' },`);
+  if (f.form?.turnstile) lines.push(`    turnstileSiteKey: '${f.form.turnstile}',`);
   lines.push('  },');
   return ['```ts', ...lines, '```'];
 }
@@ -183,9 +186,9 @@ export function guideFor(f, dns = null, { date = new Date().toISOString().slice(
   const push = (...lines) => out.push(...lines);
   const site = `https://${f.host}`;
   const free = `https://${f.worker}.<your-account>.workers.dev`;
-  // Each step's number: the Resend step is there only for a site with an enquiry form.
-  const at = (k) => k + (f.form ? 1 : 0);
-  const S = { github: 1, host: 2, email: 3, resend: 4, live: at(4), domain: at(5), checks: at(6), console: at(7), keep: at(8) };
+  // Each step's number: the Resend and Turnstile steps are there only for a site with an enquiry form.
+  const order = ['github', 'host', 'email', ...(f.form ? ['resend', 'turnstile'] : []), 'accounts', 'live', 'domain', 'checks', 'console', 'keep'];
+  const S = Object.fromEntries(order.map((k, i) => [k, i + 1]));
   const step = (k, title, who) => push('', `## ${S[k]}. ${title}${who ? ` (${who})` : ''}`, '');
 
   push(
@@ -282,7 +285,42 @@ export function guideFor(f, dns = null, { date = new Date().toISOString().slice(
       `2. **Domains** > **Add domain**: ${code(f.apex)}. With the DNS on Cloudflare, **Sign in to Cloudflare** adds Resend's records by itself; otherwise add each one it lists in Cloudflare's **DNS Records**, proxy off (DNS only). They sit on \`send.${f.apex}\` and \`resend._domainkey.${f.apex}\`, so they don't touch the business's inbox. Wait until the domain shows **Verified**.`,
       '3. **API Keys** > **Create API key**: sending access, this domain only. Copy it (it is shown once).',
       `4. In Cloudflare: the Worker ${code(f.worker)} > **Settings** > **Variables and Secrets** > **Add**: type **Secret**, name \`RESEND_API_KEY\`, the key as its value. The key never goes in the repository or \`business.ts\`.`,
+      '',
+      'Nothing to set for the limit on sends: the Worker takes at most 5 enquiries a minute from one visitor (`wrangler.jsonc`), and a person sending more is asked to wait a minute.',
     );
+
+    step('turnstile', 'Keep bots off the form: Turnstile', 'you, recommended');
+    push(
+      "**Without it:** the form still sends, and the limit on sends and the hidden trap stop most spam, but a script can still get through. Turnstile is Cloudflare's free check that a person is sending: most visitors never see it; a doubtful one gets a box to tick.",
+      '',
+      ...(f.form.turnstile ? [`\`business.ts\` already has its site key (${code(f.form.turnstile)}): check 1 and 2 are done for this widget.`, ''] : []),
+      `1. In Cloudflare: **Turnstile** > **Add widget**. Name it ${code(f.slug)}. Under hostnames add ${code(f.host)}, ${code(f.other)} and the free address's ${code(`${f.worker}.<your-account>.workers.dev`)} (to test on it). Mode: **Managed**. Then **Create**.`,
+      `2. Copy the **Secret key**. The Worker ${code(f.worker)} > **Settings** > **Variables and Secrets** > **Add**: type **Secret**, name \`TURNSTILE_SECRET_KEY\`, the secret as its value. Like the Resend key, it never goes in the repository or \`business.ts\`.`,
+      `3. Copy the **Site key**: it is public, and goes in \`business.ts\` as \`turnstileSiteKey\` in step ${S.live}. Add the secret first: with the site key and no secret, the form refuses every enquiry until the secret is there.`,
+    );
+  }
+
+  step('accounts', 'Lock the accounts and the domain', 'you');
+  const reportTo = f.email && f.email.toLowerCase().endsWith(`@${f.apex}`) ? f.email : `<an inbox at ${f.apex}>`;
+  const dmarc = `\`v=DMARC1; p=none; rua=mailto:${reportTo}\``;
+  const dmarcAdd = `add one in Cloudflare's **DNS Records**: type \`TXT\`, name \`_dmarc\`, content ${dmarc}.`;
+  push(
+    "**Until this is done:** someone who gets into one of these accounts can take the site, its domain or its email, and the business may not find out until they have.",
+    '',
+    `1. **Two-step sign-in on every account the site depends on:** where ${f.apex} was bought (its registrar), GitHub, Cloudflare${f.form ? ', Resend' : ''}, and the business's Google account (Analytics, Search Console and the Business Profile sit behind it). Whoever controls these controls the site, its domain and its email. Use an authenticator app or a security key where the account offers one, rather than text messages, and keep the backup codes somewhere safe, off the computer. Someone helping signs in with their own login as a member, never with the business's password.`,
+    `2. **The transfer lock.** At the registrar, check ${code(f.apex)} has its transfer lock (or registrar lock) on: it stops the domain being moved to another company without the business's say-so. An agent can check: \`whois ${f.apex} | grep -i status\` shows \`clientTransferProhibited\` when it is on. Where the registrar has no such switch, the domain's password (auth code or EPP code) is what guards a transfer: keep it private, and never send it by email.`,
+    `3. **DNSSEC, now ${f.apex} is Active on Cloudflare.** DNSSEC signs the domain's records, so nobody can send visitors or email to a fake address in their place. ${onCloudflare(dns) ? 'If it is already on, skip this. ' : `It was turned off at the registrar in step ${S.email}; now it goes back on, with Cloudflare's key. `}In Cloudflare: **DNS** > **Settings** > **DNSSEC** > **Enable DNSSEC**. It shows a DS record (key tag, algorithm 13, digest type 2, digest). At the registrar, add it where DNSSEC or DS records are set (algorithm 13 may be named ECDSA Curve P-256 with SHA-256). Within a day or two Cloudflare shows DNSSEC as **Active**. Some registrars pick it up by themselves.`,
+  );
+  if (!dns || dns.failed) {
+    push(
+      `4. **DMARC.** It tells other mail servers what to do with email that pretends to come from ${f.apex}. Check for one: \`dig +short TXT _dmarc.${f.apex}\`. If that prints nothing, ${dmarcAdd} \`p=none\` only watches: nothing is blocked, and reports go to that address. Or turn on Cloudflare's **Email** > **DMARC Management**, which adds the record and reads the reports for you.`,
+    );
+  } else if (!dns.dmarc.length) {
+    push(
+      `4. **DMARC: ${f.apex} has none** (looked up ${dns.date}). It tells other mail servers what to do with email that pretends to come from ${f.apex}; without one, anyone can send mail as the business more easily. ${dmarcAdd[0].toUpperCase()}${dmarcAdd.slice(1)} \`p=none\` only watches: nothing is blocked, and reports go to that address. Or turn on Cloudflare's **Email** > **DMARC Management**, which adds the record and reads the reports for you. After a few weeks of reports showing only the business's own email, \`p=quarantine\` sends fakes to spam.`,
+    );
+  } else {
+    push(`4. **DMARC:** ${f.apex} has a record already (step ${S.email} carried it over). Nothing to add.`);
   }
 
   step('live', 'Live mode');
@@ -301,11 +339,11 @@ export function guideFor(f, dns = null, { date = new Date().toISOString().slice(
     '',
     ...liveBlock(f).map((l) => `   ${l}`),
     '',
-    ...(f.form ? [`   \`to\` is the inbox enquiries go to; \`from\` must be on the domain verified in Resend.`, ''] : []),
+    ...(f.form ? [`   \`to\` is the inbox enquiries go to; \`from\` must be on the domain verified in Resend. ${f.form.turnstile ? `\`turnstileSiteKey\` is Turnstile's site key (step ${S.turnstile}).` : `With Turnstile (step ${S.turnstile}), add a line inside it: \`turnstileSiteKey: '<its site key>',\`.`}`, ''] : []),
     `${f.analyticsId ? 3 : 4}. Run \`npm run build\`. It refuses a half-set live site and says what is missing. Then commit and push: Cloudflare rebuilds the site.`,
     ...(f.form
       ? [
-          `${f.analyticsId ? 4 : 5}. On the free address, send a test enquiry with your own email. It must arrive at ${f.form.to ? code(f.form.to) : 'the inbox'}, and Reply must go to the address you typed. If the form says it couldn't send, the Worker's **Observability** logs say why (most often the Resend domain isn't verified yet, or the key is missing).`,
+          `${f.analyticsId ? 4 : 5}. On the free address, send a test enquiry with your own email. It must arrive at ${f.form.to ? code(f.form.to) : 'the inbox'}, and Reply must go to the address you typed. If the form says it couldn't send, the Worker's **Observability** logs say why (most often the Resend domain isn't verified yet, or a key or secret is missing). With Turnstile, its check shows above the button; if the check shows an error, the free address is missing from the widget's hostnames (step ${S.turnstile}).`,
         ]
       : []),
   );

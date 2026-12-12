@@ -135,6 +135,12 @@ export interface Business {
      * sign-up box needs nothing here (`footer.signup.send`).
      */
     forms?: { to: string; from: string };
+    /**
+     * The site key of a Cloudflare Turnstile widget (public, "0x4AAAA..."): the live form then shows Cloudflare's check
+     * that a person is sending, and the worker refuses an enquiry without a good token. Its secret goes on the host only
+     * (`TURNSTILE_SECRET_KEY`), never here. Absent: no check, and the form sends as before.
+     */
+    turnstileSiteKey?: string;
   };
 }
 

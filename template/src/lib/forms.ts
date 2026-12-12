@@ -19,3 +19,15 @@ export const MIN_ELAPSED_MS = 3000;
 export function enquiryEndpoint(business: Pick<Business, 'live'>): string | undefined {
   return business.live?.mode === 'live' && business.live.forms ? ENQUIRY_PATH : undefined;
 }
+
+/** Where Turnstile's widget loads from; the site's CSP must allow it as a script and a frame. */
+export const TURNSTILE_ORIGIN = 'https://challenges.cloudflare.com';
+export const TURNSTILE_SCRIPT = `${TURNSTILE_ORIGIN}/turnstile/v0/api.js?render=explicit`;
+
+/** The token's field: Turnstile adds it inside the form by itself. */
+export const TURNSTILE_FIELD = 'cf-turnstile-response';
+
+/** The Turnstile site key, only where the form posts (a preview loads nothing). */
+export function turnstileSiteKey(business: Pick<Business, 'live'>): string | undefined {
+  return enquiryEndpoint(business) ? business.live?.turnstileSiteKey?.trim() || undefined : undefined;
+}

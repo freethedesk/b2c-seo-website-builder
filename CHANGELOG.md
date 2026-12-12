@@ -20,6 +20,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   since Claude Code has no way to hide a plugin workflow, but their descriptions now start by saying they are internal
   steps of `build-site`, never run on their own.
 
+### Security
+
+- A live site's enquiry form is harder to abuse. The worker now takes at most 5 enquiries a minute from one visitor
+  (a person sending more is asked, in plain words, to wait a minute), refuses a post that doesn't come from the site's
+  own pages (a script that sends no Origin or Referer is refused too), and checks each uploaded file's extension and
+  type against the field's accepted types, so a program or web page can't be sent as a "photo". With no accepted types
+  set, a file field takes photos, PDFs and office documents. The limit is in `wrangler.jsonc` and needs nothing at
+  launch.
+- Cloudflare Turnstile can be switched on for a site's enquiry form: put the widget's site key in `business.ts` as
+  `live.turnstileSiteKey` and its secret on the host as `TURNSTILE_SECRET_KEY`. The live form then shows Cloudflare's
+  check, the worker verifies each send with Cloudflare, and the site's security headers allow Turnstile. A preview
+  loads nothing, and a site without a site key sends as before. LAUNCH.md has a step for it.
+- LAUNCH.md gains a step to lock the accounts and the domain: two-step sign-in on the registrar, GitHub, Cloudflare,
+  Resend and the Google account, the domain's transfer lock, DNSSEC turned back on once the domain is on Cloudflare,
+  and a DMARC record where the domain has none.
+
 ### Documentation
 
 - The contributing guide now says what a bug report needs (and the bug form asks for each part), sets out the code

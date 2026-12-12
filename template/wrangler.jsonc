@@ -1,5 +1,6 @@
 // Cloudflare serves out/ as static assets; only /api/* runs the worker (worker/index.ts), for the enquiry form.
-// The Resend key is a host secret, never here: `npx wrangler secret put RESEND_API_KEY`.
+// The Resend key is a host secret, never here: `npx wrangler secret put RESEND_API_KEY`. So is Turnstile's secret,
+// where business.ts sets `live.turnstileSiteKey`: `npx wrangler secret put TURNSTILE_SECRET_KEY`.
 {
   // The business's slug (business.ts) makes a good Worker name.
   "name": "site",
@@ -10,5 +11,8 @@
     "not_found_handling": "404-page",
     "run_worker_first": ["/api/*"]
   },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // At most 5 enquiries a minute from one visitor's address (worker/enquiry.ts), counted in each Cloudflare location.
+  // namespace_id: any whole number, unique in the Cloudflare account; another Worker with the same one shares counts.
+  "ratelimits": [{ "name": "ENQUIRY_LIMIT", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }]
 }

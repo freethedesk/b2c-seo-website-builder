@@ -7,7 +7,7 @@ import { Icon } from '@/components/site/icons';
 import { linksPage, PrivacyLine } from '@/components/site/PrivacyLine';
 import type { EnquiryField, EnquiryFormSettings } from '@/lib/business';
 import { focusFieldClassName } from '@/lib/controlState';
-import { ELAPSED_FIELD, PAGE_FIELD, TRAP_FIELD } from '@/lib/forms';
+import { ELAPSED_FIELD, PAGE_FIELD, TRAP_FIELD, TURNSTILE_FIELD, TURNSTILE_SCRIPT } from '@/lib/forms';
 import { sendEvent } from '@/lib/measure';
 import { siteHref } from '@/lib/paths';
 import { cn } from '@/lib/utils';
@@ -15,7 +15,8 @@ import { cn } from '@/lib/utils';
 /**
  * The live site's enquiry form, field for field. In a preview it sends nothing: no action, no fetch; the button stays
  * disabled until hydrated, so an early submit can't fall back to a GET. Live, with `send`, it posts with the spam
- * checks' fields; a failure keeps the form filled in.
+ * checks' fields, and with `turnstile` loads Cloudflare's check that a person is sending; a failure keeps the form
+ * filled in.
  */
 
 const FIELD = `block min-h-[var(--tap-min)] w-full rounded-md border border-border-strong bg-surface-page px-m py-s text-body text-text-primary ${focusFieldClassName}`;
@@ -48,6 +49,7 @@ export function EnquiryForm({
   email,
   send,
   defaultValues = {},
+  turnstile,
 }: {
   form: EnquiryFormSettings;
   businessName: string;
@@ -60,12 +62,17 @@ export function EnquiryForm({
   send?: string;
   /** Answers the form starts with, by field name (a select's must be one of its options); absent: all blank. */
   defaultValues?: Record<string, string>;
+  /** Turnstile's site key (`turnstileSiteKey(business)`), only with `send`. Absent: no widget, nothing loaded. */
+  turnstile?: string;
 }) {
   const id = useId();
   const hydrated = useSyncExternalStore(noop, () => true, () => false);
   const [sent, setSent] = useState(false);
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState('');
+  // Each failed send spends the Turnstile token, so the widget runs again.
+  const [tries, setTries] = useState(0);
+  const challenge = send ? turnstile : undefined;
   const note = useRef<HTMLDivElement>(null);
   const failure = useRef<HTMLDivElement>(null);
   const opened = useRef(0);
@@ -86,6 +93,10 @@ export function EnquiryForm({
     const data = new FormData(target);
     data.set(ELAPSED_FIELD, String(Date.now() - opened.current));
     data.set(PAGE_FIELD, window.location.pathname);
+    if (challenge && !data.get(TURNSTILE_FIELD)) {
+      setProblem("Wait for the check that you're a person to finish, then send it again.");
+      return;
+    }
     setSending(true);
     setProblem('');
     try {
@@ -96,9 +107,11 @@ export function EnquiryForm({
         setSent(true);
       } else {
         setProblem(answer.message ?? 'The message could not be sent.');
+        setTries((n) => n + 1);
       }
     } catch {
       setProblem('The message could not be sent: the connection failed.');
+      setTries((n) => n + 1);
     } finally {
       setSending(false);
     }
@@ -145,7 +158,6 @@ export function EnquiryForm({
   const linked = form.fields.some((f) => linksPage(`${f.label} ${f.hint ?? ''}`, privacy));
   return (
     <form onSubmit={submit} aria-busy={sending || undefined} className="grid gap-m sm:grid-cols-2">
-      {/* TURNSTILE: a site that switches on Cloudflare's challenge adds its widget here, and the worker checks it. */}
       {send && <Trap />}
       {anyRequired && (
         <p className="m-0 text-body-sm text-text-muted sm:col-span-2">
@@ -175,6 +187,7 @@ export function EnquiryForm({
           </p>
         </div>
       )}
+      {challenge && <Challenge siteKey={challenge} tries={tries} />}
       <div className="sm:col-span-2">
         <button type="submit" disabled={!hydrated || sending} className={cn(BUTTON.primary, 'cursor-pointer disabled:cursor-wait disabled:opacity-55')}>
           {form.submitLabel}
@@ -183,6 +196,65 @@ export function EnquiryForm({
       {!linked && <PrivacyLine href={privacy} className="sm:col-span-2" />}
     </form>
   );
+}
+
+interface TurnstileApi {
+  render(box: HTMLElement, options: { sitekey: string; theme?: 'auto' | 'light' | 'dark'; size?: 'normal' | 'flexible' | 'compact' }): string | undefined;
+  reset(id: string): void;
+  remove(id: string): void;
+}
+
+declare global {
+  interface Window {
+    turnstile?: TurnstileApi;
+  }
+}
+
+let turnstileLoading: Promise<TurnstileApi | undefined> | undefined;
+
+/** Cloudflare's script, once per page, the first time a live form with a site key is drawn. */
+function loadTurnstile(): Promise<TurnstileApi | undefined> {
+  turnstileLoading ??= new Promise((resolve) => {
+    if (window.turnstile) return resolve(window.turnstile);
+    const script = document.createElement('script');
+    script.src = TURNSTILE_SCRIPT;
+    script.async = true;
+    script.onload = () => resolve(window.turnstile);
+    script.onerror = () => {
+      turnstileLoading = undefined;
+      resolve(undefined);
+    };
+    document.head.appendChild(script);
+  });
+  return turnstileLoading;
+}
+
+/**
+ * Cloudflare Turnstile's widget: most visitors see it pass by itself; a doubtful one gets a box to tick. It puts its
+ * token in the form as `cf-turnstile-response`, which the worker checks with Cloudflare.
+ */
+function Challenge({ siteKey, tries }: { siteKey: string; tries: number }) {
+  const box = useRef<HTMLDivElement>(null);
+  const widget = useRef<string | undefined>(undefined);
+
+  useEffect(() => {
+    let gone = false;
+    void loadTurnstile().then((api) => {
+      if (gone || !api || !box.current) return;
+      widget.current = api.render(box.current, { sitekey: siteKey, theme: 'light', size: 'flexible' });
+    });
+    return () => {
+      gone = true;
+      if (widget.current !== undefined) window.turnstile?.remove(widget.current);
+      widget.current = undefined;
+    };
+  }, [siteKey]);
+
+  useEffect(() => {
+    if (tries && widget.current !== undefined) window.turnstile?.reset(widget.current);
+  }, [tries]);
+
+  return <div ref={box} data-turnstile="" className="min-h-[65px] sm:col-span-2" />;
 }
 
 /** Hidden from sight, screen readers, the tab order and autofill: only a bot types in it. */

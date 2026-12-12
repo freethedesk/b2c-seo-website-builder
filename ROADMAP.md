@@ -47,7 +47,6 @@ What is still to do. Nothing here is a commitment.
 
 - A `launch` command: checks before the switch (the domain's email records first), the person's checklist, checks after, a re-check later.
 - Test the newsletter sign-up against a real Shopify shop.
-- Turnstile on the enquiry form, for a site that gets spam.
 - Offer hosting help at the start of a run, and again at launch.
 - A small Git-based admin for the owner after going live, and an editing guide in every site for any Claude.
 

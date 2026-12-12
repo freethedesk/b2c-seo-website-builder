@@ -4,7 +4,7 @@ import { EnquiryForm } from '@/components/site/EnquiryForm';
 import { Icon } from '@/components/site/icons';
 import { ButtonRow, HEADING_FACE, type ButtonLink } from '@/components/site/sections';
 import { bookingAction, bookingLink, phoneLines, type Business } from '@/lib/business';
-import { enquiryEndpoint } from '@/lib/forms';
+import { enquiryEndpoint, turnstileSiteKey } from '@/lib/forms';
 import { cn } from '@/lib/utils';
 
 /**
@@ -73,6 +73,7 @@ export function EnquiryBand({
               privacy={business.privacy}
               email={business.email}
               send={enquiryEndpoint(business)}
+              turnstile={turnstileSiteKey(business)}
               defaultValues={defaultValues}
             />
             {note && <p className="mt-m mb-0 text-body-sm text-text-muted">{note}</p>}
@@ -120,6 +121,7 @@ export function EnquiryCard({
         privacy={business.privacy}
         email={business.email}
         send={enquiryEndpoint(business)}
+        turnstile={turnstileSiteKey(business)}
         defaultValues={defaultValues}
       />
       {note && <p className="mt-m mb-0 text-body-sm text-text-muted">{note}</p>}

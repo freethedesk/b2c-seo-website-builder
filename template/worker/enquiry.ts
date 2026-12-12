@@ -1,13 +1,24 @@
 /**
  * Sends the enquiry form through Resend to the business's own inbox; nothing is stored. Every answer is JSON,
  * `{ ok: true }` or `{ ok: false, error, message, field? }`, and the form shows `message`. Only the form's own fields
- * (business.ts) are read, and the recipient never comes from the post. Turnstile isn't built: it would go at TURNSTILE.
+ * (business.ts) are read, and the recipient never comes from the post. In order: POST only, from the site's own pages
+ * (Origin, or Referer, must match), a few sends a minute from one address (`ENQUIRY_LIMIT`), the trap and the time
+ * taken, Cloudflare Turnstile where business.ts has a site key, then each field, and each file against its `accept`.
  */
 import type { EnquiryField, EnquiryFormSettings } from '../src/lib/business';
-import { ELAPSED_FIELD, MIN_ELAPSED_MS, PAGE_FIELD, TRAP_FIELD } from '../src/lib/forms';
+import { ELAPSED_FIELD, MIN_ELAPSED_MS, PAGE_FIELD, TRAP_FIELD, TURNSTILE_FIELD, TURNSTILE_ORIGIN } from '../src/lib/forms';
+
+/** Cloudflare's Workers rate-limiting binding (wrangler.jsonc `ratelimits`). */
+export interface RateLimit {
+  limit(options: { key: string }): Promise<{ success: boolean }>;
+}
 
 export interface Env {
   RESEND_API_KEY?: string;
+  /** Turnstile's secret key, a host secret. Needed only where business.ts sets `live.turnstileSiteKey`. */
+  TURNSTILE_SECRET_KEY?: string;
+  /** Absent (a test, an old wrangler.jsonc): no limit. */
+  ENQUIRY_LIMIT?: RateLimit;
 }
 
 /** From business.ts. `forms` is set only in live mode. */
@@ -17,9 +28,82 @@ export interface EnquirySite {
   url: string;
   form?: EnquiryFormSettings;
   forms?: { to: string; from: string };
+  /** Turnstile's site key, set only in live mode: every enquiry then needs a token Siteverify passes. */
+  turnstile?: string;
 }
 
 export const RESEND_URL = 'https://api.resend.com/emails';
+export const SITEVERIFY_URL = `${TURNSTILE_ORIGIN}/turnstile/v0/siteverify`;
+
+/**
+ * The file types the worker knows, by extension. A file field takes a file only when its extension is in the field's
+ * `accept` (as `.ext`, or through a type such as `image/*`) and its type agrees; with no `accept`, these. Not SVG or
+ * HTML: either can carry a script.
+ */
+export const FILE_TYPES: Record<string, string[]> = {
+  jpg: ['image/jpeg'],
+  jpeg: ['image/jpeg'],
+  png: ['image/png'],
+  gif: ['image/gif'],
+  webp: ['image/webp'],
+  heic: ['image/heic', 'image/heif'],
+  heif: ['image/heif', 'image/heic'],
+  avif: ['image/avif'],
+  tif: ['image/tiff'],
+  tiff: ['image/tiff'],
+  pdf: ['application/pdf'],
+  doc: ['application/msword'],
+  docx: ['application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+  xls: ['application/vnd.ms-excel'],
+  xlsx: ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
+  odt: ['application/vnd.oasis.opendocument.text'],
+  rtf: ['application/rtf', 'text/rtf'],
+  txt: ['text/plain'],
+  csv: ['text/csv'],
+  mp4: ['video/mp4'],
+  mov: ['video/quicktime'],
+  dwg: ['image/vnd.dwg', 'application/acad'],
+  dxf: ['image/vnd.dxf', 'application/dxf'],
+};
+
+const DEFAULT_ACCEPT = Object.keys(FILE_TYPES)
+  .map((ext) => `.${ext}`)
+  .join(',');
+
+/**
+ * A file's extension must be accepted, and its type too: matching a listed type, or the extension's own where `.ext`
+ * is listed. A browser that doesn't know a type sends none, so an empty or generic type rests on the extension.
+ */
+export function acceptsFile(accept: string, file: { name: string; type: string }): boolean {
+  const tokens = accept
+    .toLowerCase()
+    .split(',')
+    .map((token) => token.trim())
+    .filter(Boolean);
+  const ext = /\.([a-z0-9]+)$/i.exec(file.name.trim())?.[1]?.toLowerCase();
+  if (!ext) return false;
+  const known = FILE_TYPES[ext];
+  const types = tokens.filter((token) => !token.startsWith('.'));
+  const matches = (type: string) => types.some((token) => (token.endsWith('/*') ? type.startsWith(token.slice(0, -1)) : type === token));
+  const listed = tokens.includes(`.${ext}`);
+  if (!listed && !(known ?? []).some(matches)) return false;
+  const type = file.type.toLowerCase().split(';')[0].trim();
+  if (!type || type === 'application/octet-stream') return true;
+  return matches(type) || (listed && (!known || known.includes(type)));
+}
+
+/** "images or PDF", from an `accept` such as "image/*,.pdf". */
+function kinds(accept: string): string {
+  const words = accept.split(',').flatMap((raw) => {
+    const token = raw.trim().toLowerCase();
+    if (token.startsWith('.')) return [token.slice(1).toUpperCase()];
+    if (token.endsWith('/*')) return [{ image: 'images', video: 'videos', audio: 'audio' }[token.slice(0, -2)] ?? `${token.slice(0, -2)} files`];
+    const ext = Object.keys(FILE_TYPES).find((key) => FILE_TYPES[key].includes(token));
+    return ext ? [ext.toUpperCase()] : [];
+  });
+  const unique = [...new Set(words.map((word) => (word === 'JPEG' ? 'JPG' : word)))];
+  return unique.length > 1 ? `${unique.slice(0, -1).join(', ')} or ${unique.at(-1)}` : (unique[0] ?? 'other files');
+}
 
 /** Most characters in a one-line field and in a text box; most links in the whole enquiry. */
 export const LIMITS = { line: 500, text: 5000, links: 3, fileBytes: 10 * 1024 * 1024, filesBytes: 10 * 1024 * 1024 } as const;
@@ -63,6 +147,11 @@ function readField(data: FormData, field: EnquiryField): Answer | Fail {
     if (field.required && !files.length) return bad(400, 'required', `${label} is needed.`);
     if (files.length > (field.max ?? 1)) return bad(400, 'too_many_files', `${label}: send up to ${field.max ?? 1} files.`);
     if (files.some((file) => file.size > LIMITS.fileBytes)) return bad(413, 'too_large', `${label}: each file can be up to 10 MB.`);
+    const accept = field.accept?.trim() || DEFAULT_ACCEPT;
+    if (files.some((file) => !acceptsFile(accept, file))) {
+      const takes = field.accept?.trim() ? kinds(accept) : 'a photo, a PDF or a document';
+      return bad(415, 'file_type', `${label}: that type of file can't be sent here. Choose ${takes}.`);
+    }
     return { field, text: files.map((file) => file.name).join(', '), files };
   }
   if (field.type === 'checkboxes') {
@@ -93,20 +182,80 @@ function sender(answers: Answer[]): string {
   return headerText(whole || parts || by((field) => field.type === 'email'));
 }
 
-/** The send is a plain `fetch` to Resend, so a test replaces `globalThis.fetch`. */
+/** A browser posting the form names the page's site in Origin, or at least Referer. A script that sends neither: refused. */
+function fromThisSite(request: Request): boolean {
+  const own = new URL(request.url).origin;
+  const origin = request.headers.get('origin');
+  if (origin) return origin === own;
+  const referer = request.headers.get('referer');
+  if (!referer) return false;
+  try {
+    return new URL(referer).origin === own;
+  } catch {
+    return false;
+  }
+}
+
+type Verdict = 'passed' | 'failed' | 'unreachable';
+
+/** Siteverify, with the visitor's address; a token is good once, for five minutes. */
+async function checkTurnstile(token: string, secret: string, ip: string | null): Promise<Verdict> {
+  try {
+    const answer = await fetch(SITEVERIFY_URL, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ secret, response: token, ...(ip ? { remoteip: ip } : {}) }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!answer.ok) {
+      console.error(`enquiry: Turnstile answered ${answer.status}`);
+      return 'unreachable';
+    }
+    const verdict = (await answer.json()) as { success?: boolean; 'error-codes'?: string[] };
+    if (verdict.success === true) return 'passed';
+    console.error(`enquiry: Turnstile refused the token: ${(verdict['error-codes'] ?? []).join(', ') || 'no reason given'}`);
+    return 'failed';
+  } catch (error) {
+    console.error(`enquiry: Turnstile could not be reached: ${error instanceof Error ? error.message : String(error)}`);
+    return 'unreachable';
+  }
+}
+
+/** The sends go out with a plain `fetch` (Resend, Siteverify), so a test replaces `globalThis.fetch`. */
 export async function handleEnquiry(request: Request, env: Env, site: EnquirySite): Promise<Response> {
   if (request.method !== 'POST') {
     return json(405, { ok: false, error: 'method', message: 'Send the form with POST.' }, { allow: 'POST' });
   }
-  const origin = request.headers.get('origin');
-  if (origin && origin !== new URL(request.url).origin) {
+  if (!fromThisSite(request)) {
     return failed({ status: 403, error: 'origin', message: 'The form can only be sent from this site.' });
+  }
+  const ip = request.headers.get('cf-connecting-ip');
+  if (env.ENQUIRY_LIMIT) {
+    let allowed = true;
+    try {
+      allowed = (await env.ENQUIRY_LIMIT.limit({ key: `enquiry:${ip ?? 'unknown'}` })).success;
+    } catch (error) {
+      // The limit is a guard, not the gate: the other checks still run.
+      console.error(`enquiry: the rate limit could not be checked: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    if (!allowed) {
+      return json(
+        429,
+        { ok: false, error: 'rate_limited', message: 'Several messages have just been sent from here. Wait a minute, then send it again.' },
+        { 'retry-after': '60' },
+      );
+    }
   }
   const form = site.form;
   const forms = site.forms;
   const key = env.RESEND_API_KEY;
   if (!form || !forms?.to || !forms.from || !key) {
     // A preview, a site whose `live.forms` is not set, or a host without the key.
+    return failed({ status: 503, error: 'not_configured', message: 'This form is not set up to send yet.' });
+  }
+  if (site.turnstile && !env.TURNSTILE_SECRET_KEY) {
+    // The widget is on the page but nothing can check its token: refuse rather than let every send through.
+    console.error('enquiry: business.ts sets live.turnstileSiteKey, but the host has no TURNSTILE_SECRET_KEY');
     return failed({ status: 503, error: 'not_configured', message: 'This form is not set up to send yet.' });
   }
   const type = request.headers.get('content-type') ?? '';
@@ -132,7 +281,19 @@ export async function handleEnquiry(request: Request, env: Env, site: EnquirySit
   if (!Number.isFinite(elapsed) || elapsed < MIN_ELAPSED_MS) {
     return failed({ status: 400, error: 'too_fast', message: 'That was sent very quickly. Wait a few seconds, then send it again.' });
   }
-  // TURNSTILE: where a site switches on Cloudflare's challenge, its token is checked here, before anything is read.
+  if (site.turnstile && env.TURNSTILE_SECRET_KEY) {
+    const token = data.get(TURNSTILE_FIELD);
+    if (typeof token !== 'string' || !token || token.length > 2048) {
+      return failed({ status: 400, error: 'challenge', message: "Wait for the check that you're a person to finish, then send it again." });
+    }
+    const verdict = await checkTurnstile(token, env.TURNSTILE_SECRET_KEY, ip);
+    if (verdict === 'unreachable') {
+      return failed({ status: 502, error: 'challenge_unreachable', message: "The check that you're a person couldn't be finished. Try again in a minute." });
+    }
+    if (verdict === 'failed') {
+      return failed({ status: 400, error: 'challenge', message: "The check that you're a person didn't pass, or ran out. Let it run again, then send it." });
+    }
+  }
 
   const answers: Answer[] = [];
   for (const field of form.fields) {

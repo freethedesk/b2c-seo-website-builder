@@ -1,4 +1,4 @@
-// Resend is never called: `fetch` is replaced for each test.
+// Resend and Turnstile are never called: `fetch` is replaced for each test.
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -11,7 +11,7 @@ import { formsWithoutPrivacy } from './check-links.mjs';
 
 const src = fileURLToPath(new URL('../src', import.meta.url));
 const jiti = createJiti(import.meta.url, { alias: { '@': src }, jsx: { runtime: 'automatic' } });
-const { handleEnquiry, RESEND_URL, LIMITS } = await jiti.import(fileURLToPath(new URL('../worker/enquiry.ts', import.meta.url)));
+const { handleEnquiry, acceptsFile, RESEND_URL, SITEVERIFY_URL, LIMITS } = await jiti.import(fileURLToPath(new URL('../worker/enquiry.ts', import.meta.url)));
 const forms = await jiti.import(`${src}/lib/forms.ts`);
 const worker = (await jiti.import(fileURLToPath(new URL('../worker/index.ts', import.meta.url)))).default;
 
@@ -36,9 +36,16 @@ const ENV = { RESEND_API_KEY: 're_test_key' };
 
 const realFetch = globalThis.fetch;
 let calls = [];
-function resend(status = 200, body = '{"id":"abc"}') {
+let checks = [];
+/** Resend answers `status`; Siteverify answers `verdict` (or a `turnstileStatus` error). */
+function resend(status = 200, body = '{"id":"abc"}', { verdict = { success: true }, turnstileStatus = 200 } = {}) {
   calls = [];
+  checks = [];
   globalThis.fetch = async (url, init) => {
+    if (url === SITEVERIFY_URL) {
+      checks.push(JSON.parse(init.body));
+      return new Response(JSON.stringify(verdict), { status: turnstileStatus });
+    }
     calls.push({ url, init, body: JSON.parse(init.body) });
     return new Response(body, { status });
   };
@@ -46,12 +53,13 @@ function resend(status = 200, body = '{"id":"abc"}') {
 afterEach(() => {
   globalThis.fetch = realFetch;
   calls = [];
+  checks = [];
 });
 
 /** A post as the live form sends it: every field it was given, plus the trap (empty) and the time taken. */
 function post(values = {}, options = {}) {
   // An option given as undefined leaves that field out.
-  const { trap, elapsed, page, headers, method } = { trap: '', elapsed: '8000', page: '/hot-water/', headers: {}, method: 'POST', ...options };
+  const { trap, elapsed, page, token, headers, method } = { trap: '', elapsed: '8000', page: '/hot-water/', headers: {}, method: 'POST', ...options };
   const data = new FormData();
   const all = { name: 'Sam Lee', email: 'sam@example.net', agree: 'on', message: 'The hot water is out.', ...values };
   for (const [name, value] of Object.entries(all)) {
@@ -61,9 +69,12 @@ function post(values = {}, options = {}) {
   if (trap !== undefined) data.append(forms.TRAP_FIELD, trap);
   if (elapsed !== undefined) data.append(forms.ELAPSED_FIELD, elapsed);
   if (page !== undefined) data.append(forms.PAGE_FIELD, page);
+  if (token !== undefined) data.append(forms.TURNSTILE_FIELD, token);
+  // A header given as undefined is left out.
+  const sent = Object.fromEntries(Object.entries({ origin: 'https://www.acme.com.au', 'cf-connecting-ip': '203.0.113.7', ...headers }).filter(([, v]) => v !== undefined));
   return new Request('https://www.acme.com.au/api/enquiry', {
     method,
-    headers: { origin: 'https://www.acme.com.au', ...headers },
+    headers: sent,
     ...(method === 'POST' ? { body: data } : {}),
   });
 }
@@ -197,9 +208,170 @@ test('only a POST of form data from the site itself', async () => {
   assert.equal(get.status, 405);
   assert.equal(get.headers.get('allow'), 'POST');
   assert.equal((await handleEnquiry(post({}, { headers: { origin: 'https://spam.example' } }), ENV, SITE)).status, 403);
-  const asJson = new Request('https://www.acme.com.au/api/enquiry', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+  const asJson = new Request('https://www.acme.com.au/api/enquiry', { method: 'POST', headers: { origin: 'https://www.acme.com.au', 'content-type': 'application/json' }, body: '{}' });
   assert.equal((await handleEnquiry(asJson, ENV, SITE)).status, 415);
   assert.equal(calls.length, 0);
+});
+
+test('no Origin: the Referer must be a page of the site; neither, or another site: refused', async () => {
+  resend();
+  const noOrigin = await answer(await handleEnquiry(post({}, { headers: { origin: undefined } }), ENV, SITE));
+  assert.equal(noOrigin.status, 403);
+  assert.equal(noOrigin.body.error, 'origin');
+  const cases = [
+    [{ origin: undefined, referer: 'https://www.acme.com.au/contact/' }, 200],
+    [{ origin: undefined, referer: 'https://spam.example/acme' }, 403],
+    [{ origin: undefined, referer: 'not a url' }, 403],
+    [{ origin: 'null' }, 403],
+    [{ origin: 'http://www.acme.com.au' }, 403],
+  ];
+  for (const [headers, status] of cases) {
+    assert.equal((await handleEnquiry(post({}, { headers }), ENV, SITE)).status, status, JSON.stringify(headers));
+  }
+  assert.equal(calls.length, 1);
+});
+
+/** Counts by key as the binding does, `most` a minute. */
+function limiter(most) {
+  const seen = new Map();
+  const keys = [];
+  return {
+    keys,
+    async limit({ key }) {
+      keys.push(key);
+      const n = (seen.get(key) ?? 0) + 1;
+      seen.set(key, n);
+      return { success: n <= most };
+    },
+  };
+}
+
+test('too many sends from one address: a 429 the form can show, and nothing sent; another address still sends', async () => {
+  resend();
+  const ENQUIRY_LIMIT = limiter(5);
+  const env = { ...ENV, ENQUIRY_LIMIT };
+  for (let n = 0; n < 5; n++) assert.equal((await handleEnquiry(post(), env, SITE)).status, 200);
+  const sixth = await handleEnquiry(post(), env, SITE);
+  assert.equal(sixth.status, 429);
+  assert.equal(sixth.headers.get('retry-after'), '60');
+  const body = await sixth.json();
+  assert.equal(body.ok, false);
+  assert.equal(body.error, 'rate_limited');
+  assert.match(body.message, /Wait a minute/);
+  assert.equal(calls.length, 5);
+  assert.equal(ENQUIRY_LIMIT.keys[0], 'enquiry:203.0.113.7');
+  assert.equal((await handleEnquiry(post({}, { headers: { 'cf-connecting-ip': '198.51.100.20' } }), env, SITE)).status, 200);
+  // Refused by origin first: a script from elsewhere spends nobody's allowance.
+  await handleEnquiry(post({}, { headers: { origin: 'https://spam.example' } }), env, SITE);
+  assert.equal(ENQUIRY_LIMIT.keys.length, 7);
+});
+
+test('the rate limit failing to answer does not stop a real enquiry', async () => {
+  resend();
+  const logged = [];
+  const error = console.error;
+  console.error = (line) => logged.push(line);
+  try {
+    const broken = { limit: async () => { throw new Error('binding down'); } };
+    assert.equal((await handleEnquiry(post(), { ...ENV, ENQUIRY_LIMIT: broken }, SITE)).status, 200);
+  } finally {
+    console.error = error;
+  }
+  assert.match(logged[0], /rate limit could not be checked/);
+});
+
+const LIVE_TS = { ...SITE, turnstile: '1x00000000000000000000AA' };
+const TS_ENV = { ...ENV, TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA' };
+
+async function quietly(fn) {
+  const error = console.error;
+  console.error = () => {};
+  try {
+    return await fn();
+  } finally {
+    console.error = error;
+  }
+}
+
+test('Turnstile on: a passed token sends, checked with the secret and the visitor\'s address', async () => {
+  resend();
+  assert.equal((await handleEnquiry(post({}, { token: 'XXXX.DUMMY.TOKEN.XXXX' }), TS_ENV, LIVE_TS)).status, 200);
+  assert.deepEqual(checks, [{ secret: TS_ENV.TURNSTILE_SECRET_KEY, response: 'XXXX.DUMMY.TOKEN.XXXX', remoteip: '203.0.113.7' }]);
+  assert.equal(calls.length, 1);
+});
+
+test('Turnstile on: no token, a refused one, or Cloudflare not answering: refused, nothing sent', async () => {
+  resend();
+  for (const token of [undefined, '', 'x'.repeat(2049)]) {
+    const { status, body } = await answer(await handleEnquiry(post({}, { token }), TS_ENV, LIVE_TS));
+    assert.equal(status, 400);
+    assert.equal(body.error, 'challenge');
+    assert.match(body.message, /person/);
+  }
+  assert.equal(checks.length, 0, 'no token, nothing to check');
+  resend(200, undefined, { verdict: { success: false, 'error-codes': ['timeout-or-duplicate'] } });
+  const refused = await quietly(async () => answer(await handleEnquiry(post({}, { token: 'used' }), TS_ENV, LIVE_TS)));
+  assert.equal(refused.status, 400);
+  assert.equal(refused.body.error, 'challenge');
+  resend(200, undefined, { turnstileStatus: 500 });
+  const down = await quietly(async () => answer(await handleEnquiry(post({}, { token: 'fresh' }), TS_ENV, LIVE_TS)));
+  assert.equal(down.status, 502);
+  assert.equal(down.body.error, 'challenge_unreachable');
+  assert.equal(calls.length, 0);
+});
+
+test('Turnstile on in business.ts but no secret on the host: refused (closed), and logged', async () => {
+  resend();
+  const logged = [];
+  const error = console.error;
+  console.error = (line) => logged.push(line);
+  try {
+    const { status, body } = await answer(await handleEnquiry(post({}, { token: 'XXXX.DUMMY.TOKEN.XXXX' }), ENV, LIVE_TS));
+    assert.equal(status, 503);
+    assert.equal(body.error, 'not_configured');
+  } finally {
+    console.error = error;
+  }
+  assert.match(logged[0], /TURNSTILE_SECRET_KEY/);
+  assert.equal(calls.length + checks.length, 0);
+});
+
+test('Turnstile off (no site key): no token needed, and a stray secret changes nothing', async () => {
+  resend();
+  assert.equal((await handleEnquiry(post(), TS_ENV, SITE)).status, 200);
+  assert.equal(checks.length, 0);
+});
+
+test('a file must match its field\'s accept, by extension and type', async () => {
+  const photos = { ...SITE, form: { ...SITE.form, fields: SITE.form.fields.map((f) => (f.type === 'file' ? { ...f, accept: 'image/*,.pdf' } : f)) } };
+  const file = (name, type) => new File([new Uint8Array([1, 2, 3])], name, { type });
+  resend();
+  for (const ok of [file('leak.jpg', 'image/jpeg'), file('plan.pdf', 'application/pdf'), file('IMG_1.HEIC', ''), file('roof.png', 'application/octet-stream')]) {
+    assert.equal((await handleEnquiry(post({ photos: ok }), ENV, photos)).status, 200, ok.name);
+  }
+  for (const bad of [file('run.exe', 'application/x-msdownload'), file('page.html', 'text/html'), file('leak.jpg', 'text/html'), file('plan.pdf.exe', ''), file('noext', 'image/jpeg'), file('logo.svg', 'image/svg+xml'), file('notes.txt', 'text/plain')]) {
+    const { status, body } = await answer(await handleEnquiry(post({ photos: bad }), ENV, photos));
+    assert.equal(status, 415, bad.name);
+    assert.equal(body.error, 'file_type');
+    assert.equal(body.field, 'photos');
+    assert.equal(body.message, "Photos: that type of file can't be sent here. Choose images or PDF.");
+  }
+  assert.equal(calls.length, 4);
+});
+
+test('a file field with no accept takes photos and documents only', async () => {
+  resend();
+  const { status, body } = await answer(await handleEnquiry(post({ photos: new File(['x'], 'run.exe', { type: 'application/x-msdownload' }) }), ENV, SITE));
+  assert.equal(status, 415);
+  assert.equal(body.message, "Photos: that type of file can't be sent here. Choose a photo, a PDF or a document.");
+  assert.equal(calls.length, 0);
+});
+
+test('acceptsFile: the extension and the type must both fit', () => {
+  assert.equal(acceptsFile('.jpg,.pdf,.docx', { name: 'quote.docx', type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }), true);
+  assert.equal(acceptsFile('.pdf', { name: 'quote.pdf', type: 'image/png' }), false);
+  assert.equal(acceptsFile('application/pdf', { name: 'quote.pdf', type: 'application/pdf' }), true);
+  assert.equal(acceptsFile('application/pdf', { name: 'quote.doc', type: 'application/pdf' }), false);
 });
 
 test('the worker answers the enquiry address only; the example business is a preview, so it sends nothing', async () => {
@@ -231,4 +403,17 @@ test('the live form carries the trap, hidden from people; a preview\'s form is a
   assert.match(trap[1], /tabindex="-1"/);
   assert.match(trap[1], /autocomplete="off"/i);
   assert.equal(formsWithoutPrivacy(live, '/privacy/'), 0);
+});
+
+test('Turnstile: the live form with a site key has the widget\'s place; a preview, or no key, has none and loads nothing', async () => {
+  const { EnquiryForm } = await jiti.import(`${src}/components/site/EnquiryForm.tsx`);
+  const draw = (send, turnstile) => renderToStaticMarkup(h(EnquiryForm, { form: SITE.form, businessName: 'Acme', phone: '0491 570 156', phoneHref: 'tel:+61491570156', privacy: '/privacy/', send, turnstile }));
+  assert.match(draw(forms.ENQUIRY_PATH, '1x00000000000000000000AA'), /data-turnstile=""/);
+  for (const html of [draw(undefined, '1x00000000000000000000AA'), draw(forms.ENQUIRY_PATH, undefined)]) {
+    assert.doesNotMatch(html, /data-turnstile|challenges\.cloudflare\.com/);
+  }
+  const live = { live: { mode: 'live', forms: { to: 'a@b.example', from: 'c@d.example' }, turnstileSiteKey: ' 1x00000000000000000000AA ' } };
+  assert.equal(forms.turnstileSiteKey(live), '1x00000000000000000000AA');
+  assert.equal(forms.turnstileSiteKey({ live: { ...live.live, mode: 'preview' } }), undefined);
+  assert.equal(forms.turnstileSiteKey({ live: { ...live.live, turnstileSiteKey: undefined } }), undefined);
 });
