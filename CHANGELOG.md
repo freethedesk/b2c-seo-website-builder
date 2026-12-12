@@ -7,6 +7,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+Feature release: sites look a little tidier (centred badges, a footer badge row, smaller long home titles), and
+installing no longer needs GitHub SSH. The commands and settings are the same.
+
+### After updating, check these
+
+- **Sites built from now on look slightly different.** A badges section beside a photo is centred, the footer's
+  badges sit in their own row above the copyright line, and a long home title is set smaller. Nothing to do.
+- **A site already built keeps its old look.** Building the rest of a preview brings the new one by itself. For a
+  finished site, run the plugin's `scripts/new-project.mjs --update <folder>`, then build it again.
+- **Installing no longer needs GitHub SSH.** If an install or update failed with "Host key verification failed", run
+  `/plugin marketplace update b2c-seo-website-builder` and install again.
+- **Links to the README's sections have changed.** Update any you saved, such as the install section, now at
+  `#how-do-you-install-the-claude-code-plugin`.
+
 ### Changed
 
 - A registrations or memberships section with a photo beside it now centres its heading, words and logos in their
