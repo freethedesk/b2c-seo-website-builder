@@ -46,7 +46,8 @@ import { isLive, isPrivatePage, liveMetadata, siteFavicon } from '@/lib/live';
 import type { BadgeItem, Block, ContentEntry, Site, Detail } from '@/lib/site-content';
 import type { PhotoTile } from '@/lib/site-helpers';
 import { reviewDisplay } from '@/lib/reviews';
-import { breadcrumbSchema, businessMarkup, liveUrl, websiteSchema } from '@/lib/schema';
+import { pageUpdated, shareMetadata } from '@/lib/page-meta';
+import { breadcrumbSchema, businessId, businessMarkup, liveUrl, serviceId, webPageId, webPageSchema, websiteSchema } from '@/lib/schema';
 import { cn } from '@/lib/utils';
 
 /**
@@ -120,12 +121,16 @@ export function SiteLayout({ site, fonts = [], children }: { site: Site; fonts?:
       <MobileActionBarSpace />
       {business.chat && <ChatButton business={{ chat: business.chat, name: business.name, phone: business.phone, phoneHref: business.phoneHref, email: business.email }} />}
       {business.live?.analyticsId && <Measure id={business.live.analyticsId} booking={booking?.external ? booking.href : undefined} />}
+      {/* The business and the website once on every page, at their @ids: each page's own nodes point at them. */}
       <StructuredDataScript
-        structuredData={businessMarkup(business, {
-          ...(extra?.logo ? { logo: liveUrl(business, extra.logo) } : {}),
-          ...(extra?.image ? { image: liveUrl(business, extra.image) } : {}),
-          ...(extra?.areaServed ? { areaServed: extra.areaServed } : {}),
-        })}
+        structuredData={[
+          ...businessMarkup(business, {
+            ...(extra?.logo ? { logo: liveUrl(business, extra.logo) } : {}),
+            ...(extra?.image ? { image: liveUrl(business, extra.image) } : {}),
+            ...(extra?.areaServed ? { areaServed: extra.areaServed } : {}),
+          }),
+          websiteSchema(business),
+        ]}
       />
     </div>
   );
@@ -141,6 +146,7 @@ function metaFor(site: Site, e: ContentEntry): Metadata {
     title: e.data.metaTitle,
     description: e.data.metaDescription,
     alternates: { canonical: site.helpers.canonical(e.data.path) },
+    ...shareMetadata(site, e),
     ...(isPrivatePage(e) ? { robots: { index: false, follow: true } } : {}),
   };
 }
@@ -448,7 +454,16 @@ function BandBlock({ site, entry, block, band, custom }: { site: Site; entry: Co
       const own = !block.items;
       const title = block.title ?? (own ? (entry.data.faqsTitle ?? 'Common questions') : '');
       const items = helpers.faqItems(block.items ?? entry.data.faqs);
-      return <FaqBand id={block.id ?? (own ? 'faqs' : undefined)} title={title} kicker={block.kicker} items={items} band={band === 'muted' ? 'muted' : 'page'} />;
+      return (
+        <FaqBand
+          id={block.id ?? (own ? 'faqs' : undefined)}
+          title={title}
+          kicker={block.kicker}
+          items={items}
+          band={band === 'muted' ? 'muted' : 'page'}
+          pageId={webPageId(helpers.canonical(entry.data.path))}
+        />
+      );
     }
     case 'contact': {
       const badges = settings.enquiry.badges;
@@ -585,18 +600,30 @@ function PageView({ site, entry, custom }: { site: Site; entry: ContentEntry; cu
   const parent = service ? settings.services.crumb : undefined;
   const items = [...(home ? [] : [{ name: 'Home', path: '/' }]), ...(parent ? [parent] : []), ...(home ? [] : [{ name: d.title, path: d.path }])];
   const crumbs = items.map((i) => helpers.crumb(i.name, i.path));
-  const markup: object[] = [];
-  if (home) markup.push(websiteSchema(business));
-  else markup.push(breadcrumbSchema(business, items.map((i) => ({ name: i.name, path: helpers.livePath(i.path) }))));
+  // The page's own nodes, joined by @id to the business and website the layout carries (lib/schema.ts).
+  const url = helpers.canonical(d.path);
+  const markup: object[] = [
+    webPageSchema(business, {
+      url,
+      name: d.metaTitle,
+      description: d.metaDescription,
+      updated: pageUpdated(entry),
+      breadcrumb: !home,
+      about: home,
+      ...(service ? { mainEntity: serviceId(url) } : {}),
+    }),
+  ];
+  if (!home) markup.push(breadcrumbSchema(business, items.map((i) => ({ name: i.name, path: helpers.livePath(i.path) })), url));
   if (service) {
     markup.push({
       '@context': 'https://schema.org',
       '@type': 'Service',
+      '@id': serviceId(url),
       name: d.h1,
       serviceType: d.title,
       description: d.metaDescription,
-      url: helpers.canonical(d.path),
-      provider: { '@id': `${helpers.canonical('/')}#business` },
+      url,
+      provider: { '@id': businessId(business) },
       ...(settings.services.area ? { areaServed: { '@type': 'City', name: settings.services.area } } : {}),
     });
   }
@@ -690,7 +717,7 @@ function PageView({ site, entry, custom }: { site: Site; entry: ContentEntry; cu
 
   const faqs = helpers.faqItems(d.faqs);
   const placed = d.blocks.some((b) => b.type === 'faqs' && !b.items);
-  if (faqs.length && !placed) out.push(<FaqBand key="faqs" id="faqs" title={d.faqsTitle ?? 'Common questions'} items={faqs} band={next() === 'muted' ? 'muted' : 'page'} />);
+  if (faqs.length && !placed) out.push(<FaqBand key="faqs" id="faqs" title={d.faqsTitle ?? 'Common questions'} items={faqs} band={next() === 'muted' ? 'muted' : 'page'} pageId={webPageId(url)} />);
   const related = home ? null : site.relatedBlock(d.path);
   if (related) out.push(<RelatedPages key="related" slug={site.slug} block={related} band={next()} heading={false} />);
 

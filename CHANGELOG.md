@@ -7,6 +7,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Every page now has Open Graph and Twitter card tags (title, description, address, the business's name, `en_AU`
+  and an image), so a link shared in a message or a post shows a proper card. Each page's image is made in the build:
+  its own hero photo cut to 1200x630, or, where it has none, a card with the logo and the page's title in the site's
+  colours. It takes about a second on an 80-page site. A preview's tags point at the live address, as its canonical
+  does, so the image shows once the site is live.
+- The sitemap gives each page the day its words last changed, and so does the page's markup. The build keeps the dates
+  in `src/content/dates.json`: a page keeps its date until its file changes, so a rebuild moves none and none is made
+  up. Commit the file with the pages.
+- Each page's markup is now one linked graph: the business and the website once, and the page itself, its breadcrumb,
+  its service and its questions pointing at them, never a second copy of the business.
+- A live site's `robots.txt` names the AI crawlers and answer engines (GPTBot, ClaudeBot, PerplexityBot,
+  Google-Extended and others) in a group of their own: the whole site, but not the enquiry form's sender.
+
 ### Changed
 
 - A full build now ends with a short hand-over: the site's address, a line on what was built, how many things need

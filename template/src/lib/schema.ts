@@ -13,9 +13,24 @@ const DAY_NAME: Record<DayCode, string> = {
 
 /** Structured data built from the site's facts, pointing at the live site's URLs. */
 
+/** The country every site is in today: the markup's addresses, the pages' language and the share tags' locale. */
+export const COUNTRY = 'AU';
+export const LANGUAGE = `en-${COUNTRY}`;
+export const LOCALE = `en_${COUNTRY}`;
+
 export function liveUrl(business: Business, path: string): string {
   return new URL(path, business.url.endsWith('/') ? business.url : `${business.url}/`).href;
 }
+
+/**
+ * The graph's fixed names (`@id`): the business once, the website once, and each page's own nodes under its address.
+ * Every other node points at these rather than repeating them.
+ */
+export const businessId = (business: Business) => `${liveUrl(business, '/')}#business`;
+export const websiteId = (business: Business) => `${liveUrl(business, '/')}#website`;
+export const webPageId = (url: string) => `${url}#webpage`;
+export const breadcrumbId = (url: string) => `${url}#breadcrumb`;
+export const serviceId = (url: string) => `${url}#service`;
 
 /** The specific type and LocalBusiness both: a reader that knows only the general type still finds the business. */
 function placeType(business: Business) {
@@ -40,7 +55,7 @@ function placeFacts(place: { address: Address; geo?: { lat: number; lng: number 
       addressLocality: suburb,
       addressRegion: state,
       ...(postcode ? { postalCode: postcode } : {}),
-      addressCountry: 'AU',
+      addressCountry: COUNTRY,
     },
     ...(place.geo ? { geo: { '@type': 'GeoCoordinates', latitude: place.geo.lat, longitude: place.geo.lng } } : {}),
     ...(place.mapLink ? { hasMap: place.mapLink } : {}),
@@ -52,7 +67,7 @@ export function businessSchema(business: Business, extra: Record<string, unknown
   return {
     '@context': 'https://schema.org',
     '@type': placeType(business),
-    '@id': `${liveUrl(business, '/')}#business`,
+    '@id': businessId(business),
     name: business.name,
     url: liveUrl(business, '/'),
     telephone: business.phoneHref.replace(/^tel:/, ''),
@@ -71,7 +86,7 @@ export function businessMarkup(business: Business, extra: Record<string, unknown
   const organisation = {
     '@context': 'https://schema.org',
     '@type': 'Organization',
-    '@id': `${home}#business`,
+    '@id': businessId(business),
     name: business.name,
     url: home,
     telephone: business.phoneHref.replace(/^tel:/, ''),
@@ -95,17 +110,19 @@ export function businessMarkup(business: Business, extra: Record<string, unknown
         telephone: (place.phoneHref ?? business.phoneHref).replace(/^tel:/, ''),
         ...(business.email ? { email: business.email } : {}),
         ...placeFacts({ address: place.address, geo: place.geo, mapLink: place.mapLink, hours: place.hours ?? business.hours }),
-        parentOrganization: { '@id': `${home}#business` },
+        parentOrganization: { '@id': businessId(business) },
         ...(extra.image ? { image: extra.image } : {}),
       };
     }),
   ];
 }
 
-export function breadcrumbSchema(business: Business, items: { name: string; path: string }[]) {
+/** `url`: the page's own address, which names the list (`#breadcrumb`) for its WebPage to point at. */
+export function breadcrumbSchema(business: Business, items: { name: string; path: string }[], url?: string) {
   return {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
+    ...(url ? { '@id': breadcrumbId(url) } : {}),
     itemListElement: items.map((item, i) => ({
       '@type': 'ListItem',
       position: i + 1,
@@ -127,8 +144,35 @@ export function websiteSchema(business: Business) {
   return {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
+    '@id': websiteId(business),
     name: business.name,
     url: liveUrl(business, '/'),
-    publisher: { '@id': `${liveUrl(business, '/')}#business` },
+    inLanguage: LANGUAGE,
+    publisher: { '@id': businessId(business) },
+  };
+}
+
+/**
+ * One per page: part of the website, published by the business. `updated` only where the build recorded the day the
+ * page's text last changed; `breadcrumb` and `mainEntity` name nodes the page itself carries.
+ */
+export function webPageSchema(
+  business: Business,
+  page: { url: string; name: string; description: string; updated?: string; breadcrumb?: boolean; mainEntity?: string; about?: boolean },
+) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    '@id': webPageId(page.url),
+    url: page.url,
+    name: page.name,
+    description: page.description,
+    inLanguage: LANGUAGE,
+    isPartOf: { '@id': websiteId(business) },
+    publisher: { '@id': businessId(business) },
+    ...(page.about ? { about: { '@id': businessId(business) } } : {}),
+    ...(page.breadcrumb ? { breadcrumb: { '@id': breadcrumbId(page.url) } } : {}),
+    ...(page.mainEntity ? { mainEntity: { '@id': page.mainEntity } } : {}),
+    ...(page.updated ? { dateModified: page.updated } : {}),
   };
 }

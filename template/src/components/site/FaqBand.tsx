@@ -13,6 +13,7 @@ export function FaqBand({
   band = 'muted',
   emitSchema = true,
   id,
+  pageId,
 }: {
   title: string;
   kicker?: string;
@@ -21,11 +22,14 @@ export function FaqBand({
   emitSchema?: boolean;
   /** An anchor for the band, where a page links to one group of its questions (#cost). */
   id?: string;
+  /** The page's WebPage `@id`: the questions join that one node rather than make a second page. */
+  pageId?: string;
 }) {
   if (!items.length) return null;
   const schema = {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
+    ...(pageId ? { '@id': pageId } : {}),
     mainEntity: items.map((item) => ({
       '@type': 'Question',
       name: item.question,

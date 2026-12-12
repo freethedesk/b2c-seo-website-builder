@@ -41,7 +41,13 @@ test('live: no noindex, the Search Console tag where set, robots.txt allows craw
   const site = siteWith({ url: REAL, live: { mode: 'live', searchConsole: 'abc123', forms: FORMS } });
   assert.deepEqual(live.liveMetadata(site.business), { verification: { google: 'abc123' } });
   assert.deepEqual(live.liveMetadata({ ...site.business, live: { mode: 'live' } }), {});
-  assert.deepEqual(live.robotsFor(site), { rules: { userAgent: '*', allow: '/' }, sitemap: `${REAL}sitemap.xml` });
+  assert.deepEqual(live.robotsFor(site), {
+    rules: [
+      { userAgent: '*', allow: '/' },
+      { userAgent: live.AI_USER_AGENTS, allow: '/', disallow: '/api/' },
+    ],
+    sitemap: `${REAL}sitemap.xml`,
+  });
   assert.deepEqual(live.liveProblems(site), []);
 });
 

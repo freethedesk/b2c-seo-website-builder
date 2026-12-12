@@ -5,6 +5,7 @@ import path from 'node:path';
 import type { Metadata, MetadataRoute } from 'next';
 
 import { phoneLines, type Business } from '@/lib/business';
+import { pageUpdated } from '@/lib/page-meta';
 import { liveUrl } from '@/lib/schema';
 import type { ContentEntry, Site } from '@/lib/site-content';
 
@@ -78,13 +79,29 @@ export function assertLive(site: Site): void {
   if (problems.length) throw new Error(`The site cannot go live:\n- ${problems.join('\n- ')}`);
 }
 
+/** `lastModified` is the day the page's text last changed (scripts/page-dates.mjs), never the day of the build. */
 export function sitemapFor(site: Site): MetadataRoute.Sitemap {
-  return listedPages(site).map((e) => ({ url: site.helpers.canonical(e.data.path) }));
+  return listedPages(site).map((e) => {
+    const updated = pageUpdated(e);
+    return { url: site.helpers.canonical(e.data.path), ...(updated ? { lastModified: updated } : {}) };
+  });
 }
+
+/**
+ * Answer engines and AI crawlers, by name: being cited is the point, so they read the whole site but the form's
+ * `/api/` (which holds nothing to read). A crawler named here follows this group, not `*`.
+ */
+export const AI_USER_AGENTS = ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-User', 'Claude-SearchBot', 'anthropic-ai', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Applebot-Extended', 'CCBot'];
 
 export function robotsFor(site: Site): MetadataRoute.Robots {
   if (!isLive(site.business)) return { rules: { userAgent: '*', disallow: '/' } };
-  return { rules: { userAgent: '*', allow: '/' }, sitemap: liveUrl(site.business, '/sitemap.xml') };
+  return {
+    rules: [
+      { userAgent: '*', allow: '/' },
+      { userAgent: AI_USER_AGENTS, allow: '/', disallow: '/api/' },
+    ],
+    sitemap: liveUrl(site.business, '/sitemap.xml'),
+  };
 }
 
 const ICON_TYPES: Record<string, string> = { png: 'image/png', svg: 'image/svg+xml', ico: 'image/x-icon', webp: 'image/webp', jpg: 'image/jpeg', jpeg: 'image/jpeg' };

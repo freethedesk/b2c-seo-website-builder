@@ -5,9 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "next dev --port 4400",
-    "prebuild": "node scripts/live-check.mjs",
+    "prebuild": "node scripts/live-check.mjs && node scripts/page-dates.mjs",
     "build": "next build",
-    "postbuild": "node scripts/html-pages.mjs && node scripts/drop-route-data.mjs && node scripts/cloudflare-redirects.mjs",
+    "postbuild": "node scripts/html-pages.mjs && node scripts/drop-route-data.mjs && node scripts/cloudflare-redirects.mjs && node scripts/share-images.mjs",
     "serve": "node scripts/serve.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src",
@@ -41,6 +41,8 @@
     "handover": "node scripts/handover.mjs",
     "wordmark": "node scripts/wordmark.mjs",
     "stock": "node scripts/stock.mjs",
+    "page-dates": "node scripts/page-dates.mjs",
+    "share-images": "node scripts/share-images.mjs",
     "test": "node --test \"scripts/**/*.test.mjs\"",
     "check": "node scripts/check-all.mjs"
   },

@@ -522,12 +522,33 @@ not where it is published.
   is right while the redesign sits anywhere but the business's own domain.
 - **Live**: the `noindex` comes off every page but the private ones (a cart, a wish list, an account page keep theirs),
   every page carries Google's verification tag (`live.searchConsole`: the tag's `content` value, from Search
-  Console's HTML-tag method), and `robots.txt` allows crawling and names the sitemap.
+  Console's HTML-tag method), and `robots.txt` allows crawling and names the sitemap. AI crawlers and answer engines
+  (GPTBot, ClaudeBot, PerplexityBot, Google-Extended and the rest in `AI_USER_AGENTS`) get a group of their own: the
+  whole site but `/api/`, the enquiry form's sender.
 - **Every build, preview or live**, writes into `out/`, at the real address (`business.url`): `sitemap.xml` (every
-  page but stubs and private pages, home first), `robots.txt`, `llms.txt` (the business, how to reach it, and each
-  page with one line, services first) and `manifest.webmanifest` (the name, the home page's description, the favicon),
-  from the routes `src/app/sitemap.ts`, `robots.ts`, `manifest.ts` and `llms.txt/route.ts`. A site keeps no
-  `public/robots.txt`: it would clash with the route.
+  page but stubs and private pages, home first, each with its `lastmod`), `robots.txt`, `llms.txt` (the business,
+  how to reach it, and each page with one line, services first) and `manifest.webmanifest` (the name, the home page's
+  description, the favicon), from the routes `src/app/sitemap.ts`, `robots.ts`, `manifest.ts` and `llms.txt/route.ts`.
+  A site keeps no `public/robots.txt`: it would clash with the route.
+- **The day a page last changed** (`src/content/dates.json`, `scripts/page-dates.mjs`, run first by `npm run build`):
+  for each page, a digest of its file and a day. A page whose file is unchanged keeps its day; a new or changed one
+  takes the day its file was last written, in `business.timeZone`. So a rebuild, or a fresh copy of the project on a
+  host that builds it, moves no date, and no date is made up. The sitemap's `lastmod` and the page's `dateModified`
+  come from it. Commit it with the pages.
+- **Share tags** (`src/lib/page-meta.ts`): every page has Open Graph and Twitter card tags: its meta title and
+  description, its address, the business's name, `en_AU`, and a share image at `/og/<path>.jpg` (home's
+  `/og/index.jpg`), 1200x630. A preview's point at the live address, as its canonical does: a shared preview link
+  shows the title and description, and the image once the site is live.
+- **Share images** (`scripts/share-images.mjs`, run last by `npm run build`, into `out/og/`): a page's own hero photo
+  (its 1600-px copy) cut to 1200x630 at its `imageFocus`; a page with no photo, or one under 600x315, gets a card: the
+  logo on the header's colour (`--surface-page`), the page's h1 on the hero's (`--site-hero-bg`), an `--accent` rule
+  and an `--action-primary` bar, in the heading font where the machine has it. About a second for 80 pages.
+- **The markup graph** (`src/lib/schema.ts`): every page carries the business (`<home>#business`, its locations
+  pointing at it) and the website (`#website`, published by it) once, from the layout, and its own `WebPage`
+  (`<page>#webpage`: part of the website, published by the business, its `dateModified` where recorded). Every page but
+  home adds its `BreadcrumbList` (`#breadcrumb`, which the page names); a service page its `Service` (`#service`, the
+  page's main entity, provided by the business); questions are `FAQPage` at the page's own `#webpage`, so they join
+  the page rather than make a second one. Nodes point at each other by `@id`, never a second copy.
 - **The host's redirects**: after the build, `out/_redirects` holds the plan's old addresses
   (`src/content/redirects.json`), one `<from> <to> 301` line each, in Cloudflare's format. Cloudflare takes 2,000 lines
   at most; each address is written as given, then without or with its last slash while there is room. Left out, and
@@ -562,7 +583,8 @@ not where it is published.
 The npm scripts: `check`, `lint`, `typecheck`, `build`, `dev`, `serve`, `test`, `check:look`, `check:links`,
 `check:photos`, `check:text-scale`, `tokens:text-scale`, `check:page`, `check:plan`, `check:claims`,
 `apply-findings`, `checks`, `capture`, `inventory`, `sheet`, `shoot`, `tiles`, `assemble`, `foundation`, `brief`,
-`built-text`, `log`, `estimate`, `chrome`, `wordmark`, `legal:source`, `check:legal`, `docs`, `launch-guide`, `handover`. Each one in `scripts/` prints its
+`built-text`, `log`, `estimate`, `chrome`, `wordmark`, `legal:source`, `check:legal`, `docs`, `launch-guide`, `handover`,
+`page-dates`, `share-images`. Each one in `scripts/` prints its
 options and rules with `npm run <name> -- --help`: that, and these docs, are the reference, not the scripts' source.
 `npm run -s docs -- "<heading>"` prints one section of these docs; with no heading, it lists them.
 
@@ -572,7 +594,7 @@ options and rules with `npm run <name> -- --help`: that, and these docs, are the
 |---|---|---|
 | `npm run assemble` | writes the redirects from the plan and a page for each stub of a preview, and copies every photo and document the pages name from `capture/` into `public/` | `--force`: rewrite the stub pages changed since it wrote them |
 | `npm run check` | lint, typecheck, text scale, build, links, photos | |
-| `npm run build` | checks a live site is fully set (`scripts/live-check.mjs`), builds `out/`, then turns `.html` folders into files, drops Next's page data and writes `out/_redirects` ("Preview or live") | |
+| `npm run build` | checks a live site is fully set (`scripts/live-check.mjs`) and records the day each page last changed (`scripts/page-dates.mjs`), builds `out/`, then turns `.html` folders into files, drops Next's page data, writes `out/_redirects` and makes each page's share image in `out/og/` ("Preview or live") | |
 | `npm run serve` | serves `out/` with the redirects, as a host would, until stopped, on 4400 or the next free port | `--port <n>` (that port only), `--open` (opens the default browser), `--root out`, `--redirects <file>`; `--free` prints a free port for a step to serve on, and stops |
 | `npm run launch-guide` | writes `LAUNCH.md`, this site's going-live guide ("Preview or live") | `--no-dns` (no email records lookup), `--out <file>` |
 | `npm run -s handover` | a full build's hand-over: writes `handover/` from the run's own files, then prints the chat's summary and its numbered menu | `--legal offer\|always\|never` (the legal pass setting), `--at <address>` (where the site is served), `--project <folder>` |
@@ -588,6 +610,7 @@ options and rules with `npm run <name> -- --help`: that, and these docs, are the
 |---|---|---|
 | `capture/` | `npm run capture`, `npm run inventory` | the original site ([capture.md](capture.md)) |
 | `plan.json` | the plan | pages, redirects, jobs, brand, the business's country (`region`), and the sections of its rules that apply (`legal`, in `references/legal/<region>/`). `npm run check:plan` fails one that loses a page or a job |
+| `src/content/dates.json` | `npm run build` (`scripts/page-dates.mjs`) | the day each page's text last changed, by a digest of its file: the sitemap's `lastmod` and the page markup's `dateModified`. Commit it with the pages |
 | `src/content/redirects.json`, `public/images/`, `public/resources/` | `npm run assemble` | the plan's redirects, and each photo and document the site names, copied from the capture |
 | `.look/brief/` | `npm run brief -- write <batch>` | everything a writer batch needs, in parts for one Read each. `npm run -s brief -- build` prints the part of the plan a build uses |
 | `.built/` | `npm run built-text` | the built site as a visitor reads it, a text file a page. `--parts 25` splits a large site's fact check into parts; `--new` leaves out the carried pages an older preview checked, where their words have not changed (a preview has no fact check: with no check recorded, it leaves out none); `--changed` keeps only the pages whose words changed since the last check; `--checked` records the words as checked, and later `--new` and `--changed` runs compare against that record |

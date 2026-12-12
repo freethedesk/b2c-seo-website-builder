@@ -1,0 +1,37 @@
+{
+ "note": "Written by scripts/page-dates.mjs before each build: the day each page's text last changed. Commit it with the pages.",
+ "pages": {
+  "/about/": {
+   "digest": "f667157c2a83c7f6",
+   "updated": "2026-12-10"
+  },
+  "/contact/": {
+   "digest": "2cffd5eb4e57e7b1",
+   "updated": "2026-12-09"
+  },
+  "/": {
+   "digest": "b043f3eb1dd24d83",
+   "updated": "2026-12-12"
+  },
+  "/privacy/": {
+   "digest": "6eeddce68727d14d",
+   "updated": "2026-12-10"
+  },
+  "/services/": {
+   "digest": "d9578009b994901d",
+   "updated": "2026-12-09"
+  },
+  "/services/blocked-drains/": {
+   "digest": "6565c007c832e40f",
+   "updated": "2026-12-06"
+  },
+  "/services/gas-fitting/": {
+   "digest": "f99a1b4bc9cdf90b",
+   "updated": "2026-12-06"
+  },
+  "/services/hot-water-systems/": {
+   "digest": "563530d69e62fcad",
+   "updated": "2026-12-09"
+  }
+ }
+}
