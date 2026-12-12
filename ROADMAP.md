@@ -8,6 +8,7 @@ What is still to do. Nothing here is a commitment.
 - Run a full build, a carry-on and a new site (`build-site`) end to end on the workflows, and test resuming a stopped run.
 - Reset the preview estimate's constants after three carry-ons, and estimate a shop's catalogue from its feed.
 - A start quiz for redesigns: products, the main action, booking, address, prices, photos, page groups, look, GA4.
+- Update the old css-what the template's dev tools pull in through cheerio, once cheerio accepts css-what 8.1.
 
 ## Kinds of business
 
@@ -31,10 +32,10 @@ What is still to do. Nothing here is a commitment.
 ## Components
 
 - Plan blocks for a timetable, a document list, a product grid and a booking embed.
-- Tell a custom component its own id and the band it sits on.
 - A date and article markup for a post; the hours strip's days before the script runs.
 - A check that every form, booking and download has a working place on the built site.
 - A page for each person where a site lists its people.
+- Rework the long lists of suburbs on built pages: a service-area block naming 12–30 suburbs on the home page and others.
 
 ## Data and analytics
 
