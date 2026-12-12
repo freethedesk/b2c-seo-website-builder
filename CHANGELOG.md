@@ -7,6 +7,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+Fixes release: the look step works in a project with a long path, the CI actions are pinned to commit SHAs, and the
+repository has a contributing guide. Nothing changes in how you run the plugin.
+
 ### Fixed
 
 - The look step failed when the project lived in a long path. Chrome's temp files now go in a short folder in
