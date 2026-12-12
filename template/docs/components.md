@@ -30,6 +30,7 @@ comes from the site's theme (`src/app/theme.css`, see [token-contract.md](token-
 |---|---|
 | The library's page assembly | `src/components/site/SitePages.tsx` (layout, routes, every page) |
 | The library's blocks and sections | `src/components/site/` |
+| The article layout | `src/components/guides/` (`ArticlePage.tsx` puts it together), `src/lib/guide.ts`, `guideView.ts`, `author.ts` |
 | The site shell (header, footer, menu, trail) | `src/components/layout/`, `common/`, `marketing/`, `seo/` |
 | The content contract and its checks | `src/lib/site-content.ts` |
 | Page plumbing (links, images, buttons) | `src/lib/site-helpers.ts` |
@@ -37,7 +38,7 @@ comes from the site's theme (`src/app/theme.css`, see [token-contract.md](token-
 | The business's facts | `src/content/business.ts` (`Business`: "The shared parts", below) |
 | Site-wide settings | `src/content/data.ts` |
 | The related-pages plan | `src/content/related.ts` |
-| The pages | `src/content/pages/*.md`, `src/content/services/*.md` |
+| The pages | `src/content/pages/*.md`, `src/content/services/*.md`, `src/content/articles/*.md` |
 | Old addresses to redirect | `src/content/redirects.json` |
 | The host (Cloudflare) and the enquiry form's sender | `wrangler.jsonc`, `worker/` ("Enquiry forms") |
 | The theme and fonts | `src/app/theme.css`, `src/app/layout.tsx` |
@@ -56,6 +57,7 @@ comes from the site's theme (`src/app/theme.css`, see [token-contract.md](token-
 | `src/content/related.ts` | `related` (`RelatedSettings`) |
 | `src/content/pages/*.md` | home (`path: /`) and every fixed page |
 | `src/content/services/*.md` | every service page |
+| `src/content/articles/*.md` | every blog post or article the plan keeps |
 | `src/app/theme.css` | the brand, as token values |
 | `src/app/layout.tsx` | the brand's fonts (next/font), passed to `SiteLayout` |
 
@@ -85,6 +87,23 @@ after it. It takes booking's place in the phone's bottom bar, where a `label` ov
 `barLabel`.
 
 **A service** adds `menuLabel`, `order` and `summary`, all required.
+
+**An article** (`articles/*.md`: a blog post, a news item, a guide) keeps the original post's address and words. It
+takes every page's keys but `kicker` and `imageShape`, and no blocks but a bare `- type: faqs`, and adds:
+`published` and `updated` (`YYYY-MM-DD`: the post's own dates, from its text or its markup's `published:` line in the
+capture, or the business's; none where neither states one, never the day it was written), `author` (`{ name, role?,
+image?, bio?, url? }`: a real person the post or the business names, their role and bio in its words, `image` their
+own photo; none, and the business is the author, never a made-up name), `tag` (the post's own category), `takeaways`
+(its own main points, for "The short answer") and `summary` (its card's line). Its `h1` is the hero's heading, its
+`lead` the standfirst under the hero. It is drawn in the article layout: the hero with the trail (Home, the page that
+lists the articles, the article), the tag, the date ("Updated" where it has both), the reading time and the byline,
+beside its photo (a plain card with a book mark on a wide screen where it has none); then "In this article", its h2s,
+sticky beside the body on a wide screen and folded above it on a phone; the standfirst, the short answer, the body
+(its `photos` under their h2s, a Markdown quote as a pull quote), the author's box and a link back to the list; its
+questions; its related cards (related.ts, an article drawn with its date and reading time); and the enquiry band. Its
+markup is a BlogPosting whose `author` is the byline's name (a Person working for the business, or the business), its
+dates only those it has, and the trail as a BreadcrumbList. The page that lists the articles is a fixed page with the
+`articles` block; each article is linked from there and from related cards, never the menu or the footer.
 
 **A page is drawn in the plan's order, and nothing else moves a block.** Its hero; the blocks with `after: hero`;
 its Markdown body, with each block placed `after: <h2 id>` under that section; its other `blocks` in the order
@@ -138,6 +157,7 @@ Each has a `type`, and may have an `id` and a `band` (`page` or `muted`; not `re
 | `people` | `people` (`{ name, role?, image?, imageAlt?, focus?, line?, bio? }`), `title?`, `lead?`, `shape?` | a card each: the photo over the name, role and `line` (one short line, 120 characters at most). The columns follow the count, so a row has no empty place: 3 or 4 across from a tablet, 5 as 3 + 2 then one row from 1280px; one or two keep about the size of a card four across. A person with no photo gets a tinted card of words as tall as the others in its row, never a stand-in face. Where anyone has a `bio` (Markdown: paragraphs and links), each photo beside the name, role and bio instead |
 | `badges` | `items` (`{ file, alt, href? }`), `label?`, `title?`, `lead?`, `image?`, `imageAlt?`, `shape?`, `focus?` | small logos in a row, each at its own size; `href` opens in a new tab, nofollow. With an `image`: the title, lead and logos beside the photo, framed as a split's, stacked on a phone |
 | `service-area` | `areas` (a name, or `{ name, href }`) or `groups` (`{ title, areas }`), `map?` (`true`: the business's map; or an embed address), `note?`, `title?`, `lead?` | the suburbs served, in columns, beside the map from a laptop up |
+| `articles` | `title?`, `lead?` | every article as a card, newest first: its photo over its date, reading time, title and `summary`. On one fixed page, the list the articles' trail leads back to |
 | `custom` | `name`, `title?`, `settings?` | a custom component, by name (below) |
 
 Every block takes `after`: `hero`, or a body section's h2 id. `cards`, `photos`, `people`, `badges`,
@@ -206,7 +226,9 @@ a section or page that does not exist. Two `faqs` blocks with no `items`, or one
 the site's `alts`. A `formDefaults` answer the
 form does not offer. A related topic or list that names no page. A related block with fewer than four cards, where
 the site has four other pages it could link (every other page, where it has fewer; home and stubs aside). A missing
-image file. In live mode, a site not fully set ("Preview or live"). Raw HTML in a page's text, its body or its
+image file. The `articles` block on two pages, or on a service or an article. An article with a block other than a
+bare `faqs`, a date that is not `YYYY-MM-DD`, after today, or an `updated` before its `published`. In live mode, a
+site not fully set ("Preview or live"). Raw HTML in a page's text, its body or its
 frontmatter, listed by file and line: Markdown would put it on the page as it is, so text from a hacked site could
 carry a script or hidden links. A body section's `<h2 id="...">` or `<h3 id="...">` line, heading text alone, is the
 one tag kept; a link, bold, a line break or a table is Markdown. A map that is not a Google Maps embed address
@@ -242,6 +264,12 @@ block (below).
 | `RelatedPages` | `RelatedPages.tsx` | `block`, `band`, `heading` (true) |
 | `ReviewCarousel` | `ReviewCarousel.tsx` | `business`, `heading` (true), `path?`, `title?`, `kicker?` |
 | `BUTTON` | `buttons.ts` | `primary`, `secondary`, `onDarkPrimary`, `onDark` |
+| `ArticlePage`, `ArticlesBand` | `guides/ArticlePage.tsx` | `site`, `entry`: an article's whole page; `site`, `block`, `band`: the `articles` block |
+| `GuideArticle` | `guides/GuideArticle.tsx` | `guide` (`GuidePage`), `author`, `trail`, `tag?`, `imageStyle?`, `placeholder`, `backLink?`, `children` (the body) |
+| `GuideContents` | `guides/GuideContents.tsx` | `sections` (`{ id, text }`): "In this article", a dot on the section being read; none under two sections |
+| `GuideByline`, `GuideAuthorBio` | `guides/GuideAuthor.tsx` | `author` (`{ name, person, role, bio, photo }`): the hero's byline, the box at the end; no photo, the initial on a disc |
+| `GuideCards`, `GuideIndex` | `guides/GuideCards.tsx`, `GuideIndex.tsx` | `related` (`{ kicker, title, links }`), `guides`, `icon`; `guides` (`GuideCard[]`) |
+| `GuideTrail` | `guides/GuideTrail.tsx` | `trail` (`{ href?, label }`, the page itself last, with no `href`) |
 
 More parts are there for a custom component to compose, so common content needs little new code. Their `image` and
 `href` are as served (`helpers.asset`, `helpers.href`):
@@ -547,7 +575,8 @@ not where it is published.
   for each page, a digest of its file and a day. A page whose file is unchanged keeps its day; a new or changed one
   takes the day its file was last written, in `business.timeZone`. So a rebuild, or a fresh copy of the project on a
   host that builds it, moves no date, and no date is made up. The sitemap's `lastmod` and the page's `dateModified`
-  come from it. Commit it with the pages.
+  come from it. Commit it with the pages. An article's are its own `updated`, else `published`, else none: never the
+  day it was rebuilt; it shares as an Open Graph `article` with those dates and the byline's name.
 - **Share tags** (`src/lib/page-meta.ts`): every page has Open Graph and Twitter card tags: its meta title and
   description, its address, the business's name, `en_AU`, and a share image at `/og/<path>.jpg` (home's
   `/og/index.jpg`), 1200x630. A preview's point at the live address, as its canonical does: a shared preview link

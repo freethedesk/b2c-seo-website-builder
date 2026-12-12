@@ -103,7 +103,9 @@ input email: name=email placeholder=Your email value=
 Each line starts with the piece's role: a heading level, `p`, `li`, `td`, `button`, `label`, `a` (a link on its
 own), `img`, `notice` (a site notice or announcement bar the site's script draws), or `text` for words outside any
 of those. A piece that is one link ends with `-> address`. The sections at the end list the page's embeds, form
-fields, image alts and links. An email address Cloudflare hides behind a script is written as the address, and its
+fields, image alts and links. A blog post or article whose markup dates it (its `article:published_time` and
+`article:modified_time` tags, its JSON-LD, a `<time>` in the post) has a line under `url:`, `published: 2025-03-14,
+updated: 2025-09-02`: the post's own dates. An email address Cloudflare hides behind a script is written as the address, and its
 link as a `mailto:` link.
 
 An `img` is also a box's background picture: set in its own `style`, in a slider's or lazy loader's data attribute,

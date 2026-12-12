@@ -227,6 +227,8 @@ export const blockSchema = z.discriminatedUnion('type', [
       note: z.string().optional(),
     })
     .strict(),
+  /** Every article of the site (`src/content/articles/`) as a card, newest first: a blog's or a news page's list. One page at most. */
+  z.object({ type: z.literal('articles'), ...at, title: z.string().optional(), lead: z.string().optional() }).strict(),
   /** A one-off component the page's route names (`custom`): the exception, with a reason. `settings` as written. */
   z.object({ type: z.literal('custom'), ...at, name: z.string(), title: z.string().optional(), settings: z.record(z.string(), z.unknown()).optional() }).strict(),
 ]);
@@ -308,9 +310,58 @@ export const serviceSchema = z
   })
   .strict();
 
+/** A frontmatter date, `2024-03-05`: the YAML reader makes an unquoted one a Date, so it is taken back to its day. */
+const day = z.preprocess(
+  (value) => (value instanceof Date ? value.toISOString().slice(0, 10) : value),
+  z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'a date, YYYY-MM-DD'),
+);
+
+/** The byline: a real person of the business, as the original post or the business names them (lib/author.ts). */
+const articleAuthor = z
+  .object({
+    name: z.string().min(1),
+    role: z.string().optional(),
+    image: z.string().optional(),
+    bio: z.string().optional(),
+    url: z.string().regex(/^https?:\/\//, 'their own profile, a web address').optional(),
+  })
+  .strict();
+
+/**
+ * A blog post or article (`src/content/articles/`), drawn in the article layout (components/guides). Its dates are the
+ * original post's own, or the business's: none where neither states one. No `author`: the business wrote it.
+ */
+export const articleSchema = z
+  .object(common)
+  .omit({ kicker: true, imageShape: true })
+  .extend({
+    /** None, or a bare `- type: faqs` for its questions: its layout draws the rest. */
+    blocks: z
+      .array(blockSchema)
+      .refine((list) => list.every((b) => b.type === 'faqs' && !b.items && !b.after), 'an article plans no blocks but a bare faqs: its layout draws the rest')
+      .default([]),
+    /** One line for its card; default the shorter first sentence of its lead and meta description. */
+    summary: z.string().optional(),
+    published: day.optional(),
+    updated: day.optional(),
+    author: articleAuthor.optional(),
+    /** The post's own category, as a small label in the hero. */
+    tag: z.string().optional(),
+    /** "The short answer": the post's own main points, in a box over the body. */
+    takeaways: z.array(z.string()).default([]),
+  })
+  .strict()
+  .refine((a) => !a.published || !a.updated || a.updated >= a.published, { message: 'updated is before published', path: ['updated'] })
+  .refine((a) => [a.published, a.updated].every((d) => !d || d <= new Date().toISOString().slice(0, 10)), { message: 'a date after today: an article is dated as its original post is', path: ['published'] });
+
 export type PageData = z.infer<typeof pageSchema>;
 export type ServiceData = z.infer<typeof serviceSchema>;
-export type ContentEntry = ({ kind: 'page' } & Entry<PageData>) | ({ kind: 'service' } & Entry<ServiceData>);
+export type ArticleData = z.infer<typeof articleSchema>;
+export type ContentEntry =
+  | ({ kind: 'page' } & Entry<PageData>)
+  | ({ kind: 'service' } & Entry<ServiceData>)
+  | ({ kind: 'article' } & Entry<ArticleData>);
+export type ArticleEntry = Extract<ContentEntry, { kind: 'article' }>;
 
 /** The footer's sign-up box (FooterSignup). Every word is the original's own. */
 export interface FooterSignupSettings {
@@ -429,7 +480,11 @@ export function defineSite({ business, settings, related }: { business: Business
     const services: ContentEntry[] = loadCollection(S, 'services', serviceSchema)
       .sort((a, b) => a.data.order - b.data.order)
       .map((e) => ({ kind: 'service' as const, ...e }));
-    const entries = [...pages, ...services];
+    // Newest first, as an index lists them; an article with no date after the dated ones.
+    const articles: ContentEntry[] = loadCollection(S, 'articles', articleSchema)
+      .sort((a, b) => (b.data.updated ?? b.data.published ?? '').localeCompare(a.data.updated ?? a.data.published ?? ''))
+      .map((e) => ({ kind: 'article' as const, ...e }));
+    const entries = [...pages, ...services, ...articles];
     const byKey = new Map<string, ContentEntry>();
     for (const e of entries) {
       const k = pathKey(e.data.path);
@@ -473,6 +528,9 @@ export function defineSite({ business, settings, related }: { business: Business
         if (!badge.alt.trim()) throw new Error(`${S} data.ts: the ${part} badge ${badge.file} has no alt`);
       }
     }
+    const indexes = entries.filter((e) => e.data.blocks.some((b) => b.type === 'articles'));
+    if (indexes.length > 1) throw new Error(`${S}: ${indexes.map((e) => e.data.path).join(' and ')} both list the articles: one page does`);
+    if (indexes.some((e) => e.kind !== 'page')) throw new Error(`${S}: an articles block is on a fixed page`);
     const used: [string, string, string][] = [];
     for (const e of entries) {
       const d = e.data;
@@ -618,6 +676,10 @@ export function defineSite({ business, settings, related }: { business: Business
     /** Every page and service, pages first, services in their order. */
     entries: () => load().entries,
     services: () => load().entries.filter((e) => e.kind === 'service'),
+    /** Every article, newest first. */
+    articles: () => load().entries.filter((e): e is ArticleEntry => e.kind === 'article'),
+    /** The page that lists the articles (its `articles` block), if any. */
+    articleIndex: () => load().entries.find((e) => e.data.blocks.some((b) => b.type === 'articles')),
     at: (p: string) => load().byKey.get(pathKey(p)),
     /** The site's one alt for a file, where it keeps them. */
     alt: (file: string) => load().alts[file],

@@ -1,6 +1,10 @@
 {
  "note": "Written by scripts/page-dates.mjs before each build: the day each page's text last changed. Commit it with the pages.",
  "pages": {
+  "/tips/signs-your-hot-water-system-is-failing/": {
+   "digest": "2617d5dee04e8fbc",
+   "updated": "2026-12-12"
+  },
   "/about/": {
    "digest": "f667157c2a83c7f6",
    "updated": "2026-12-10"
@@ -20,6 +24,10 @@
   "/services/": {
    "digest": "d9578009b994901d",
    "updated": "2026-12-09"
+  },
+  "/tips/": {
+   "digest": "c2c4d51691f785b6",
+   "updated": "2026-12-12"
   },
   "/services/blocked-drains/": {
    "digest": "6565c007c832e40f",

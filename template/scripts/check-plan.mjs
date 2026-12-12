@@ -10,8 +10,10 @@ import { fileURLToPath } from 'node:url';
 import { capturedLinks, linkKey } from './capture/links.mjs';
 import { namedSources, sourceName } from './capture/sources.mjs';
 
-export const BLOCKS = ['split', 'picker', 'cards', 'reviews', 'steps', 'photos', 'area', 'faqs', 'contact', 'map', 'cart', 'wishlist', 'account', 'people', 'badges', 'service-area', 'custom'];
-const KINDS = ['home', 'page', 'service'];
+export const BLOCKS = ['split', 'picker', 'cards', 'reviews', 'steps', 'photos', 'area', 'faqs', 'contact', 'map', 'cart', 'wishlist', 'account', 'people', 'badges', 'service-area', 'articles', 'custom'];
+const KINDS = ['home', 'page', 'service', 'article'];
+/** The blocks an article may plan: its questions only. Its layout draws the rest. */
+const ARTICLE_BLOCKS = ['faqs'];
 const JOB_LISTS = ['forms', 'booking', 'downloads', 'logins', 'maps', 'addons'];
 const HEX = /^#[0-9a-f]{6}$/i;
 const REGION = /^[a-z]{2}$/;
@@ -29,7 +31,7 @@ Checks plan.json against the capture, photos.txt, the references and plan-previe
             state); "legal" missing where the region has a reference, naming a section it lacks, or leaving out
             every-business; "legal" set where the region has none; brand.logo not a file; brand.action or accent not
             #rrggbb; brand.headingFont, bodyFont or why missing.
-  A page    a path not starting with /, or two pages at one path; "kind" not home, page or service; not one home, at
+  A page    a path not starting with /, or two pages at one path; "kind" not home, page, service or article; not one home, at
             /, or a home that is a stub; no "purpose" (a stub: no "name"); "from" not a list (a stub may leave it out)
             or naming an address the capture lacks (capture/<name>.txt by its name is fine); a check the catalogue
             lacks (npm run -s checks); a block not below; reviews in a regulated-health plan; a "faqs" block on an
@@ -37,6 +39,8 @@ Checks plan.json against the capture, photos.txt, the references and plan-previe
             photo among "photos"; a page not opening with its original's opening photo (from photos.txt's opens:,
             unless small, no, or the banner of more than three pages) where "photoWhy" does not begin with words,
             not theirs, off subject or poor.
+  Articles  an article planning a block other than faqs; an article, but no page of kind page with the "articles"
+            block (the list its trail leads back to), or that block on two pages or on a page not of kind page.
             Blocks: ${BLOCKS.join(', ')}.
   A stub    in a plan that is not a preview, or in a writer batch.
   The cap   a preview building more pages (not stubs) than --preview-pages <n>, its page cap (10 when not given).
@@ -172,6 +176,14 @@ export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => t
     problems.push(`page ${page.path}: the original opened with ${opener.file}; open with it too, or begin "photoWhy" with the test it fails: words, not theirs, off subject or poor`);
   }
   if (homes.length !== 1 || pathOf(homes[0].path ?? '') !== '/') problems.push('there must be one page of kind "home", at /');
+  const lists = pages.filter((page) => page.blocks?.includes('articles'));
+  for (const page of lists) if (page.kind !== 'page') problems.push(`page ${page.path}: the "articles" block goes on a page of kind page, the list of the articles`);
+  if (lists.length > 1) problems.push(`the "articles" block is on ${lists.map((page) => page.path).join(' and ')}: one page lists the articles`);
+  const articles = pages.filter((page) => page.kind === 'article');
+  if (articles.length && !lists.length) problems.push('the plan has articles, but no page lists them: give the blog or news page the "articles" block');
+  for (const page of articles) {
+    for (const block of page.blocks ?? []) if (!ARTICLE_BLOCKS.includes(block)) problems.push(`page ${page.path}: an article plans no "${block}" block: its layout draws its words, photos, author and related cards`);
+  }
   const stubs = new Set(pages.filter((page) => page.stub && typeof page.path === 'string').map((page) => pathOf(page.path)));
   if (stubs.has('/')) problems.push('the home page cannot be a stub');
   const builds = pages.filter((page) => !page.stub).length;

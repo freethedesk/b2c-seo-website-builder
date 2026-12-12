@@ -17,6 +17,7 @@ const settings: SiteSettings = {
       ],
     },
     { label: 'About', href: '/about/' },
+    { label: 'Tips', href: '/tips/' },
     { label: 'Contact', href: '/contact/' },
   ],
   footer: {
@@ -27,6 +28,7 @@ const settings: SiteSettings = {
         links: [
           { href: '/', label: 'Home' },
           { href: '/about/', label: 'About' },
+          { href: '/tips/', label: 'Tips' },
           { href: '/contact/', label: 'Contact' },
         ],
       },

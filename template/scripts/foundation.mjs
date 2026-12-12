@@ -550,10 +550,13 @@ export function menuDraft({ pages, home, outside = [] }, plan) {
   return nav;
 }
 
-/** The footer's links: every service, navServices first, then every other page, home first, contact and the legal pages last. */
+/**
+ * The footer's links: every service, navServices first, then every other page but the articles, home first, contact and
+ * the legal pages last.
+ */
 export function footerDraft({ pages }, plan, nav) {
-  // In a preview, a stub is linked only where it is a legal page.
-  const shown = pages.filter((page) => !page.group && (!page.stub || page.legal));
+  // In a preview, a stub is linked only where it is a legal page. An article is linked from its list, not the footer.
+  const shown = pages.filter((page) => !page.group && page.kind !== 'article' && (!page.stub || page.legal));
   const navAt = (page) => {
     const at = nav.findIndex((item) => item.href === page.path);
     return at === -1 ? Infinity : at;

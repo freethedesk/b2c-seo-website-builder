@@ -141,6 +141,9 @@ name a case they don't cover in your hand-back. Change none of those folders, no
   and so does one you are unsure of.
 - **Library first.** Plan each page from the page kinds and blocks in `docs/components.md`. A custom component
   (`custom`) only where the content has no block that fits, or a distinctive part of the original would be lost.
+- **Blog posts and articles.** Each post the plan keeps (a blog's, a news page's) is a page of kind `article` at its
+  own address, from its post; the page that listed them gets the `articles` block. A post that is only a dated
+  announcement may redirect to that list, named in `owner`. An article plans no blocks but `faqs`.
 - **Staff.** A page that lists the business's people (a team or about page) gets a `people` block: a card each, not
   paragraphs.
 - **FAQs.** A page whose subject is its questions (an FAQ page) gets no `faqs` block: its questions are its headings.
@@ -203,7 +206,7 @@ name a case they don't cover in your hand-back. Change none of those folders, no
 }
 ```
 
-- A page's `kind` is `home`, `page` or `service`. Its `purpose` is two sentences at most: what the page covers and
+- A page's `kind` is `home`, `page`, `service` or `article`. Its `purpose` is two sentences at most: what the page covers and
   for whom. It states no fact that is not on one of them. `from` is
   the original addresses its words come from. A new page lists the pages that say something about its subject.
 - `words` is a loose guide to the page's length: about 400 words at least, with no upper limit, as long as its facts

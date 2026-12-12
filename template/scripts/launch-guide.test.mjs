@@ -61,7 +61,7 @@ test("the guide is the site's own: its name, domain, Worker, inbox and pages", (
   assert.match(text, /searchConsole: 'THE-CODE-FROM-SEARCH-CONSOLE'/);
   assert.match(text, /\*\*Custom Domain\*\*: `www\.harbourplumbing\.com\.au`/);
   assert.match(text, /the template \*\*Redirect from root to WWW\*\*/);
-  assert.match(text, /https:\/\/www\.harbourplumbing\.com\.au\/sitemap\.xml lists 8 pages/);
+  assert.match(text, /https:\/\/www\.harbourplumbing\.com\.au\/sitemap\.xml lists 10 pages/);
   assert.match(text, /- https:\/\/www\.harbourplumbing\.com\.au\/services\/gas-fitting\//);
   assert.doesNotMatch(text, /\/privacy\/$/m, 'the privacy page is not one to ask Google for');
   assert.doesNotMatch(text, /undefined|null|NaN/);

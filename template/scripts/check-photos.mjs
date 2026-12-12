@@ -2,8 +2,8 @@
 /**
  * Fails a page of the build that shows one photo twice, under one name or two (compared by a 64-bit fingerprint of its
  * light and dark). Only `main` counts: the logo standing in on cards is no repeat, nor is a logo in a badge row
- * (`data-badges`: the home hero's beside a badges block's), and copies that never show together (phone and wide) are
- * one. Near matches, lookalikes in a product grid (makers shoot products alike) and alts that differ across pages are
+ * (`data-badges`: the home hero's beside a badges block's), nor an article author's face by the byline and in the box
+ * at its end (`data-author`), and copies that never show together (phone and wide) are one. Near matches, lookalikes in a product grid (makers shoot products alike) and alts that differ across pages are
  * listed to look at, never failing. Crops and flat images are not found.
  */
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
@@ -113,7 +113,7 @@ export function repeatedPhotos(html, looks = new Map()) {
   const marks = new Set($('header img, footer img').map((_, el) => ($(el).attr('src') ?? '').split('?')[0]).get());
   $('main img').each((_, el) => {
     const src = ($(el).attr('src') ?? '').split('?')[0];
-    if (!src || src.startsWith('data:') || marks.has(src) || $(el).closest('[data-badges]').length) return;
+    if (!src || src.startsWith('data:') || marks.has(src) || $(el).closest('[data-badges]').length || $(el).is('[data-author]')) return;
     const { phone, wide } = shows($, el);
     const count = seen.get(src) ?? { phone: 0, wide: 0, product: true };
     seen.set(src, { phone: count.phone + (phone ? 1 : 0), wide: count.wide + (wide ? 1 : 0), product: count.product && inProductGrid($, el) });

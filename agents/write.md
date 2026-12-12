@@ -26,9 +26,9 @@ Open another file only for what the brief doesn't settle:
 
 | What | Where |
 |---|---|
-| A finished example | one page and one service in `example/content/` |
+| A finished example | one page and one service in `example/content/`; an article in `example/content/articles/` |
 | A check in full | `npm run -s checks -- <id>` |
-| Write | `src/content/pages/<name>.md` (home and fixed pages) or `src/content/services/<name>.md` (`kind: service`), named after the last part of the path, less an ending such as `.html` (`home.md` for `/`) |
+| Write | `src/content/pages/<name>.md` (home and fixed pages), `src/content/services/<name>.md` (`kind: service`) or `src/content/articles/<name>.md` (`kind: article`), named after the last part of the path, less an ending such as `.html` (`home.md` for `/`) |
 
 The docs (`npm run -s docs -- "<heading>"`) and each script's `--help` are the reference, never the library's source
 (`src/components/`, `src/lib/`, `src/styles/`, `scripts/`, `node_modules/`): name a case they don't cover in your
@@ -109,6 +109,12 @@ Every page reads as the business's own live site. Nothing on it says how it was 
     alone: what each form asks for (`enquiryForm`, a sign-up), that it is used to reply, and who to contact (the
     business's name, email, phone). No law named, no promise the business has not made.
 
+18. **An article** is its original post, in the post's own words: its facts, order and voice kept, typos fixed,
+    headings given ids, nothing added about the subject. `published` and `updated` are the post's own dates (its
+    text, or its capture's `published:` line), or the business's; none where neither states one. `author` is the
+    person the post or the business names, with their own role and bio; none, and the business is the author. Never
+    a made-up name or date. `takeaways` only where the post sums itself up.
+
 **In a preview**, each built page is written in full; a page the plan marks `stub` is not built. Link a stub by
 name where the words call for it. Give it no card, no picker item and no button.
 Never link the original site.
@@ -138,6 +144,7 @@ Write two files, in short lines, each item in the file of the step that needs it
 - each fact or claim you left out, and why;
 - each claim you softened, with the original's words;
 - each claim you kept on a reading, and each statistic, comparison or claim the region's rules touch;
+- each article's dates and author, and where each came from;
 - each change a `revise` asked for.
 
 Then hand back, in about ten lines: done or not, the files you wrote, each source file you opened and the case the

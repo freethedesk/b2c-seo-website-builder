@@ -27,8 +27,12 @@ function loadDates(): Map<string, string> {
   return dates;
 }
 
-/** The day the page's own text last changed (YYYY-MM-DD), or undefined where no build has recorded one: never made up. */
+/**
+ * The day the page's own text last changed (YYYY-MM-DD), or undefined where no build has recorded one: never made up. An
+ * article's is its original post's own date, or none: never the day it was rebuilt.
+ */
 export function pageUpdated(e: ContentEntry): string | undefined {
+  if (e.kind === 'article') return e.data.updated ?? e.data.published;
   return loadDates().get(pathKey(e.data.path));
 }
 
@@ -67,9 +71,18 @@ export function shareMetadata(site: Site, e: ContentEntry): Metadata {
   const d = e.data;
   const url = site.helpers.canonical(d.path);
   const image = { url: shareImageUrl(site.business, d.path), width: SHARE_WIDTH, height: SHARE_HEIGHT, alt: d.image && d.imageAlt ? d.imageAlt : d.title };
+  // An article shares as one, with its post's own dates and the byline's name.
+  const article = e.kind === 'article' ? e.data : undefined;
   return {
     openGraph: {
-      type: 'website',
+      ...(article
+        ? {
+            type: 'article',
+            ...(article.published ? { publishedTime: article.published } : {}),
+            ...(article.updated ? { modifiedTime: article.updated } : {}),
+            authors: [article.author?.name ?? site.business.name],
+          }
+        : { type: 'website' }),
       url,
       title: d.metaTitle,
       description: d.metaDescription,

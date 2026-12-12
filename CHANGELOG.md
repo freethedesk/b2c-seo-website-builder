@@ -21,6 +21,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   its service and its questions pointing at them, never a second copy of the business.
 - A live site's `robots.txt` names the AI crawlers and answer engines (GPTBot, ClaudeBot, PerplexityBot,
   Google-Extended and others) in a group of their own: the whole site, but not the enquiry form's sender.
+- Blog posts and articles are kept. Where the original site has a blog or news, the plan keeps each post as an
+  article at its own address, and the page that listed them lists them again, as cards, newest first. The writer
+  writes each from the post's own words, with the post's own published and updated dates (the capture now reads them
+  from the post's markup too) and its real author, or the business where the post names none: never a made-up name
+  or date.
+- An article page with a layout of its own: the heading beside its photo, its category, date, reading time and
+  byline; an "In this article" list of its sections that follows the reader, folded on a phone; its main points in
+  "The short answer"; the author's box at the end; then related cards and the enquiry form. Its search markup is a
+  BlogPosting whose author is the person in the byline, and its trail is Home, the list, the article.
 
 ### Changed
 

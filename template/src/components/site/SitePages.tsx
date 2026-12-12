@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 
+import { ArticlePage, ArticlesBand } from '@/components/guides/ArticlePage';
 import StructuredDataScript from '@/components/seo/StructuredDataScript';
 import { BusinessFooter } from '@/components/site/BusinessFooter';
 import { FooterSignup } from '@/components/site/FooterSignup';
@@ -567,6 +568,8 @@ function BandBlock({ site, entry, block, band, custom }: { site: Site; entry: Co
           <ServiceArea {...areaParts(site, entry, block)} group={block.title ? 'h3' : 'h2'} />
         </Section>
       );
+    case 'articles':
+      return <ArticlesBand site={site} block={block} band={band} />;
     case 'custom':
       return <Custom site={site} entry={entry} block={block} place="band" band={band} custom={custom} />;
   }
@@ -593,6 +596,8 @@ function heroBadge(site: Site, entry: ContentEntry): HeroBadge | undefined {
 const hasBadges = (entry: ContentEntry) => entry.data.blocks.some((b) => b.type === 'badges');
 
 function PageView({ site, entry, custom }: { site: Site; entry: ContentEntry; custom: CustomBlocks }) {
+  // An article has a layout of its own (components/guides).
+  if (entry.kind === 'article') return <ArticlePage site={site} entry={entry} />;
   const { helpers, business, settings } = site;
   const d = entry.data;
   const home = d.path === '/';

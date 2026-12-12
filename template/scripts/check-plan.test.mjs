@@ -359,3 +359,20 @@ test("a page whose job is not the site's booking names its own main button: the 
   // Its job is its action, not an enquiry: the booking panels' check does not shape it.
   assert.deepEqual(plan((made) => shop(made).checks.push('enquiry-step-on-page')), ['page /shop/: its job is its "action", not an enquiry: drop "enquiry-step-on-page"']);
 });
+
+test('an article needs the page that lists them, plans no block but faqs, and only a fixed page lists them', () => {
+  const problems = (change) => run((plan) => {
+    plan.pages.push({ path: '/tips/a-post/', kind: 'article', from: [], purpose: 'a post' });
+    plan.writerBatches[1].push('/tips/a-post/');
+    change(plan);
+  }).problems;
+  assert.match(problems(() => {}).join('\n'), /the plan has articles, but no page lists them/);
+  const listed = (plan) => {
+    plan.pages.push({ path: '/tips/', kind: 'page', from: [], purpose: 'the posts', blocks: ['articles'] });
+    plan.writerBatches[1].push('/tips/');
+  };
+  assert.deepEqual(problems(listed), []);
+  assert.deepEqual(problems((plan) => listed(plan) || (plan.pages.at(-2).blocks = ['faqs'])), []);
+  assert.match(problems((plan) => listed(plan) || (plan.pages.at(-2).blocks = ['cards'])).join('\n'), /an article plans no "cards" block/);
+  assert.match(problems((plan) => listed(plan) || plan.pages[1].blocks.push('articles')).join('\n'), /"articles" block goes on a page of kind page[\s\S]*one page lists the articles/);
+});

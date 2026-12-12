@@ -85,6 +85,14 @@
   padding: var(--space-2xs) 0 var(--space-2xs) var(--space-l);
 }
 
+/* An article (components/guides) quotes as a pull quote. */
+.prose-guide blockquote {
+  background: var(--surface-tint);
+  border-left: 4px solid var(--text-action);
+  margin: var(--space-xl) 0;
+  padding: var(--space-l) var(--space-xl);
+}
+
 .prose-article blockquote p:last-child {
   margin-bottom: 0;
 }

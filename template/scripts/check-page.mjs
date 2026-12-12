@@ -15,7 +15,8 @@ import { capturedLinks, linkKey } from './capture/links.mjs';
 export const HELP = `usage: npm run check:page -- <file.md> [<file.md> ...]
 Checks page files without building, so a writer can check a page while others write theirs. Several files at once.
 A file that is not a page (data.ts) is skipped: npm run typecheck checks it. For each page:
-  - a page of kind service is in src/content/services/, any other in src/content/pages/;
+  - a page of kind service is in src/content/services/, an article in src/content/articles/, any other in
+    src/content/pages/;
   - its frontmatter passes the content contract (npm run -s docs -- "The content contract"): a key it does not list fails;
   - every body h2 has an id, and \`sections\` lists them in the body's order; each photo's \`section\` and each block's
     \`after\` names a body h2 (or \`after: hero\`);
@@ -31,6 +32,8 @@ The build checks the whole site afterwards (npm run -s docs -- "What fails the b
 export const WRITE_TO = { metaTitle: 60, metaDescription: 155 };
 const key = (path) => path.split('#')[0].split('?')[0].replace(/(.)\/$/, '$1');
 const FILE = /^\/(images|resources)\//;
+/** Where each kind's file lives under src/content/; any other kind is in pages/. */
+const FOLDER = { service: 'services', article: 'articles' };
 
 /**
  * `plan` may be null; `links` are the capture's web addresses (capture/links.mjs), null with no capture; `rawHtml`,
@@ -38,16 +41,17 @@ const FILE = /^\/(images|resources)\//;
  */
 export function checkPage({ file, raw, schemas, plan, fileExists, links = null, rawHtml = null }) {
   const problems = [];
-  const service = basename(dirname(file)) === 'services';
+  const folder = basename(dirname(file));
   const { data, content } = matter(raw);
   // The folder first: a service checked as a fixed page would only report keys that are right.
   const pages = new Map((plan?.pages ?? []).map((page) => [key(page.path), page]));
   const planned = typeof data.path === 'string' ? pages.get(key(data.path)) : undefined;
   // A preview's stub is a plain page wherever its real page will live.
-  if (planned && !planned.stub && (planned.kind === 'service') !== service) {
-    return [`a page of kind "${planned.kind}" belongs in src/content/${planned.kind === 'service' ? 'services' : 'pages'}/`];
+  if (planned && !planned.stub && (FOLDER[planned.kind] ?? 'pages') !== folder) {
+    return [`a page of kind "${planned.kind}" belongs in src/content/${FOLDER[planned.kind] ?? 'pages'}/`];
   }
-  const parsed = (service ? schemas.serviceSchema : schemas.pageSchema).safeParse(data);
+  const schema = { services: schemas.serviceSchema, articles: schemas.articleSchema }[folder] ?? schemas.pageSchema;
+  const parsed = schema.safeParse(data);
   if (!parsed.success) {
     for (const issue of parsed.error.issues) {
       const at = issue.path.join('.');
@@ -87,6 +91,8 @@ export function checkPage({ file, raw, schemas, plan, fileExists, links = null, 
   const named = new Set(photos.map(([name]) => name));
   for (const [, , name] of raw.matchAll(/(\]\(|src="|href=")(\/(?:images|resources)\/[^)"\s]+)/g)) named.add(name);
   for (const [name, alt] of photos) if (!alt?.trim()) problems.push(`${name}: no alt text`);
+  // The author's face sits beside their name, so it needs no alt; it needs the file.
+  if (d.author?.image) named.add(d.author.image);
   for (const name of named) {
     if (!FILE.test(name)) problems.push(`${name}: a photo is named as /images/<file>`);
     else if (!fileExists(decodeURIComponent(name))) problems.push(`${name}: no such file in public/ or the capture`);

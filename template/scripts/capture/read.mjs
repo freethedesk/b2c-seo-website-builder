@@ -278,8 +278,46 @@ function readFlow($, base, styled = new Map()) {
   return pieces;
 }
 
+const DAY = /^(\d{4}-\d{2}-\d{2})/;
+
+/** Each object of the page's JSON-LD, nested ones and `@graph` members included. A block that is not JSON is skipped. */
+function linkedData($) {
+  const found = [];
+  const walk = (value) => {
+    if (Array.isArray(value)) value.forEach(walk);
+    else if (value && typeof value === 'object') {
+      found.push(value);
+      Object.values(value).forEach(walk);
+    }
+  };
+  $('script[type="application/ld+json"]').each((_, el) => {
+    try {
+      walk(JSON.parse($(el).text()));
+    } catch {
+      /* Not JSON: nothing to read. */
+    }
+  });
+  return found;
+}
+
 /**
- * `{ title, description, pieces, imageAlts, links, embeds, form, words, $ }`. `drawn` (drawn.mjs) adds the notices the
+ * A post's own dates as its markup states them (`YYYY-MM-DD`): the article meta tags, then its JSON-LD, then a
+ * `<time>` in the post. None where the markup states none: an article is dated only as the original is.
+ */
+export function postDates($) {
+  const data = linkedData($);
+  const first = (...values) => values.map((value) => DAY.exec(String(value ?? '').trim())?.[1]).find(Boolean) ?? null;
+  const published = first(
+    $('meta[property="article:published_time"]').attr('content'),
+    ...data.map((node) => node.datePublished),
+    $('article time[datetime], time.published[datetime], time.entry-date[datetime]').first().attr('datetime'),
+  );
+  const updated = first($('meta[property="article:modified_time"]').attr('content'), ...data.map((node) => node.dateModified), $('time.updated[datetime]').first().attr('datetime'));
+  return { published, updated: updated && updated !== published ? updated : null };
+}
+
+/**
+ * `{ title, description, dates, pieces, imageAlts, links, embeds, form, words, $ }`. `drawn` (drawn.mjs) adds the notices the
  * served page lacks, as `notice` pieces, and ties background pictures to their boxes.
  */
 export function readPage(html, url, drawn = null) {
@@ -287,6 +325,7 @@ export function readPage(html, url, drawn = null) {
   showEmails($);
   const title = squash($('head > title').first().text() || $('title').not('svg title').first().text());
   const description = $('meta[name="description" i]').attr('content') ?? '';
+  const dates = postDates($);
 
   const embeds = new Set();
   $('iframe, script, video, source, embed').each((_, el) => {
@@ -339,7 +378,7 @@ export function readPage(html, url, drawn = null) {
   const words = pieces
     .filter((piece) => piece.region === 'main' && piece.role !== 'img')
     .reduce((sum, piece) => sum + piece.text.split(' ').length, 0);
-  return { title, description, pieces, imageAlts, links: [...links].sort(), embeds: [...embeds].sort(), form, words, $ };
+  return { title, description, dates, pieces, imageAlts, links: [...links].sort(), embeds: [...embeds].sort(), form, words, $ };
 }
 
 const SECTIONS = [['Embeds', 'embeds'], ['Form', 'form'], ['Image alts', 'imageAlts'], ['Links', 'links']];
@@ -437,7 +476,8 @@ function body(lines) {
 }
 
 export function renderText(page, url, shared = new Map()) {
-  const out = [`# ${page.title}`, `description: ${page.description}`, `url: ${url}`, `Captured from the address above. ${DATA_LINE}`];
+  const dated = [page.dates?.published && `published: ${page.dates.published}`, page.dates?.updated && `updated: ${page.dates.updated}`].filter(Boolean);
+  const out = [`# ${page.title}`, `description: ${page.description}`, `url: ${url}`, ...(dated.length ? [`${dated.join(', ')} (the post's own dates, from its markup)`] : []), `Captured from the address above. ${DATA_LINE}`];
   if (shared.size) out.push('The lines most of the site\'s pages share (menus, footer, repeated forms) are left out: read them once in ../shared.txt.');
   const units = unitsOf(page, url);
   const left = sharedCopies(units, shared);

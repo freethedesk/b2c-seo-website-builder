@@ -103,3 +103,24 @@ test('a file that is not a page, such as data.ts, is skipped rather than failed'
   const out = execFileSync('node', [script, 'src/content/data.ts'], { encoding: 'utf8' });
   assert.match(out, /^skip src\/content\/data\.ts: not a page file/);
 });
+
+test('an article lives in articles/, keeps its own dates and author, and plans no blocks but a bare faqs', () => {
+  const articlePlan = { pages: [...plan.pages, { path: '/tips/a-post/', kind: 'article' }], redirects: [] };
+  const article = (changes = {}, file = '/x/src/content/articles/a-post.md') => {
+    const front = {
+      title: 'A post', path: '/tips/a-post/', metaTitle: 'A post | Example', metaDescription: 'A post.', h1: 'A post', lead: 'What the post says.',
+      published: '2025-03-14', author: { name: 'Sam Example', role: 'Owner', image: '/images/drain.webp' }, sections: ['what'], ...changes,
+    };
+    const raw = `---\n${Object.entries(front).map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join('\n')}\n---\n<h2 id="what">What</h2>\n\nText.\n`;
+    return checkPage({ file, raw, schemas, plan: articlePlan, fileExists: (name) => have.has(name) });
+  };
+  assert.deepEqual(article(), []);
+  assert.deepEqual(article({ updated: '2025-09-02', tag: 'Drains', takeaways: ['One point.'], blocks: [{ type: 'faqs' }], faqs: [{ q: 'Why?', a: 'Because.' }] }), []);
+  assert.deepEqual(article({}, '/x/src/content/pages/a-post.md'), ['a page of kind "article" belongs in src/content/articles/']);
+  assert.deepEqual(article({ published: '14/03/2025' }), ['frontmatter "published": a date, YYYY-MM-DD']);
+  assert.deepEqual(article({ updated: '2025-01-01' }), ['frontmatter "updated": updated is before published']);
+  assert.deepEqual(article({ published: '2999-01-01' }), ['frontmatter "published": a date after today: an article is dated as its original post is']);
+  assert.deepEqual(article({ kicker: 'Tips' }), ['frontmatter: Unrecognized key: "kicker": kicker']);
+  assert.match(article({ blocks: [{ type: 'cards', cards: ['/about/'] }] }).join('\n'), /an article plans no blocks but a bare faqs/);
+  assert.deepEqual(article({ author: { name: 'Sam Example', image: '/images/sam.webp' } }), ['/images/sam.webp: no such file in public/ or the capture']);
+});
