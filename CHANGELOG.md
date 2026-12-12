@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- The plugin's internal build steps (`make`, `redesign-front` and `carry-on-front`) still show in the slash menu,
+  since Claude Code has no way to hide a plugin workflow, but their descriptions now start by saying they are internal
+  steps of `build-site`, never run on their own.
+
 ## [0.5.0] - 2026-12-12
 
 Feature release: sites look a little tidier (centred badges, a footer badge row, smaller long home titles), and

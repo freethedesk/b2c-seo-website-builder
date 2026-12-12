@@ -1,6 +1,6 @@
 export const meta = {
   name: 'redesign-front',
-  description: 'Runs the front of a redesign from its address, the capture to the finished plan, as agents in order, then the make workflow that builds what the plan lists',
+  description: 'Internal step of /b2c-seo-website-builder:build-site: started by it, never run on its own. Runs the front of a redesign from its address, the capture to the finished plan, as agents in order, then the make workflow that builds what the plan lists',
   whenToUse: 'Started by /b2c-seo-website-builder:build-site (and /b2c-seo-website-builder:preview-build-site) once it has made the project, with the project folder, the scope (preview or full) and the settings as args. Not on its own.',
   phases: [
     { title: 'Capture', detail: 'the capture, the logo, the inventory, the photo sheets and the industry, by one script agent' },
