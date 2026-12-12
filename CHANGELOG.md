@@ -7,6 +7,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- A registrations or memberships section with a photo beside it now centres its heading, words and logos in their
+  column, rather than lining them up on the left.
+- The footer's badges now run in their own centred row across the footer's whole width, above the copyright line,
+  rather than stacking under the short description in the left column.
+
 ## [0.4.1] - 2026-12-12
 
 Fixes release: the look step works in a project with a long path, the CI actions are pinned to commit SHAs, and the

@@ -184,8 +184,8 @@ stays so in live mode: a chat message has no address to answer, so it does not g
 sender. Going live is meant to connect the business's own service (`provider`, `script`): not built yet. Shopify Inbox is made for Shopify's own storefront, so test it on the new host before promising it.
 
 **Badges** (`footer.badges`, `enquiry.badges`: `{ label?, items: [{ file, alt, href? }] }`, `BadgeRow`): a
-membership, health funds accepted, an award, as the original shows them: small in the footer under the blurb, and in
-the enquiry band and the contact block beside the form. A page with a `badges` block of its own leaves out the
+membership, health funds accepted, an award, as the original shows them: small in a row across the footer's whole width,
+centred, and in the enquiry band and the contact block beside the form. A page with a `badges` block of its own leaves out the
 enquiry band's. The home hero shows one, the business's best (a licence or registration, then a trade membership, then
 an award), on a small white card with one line beside it: on a desktop over the photo's bottom edge, on a phone on the
 photo strip's bottom corner, so Call stays where it was; on the left, or the right where the photo's `imageFocus` is

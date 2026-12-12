@@ -41,7 +41,7 @@ const settings: SiteSettings = {
       },
     ],
     social: true,
-    // Small logos under the blurb, each at its own size. Made up, as everything here is.
+    // Small logos in a row across the footer, each at its own size. Made up, as everything here is.
     badges: {
       items: [
         { file: '/images/badge-member.png', alt: 'Example Trade Group member', href: 'https://www.example.com/trade-group' },

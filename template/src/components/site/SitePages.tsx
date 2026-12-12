@@ -90,13 +90,7 @@ export function SiteLayout({ site, fonts = [], children }: { site: Site; fonts?:
   const extra = settings.schema;
   const booking = bookingLink(business);
   const badges = settings.footer.badges;
-  const underBlurb =
-    social.length || badges ? (
-      <div className="grid gap-m">
-        {social.length > 0 && <SocialLinks links={social} />}
-        {badges && <BadgeRow badges={badgeList(site, badges.items)} label={badges.label} small />}
-      </div>
-    ) : undefined;
+  const underBlurb = social.length > 0 ? <SocialLinks links={social} /> : undefined;
   return (
     <div data-site={business.slug} className={fonts.map((f) => f.variable).join(' ') || undefined}>
       {settings.infoBar !== false && <InfoBar business={business} />}
@@ -108,6 +102,7 @@ export function SiteLayout({ site, fonts = [], children }: { site: Site; fonts?:
         columns={settings.footer.columns}
         addressLabel={settings.footer.addressLabel}
         extra={underBlurb}
+        badges={badges && <BadgeRow badges={badgeList(site, badges.items)} label={badges.label} small center />}
         lead={
           settings.footer.signup ? (
             // In live mode it posts to the original's own service (`send`); in a preview it sends nothing.
@@ -531,12 +526,14 @@ function BandBlock({ site, entry, block, band, custom }: { site: Site; entry: Co
         </Section>
       );
     case 'badges': {
-      const heading = block.title && <SectionHeading title={block.title} lead={block.lead} />;
-      const row = <BadgeRow badges={badgeList(site, block.items)} label={block.label} />;
+      // Beside a photo, the words and the logos are centred in their column.
+      const center = Boolean(block.image);
+      const heading = block.title && <SectionHeading title={block.title} lead={block.lead} center={center} />;
+      const row = <BadgeRow badges={badgeList(site, block.items)} label={block.label} center={center} />;
       return (
         <Section id={block.id} band={band}>
           {block.image ? (
-            <SplitText heading={heading} image={helpers.smallPic(block.image, block.imageAlt ?? '')} shape={block.shape} focus={block.focus}>
+            <SplitText heading={heading} image={helpers.smallPic(block.image, block.imageAlt ?? '')} shape={block.shape} focus={block.focus} center>
               {row}
             </SplitText>
           ) : (

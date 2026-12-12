@@ -352,7 +352,7 @@ export interface SiteSettings {
     social?: boolean;
     /** A newsletter sign-up box at the top of the footer, where the original has a sign-up. */
     signup?: FooterSignupSettings;
-    /** Small logos under the blurb: a membership, an award. */
+    /** Small logos in a row across the footer's whole width, centred: a membership, an award. */
     badges?: BadgeSettings;
   };
   /** Default: /favicon.png when the file exists. */

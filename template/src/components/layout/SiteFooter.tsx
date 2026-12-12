@@ -25,6 +25,8 @@ interface SiteFooterProps {
   columns: FooterColumn[];
   lead?: ReactNode;
   legal: ReactNode;
+  /** A row across the footer's whole width, under the columns and over the last line: the business's badges. */
+  band?: ReactNode;
   /** Painted behind the content (`z-1`) inside the footer's stacking context; position it yourself. */
   backdrop?: ReactNode;
 }
@@ -69,6 +71,7 @@ export function SiteFooter({
   columns,
   lead,
   legal,
+  band,
   backdrop,
 }: SiteFooterProps) {
   const grid = brandPosition === 'end' ? COLUMN_GRID_BRAND_END : COLUMN_GRID;
@@ -109,7 +112,8 @@ export function SiteFooter({
           </>
         )}
       </div>
-      <div className="site-shell relative z-1 mt-3xl flex flex-col items-start justify-between gap-xs border-t border-border-default pt-ml text-label text-text-muted lg:flex-row lg:items-center lg:gap-0">
+      {band && <div className="site-shell relative z-1 mt-2xl border-t border-border-default pt-xl">{band}</div>}
+      <div className={cn('site-shell relative z-1 flex flex-col items-start justify-between gap-xs border-t border-border-default pt-ml text-label text-text-muted lg:flex-row lg:items-center lg:gap-0', band ? 'mt-xl' : 'mt-3xl')}>
         {legal}
       </div>
     </footer>

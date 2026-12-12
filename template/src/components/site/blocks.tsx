@@ -461,7 +461,7 @@ export function MapSplit({ title, text, embed, link, mapTitle }: { title: string
 
 /**
  * A landscape photo keeps its own shape; any other is 4:5 beside the words, 3:2 on a phone, unless `shape` says.
- * `children` go under the words (a badges block's logos).
+ * `children` go under the words (a badges block's logos). `center`: the words are centred in their column.
  */
 export function SplitText({
   heading,
@@ -471,6 +471,7 @@ export function SplitText({
   shape,
   focus,
   children,
+  center = false,
 }: {
   heading: ReactNode;
   paragraphs?: string[];
@@ -479,12 +480,13 @@ export function SplitText({
   shape?: Shape;
   focus?: Focus;
   children?: ReactNode;
+  center?: boolean;
 }) {
   const frame: Shape = shape ?? (isLandscape(image) ? 'own' : '4/5');
   const tall = frame !== 'own' && ratioOf(frame) < 1;
   return (
     <div className="grid items-center gap-xl md:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] md:gap-2xl">
-      <div className="max-w-measure-wide">
+      <div className={cn('max-w-measure-wide', center && 'mx-auto w-full text-center')}>
         {heading}
         {paragraphs.length > 0 && (
           <div className="grid gap-m text-lead text-text-secondary">
@@ -639,7 +641,7 @@ export interface Badge extends Picture {
 /**
  * Each drawn at its own size, never larger, at most 80px tall (48px `small`; `tight`: 32px on a phone on a slimmer
  * plate, as `small` from lg), on a light plate so it shows on any band.
- * `end`: the row lines up on the right. The list is marked `data-badges`: npm run check:photos counts no logo in it.
+ * `end`: the row lines up on the right; `center`: the label and the row are centred. The list is marked `data-badges`: npm run check:photos counts no logo in it.
  */
 export function BadgeRow({
   badges,
@@ -648,6 +650,7 @@ export function BadgeRow({
   small = false,
   tight = false,
   end = false,
+  center = false,
   className,
 }: {
   badges: Badge[];
@@ -656,13 +659,14 @@ export function BadgeRow({
   small?: boolean;
   tight?: boolean;
   end?: boolean;
+  center?: boolean;
   className?: string;
 }) {
   if (!badges.length) return null;
   return (
-    <div className={cn('grid gap-s', className)}>
+    <div className={cn('grid gap-s', center && 'text-center', className)}>
       {label && <p className={cn('m-0 text-label font-strong tracking-label uppercase', onDark ? 'text-text-on-dark-muted' : 'text-text-muted')}>{label}</p>}
-      <ul data-badges="" className={cn('m-0 flex list-none flex-wrap items-center p-0', small || tight ? 'gap-xs' : 'gap-s', end && 'justify-end')}>
+      <ul data-badges="" className={cn('m-0 flex list-none flex-wrap items-center p-0', small || tight ? 'gap-xs' : 'gap-s', end && 'justify-end', center && 'justify-center')}>
         {badges.map((badge) => {
           const logo = (
             <Image

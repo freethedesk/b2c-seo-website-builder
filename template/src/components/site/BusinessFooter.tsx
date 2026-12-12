@@ -22,6 +22,7 @@ export function BusinessFooter({
   blurb,
   columns,
   extra,
+  badges,
   lead,
   addressLabel,
 }: {
@@ -29,6 +30,8 @@ export function BusinessFooter({
   blurb: string;
   columns: FooterLinks[];
   extra?: ReactNode;
+  /** The business's badges, in a row across the footer's whole width. */
+  badges?: ReactNode;
   lead?: ReactNode;
   /** The address column's heading: "Visit" by default, which a business with no shop or showroom overrides. */
   addressLabel?: string;
@@ -129,6 +132,7 @@ export function BusinessFooter({
       }
       columns={[...linkColumns, visit]}
       lead={lead}
+      band={badges}
       legal={
         <>
           <span>
