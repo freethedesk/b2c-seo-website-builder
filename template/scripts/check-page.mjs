@@ -35,6 +35,7 @@ A file that is not a page (data.ts) is skipped: npm run typecheck checks it. For
   - no list of suburbs: no paragraph, list or line names more than ${MOST_AREAS} of the suburbs plan.json's serviceArea
     claims, and no service-area block, except on the original's own areas page (serviceArea.areasPage). Google's
     spam policies name blocks of text listing the places a page tries to rank for as keyword stuffing;
+  - the map or area sentence names each of plan.json's serviceArea places once;
   - no fact only in a folded answer: a price, fee, time, warranty or claimed suburb in an FAQ answer is on the page
     too (the hero, the body or a block), since the answers are folded;
   - no dangerous HTML in its text (a script, a frame, code run on a click, hidden content, a meta or form tag): it is
@@ -140,6 +141,12 @@ export function checkPage({ file, raw, schemas, plan, fileExists, links = null, 
   if (!areasPage) {
     if (d.blocks.some((block) => block.type === 'service-area')) problems.push('blocks: a service-area block lists suburbs on the original\'s own areas page only (plan.json serviceArea.areasPage): name the areas in the home page\'s map sentence instead');
     const names = [area?.base, ...(area?.claimed ?? []).map((entry) => entry?.name), ...(area?.named ?? [])];
+    for (const block of d.blocks) {
+      if ((block.type === 'map' || block.type === 'area') && block.text) {
+        const twice = placesTwice(block.text, names);
+        if (twice.length) problems.push(`blocks: the ${block.type} sentence names ${twice.join(', ')} twice: name each place once, leaving out of "including" any the base or the region's words name`);
+      }
+    }
     for (const run of suburbRuns(data, content, names)) problems.push(`${run.length} suburbs in one place (${run.slice(0, 4).join(', ')}, ...): ${MOST_AREAS} at most, and those only in the home page's map sentence. A list of places a page tries to rank for is keyword stuffing to Google`);
   }
   for (const { q, facts } of foldedFacts(d, content, [area?.base, ...(area?.claimed ?? []).map((entry) => entry?.name)])) {
@@ -214,6 +221,13 @@ export function foldedFacts(d, content, suburbs = []) {
       facts: [...[...factsIn(faq.answer)].filter((fact) => !seen.has(fact)), ...places.filter((name) => named(faq.answer, name) && !named(shown, name))],
     }))
     .filter((found) => found.facts.length);
+}
+
+/** The given places a text names more than once. */
+export function placesTwice(text, names) {
+  const wanted = [...new Set(names.filter((name) => typeof name === 'string' && name.trim()).map((name) => name.trim()))];
+  const escape = (name) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
+  return wanted.filter((name) => (text.match(new RegExp(`(?<![\\p{L}\\p{N}])${escape(name)}(?![\\p{L}\\p{N}])`, 'giu')) ?? []).length > 1);
 }
 
 /**

@@ -125,6 +125,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- The home page's service-area sentence names each place once: `npm run areas` leaves out of its suburbs any place the
+  business's own words for its region already name ("from Perth to Mandurah"), taking the next nearest, and
+  `npm run check:page` fails a sentence that names a place twice.
 - The run's token record (`run-agents.jsonl`) now has every agent of the plugin's workflows: an agent whose task
   opened with your request relayed was missed, so some runs recorded nothing, and the capture and check agents were
   never recorded. The preview's estimate counts them.

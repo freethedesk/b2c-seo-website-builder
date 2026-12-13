@@ -38,13 +38,26 @@ capture/areas.json: each suburb with its km, nearest first, and "named", the one
                 where OpenStreetMap knows it by another name (Perth CBD: Perth). One Overpass query finds every
                 place within ${RADIUS / 1000} km; Nominatim ("<lookup>, <within>", one a second) the rest, the
                 nearest settlement of that name. A suburb not found is listed as unplaced, never guessed.
-  Named         "base" first, then the nearest claimed suburbs, ${KEEP} in all at most (--keep fewer). With no
+  Named         "base" first, then the nearest claimed suburbs, ${KEEP} in all at most (--keep fewer), less any the
+                region's own words ("region" claims) already name, so the sentence names each place once. With no
                 suburbs claimed, only a region: "nearby" lists the ${NEARBY} nearest places, for the plan to pick 3
                 to 5 that lie inside the region.
   Offline       OpenStreetMap unreachable: a clear error, exit 1, and areas.json says nothing was ranked. The plan
                 goes on with the business's stated region, and says so in "owner". Run it again later.
 Sends the business's address (only where gbp.txt has no pin) and the suburbs' names to OpenStreetMap, and nothing
 else. Every answer is cached in capture/osm-cache.json. Data from OpenStreetMap, © OpenStreetMap contributors, ODbL.`;
+
+/** The business's own words for its region, as the plan gives them (`serviceArea.region`: `{ claim }`s, or one string). */
+export function regionText(area) {
+  const region = area?.region;
+  return (Array.isArray(region) ? region.map((entry) => entry?.claim ?? '') : [typeof region === 'string' ? region : region?.claim ?? '']).join('\n');
+}
+
+/** Whether the text names the place, as a whole word, any case. */
+export function mentions(text, name) {
+  const escaped = String(name).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
+  return Boolean(escaped) && new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, 'iu').test(text);
+}
 
 export function km(a, b) {
   const p = Math.PI / 180;
@@ -200,8 +213,12 @@ export async function nearestAreas({ area, region = '', gbp = '', inventory = nu
     // A name looked up as another (Perth CBD as Perth) is the same place, named once.
     const named = base ? [base] : [];
     const seen = new Set(base ? [norm(wanted.find((entry) => norm(entry.name) === norm(base))?.lookup || base)] : []);
+    // The sentence names the region in the business's words: a place those words name is not named again.
+    const regionWords = regionText(area);
+    const inRegion = rows.filter((row) => row.name !== base && mentions(regionWords, row.name)).map((row) => row.name);
+    if (inRegion.length) notes.push(`Not in "named", as the region's own words name them: ${inRegion.join(', ')}.`);
     for (const row of rows) {
-      if (named.length >= limit || seen.has(row.place)) continue;
+      if (named.length >= limit || seen.has(row.place) || inRegion.includes(row.name)) continue;
       named.push(row.name);
       seen.add(row.place);
     }

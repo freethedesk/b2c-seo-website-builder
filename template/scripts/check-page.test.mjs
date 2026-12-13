@@ -177,3 +177,12 @@ test("a service page's main body has 200 words at least, its headings and questi
   const about = `---\ntitle: About\npath: /about/\nmetaTitle: About\nmetaDescription: About.\nh1: About\nlead: About.\nsections: [what]\n---\n<h2 id="what">What</h2>\n\nText.\n`;
   assert.deepEqual(short(check('/x/src/content/pages/about.md', about)), []);
 });
+
+test('the map sentence names each place once', () => {
+  const areaPlan = { ...plan, serviceArea: { base: 'Homeport', claimed: ['Eastvale', 'Westhaven', 'Farfield'].map((name) => ({ name, source: 'x' })) } };
+  const map = (text) => checkPage({ file: '/x/src/content/services/drains.md', raw: service({ blocks: [{ type: 'map', title: 'Where we work', text }] }), schemas, plan: areaPlan, fileExists: (name) => have.has(name) });
+  assert.deepEqual(map('Based in Homeport, we clear drains from Eastvale to Farfield, including Westhaven.'), []);
+  assert.deepEqual(map('Based in Homeport, we clear drains from Eastvale to Farfield, including Westhaven, Farfield and Eastvale.'), [
+    'blocks: the map sentence names Eastvale, Farfield twice: name each place once, leaving out of "including" any the base or the region\'s words name',
+  ]);
+});

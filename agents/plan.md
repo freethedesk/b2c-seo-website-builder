@@ -88,9 +88,9 @@ name a case they don't cover in your hand-back. Change none of those folders, no
   says it is based in; `region` its own words for its area (`{ claim, source }`); `within` its state or county; and
   `states`, what it says: `suburbs`, `region` (a region only), `projects` (only where it has done jobs), or `nothing`.
   Then run `npm run areas` (its `--help` gives the rules): it ranks them by distance into `capture/areas.json`.
-  `named` is what it chose, the base then the nearest, ten at most; with a region only, 3 to 5 of its `nearby` that
-  lie inside the region. Where it could not rank (no location, or offline), `named` is the base alone or none, and
-  `owner` says so. Nothing is named that the business didn't claim.
+  `named` is what it chose, the base then the nearest, ten at most, less any the region's words name; with a region
+  only, 3 to 5 of its `nearby` that lie inside the region. Where it could not rank (no location, or offline), `named`
+  is the base alone or none, and `owner` says so. Nothing is named that the business didn't claim.
 - **The region** (`region`): the business's country, from the capture: its address, its phone numbers' format, its
   prices' currency, its domain. `au`, `us`, `uk`, `eu` for a member state of the EU, or another country's two
   letters (`nz`). Where these disagree or say nothing (a `.com` with no address), set the likeliest and say so

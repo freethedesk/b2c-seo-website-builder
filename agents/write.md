@@ -101,8 +101,9 @@ Every page reads as the business's own live site. Nothing on it says how it was 
     naming the base, the business's own words for its region, and the brief's `serviceArea.named` with "including":
     "Based in Northbay, we repair cars for drivers right across the metro area, including Eastvale, Westhaven and
     Sampleton." A region only: those words and the named few. Project places only: "has completed projects across
-    <region>, including ...", never that it serves them. No other place lists suburbs: no paragraph, list or line
-    names more than ten (`check:page`), and none copies the sentence.
+    <region>, including ...", never that it serves them. It names each place once: none the base or the region's
+    words name goes in "including" (`check:page`). No other place lists suburbs: no paragraph, list or line names
+    more than ten (`check:page`), and none copies the sentence.
 13. **FAQs** where the plan gives the page a `faqs` block: three to five secondary questions customers ask, answered
     by rules 1 and 5, written as the page's own `faqsTitle` and `faqs` and placed by a bare `- type: faqs` where the
     plan lists the block. Answers are folded: a price, fee, timing, area or warranty in one is on the page too.

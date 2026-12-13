@@ -61,6 +61,10 @@ test("the base comes first, then the nearest claimed suburbs, ten in all; a subu
   const alias = await ranked({ ask: again.ask, cache, area: { base: 'Homeport', within: 'WA', claimed: [{ name: 'Homeport Centre', lookup: 'Homeport', source: 'x' }, { name: 'Northbay', source: 'x' }] } });
   assert.deepEqual(alias.named, ['Homeport', 'Northbay']);
   assert.deepEqual(alias.suburbs.map((row) => [row.name, row.named]), [['Homeport', true], ['Homeport Centre', false], ['Northbay', true]]);
+  // A place the region's own words name ("from Northbay to Farfield") is not named again: the next nearest is.
+  const region = await ranked({ ask: again.ask, cache, keep: 4, area: { ...area, region: [{ claim: 'from Northbay to Farfield', source: 'x' }] } });
+  assert.deepEqual(region.named, ['Homeport', 'Eastvale', 'Westhaven', 'Sampleton']);
+  assert.ok(region.notes.some((note) => note.includes('Northbay, Farfield')));
 });
 
 test("the profile's pin, else its map's centre; --at, the country and the distance", () => {
