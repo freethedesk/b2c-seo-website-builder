@@ -133,6 +133,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   deliberate noindex).
 - The README's opening scene labels its two boxes: "Ranks badly" turns to "Ranks better" over the search, and
   "Converts badly" to "Converts effectively" over the site.
+- The opening scene's rebuilt site and search result now look like what the plugin builds: a service-and-city
+  heading under a kicker, Call and Get a free quote buttons, the Google rating and a reviews row; the result shows
+  its title and description, without review stars Google wouldn't show for a business's own reviews.
 - The plugin's manifest is ready for Anthropic's plugin directory: an icon, its home page, repository, documentation,
   support and privacy policy links, and the fixed hosts it reaches (Google, OpenStreetMap's Overpass and Nominatim,
   the npm registry and Google Fonts) under `network.hosts`. The site you name, the competitors you approve and the
