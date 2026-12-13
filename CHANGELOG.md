@@ -47,6 +47,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Page titles (each page's h1 and its title in search results) use "&" for "and", which leaves room for more of
+  what the page is.
 - Service pages wear the home page's hero, under their breadcrumbs: the larger heading, the accent rule, the buttons,
   the Google rating and the badge where home shows them, and the photo beside the words (a strip above them on a
   phone). The key-facts strip still sits right under it. Other pages keep the plainer hero.

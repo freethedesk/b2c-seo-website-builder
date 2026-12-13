@@ -47,7 +47,8 @@ cpSync(fileURLToPath(new URL('../public/images/hero.png', import.meta.url)), joi
 const page = (title, path, extra = {}) => ({ title, path, metaTitle: `${title} | Harbour Plumbing`, metaDescription: `${title}.`, h1: title, lead: `${title}.`, ...extra });
 write('pages', 'home', page('Plumbers in Harbour Town', '/', { image: '/images/hero.png', imageAlt: 'A van', kicker: 'Plumbers' }));
 write('pages', 'services', page('Services', '/services/'));
-write('services', 'gas', page('Gas fitting', '/services/gas/', { menuLabel: 'Gas fitting', order: 1, summary: 'Gas.', faqs: [{ q: 'Do you test?', a: 'Yes.' }] }));
+// Titles say "&" for "and".
+write('services', 'gas', page('Gas fitting', '/services/gas/', { h1: 'Gas fitting & repairs', metaTitle: 'Gas fitting & repairs | Harbour Plumbing', menuLabel: 'Gas fitting', order: 1, summary: 'Gas.', faqs: [{ q: 'Do you test?', a: 'Yes.' }] }));
 // The day the gas page was written: its date, whatever day the build runs.
 utimesSync(join(root, 'src/content/services/gas.md'), new Date('2026-03-04T02:00:00Z'), new Date('2026-03-04T02:00:00Z'));
 writeFileSync(join(root, 'src/content/business.ts'), "export const business = { timeZone: 'Australia/Perth' };\n");
@@ -98,7 +99,8 @@ test('robots.txt, live: every crawler, and the AI crawlers by name in a group of
 test('share tags: Open Graph and the Twitter card, at the live address, with the page share image', async () => {
   const tags = await contentRoutes(site).generateMetadata({ params: Promise.resolve({ path: ['services', 'gas'] }) });
   assert.equal(tags.openGraph.url, `${REAL}services/gas/`);
-  assert.equal(tags.openGraph.title, 'Gas fitting | Harbour Plumbing');
+  assert.equal(tags.openGraph.title, 'Gas fitting & repairs | Harbour Plumbing');
+  assert.equal(tags.twitter.title, 'Gas fitting & repairs | Harbour Plumbing');
   assert.equal(tags.openGraph.siteName, business.name);
   assert.equal(tags.openGraph.locale, 'en_AU');
   assert.equal(tags.openGraph.type, 'website');
@@ -112,7 +114,12 @@ test('share tags: Open Graph and the Twitter card, at the live address, with the
 });
 
 test('the @id graph: the business and website once, the page, its breadcrumb and service pointing at them', async () => {
-  const nodes = graph(renderToStaticMarkup(await contentRoutes(site).Page({ params: Promise.resolve({ path: ['services', 'gas'] }) })));
+  const html = renderToStaticMarkup(await contentRoutes(site).Page({ params: Promise.resolve({ path: ['services', 'gas'] }) }));
+  const nodes = graph(html);
+  // "&" in a title: escaped in the h1, plain in the markup's JSON.
+  assert.match(html, /<h1[^>]*>Gas fitting &amp; repairs<\/h1>/);
+  assert.equal(nodes.find((n) => n['@type'] === 'Service').name, 'Gas fitting & repairs');
+  assert.equal(nodes.find((n) => n['@type'] === 'WebPage').name, 'Gas fitting & repairs | Harbour Plumbing');
   const byId = new Map(nodes.filter((n) => n['@id']).map((n) => [n['@id'], n]));
   const url = `${REAL}services/gas/`;
   const webPage = nodes.find((n) => n['@type'] === 'WebPage');

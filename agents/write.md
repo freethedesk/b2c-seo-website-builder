@@ -65,7 +65,8 @@ Every page reads as the business's own live site. Nothing on it says how it was 
    their words, with a keyword (the service; the place where natural), and its first sentence answers it; blocks keep
    short labels. Elsewhere, a question people ask is the heading, answered in the first sentence. The `metaTitle`
    and every heading carry one or two search terms, used naturally: no synonym lists, no place name in every
-   heading, no teaser.
+   heading, no teaser. The h1 and the `metaTitle` write "&" for "and", to save room ("Roof restorations & repairs
+   in Perth"); the body and question headings keep "and".
 7. **The place, naturally:** in the h1, the `metaTitle`, and once or twice in the body.
 8. **The hero.** `lead` is the business's own facts: two sentences, about 35 words, on the home page and a
    service page, and one sentence on any other page. On the home page: first what it treats or does, as its main
