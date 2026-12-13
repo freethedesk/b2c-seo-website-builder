@@ -83,13 +83,12 @@ export function HomeHero({
   /** Which part of the photo the phone's strip and the frame keep. Default: a little below the middle. */
   focus?: Focus;
 }) {
-  const small = !!image && isSmall(image);
   const side = cardSide(focus);
   return (
     <>
       {crumbs && <Breadcrumbs items={crumbs} />}
       <section data-area="hero" className={cn('hero-bg bg-surface-muted', visual && 'overflow-hidden')}>
-        {image && !visual && !small && (
+        {image && !visual && (
           <div className="relative lg:hidden">
             <Image
               src={image.src}
@@ -159,40 +158,28 @@ export function HomeHero({
             )}
           </div>
           {(visual || image) && (
-            <div className={cn('min-w-0', visual ? undefined : small ? 'justify-self-center lg:justify-self-end' : 'hidden lg:block')}>
+            <div className={cn('min-w-0', !visual && 'hidden lg:block')}>
               {visual}
               {visual && credential && <CredentialCard credential={credential} className="mt-l" />}
               {image && !visual && (
                 <div className="relative">
                   <div aria-hidden="true" className="absolute -top-m -right-m h-2/5 w-2/5 rounded-lg bg-accent" />
-                  {small ? (
-                    <Image
-                      src={image.src}
-                      alt={image.alt}
-                      width={image.width}
-                      height={image.height}
-                      priority
-                      fetchPriority="high"
-                      sizes={`${image.width}px`}
-                      className="relative h-auto w-auto max-w-full rounded-lg"
-                    />
-                  ) : (
-                    <Image
-                      src={image.src}
-                      alt={image.alt}
-                      width={image.width}
-                      height={image.height}
-                      loading="eager"
-                      fetchPriority="high"
-                      sizes={HOME_HERO_SIZES}
-                      style={focusStyle(focus)}
-                      className={cn('relative w-full rounded-lg object-cover', ASPECT.base[aspect])}
-                    />
-                  )}
+                  {/* Every photo fills the frame, whatever its size: one too small for it is the art rule's to replace. */}
+                  <Image
+                    src={image.src}
+                    alt={image.alt}
+                    width={image.width}
+                    height={image.height}
+                    loading="eager"
+                    fetchPriority="high"
+                    sizes={HOME_HERO_SIZES}
+                    style={focusStyle(focus)}
+                    className={cn('relative w-full rounded-lg object-cover', ASPECT.base[aspect])}
+                  />
                   {credential && (
                     <CredentialCard
                       credential={credential}
-                      className={cn('absolute bottom-0 z-10 translate-y-1/2', side === 'left' ? (small ? 'left-s' : '-left-xl') : small ? 'right-s' : '-right-m')}
+                      className={cn('absolute bottom-0 z-10 translate-y-1/2', side === 'left' ? '-left-xl' : '-right-m')}
                     />
                   )}
                 </div>

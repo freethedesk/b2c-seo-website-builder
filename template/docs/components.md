@@ -187,8 +187,8 @@ The `contact` block shows the address only as such a line or from `business.loca
 `shape` is set; a portrait one is framed (inner hero 1:1, split and person 4:5). On a phone a tall frame becomes a
 strip (16:9 in a hero, 3:2 in a split). Grids and cards default to 4:3, and a person's card to 4:5. These replace
 `object-position` rules in `theme.css`. On the home page and a service page (both wear the home hero) `imageFocus` is the part kept by the phone's 2:1 strip (5:2
-from 640px) and the 4:3 frame (`imageShape`) beside the words from 1024px; default `lower`. A photo under 640px both
-ways is never cut.
+from 640px) and the 4:3 frame (`imageShape`) beside the words from 1024px; default `lower`. The home hero's photo always
+fills its frame, whatever its size. On other pages, a photo under 640px both ways is never cut.
 
 ### Settings
 

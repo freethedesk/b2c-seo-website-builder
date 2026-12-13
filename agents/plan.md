@@ -177,7 +177,8 @@ name a case they don't cover in your hand-back. Change none of those folders, no
   The hero's frame is no reason: keep the photo, and say in `photoWhy` the part to frame it on, or `rotate` where
   `photos.txt` says so. On the home page the frame is a 2:1 strip on a phone (5:2 from 640px wide), a little below
   the middle, then 4:3 beside the words from 1024px. On any other page it is a 16:9 strip, then 4:3 beside the words
-  from 1024px, square for a portrait; a photo wider than 1.9:1 is never cropped. A photo under 640px both ways is
+  from 1024px, square for a portrait; a photo wider than 1.9:1 is never cropped. The home and service pages' hero
+  photo always fills its frame: one too small for it at 1x gets art. Elsewhere, a photo under 640px both ways is
   drawn whole at its own size.
 
   Stock is not a reason, not even for the `real-photos` check, and neither is a photo you would have liked better.

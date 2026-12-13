@@ -50,6 +50,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The home and service pages' hero photo always fills its frame at the same shape, however small the file: a small
+  photo is no longer drawn at its own size.
 - Every band, the hero's included, has one standard padding, top and bottom: 56px on a phone, 58px on a desktop.
   The section after the hero no longer closes up to 24px.
 - Each service page shows one picture in its body besides the hero, by the section whose subject it shows: the
