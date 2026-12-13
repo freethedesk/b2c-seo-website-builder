@@ -142,8 +142,9 @@ test('a video block sets its words beside a video that loads nothing from YouTub
   const band = $('section#watch');
   assert.equal(band.find('h2').text(), 'A customer on her new kitchen');
   assert.equal(band.find('blockquote').text(), '“They left it spotless.”');
-  assert.equal(band.find('button[aria-label="Play the video: Our customer Mia"]').length, 1);
+  assert.equal(band.find('button[aria-label="Play video: Our customer Mia"]').length, 1);
   assert.equal(band.find('iframe').length, 0, 'no frame before a tap');
+  assert.equal(band.find('button svg path[fill="#f00"]').length, 1, "YouTube's own play button");
   assert.ok(band.find('.md\\:order-first').length, 'the video on the left on a desktop');
   assert.equal(band.find('a[href="https://www.youtube.com/watch?v=AbCdEfGh_12"]').text(), 'Watch on YouTube');
   assert.equal(band.find('img[src="https://i.ytimg.com/vi/AbCdEfGh_12/hqdefault.jpg"]').length, 1, "the video's own still, where the block has no photo");

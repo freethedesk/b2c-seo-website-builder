@@ -10,8 +10,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - A `video` block: a YouTube video beside its words (a heading, a lead in the business's own words, a quote from the
-  video where there is one, a button), the video left or right on a desktop, the words first on a phone. It loads
-  from YouTube only when tapped. Plans use it for every video, not a custom component.
+  video where there is one, a button), the video left or right on a desktop, the words first on a phone. It loads from
+  YouTube only when tapped, behind YouTube's own play button. Plans use it for every video, not a custom component.
 - Service pages open with a trust strip: under the hero, three of the business's own selling points for that service
   (how soon, the quote, a warranty, say), each an icon, a bold title and one line. It is a new library block,
   `key-facts`, which the plan gives each service page where the business states three.
