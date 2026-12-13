@@ -50,6 +50,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The writers' rule on facts about the business is now "try not to invent" rather than "only what it says, or stay
+  out", and the same wording replaces "hold to inventing no claims" where a region has no rules reference yet.
 - Service pages are drawn in a fixed order: the hero, the key facts, the headline section, the reviews, the video,
   the other pictured sections, then the rest beside the call panel. The headline section sells the job: a price and
   what it covers, or what's included as a list and how the price works, beside the strongest picture, which may be a

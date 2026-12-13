@@ -375,7 +375,7 @@ export function problems(run) {
     out.push({ title: `A fix the content could not take, on ${finding.page ?? 'a page'}`, why: clean(finding.fix).replace(/^none:\s*/i, ''), pages: finding.page ? [finding.page] : [], what: 'Ask me to make it by hand, or leave it.' });
   }
   if (run.regions && run.plan.region && !run.regions.has(run.plan.region)) {
-    out.push({ title: `No rules reference for "${run.plan.region}" yet`, why: 'The site was held to inventing no claims, but not checked against that country\'s advertising rules.', what: 'The optional legal check reads them, if you want it.' });
+    out.push({ title: `No rules reference for "${run.plan.region}" yet`, why: 'The site tried not to invent claims, but not checked against that country\'s advertising rules.', what: 'The optional legal check reads them, if you want it.' });
   }
   for (const entry of agentProblems(run.problemsText)) {
     out.push({ title: `${entry.step ? `${entry.step}: ` : ''}a problem with the plugin's own instructions or tools`, why: entry.text, what: 'Nothing on the site. Worth passing on to the plugin\'s makers.' });

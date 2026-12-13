@@ -512,6 +512,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   }
   const preview = counts.preview ? ` A preview: ${counts.pages - counts.stubs} built, ${counts.stubs ? `${counts.stubs} left as stubs` : 'no stubs (the preview is the whole site)'}.` : '';
   const after = counts.carried ? ` Carried from the preview: ${counts.carried} (${counts.revised} to revise); ${counts.pages - counts.carried} new; ${counts.pages - counts.carried + counts.revised} to write.` : '';
-  const reference = counts.reference === false ? ` No reference for region "${plan.region}" yet (references/legal/${plan.region}/): the agents hold to inventing no claims, and the finish says so.` : '';
+  const reference = counts.reference === false ? ` No reference for region "${plan.region}" yet (references/legal/${plan.region}/): the agents try not to invent claims, and the finish says so.` : '';
   console.log(`check-plan: ok. ${counts.pages} pages (${counts.kept} at their own address, ${counts.new} at a new one), ${counts.merged} merged into another page, ${counts.redirected} redirects.${preview}${after}${reference}`);
 }

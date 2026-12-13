@@ -26,7 +26,7 @@ Carry the original site's content and functions over to a better site; don't aud
 | Google reviews, where the run collected them | `reviews.json` |
 | What the photos and reviews steps found | the `.handoff/` files you are handed |
 | The checks | `npm run -s checks` lists them; `npm run -s checks -- <id>` gives one in full |
-| What the business may say, by its country's rules | `references/legal/<region>.md`, the index for the region you decide (below), then the sections that apply, in `references/legal/<region>/`. None for the region: hold to inventing no claims |
+| What the business may say, by its country's rules | `references/legal/<region>.md`, the index for the region you decide (below), then the sections that apply, in `references/legal/<region>/`. None for the region: try not to invent claims |
 | The style rules | `references/style.md` |
 | The page kinds, blocks and add-ons | `npm run -s docs -- components "components: Rules" "The content contract" "A shop's cart" "A shop's add-ons"` |
 | A finished example | `example/` (`example/README.md` says which file is which) |

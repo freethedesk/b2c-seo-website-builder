@@ -19,7 +19,7 @@ credential, statistic or guarantee may appear unless the business already states
 | What the business says elsewhere | `capture/` (`index.json` maps address to file; `shared.txt` holds what most pages share) |
 | The plan's jobs, drops and risks | `plan.json` |
 | What the site does | `capture/inventory.json` |
-| What the business may say, by its country's rules | each section the plan's `legal` names, in `references/legal/<region>/` (`region` from the plan). None for the region: hold to inventing no claims |
+| What the business may say, by its country's rules | each section the plan's `legal` names, in `references/legal/<region>/` (`region` from the plan). None for the region: try not to invent claims |
 | What the writers left out, softened or kept on a reading, and the claims the rules touch | the `.handoff/` files you are handed. Check each against the capture |
 | Write | `claims.json` (the ledger) and `fact-check.json` (the findings, each fix as edits to `src/content/`), in the project folder |
 

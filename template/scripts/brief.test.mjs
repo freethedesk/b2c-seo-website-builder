@@ -106,7 +106,7 @@ test("a named source is read as a page, and a region with no reference says to i
   assert.match(brief, /== answers \(for \/gas\/\) ==\n\nQ: Do you do gas\?/);
   assert.match(brief, /== \/gas\/ \(`order`: 2\) ==/);
   assert.match(brief, /\/old-gas\/ -> \/gas\/#prices/);
-  assert.match(brief, /No reference for region "nz" yet: hold to inventing no claims\./);
+  assert.match(brief, /No reference for region "nz" yet: try not to invent claims\./);
   assert.throws(() => writerBrief({ project: root, batch: 3 }), /plan\.json has 2 writer batches: ask for 1 to 2/);
 });
 

@@ -17,7 +17,7 @@ settings: the writers place the blocks by them.
 | How a component is built | `npm run -s docs -- components "components: Rules" "The pieces" "A custom component"`, and `docs/token-contract.md` |
 | The shared facts | `src/content/business.ts`, `src/content/data.ts` |
 | What each component shows | the `from` pages of the pages that place it, in `capture/pages/` (`capture/index.json` maps address to file); a table in `capture/html/` |
-| What the business may say, by its country's rules | each section the plan's `legal` names, in `references/legal/<region>/` (`region` from the plan). None for the region: hold to inventing no claims |
+| What the business may say, by its country's rules | each section the plan's `legal` names, in `references/legal/<region>/` (`region` from the plan). None for the region: try not to invent claims |
 
 Open the table's files together, as several Read calls in one reply. Make edits that don't depend on each other in
 one reply, and run a check in the same reply as the edit it checks.

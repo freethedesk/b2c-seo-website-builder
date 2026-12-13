@@ -142,7 +142,7 @@ export function writerBrief({ project, batch, references = referencesOf(project)
 
   const legal = join(references, 'legal');
   const regionIndex = plan.region ? readIf(join(legal, `${plan.region}.md`)) : null;
-  if (!regionIndex) add(`==== The region's rules ====\n\nNo reference for region "${plan.region ?? ''}" yet: hold to inventing no claims.`);
+  if (!regionIndex) add(`==== The region's rules ====\n\nNo reference for region "${plan.region ?? ''}" yet: try not to invent claims.`);
   else if (!existsSync(join(legal, plan.region))) add(`==== The region's rules ====\n\n${regionIndex}`); // An older project's one file.
   else {
     const opening = regionIndex.split(/\n## /)[0];

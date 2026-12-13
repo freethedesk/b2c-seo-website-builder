@@ -19,7 +19,7 @@ checks. The brief holds:
 - the checks your pages follow, a line each;
 - each page's `from` pages as captured, and their lines of `photos.txt`;
 - the business's facts, menu and settings (`business.ts`, `data.ts`);
-- the region's rules that apply to the business. None for the region: hold to inventing no claims;
+- the region's rules that apply to the business. None for the region: try not to invent claims;
 - the page format, the content contract: a key it does not list fails the build.
 
 Open another file only for what the brief doesn't settle:
@@ -40,10 +40,10 @@ Every page reads as the business's own live site. Nothing on it says how it was 
 
 ## Rules
 
-1. **About the business, only what it says.** Its prices, years, staff, licences, memberships, awards, equipment,
+1. **About the business, try not to invent.** Its prices, years, staff, licences, memberships, awards, equipment,
    response times, what's included, guarantees, areas served, which services it offers, results and stories come
-   from the capture, or stay out: the plan's `purpose` is direction, not a source. A statistic or comparison the
-   source states stays as written.
+   from the capture where it has them; try not to invent them. The plan's `purpose` is direction, not a source. A
+   statistic or comparison the source states stays as written.
 2. **Keep every fact; the words are yours.** Every fact on each `from` page is on your page. A fact is anything a
    customer could check or hold the business to: what it does and where, prices, years, who does the work, family
    owned, credentials, guarantees, what's included, how the work goes. The rest of the original's text is yours to
@@ -100,8 +100,8 @@ Every page reads as the business's own live site. Nothing on it says how it was 
     order. A `key-facts` block goes `after: hero`: three of the business's own selling points for this service. A
     `custom` block is placed as the plan's
     `custom` entry for your page names it (`name`, `id`, `title`, `settings`); don't write its content. A
-    `people` block comes from the capture only: each name, role and `line` the business's own, never an invented role
-    or bio. On the home page the `badges` block shows a photo of the page's `photos` (`image`, `imageAlt`), and an
+    `people` block comes from the capture only: each name, role and `line` the business's own; try not to invent a
+    role or bio. On the home page the `badges` block shows a photo of the page's `photos` (`image`, `imageAlt`), and an
     about `split` is one short paragraph about the business, from the capture's facts, beside its real photo.
 12. **Where it works,** on the home page: the `map` (or `area`) block's `text` is one sentence in the site's voice,
     naming the base, the business's own words for its region, and the brief's `serviceArea.named` with "including":
@@ -127,7 +127,7 @@ Every page reads as the business's own live site. Nothing on it says how it was 
     beside the call panel. A pictured section after one without a picture fails the build.
 16. **A service's `order`** is the one your brief gives it.
 17. **Follow the page's checks** (`checks` in the plan). Where one needs a fact about the business the capture lacks,
-    do not invent it: the check is one you could not meet.
+    try not to invent it: the check is one you could not meet.
 18. **A legal page** (privacy, terms, returns, shipping) keeps its own words, whole and in its order: fix typos
     only. Anything in it that reads as a template's leftover or disagrees with another page goes to the fact check.
     A privacy page the plan marks `"written"` has no original: write a short, plain one from the shared files' facts
