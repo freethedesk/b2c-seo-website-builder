@@ -144,7 +144,7 @@ export function Hero({
   badge?: ReactNode;
 }) {
   return (
-    <section className="hero-bg bg-surface-muted pt-section-half pb-section-tall">
+    <section className="hero-bg bg-surface-muted pt-section-half pb-section-tall lg:pb-section-half">
       <div className="site-shell grid items-center gap-2xl lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
         <div className="order-2 lg:order-1">
           <div className="mb-m">
@@ -167,7 +167,7 @@ export function Hero({
             priority
             fetchPriority="high"
             sizes="(min-width: 1024px) 50vw, 100vw"
-            className="relative aspect-[4/3] w-full rounded-lg object-cover shadow-l"
+            className="relative aspect-[4/3] w-full rounded-lg object-cover"
           />
           {badge && (
             <div className="absolute bottom-m left-m rounded-md bg-surface-page px-m py-s text-body-sm text-text-muted shadow-m lg:-left-m">

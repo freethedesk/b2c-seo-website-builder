@@ -47,6 +47,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Heroes are evenly spaced and flat: on a desktop the home hero leaves as much room under its words as above them
+  (about 58px each, was 140px under), an inner page's hero counts its accent border in the room below, and no hero
+  picture, photo or art, has a drop shadow. Phones are unchanged.
 - Service pages put the business's facts first and pad nothing: every sentence is its own fact or a plain answer a
   buyer needs. The writer's floor is roughly 200 words, down from about 400, and general text about the trade is no
   longer invited as filler. Where the buyer has a real choice (two methods), a table compares them, and the cost has
