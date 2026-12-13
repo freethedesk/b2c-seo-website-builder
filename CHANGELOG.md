@@ -126,6 +126,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Documentation
 
+- The README's live example now says what Kentia Pools is: an anonymised version of a real business's website, with
+  the after built by the plugin directly from that site and its reviews anonymised too, not a made-up business.
 - The README's PageSpeed section says 98–100 for mobile performance again, measured on 26 pages from 13 plugin-built
   sites after the image fixes (desktop, accessibility and best practices 100 on all; SEO's only failure the previews'
   deliberate noindex).

@@ -61,8 +61,8 @@ Use it on sites you own or have the owner's permission to rebuild.
 
 ## Want to click through a live website redesign?
 
-Both sites are live: open the before and the after below and click around. Kentia Pools is a made-up business, shown as
-a demonstration, and its reviews are samples.
+Both sites are live: open the before and the after below and click around. Kentia Pools is an anonymised version of a
+real business's website. The after was built by the plugin directly from that site, and its reviews are anonymised too.
 
 [![Kentia Pools before and after, on a desktop and a phone](docs/examples/kentia-pools.webp)](https://previews.freethedesk.com.au/kentia-pools/)
 
