@@ -115,8 +115,10 @@ Every page reads as the business's own live site. Nothing on it says how it was 
     (`imageShape` and `imageFocus` in the hero), as the plan's `photoWhy` says. Write each alt from `photos.txt`'s words, where you
     place the photo, and leave the page key `alts` out. Open a file only where the list does not say enough to write
     its alt. An illustration the plan names (`art/<name>.svg`, drawn beside you) is placed the same way, as
-    `/images/art/<name>.svg`, its alt "Illustration: " and its `art` entry's subject. A service page shows its first
-    `photos` picture in its body, under the section whose subject it shows (`check:page`).
+    `/images/art/<name>.svg`, its alt "Illustration: " and its `art` entry's subject. A service page shows its
+    `photos` (one to three) in its body, each with the section whose subject it shows (`section`). The pictured
+    sections come first, after the opening words; each is drawn beside its picture, and the sections without one follow
+    beside the call panel. A pictured section after one without a picture fails the build.
 16. **A service's `order`** is the one your brief gives it.
 17. **Follow the page's checks** (`checks` in the plan). Where one needs a fact about the business the capture lacks,
     do not invent it: the check is one you could not meet.

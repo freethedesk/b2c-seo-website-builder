@@ -28,6 +28,7 @@ import {
   PhotoGrid,
   PickerTiles,
   ServiceArea,
+  ProseSplit,
   ServiceCards,
   SocialLinks,
   SplitText,
@@ -736,8 +737,44 @@ function PageView({ site, entry, custom }: { site: Site; entry: ContentEntry; cu
       first = false;
       run = [];
     };
+    // A service page opens with its pictured sections (after its opening words, in a reading column), each beside its
+    // picture across the page, sides alternating; its words-only sections follow in a column beside the call panel.
+    let top = entry.kind === 'service' && !gallery && d.photos.length > 0;
+    let sides = 0;
     for (const part of parts) {
-      run.push(part);
+      const mine = top && part.id ? d.photos.filter((ph) => ph.section === part.id) : [];
+      if (top && !part.id) {
+        out.push(
+          <Section key="intro" band={next()}>
+            <div className="max-w-measure-wide">
+              <Prose html={helpers.prose(part.html)} />
+            </div>
+          </Section>,
+        );
+      } else if (mine.length) {
+        flush();
+        const [shown, ...more] = mine;
+        const blocks = d.blocks.filter((b) => b.after === part.id && inBody(b));
+        out.push(
+          <Section key={`split-${part.id}`} band={next()}>
+            <ProseSplit html={helpers.prose(part.html)} picture={helpers.smallPic(shown.file, shown.alt)} focus={shown.focus} side={sides++ % 2 ? 'left' : 'right'}>
+              {more.length > 0 && (
+                <div className="mt-l">
+                  <PhotoGrid photos={more.map((ph) => helpers.tile(ph.file, ph.alt, { focus: ph.focus }))} narrow />
+                </div>
+              )}
+              {blocks.map((b, j) => (
+                <div key={j} className="mt-l">
+                  <InlineBlock site={site} entry={entry} block={b} custom={custom} />
+                </div>
+              ))}
+            </ProseSplit>
+          </Section>,
+        );
+      } else {
+        top = false;
+        run.push(part);
+      }
       const after = part.id ? breaks(part.id) : [];
       if (after.length) {
         flush();

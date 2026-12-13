@@ -135,9 +135,11 @@ which adds both, or spreads `{...outside(href)}`; one written as HTML writes the
 `services.kicker` unless it sets its own), then Call and the main button (`buttons: false` drops them; a button to the
 page it is on is left off); on home, the site's badges ("Badges", below). On home a long h1 is set smaller, so it
 stays at three or four lines beside the photo: from 41 characters at 60/72 of `--site-hero-size`, from 50 at 52/72
-(`src/lib/hero-title.ts`). The body: beside the call panel on a service
-page, and on a fixed page unless `panel: false`; each of its `photos` in a grid under its h2 (an h2 with the id
-`photos` gathers them all). The page's `faqs`: under "Common questions" unless `faqsTitle` says otherwise. The closing
+(`src/lib/hero-title.ts`). The body: on a service page, its opening words in a reading column, then each section with
+a picture (one to three in all) across the page beside it, in a 4:3 frame, sides alternating, then the sections
+without one beside the call panel; a section with a picture after one without fails the build. On a fixed page, beside
+the call panel unless `panel: false`, each of its `photos` in a grid under its h2. An h2 with the id `photos` gathers
+them all, on any page. The page's `faqs`: under "Common questions" unless `faqsTitle` says otherwise. The closing
 band (id `enquiry`, unless `data.ts` sets another): on a service page "Ask us about" its `menuLabel`, the first letter
 lowered; on a fixed page `data.ts`'s `enquiry.title`. A `contact` block's id is `enquiry` too unless it sets one, so
 its page sets `enquiry: false`. A card in a `cards` block shows its page's title, `summary` (a fixed page with none:

@@ -50,6 +50,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- A service page opens its body with its pictured sections, each across the page beside its picture, sides
+  alternating, then its other sections beside the call panel. It shows one to three pictures; the plan names up to
+  three, and the build fails a pictured section placed after one without a picture.
 - The home and service pages' hero photo always fills its frame at the same shape, however small the file: a small
   photo is no longer drawn at its own size.
 - Every band, the hero's included, has one standard padding, top and bottom: 56px on a phone, 58px on a desktop.

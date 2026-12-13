@@ -546,6 +546,30 @@ export function SplitText({
 }
 
 /**
+ * A service page's section beside its picture: the section's words (its h2 among them) on one side, the picture
+ * filling a 4:3 frame on the other, `side` its side on a desktop. On a phone the words come first.
+ */
+export function ProseSplit({ html, picture, focus, side = 'right', children }: { html: string; picture: Picture; focus?: Focus; side?: 'left' | 'right'; children?: ReactNode }) {
+  return (
+    <div className="grid items-center gap-xl md:grid-cols-2 md:gap-2xl">
+      <div className="max-w-measure-wide">
+        <Prose html={html} />
+        {children}
+      </div>
+      <Image
+        src={picture.src}
+        alt={picture.alt}
+        width={picture.width}
+        height={picture.height}
+        sizes="(min-width: 768px) 45vw, 100vw"
+        style={focusStyle(focus)}
+        className={cn('aspect-4/3 w-full rounded-lg object-cover shadow-m', side === 'left' && 'md:order-first')}
+      />
+    </div>
+  );
+}
+
+/**
  * A video beside its words: the heading, a lead, a quote from the video where there is one, a button. The video plays
  * only when tapped; `side` puts it left or right on a desktop. On a phone the words come first, then the video.
  */

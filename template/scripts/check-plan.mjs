@@ -10,6 +10,9 @@ import { fileURLToPath } from 'node:url';
 import { capturedLinks, linkKey } from './capture/links.mjs';
 import { namedSources, sourceName } from './capture/sources.mjs';
 
+/** The pictures a service page's body shows at most (src/lib/site-content.ts SERVICE_PICTURES). */
+const SERVICE_PICTURES = 3;
+
 export const BLOCKS = ['split', 'video', 'picker', 'cards', 'reviews', 'key-facts', 'steps', 'photos', 'area', 'faqs', 'contact', 'map', 'cart', 'wishlist', 'account', 'people', 'badges', 'service-area', 'articles', 'custom'];
 const KINDS = ['home', 'page', 'service', 'article'];
 /** The blocks an article may plan: its questions only. Its layout draws the rest. */
@@ -74,7 +77,8 @@ Checks plan.json against the capture, photos.txt, the references and plan-previe
   Art       an "art" entry not { "file": "art/<name>.svg", "subject" }, or not the page's "photo" or among its
             "photos"; an art/ name there with no entry; one file on two pages; art on a stub; a page opening on art
             with no "photoWhy"; more than ${ART_MOST} in the plan, besides each service page's one body picture.
-  Body      a service page (not a stub) with no picture in "photos" for its body: a photo of its subject, else art.
+  Body      a service page (not a stub) with no picture in "photos" for its body (a photo of its subject, else art),
+            or more than three.
   Privacy   no page marked "privacy", or two; not "kept" or "written"; not of kind page; in a preview, not a stub;
             "kept" with no "from"; a saved address with "privacy" in its path that is not the "from" of a "kept" page.
   Action    on a page not of kind page or a stub; not { "label", "href" }; an href that is not a page of the plan
@@ -339,11 +343,14 @@ export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => t
     }
     for (const file of shown) if (!art.some((entry) => entry?.file === file)) problems.push(`${label}: ${file} has no "art" entry with its subject`);
     if (isArt(page.photo) && !String(page.photoWhy ?? '').trim()) problems.push(`${label}: opens on art, so "photoWhy" says why no photo of photos.txt fits`);
-    // A service page shows one picture in its body, of its section's subject: a photo, else art.
+    // A service page shows one to three pictures in its body, each of its section's subject: a photo, else art.
     if (page.kind === 'service' && !page.stub && !(Array.isArray(page.photos) && page.photos.length)) {
       problems.push(`${label}: a service page shows one picture in its body besides the hero: name it in "photos", or art (art/<name>.svg) where no photo shows its subject`);
     }
-    if (page.kind === 'service') for (const file of (Array.isArray(page.photos) ? page.photos : []).filter(isArt).slice(0, 1)) bodyArt.add(file);
+    if (page.kind === 'service' && Array.isArray(page.photos) && page.photos.length > SERVICE_PICTURES) {
+      problems.push(`${label}: a service page shows ${SERVICE_PICTURES} pictures in its body at most, beside its most important sections; "photos" names ${page.photos.length}`);
+    }
+    if (page.kind === 'service') for (const file of (Array.isArray(page.photos) ? page.photos : []).filter(isArt).slice(0, SERVICE_PICTURES)) bodyArt.add(file);
   }
   // A service page's body picture is art only where no photo fits; it does not count against the cap.
   const capped = [...drawn.keys()].filter((file) => !bodyArt.has(file));

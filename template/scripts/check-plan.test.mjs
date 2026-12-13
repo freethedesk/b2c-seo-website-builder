@@ -436,7 +436,7 @@ test('an article needs the page that lists them, plans no block but faqs, and on
   assert.match(problems((plan) => listed(plan) || plan.pages[1].blocks.push('articles')).join('\n'), /"articles" block goes on a page of kind page[\s\S]*one page lists the articles/);
 });
 
-test("a service page shows one picture in its body: a photo of its subject, else art, which the cap does not count", () => {
+test("a service page shows one to three pictures in its body: a photo of its subject, else art, which the cap does not count", () => {
   const ids = new Set(['first-phone-screen', 'page-per-service']);
   const none = good();
   delete none.pages[2].photos;
@@ -446,5 +446,8 @@ test("a service page shows one picture in its body: a photo of its subject, else
   art.pages[2].art = [{ file: 'art/gas-flue.svg', subject: 'a gas flue on an outside wall' }];
   art.pages[3].photos = Array.from({ length: 8 }, (_, n) => `art/office-${n}.svg`);
   art.pages[3].art = art.pages[3].photos.map((file) => ({ file, subject: 'the office' }));
-  assert.deepEqual(checkPlan({ plan: art, map, inventory, checkIds: ids, fileExists: (file) => !file.startsWith('capture/images/art/') }).problems, []);
+  assert.deepEqual(checkPlan({ plan: art, map, inventory, checkIds: ids, fileExists: (file) => !file.startsWith('capture/images/art/') }).problems, []);  const four = good();
+  four.pages[2].photos = ['art/a.svg', 'art/b.svg', 'art/c.svg', 'art/d.svg'];
+  four.pages[2].art = four.pages[2].photos.map((file) => ({ file, subject: 'a gas flue' }));
+  assert.match(checkPlan({ plan: four, map, inventory, checkIds: ids }).problems.join('\n'), /page \/gas-fitting\/: a service page shows 3 pictures in its body at most/);
 });

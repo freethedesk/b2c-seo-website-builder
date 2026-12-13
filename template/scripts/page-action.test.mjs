@@ -150,3 +150,24 @@ test('a video block sets its words beside a video that loads nothing from YouTub
   assert.throws(() => site({ '/kitchens/': { blocks: [video] } }, { loads: { frames: ['https://www.youtube-nocookie.com'] } }).entries(), /add it to data\.ts loads\.images, or give the block an image/);
   assert.throws(() => site({ '/kitchens/': { blocks: [video] } }).entries(), /a video block plays from https:\/\/www\.youtube-nocookie\.com: add it to data\.ts loads\.frames/);
 });
+
+test('a service page opens with its pictured sections across the page, then the rest beside the call panel', async () => {
+  const made = site({}, { services: { kicker: 'Treatments' } });
+  mkdirSync(join(root, 'src/content/services'), { recursive: true });
+  const page = (photos) =>
+    writeFileSync(
+      join(root, 'src/content/services/facials.md'),
+      `---\ntitle: Facials\nmenuLabel: facials\norder: 1\nsummary: Facials.\npath: /facials/\nmetaTitle: Facials\nmetaDescription: Facials.\nh1: Facials\nlead: Facials.\nsections: [what, how, cost]\nphotos:\n${photos.map((s) => `  - file: /images/hero.png\n    alt: A facial\n    section: ${s}\n`).join('')}---\nOpening words.\n\n<h2 id="what">What</h2>\n\nWords.\n\n<h2 id="how">How</h2>\n\nWords.\n\n<h2 id="cost">Cost</h2>\n\nWords.\n`,
+    );
+  page(['what', 'how']);
+  const $ = load(renderToStaticMarkup(await contentRoutes(made).Page({ params: Promise.resolve({ path: ['facials'] }) })));
+  const splits = $('section').filter((_, s) => $(s).find('h2').length === 1 && $(s).find('img[alt="A facial"]').length === 1);
+  assert.deepEqual(splits.map((_, s) => $(s).find('h2').attr('id')).get(), ['what', 'how']);
+  assert.equal(splits.eq(1).find('.md\\:order-first').length, 1, 'the second picture on the left');
+  const panelled = $('aside').closest('section');
+  assert.deepEqual(panelled.find('h2[id]').map((_, h) => $(h).attr('id')).get(), ['cost'], 'the words-only section beside the panel');
+  const late = site({}, { services: { kicker: 'Treatments' } });
+  mkdirSync(join(root, 'src/content/services'), { recursive: true });
+  page(['what', 'cost']);
+  assert.throws(() => late.entries(), /section 'cost' has a picture but follows a section without one/);
+});

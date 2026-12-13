@@ -193,10 +193,11 @@ name a case they don't cover in your hand-back. Change none of those folders, no
   in a few words. The only test is fit: a photo that fits stays, stock included, and the business's own is never
   swapped for art. A page opening on art says in `photoWhy` why nothing fits. Eight at most, on the pages a customer
   sees first (a service's opening picture is its card's on the home page too), besides each service page's body
-  picture.
-- **A service page's body picture.** Besides its hero, each service page shows one picture in its body, beside or
-  between the sections, of the subject of the section it sits by: name it first in its `photos`. Where the business
-  has no photo of that subject, it is art (`check:plan`).
+  pictures.
+- **A service page's body pictures.** Besides its hero, each service page shows one to three pictures in its body,
+  each beside a section and of that section's subject, for its most important sections (what is included, how it
+  works, a comparison), which the writer puts first: name them in its `photos`. Where the business has no photo of
+  that subject, it is art (`check:plan`).
 - **Every other photo a page shows** (`photos`: a split's, a badges block's, a person's, a section's). The writers show these and no
   others. On a service page each shows what its section or the page is about, or it is art. Each is sharp at the
   size it is shown, judged against its box as above (`small` only as a tile), never one marked `no` or another page's `photo`. The original page's own images come first. A person's photo is their own: one with none has none. A

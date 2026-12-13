@@ -56,6 +56,9 @@ const at = { id: z.string().optional(), band: band.optional(), after: z.string()
 
 export const PERSON_LINE = 120;
 
+/** The pictures a service page's body shows at most, each beside its section. */
+export const SERVICE_PICTURES = 3;
+
 /** The icons a key fact may take (components/site/icons.tsx). */
 export const FACT_ICONS = ['check', 'clock', 'calendar', 'pin', 'phone', 'quote', 'award', 'shield', 'badge', 'wrench', 'hammer', 'car', 'truck', 'home', 'users', 'percent', 'file', 'star', 'droplet', 'leaf'] as const;
 /** A key fact is a short title and one line. */
@@ -589,6 +592,16 @@ export function defineSite({ business, settings, related }: { business: Business
         if (order.join() !== d.sections.join()) throw new Error(`${from}: body ids ${order.join(', ')}, frontmatter sections ${d.sections.join(', ')}`);
       }
       for (const ph of d.photos) if (!h2.has(ph.section)) throw new Error(`${from}: photo ${ph.file} names no section '${ph.section}'`);
+      // A service page's pictured sections open its body (after its opening words), beside their pictures; its words-only
+      // ones follow, by the panel.
+      if (e.kind === 'service' && !h2.has('photos')) {
+        const parts = splitH2(e.html).filter((p) => p.id);
+        const pictured = parts.map((p) => Boolean(p.id) && d.photos.some((ph) => ph.section === p.id));
+        const late = parts.findIndex((_, i) => pictured[i] && pictured.slice(0, i).includes(false));
+        if (late >= 0) throw new Error(`${from}: section '${parts[late].id}' has a picture but follows a section without one: a service page's pictured sections come first`);
+        const shown = new Set(d.photos.map((ph) => ph.file)).size;
+        if (shown > SERVICE_PICTURES) throw new Error(`${from}: ${shown} pictures in the body, ${SERVICE_PICTURES} at most`);
+      }
       if (d.image) used.push([from, d.image, d.imageAlt]);
       for (const ph of d.photos) used.push([from, ph.file, ph.alt]);
       for (const b of d.blocks) {
