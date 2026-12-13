@@ -7,6 +7,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+Feature release: service pages rebuilt to sell the job (a trust strip, a headline section with the price or what's
+included, question headings, a fixed order, pictured sections first), a fixed home order, a video block, blog posts
+kept as articles, share cards and one linked markup graph on every page, illustrations where no photo fits, and
+shorter agent instructions with the shared rules written once.
+
+### After updating, check these
+
+- **Node.js 22.13 or later is needed.** Run `node --version`; update Node if it is older.
+- **Sites built from now on look different.** Service pages open with a key-facts strip and a headline section, in a
+  fixed order; pictured sections alternate sides, the first on the left; the home page follows one order; a YouTube
+  video sits beside its words. Nothing to do.
+- **A site already built keeps its old look.** Building the rest of a preview brings the new one by itself. For a
+  finished site, run the plugin's `scripts/new-project.mjs --update <folder>`, then build it again.
+- **The checks are stricter.** `npm run check:page` fails a service page's main body under 200 words, a headline
+  section with neither a price nor a list, words before the first heading, and a place named twice in one sentence;
+  `npm run check:plan` fails a service page that plans no body picture. Fix what they name before building.
+- **Writers try not to invent, rather than refusing anything the site doesn't say.** Read a built page's facts
+  before it goes live, as before.
+- **The map sentence now names ten suburbs** where the business states fewer: its own, then the nearest others.
+- **A live site's enquiry form can use Cloudflare Turnstile.** Optional: see "Enquiry forms" in the docs (`npm run -s docs -- "Enquiry forms"`).
+- **On a phone, one floating button replaces the call-and-quote bar.** Nothing to do.
+
 ### Added
 
 - A `video` block: a YouTube video beside its words (a heading, a lead in the business's own words, a quote from the
@@ -50,6 +72,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- On a phone, the call-and-book bar along the bottom of the screen is gone. One button floats in the bottom-right
+  corner instead: the site's main action as the header has it ("Get a free quote", "Book online"), or the page's own
+  action. It hides while the hero, the enquiry form or the contact block is on screen, and leaves room under the
+  footer. Call stays in the header. `barLabel`, the bar's short label, is no longer a setting: remove it from
+  `business.ts` and any page's `action`.
 - Shorter agent instructions: rules a check already enforces, or another file already says, are cut. The plan
   usually keeps a page's original opening photo but may pick one that fits better, and drops one with no subject (a
   plain texture or background). The home hero's badge is only a licence, registration, trade membership or award,

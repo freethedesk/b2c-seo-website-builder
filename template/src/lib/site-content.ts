@@ -25,8 +25,6 @@ const link = z.object({ label: z.string(), href: z.string() }).strict();
 const livePath = z.string().regex(/^\/[A-Za-z0-9_./-]*$/, 'a live path');
 const anchored = z.string().regex(/^\/[A-Za-z0-9_./-]*(#[A-Za-z0-9_-]+)?$/, 'a live path, maybe with an id');
 const band = z.enum(['page', 'muted']);
-/** Half a phone's width holds about this many characters of a button's words, with no icon. */
-const BAR_LABEL = 16;
 /** A photo under the body section (h2 id) it illustrates; `focus`, the part its tile keeps. */
 /** `caption`: a line under the photo. Two captioned photos in one section are a pair (a before and an after). */
 const sectionPhoto = z.object({ file: z.string(), alt: z.string(), section: z.string(), focus: focusSchema.optional(), caption: z.string().optional() }).strict();
@@ -313,10 +311,8 @@ const pageAction = z
   .object({
     label: z.string().min(1),
     href: z.union([anchored, z.string().regex(/^https?:\/\/\S+$/, 'a page of the site or a web address')]),
-    barLabel: z.string().min(1).optional(),
   })
-  .strict()
-  .refine((a) => (a.barLabel ?? a.label).length <= BAR_LABEL, `the phone's bottom bar fits ${BAR_LABEL} characters: give a shorter barLabel`);
+  .strict();
 
 export const pageSchema = z
   .object({
@@ -325,7 +321,7 @@ export const pageSchema = z
     summary: z.string().optional(),
     /** Call and the booking link under the h1. Default true. */
     buttons: z.boolean().default(true),
-    /** The page's own main button, first in its hero, call panel, enquiry band and the phone's bottom bar. */
+    /** The page's own main button, first in its hero, call panel and enquiry band, and the phone's floating button. */
     action: pageAction.optional(),
     /** Home: the Google rating under the buttons, linking the reviews (only where lib/reviews.ts shows a rating). */
     rating: z.boolean().default(false),

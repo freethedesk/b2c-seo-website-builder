@@ -41,38 +41,67 @@ async function buttons(made, path) {
   const $ = load(renderToStaticMarkup(page));
   const kind = (el) => Object.entries(BUTTON).find(([, classes]) => classes === $(el).attr('class'))?.[0] ?? 'not a button';
   const row = (selector) => $(selector).find('a').filter((_, el) => kind(el) !== 'not a button').map((_, el) => `${$(el).text().replace(/\s+/g, ' ').trim()} ${kind(el)}${/^https?:/.test($(el).attr('href')) && $(el).attr('target') === '_blank' ? ' (new tab)' : ''}`).get();
-  return { hero: row('[data-area="hero"]'), panel: row('aside'), enquiry: row('[data-area="enquiry"]'), bar: row('[data-area="bar"]'), store: $(`a[href="${STORE}"]`).length };
+  return { hero: row('[data-area="hero"]'), panel: row('aside'), enquiry: row('[data-area="enquiry"]'), floating: floating($), store: $(`a[href="${STORE}"]`).length };
 }
 
-test("a page's own action leads every button row on it, and takes booking's place in the phone's bar", async () => {
+/** The phone's floating buttons: each one's words, and `(new tab)` where it opens one. */
+function floating($) {
+  return $('[data-area="floating-action"]').map((_, el) => `${$(el).text().trim()}${$(el).attr('target') === '_blank' ? ' (new tab)' : ''}`).get();
+}
+
+test("a page's own action leads every button row on it, and takes booking's place in the phone's floating button", async () => {
   const made = site({ '/shop/': { action: { label: 'Shop online', href: STORE } }, '/about/': {} });
   assert.deepEqual(await buttons(made, '/shop/'), {
     hero: ['Shop online primary (new tab)', 'Book online secondary (new tab)', 'Call 0491 570 156 secondary'],
     panel: ['Shop online onDarkPrimary (new tab)', 'Book online onDark (new tab)', 'Call 0491 570 156 onDark'],
     enquiry: ['Shop online onDarkPrimary (new tab)', 'Book online onDark (new tab)'],
-    bar: ['Call secondary', 'Shop online primary (new tab)'],
+    floating: ['Shop online (new tab)'],
     store: 4,
   });
   assert.deepEqual(await buttons(made, '/about/'), {
     hero: ['Book online primary (new tab)', 'Call 0491 570 156 secondary'],
     panel: ['Book online onDarkPrimary (new tab)', 'Call 0491 570 156 onDark'],
     enquiry: ['Book online onDarkPrimary (new tab)'],
-    bar: ['Call secondary', 'Book online primary (new tab)'],
+    floating: ['Book online (new tab)'],
     store: 0,
   });
 });
 
-test('an action to a page of the site stays in the tab, and the bar may take shorter words', async () => {
-  const made = site({ '/gift-cards/': { action: { label: 'Buy a gift card online', barLabel: 'Gift cards', href: '/shop/#cards' } }, '/shop/': {} });
-  const { hero, bar } = await buttons(made, '/gift-cards/');
+test('an action to a page of the site stays in the tab, its words whole on the floating button', async () => {
+  const made = site({ '/gift-cards/': { action: { label: 'Buy a gift card online', href: '/shop/#cards' } }, '/shop/': {} });
+  const { hero, floating } = await buttons(made, '/gift-cards/');
   assert.deepEqual(hero, ['Buy a gift card online primary', 'Book online secondary (new tab)', 'Call 0491 570 156 secondary']);
-  assert.deepEqual(bar, ['Call secondary', 'Gift cards primary']);
+  assert.deepEqual(floating, ['Buy a gift card online']);
 });
 
-test('the contract fails an action to no page of the site, one with its buttons turned off, and one too long for the bar', () => {
+test('the contract fails an action to no page of the site, and one with its buttons turned off', () => {
   assert.throws(() => site({ '/shop/': { action: { label: 'Shop online', href: '/store/' } } }).entries(), { message: /\/shop\/: links \/store\/, no page of the site/ });
   assert.throws(() => site({ '/shop/': { action: { label: 'Shop online', href: STORE }, buttons: false } }).entries(), /a page with an action shows its buttons/);
-  assert.throws(() => site({ '/shop/': { action: { label: 'Shop our skincare online', href: STORE } } }).entries(), /the phone's bottom bar fits 16 characters: give a shorter barLabel/);
+});
+
+test("the phone's one floating button is the site's main action, Call staying in the header, even where Call leads", async () => {
+  const { FLOATING_HIDES } = await jiti.import(`${src}/components/site/FloatingAction.tsx`);
+  const page = async (made, path) => load(renderToStaticMarkup(await contentRoutes(made).Page({ params: Promise.resolve({ path: path.split('/').filter(Boolean) }) })));
+  const quote = { ...business, bookingUrl: '/contact/#enquiry', bookingAction: { label: 'Get a free quote', icon: 'quote', callFirst: true } };
+  const made = defineSite({ business: quote, settings, related: { topics: {} } });
+  site({ '/contact/': {} });
+  let $ = await page(made, '/contact/');
+  const button = $('[data-area="floating-action"]');
+  assert.deepEqual(floating($), ['Get a free quote'], 'one button, and no Call beside it');
+  assert.equal(button.attr('href'), '/contact/#enquiry');
+  assert.equal(button.find('svg use').attr('href').split('#')[1], 'quote');
+  assert.equal($('a[href^="tel:"]').filter((_, el) => $(el).closest('[data-area="floating-action"]').length > 0).length, 0);
+  // Hidden until its script has looked; the page's hero and enquiry band are what it watches.
+  assert.equal(button.attr('data-hidden'), '');
+  assert.match(button.attr('class'), /data-hidden:invisible/);
+  assert.match(button.attr('class'), /min-h-\[var\(--tap-min\)\]/);
+  assert.match(button.attr('class'), /motion-reduce:transition-none/);
+  assert.match(button.attr('class'), /lg:hidden/);
+  assert.ok($(FLOATING_HIDES).filter('[data-area="hero"]').length && $(FLOATING_HIDES).filter('[data-area="enquiry"]').length, 'the hero and the enquiry band are marked');
+  // No booking link: the header's "Contact us".
+  $ = await page(defineSite({ business: { ...business, bookingUrl: undefined }, settings, related: { topics: {} } }), '/contact/');
+  assert.deepEqual(floating($), ['Contact us']);
+  assert.equal($('[data-area="floating-action"]').attr('href'), '/contact-us/');
 });
 
 test("a page's formDefaults fill the contact block's form as they fill the enquiry band's", async () => {
@@ -261,4 +290,51 @@ test("home's video is drawn near the end, by itself, before the closing map; the
   assert.deepEqual(ids(ordered(blocks, { service: false, home: true })), ['reviews', 'cards', 'steps', 'badges', 'split', 'people', 'video', 'map']);
   assert.deepEqual(ids(ordered(blocks.slice(0, 7), { service: false, home: true })), ['reviews', 'cards', 'steps', 'badges', 'split', 'people', 'video'], 'with no map, last');
   assert.deepEqual(ids(ordered(blocks, { service: false, home: false })), ids(blocks), 'another page keeps its order');
+});
+
+test('the floating button hides while the hero, the enquiry band or the contact block is on screen, and shows on a page with none', async () => {
+  const { hideOver, FLOATING_HIDES } = await jiti.import(`${src}/components/site/FloatingAction.tsx`);
+  const button = () => {
+    const attrs = new Set(['data-hidden']);
+    return { attrs, toggleAttribute: (name, on) => (on ? attrs.add(name) : attrs.delete(name)) };
+  };
+  const hero = { area: 'hero' };
+  const form = { area: 'enquiry' };
+  let watch;
+  let asked;
+  globalThis.document = { querySelectorAll: (selector) => ((asked = selector), [hero, form]) };
+  globalThis.IntersectionObserver = class {
+    constructor(callback) {
+      watch = { callback, observed: [], disconnected: false };
+    }
+    observe(el) {
+      watch.observed.push(el);
+    }
+    disconnect() {
+      watch.disconnected = true;
+    }
+  };
+  try {
+    const el = button();
+    const stop = hideOver(el);
+    assert.equal(asked, FLOATING_HIDES);
+    assert.deepEqual(watch.observed, [hero, form]);
+    const seen = (...entries) => watch.callback(entries.map(([target, isIntersecting]) => ({ target, isIntersecting })));
+    seen([hero, true], [form, false]);
+    assert.ok(el.attrs.has('data-hidden'), 'the hero on screen: hidden');
+    seen([hero, false]);
+    assert.ok(!el.attrs.has('data-hidden'), 'between the hero and the form: shown');
+    seen([form, true]);
+    assert.ok(el.attrs.has('data-hidden'), 'the form on screen: hidden');
+    stop();
+    assert.ok(watch.disconnected);
+
+    globalThis.document = { querySelectorAll: () => [] };
+    const bare = button();
+    assert.equal(hideOver(bare), undefined);
+    assert.ok(!bare.attrs.has('data-hidden'), 'no hero and no form: shown at once');
+  } finally {
+    delete globalThis.document;
+    delete globalThis.IntersectionObserver;
+  }
 });

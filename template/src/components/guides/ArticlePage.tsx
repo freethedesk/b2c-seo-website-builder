@@ -7,9 +7,10 @@ import StructuredDataScript from '@/components/seo/StructuredDataScript';
 import { BadgeRow, PhotoGrid } from '@/components/site/blocks';
 import { EnquiryBand } from '@/components/site/EnquiryBand';
 import { FaqBand } from '@/components/site/FaqBand';
-import { MobileActionBar } from '@/components/site/MobileActionBar';
+import { FloatingAction } from '@/components/site/FloatingAction';
 import { Section, SectionHeading, type Band } from '@/components/site/sections';
 import { authorSchema } from '@/lib/author';
+import { mainAction } from '@/lib/business';
 import type { GuideRelated } from '@/lib/guide';
 import { guideCards, guideView } from '@/lib/guideView';
 import { focusStyle } from '@/lib/photo-shape';
@@ -114,7 +115,7 @@ export function ArticlePage({ site, entry }: { site: Site; entry: ArticleEntry }
           badges={badges && <BadgeRow badges={badges.items.map((b) => ({ src: helpers.asset(b.file), alt: b.alt, ...helpers.size(b.file), ...(b.href ? { href: b.href } : {}) }))} label={badges.label} onDark />}
         />
       )}
-      <MobileActionBar business={business} />
+      <FloatingAction {...mainAction(business)} />
     </>
   );
 }

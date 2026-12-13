@@ -26,7 +26,7 @@ export const business: Business = {
   ],
   // No booking system: the quote button goes to the contact page's form. Call first: a plumber is phoned.
   bookingUrl: '/contact/#enquiry',
-  bookingAction: { label: 'Get a quote', icon: 'quote', callFirst: true, barLabel: 'Quote' },
+  bookingAction: { label: 'Get a quote', icon: 'quote', callFirst: true },
   address: { street: '12 Example Street', suburb: 'Perth', state: 'WA', postcode: '6000' },
   // Two locations: the contact block lists both. Perth takes the business's own phone and hours.
   locations: [

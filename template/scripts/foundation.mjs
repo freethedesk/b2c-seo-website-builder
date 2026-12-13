@@ -362,7 +362,7 @@ export function businessTs({ plan, inventory, reviews, logo }) {
       ? [`  licences: ${literal(licences.map(({ label, number }) => (label ? { label, number } : { number })))},${note(`as written: ${licences.map((entry) => `"${entry.as_written?.[0] ?? entry.number}"`).join('; ')}. Keep each that is the business's own, its label in the site's words; delete the rest`)}`]
       : []),
     `  bookingUrl: TODO,${note("the main thing a visitor does: a booking system's address where the site has one, else '/<contact page>/#enquiry'")}`,
-    `  bookingAction: TODO,${note("{ label: 'Get a quote', icon: 'quote', callFirst: true, barLabel: 'Quote' } for a trade; 'calendar' for a booking system")}`,
+    `  bookingAction: TODO,${note("{ label: 'Get a quote', icon: 'quote', callFirst: true } for a trade; 'calendar' for a booking system")}`,
     `  address: ${literal(address)},${note(written ? `as written: "${written}". Check the split` : 'the inventory found no street address: fill it from the capture, or leave the parts empty where the site shows none')}`,
     ...(place ? [`  mapEmbed: ${quote(`https://maps.google.com/maps?q=${encodeURIComponent(place)}&t=m&z=14&output=embed&iwloc=near`)},`, `  mapLink: ${quote(`https://maps.google.com/?q=${encodeURIComponent(place).replace(/%20/g, '+')}`)},`] : []),
     `  hours: TODO,${note('from the capture, in the shape OpeningHours takes; [] where the site shows none')}`,

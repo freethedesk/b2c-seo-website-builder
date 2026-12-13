@@ -8,7 +8,7 @@ import { mobileNavRowClassName, type NavItem } from '@/components/layout/navigat
 import { buttonVariants } from '@/components/common/button';
 import { CallMenu } from '@/components/site/CallMenu';
 import { Glyph } from '@/components/site/Glyph';
-import { bookingAction, bookingLink, headerLines, type Business } from '@/lib/business';
+import { headerLines, mainAction, type Business } from '@/lib/business';
 import { siteHref } from '@/lib/paths';
 import { drawnWidth } from '@/lib/photo-shape';
 import { focusRingClassName } from '@/lib/controlState';
@@ -35,10 +35,7 @@ export function BusinessHeader({
     items: item.items?.map((sub) => ({ ...sub, href: siteHref(business.slug, sub.href) })),
   }));
   const lines = headerLines(business);
-  const link = bookingLink(business);
-  const book = link
-    ? { ...link, label: bookingAction(business).label }
-    : { href: siteHref(business.slug, '/contact-us/'), label: 'Contact us', external: false };
+  const book = mainAction(business);
 
   return (
     <SiteHeader
@@ -94,7 +91,7 @@ export function BusinessHeader({
       // Call always sits in the phone's nav bar: the one tap most phone visitors came for.
       mobileActions={
         lines.length ? (
-          <CallMenu lines={lines} place="header" />
+          <CallMenu lines={lines} />
         ) : business.phoneHref ? (
           <a href={business.phoneHref} aria-label={`Call ${business.name} on ${business.phone}`} className={mobileCallClassName}>
             <Glyph name="phone" className="size-5" />

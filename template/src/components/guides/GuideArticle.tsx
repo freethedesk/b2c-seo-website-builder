@@ -69,7 +69,7 @@ export function GuideArticle({
 
   return (
     <>
-      <section className="bg-surface-tint">
+      <section data-area="hero" className="bg-surface-tint">
         <div className="site-shell grid gap-2xl pt-xl pb-section lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-center lg:pt-section">
           <div>
             <GuideTrail trail={trail} />

@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
 
 import { InnerHero } from '@/components/site/heroes';
-import { MobileActionBar } from '@/components/site/MobileActionBar';
+import { FloatingAction } from '@/components/site/FloatingAction';
 import { site } from '@/content/data';
+import { mainAction } from '@/lib/business';
 
 export const metadata: Metadata = { title: 'Page not found' };
 
@@ -17,7 +18,7 @@ export default function NotFound() {
         lead="This address has no page on this site."
         buttons={[{ label: 'Back to the home page', href: helpers.href('/') }]}
       />
-      <MobileActionBar business={site.business} />
+      <FloatingAction {...mainAction(site.business)} />
     </>
   );
 }

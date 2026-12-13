@@ -80,11 +80,10 @@ only: the badge on the hero photo, below), `panel` (default true: the body besid
 `kicker`, and has no body: its content is its blocks. `heroVisual` names a `custom` component drawn in the hero in
 place of the photo.
 
-**A page's own main action** (`action: { label, href, barLabel? }`), for a page whose job is not the site's booking
+**A page's own main action** (`action: { label, href }`), for a page whose job is not the site's booking
 (a shop, gift cards, a course sign-up): `href` is a page of the site or the business's own link, as the capture holds
 it. It is the page's filled button in the hero, the call panel and the enquiry band, with booking and Call outlined
-after it. It takes booking's place in the phone's bottom bar, where a `label` over 16 characters needs a shorter
-`barLabel`.
+after it. It takes booking's place in the phone's floating button.
 
 **A service** adds `menuLabel`, `order` and `summary`, all required.
 
@@ -279,9 +278,9 @@ block (below).
 | `BadgeRow` | `blocks.tsx` | `badges` (`{ src, alt, width, height, href? }`), `label?`, `onDark` (false), `small` (false), `tight` (false: 32px tall on a phone, as `small` from lg), `end` (false: lined up on the right), `className?` |
 | `ServiceArea` | `blocks.tsx` | `places?` or `groups?`, `map?` (`{ embed, title }`), `note?`, `group` ('h3'), `narrow` (false) |
 | `LocationList` | `blocks.tsx` | `locations` (`{ name, address, note?, phone?, hours, mapLink? }`) |
-| `CallMenu` | `CallMenu.tsx` | `lines`, `place` (`header` or `bar`): Call with a list of the header's numbers |
+| `CallMenu` | `CallMenu.tsx` | `lines`: the nav bar's Call, with a list of the header's numbers |
 | `EnquiryBand`, `EnquiryCard` | `EnquiryBand.tsx` | `id` ('enquiry'), `heading` (true), `note?`, `defaultValues?`, `badges?`; the band's `pageAction?` |
-| `MobileActionBar` | `MobileActionBar.tsx` | `business`, `action?`: drawn by each page; `SiteLayout` keeps its room |
+| `FloatingAction` | `FloatingAction.tsx` | `href`, `label`, `external?`, `icon?`: `mainAction(business)` or the page's action; drawn by each page; `SiteLayout` keeps its room |
 | `FaqBand` | `FaqBand.tsx` | `title`, `kicker`, `items`, `band` |
 | `RelatedPages` | `RelatedPages.tsx` | `block`, `band`, `heading` (true) |
 | `ReviewCarousel` | `ReviewCarousel.tsx` | `business`, `heading` (true), `path?`, `title?`, `kicker?` |
@@ -375,13 +374,13 @@ the component adds as it runs isn't in the page to read, so list its origin too.
 
 ## On a phone
 
-A business with a phone number has a call button in the nav bar and a call-and-book bar along the bottom of the
-screen. Both come from the library; a site never removes them.
+A business with a phone number has a call button in the nav bar. The site's main button (the header's, or the page's
+own action) floats in the bottom-right corner, and hides while the hero, the enquiry band or the contact block is on
+screen, where the same button is already in view. Both come from the library; a site never removes them.
 
 **Two numbers in the header** (`business.phones`, each `{ label, number, href, header: true }`, labelled as the
 original labels them: "Office", "Mobile"): on a desktop the header shows each number under its label; on a phone the
-nav bar's Call has a small arrow and opens a list of them, one tap each, and the bottom bar's Call opens the same
-list (`CallMenu`). With one number nothing changes.
+nav bar's Call has a small arrow and opens a list of them, one tap each (`CallMenu`). With one number nothing changes.
 
 **Several locations** (`business.locations`, each `{ name, address, phone?, hours?, mapLink?, geo? }`): the
 contact block lists every one, with its address, phone, hours and directions. The markup then has the business as
@@ -402,12 +401,12 @@ left empty.
 |---|---|---|
 | `slug`, `url` | the site's key (the draft sets it); the live site's address | the markup's addresses |
 | `name` | the name as the business writes it | the logo's alt, the footer's last line, the markup, the form's sent note |
-| `phone`, `phoneHref` | the main number as written, and as a link (`tel:+61...`) | every Call button: the header, the heroes, the call panel, the phone's bottom bar |
+| `phone`, `phoneHref` | the main number as written, and as a link (`tel:+61...`) | every Call button: the header, the heroes, the call panel |
 | `phones?` | each line as the original labels it: `{ label, number, href, header?, kind? }` | the footer, and the enquiry band as "Call <label> <number>" (`kind: 'call'`: "Call <number>"; `kind: 'text'`, an `sms:` line: "Text <number>"). Two or more with `header: true`: the header ("On a phone") |
 | `email?` | the business's own mailbox | the footer, the call panel, the enquiry band |
 | `licences?` | each licence or registration number the original shows, as it writes it: `{ label?, number }`, `label` in its own words ("Electrical contractor licence"), absent where it gives the number alone. One the capture lacks is left out | the footer, under the contact details; the trust line (`services.kicker`) may name one |
-| `bookingUrl?` | where the main button goes: a booking system (in a new tab), or a page of the site (`/contact/#enquiry`) | the header, the heroes, the bottom bar. Without it the heroes have Call alone and the header's button is "Contact us", to `/contact-us/` |
-| `bookingAction?` | that button's `{ label, icon, callFirst?, barLabel? }`: icon `calendar`, `quote` or `pin` | absent: "Book online", a calendar, before Call. `callFirst`: Call is the filled button. `barLabel`: the bottom bar's words, about 14 characters at most |
+| `bookingUrl?` | where the main button goes: a booking system (in a new tab), or a page of the site (`/contact/#enquiry`) | the header, the heroes, the phone's floating button. Without it the heroes have Call alone and the header's button is "Contact us", to `/contact-us/` |
+| `bookingAction?` | that button's `{ label, icon, callFirst? }`: icon `calendar`, `quote` or `pin` | absent: "Book online", a calendar, before Call. `callFirst`: Call is the filled button in the heroes and panels; the phone's floating button is still this one |
 | `address` | `{ street, suburb, state, postcode, note? }`: `street` empty where the site shows none; `note` a post office box | the info bar, the footer (with no street, the locality under "Contact"), the map block, the markup. `note` shows only in a location's card and `LocationBlock` |
 | `locations?` | every location, the main one too: `{ name, address, phone?, phoneHref?, hours?, geo?, mapLink? }` | "On a phone" |
 | `geo?`, `mapEmbed?`, `mapLink?` | the place, its map's embed address and its link (the original's own Google Maps link where it has one) | the `map` block, a `service-area` map, directions; `mapLink` links the address in the info bar, the footer, the contact panel and a contact line `{ key: address }` |

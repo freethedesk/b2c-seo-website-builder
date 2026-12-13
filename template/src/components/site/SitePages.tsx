@@ -12,7 +12,7 @@ import { EnquiryBand, EnquiryCard, asTopic } from '@/components/site/EnquiryBand
 import { FaqBand } from '@/components/site/FaqBand';
 import { InfoBar } from '@/components/site/InfoBar';
 import { Measure } from '@/components/site/Measure';
-import { MobileActionBar, MobileActionBarSpace } from '@/components/site/MobileActionBar';
+import { FloatingAction } from '@/components/site/FloatingAction';
 import { RelatedPages } from '@/components/site/RelatedPages';
 import { ReviewCarousel } from '@/components/site/ReviewCarousel';
 import {
@@ -45,7 +45,7 @@ import { HomeHero, InnerHero, type HeroBadge } from '@/components/site/heroes';
 import { ArticleLayout, Prose } from '@/components/site/pages';
 import { Section, SectionHeading, type Band } from '@/components/site/sections';
 import { AccountForm, CartView, WishListView, type Reach } from '@/components/site/ShopLists';
-import { bookingLink } from '@/lib/business';
+import { bookingLink, mainAction } from '@/lib/business';
 import { isLive, isPrivatePage, liveMetadata, siteFavicon } from '@/lib/live';
 import type { BadgeItem, BadgeSettings, Block, ContentEntry, Site, Detail } from '@/lib/site-content';
 import type { PhotoTile } from '@/lib/site-helpers';
@@ -122,7 +122,8 @@ export function SiteLayout({ site, fonts = [], children }: { site: Site; fonts?:
           ) : undefined
         }
       />
-      <MobileActionBarSpace />
+      {/* Room under the footer on a phone, so its last line scrolls clear of the floating button. */}
+      <div aria-hidden="true" className="h-20 lg:hidden" />
       {business.chat && <ChatButton business={{ chat: business.chat, name: business.name, phone: business.phone, phoneHref: business.phoneHref, email: business.email }} />}
       {business.live?.analyticsId && <Measure id={business.live.analyticsId} booking={booking?.external ? booking.href : undefined} />}
       {/* The business and the website once on every page, at their @ids: each page's own nodes point at them. */}
@@ -879,7 +880,7 @@ function PageView({ site, entry, custom }: { site: Site; entry: ContentEntry; cu
           badges={badges && <BadgeRow badges={badgeList(site, badges.items)} label={badges.label} onDark />}
         />
       )}
-      <MobileActionBar business={business} action={own && { ...own, label: action?.barLabel ?? own.label }} />
+      <FloatingAction {...(own ?? mainAction(business))} />
     </>
   );
 }

@@ -3,6 +3,7 @@
  * fact can't differ between two places. Every value comes from the business's own words.
  */
 
+import type { GlyphName } from '@/components/site/icons';
 import { siteHref } from '@/lib/paths';
 
 export type DayCode = 'Mon' | 'Tue' | 'Wed' | 'Thu' | 'Fri' | 'Sat' | 'Sun';
@@ -66,10 +67,9 @@ export interface Business {
   /**
    * The booking link's words and which button leads. Absent: "Book online" (calendar), booking first. A trade's form is
    * "Get a Free Quote" (`quote`); `callFirst` fills Call and outlines the form. A walk-in business with no bookings
-   * leads with its address (`pin`, `barLabel: 'Directions'`). `barLabel`: a shorter label for the phone's bottom bar,
-   * about 14 characters at most; absent, `label`.
+   * leads with its address (`pin`, "Visit the store").
    */
-  bookingAction?: { label: string; icon: 'calendar' | 'quote' | 'pin'; callFirst?: boolean; barLabel?: string };
+  bookingAction?: { label: string; icon: 'calendar' | 'quote' | 'pin'; callFirst?: boolean };
   /** The main location's address: the info bar, the footer and the map block show it. */
   address: Address;
   /**
@@ -259,6 +259,17 @@ export function bookingLink(business: Business): { href: string; external: boole
   const url = business.bookingUrl;
   if (!url) return undefined;
   return url.startsWith('/') ? { href: siteHref(business.slug, url), external: false } : { href: url, external: true };
+}
+
+/**
+ * The site's main button, as the header draws it: the booking link with its words and icon, else "Contact us", to
+ * `/contact-us/`. The phone's floating button is the same, unless the page has an action of its own.
+ */
+export function mainAction(business: Business): { href: string; label: string; external: boolean; icon: GlyphName } {
+  const link = bookingLink(business);
+  if (!link) return { href: siteHref(business.slug, '/contact-us/'), label: 'Contact us', external: false, icon: 'mail' };
+  const { label, icon } = bookingAction(business);
+  return { ...link, label, icon };
 }
 
 export function bookingAction(business: Business): { label: string; icon: 'calendar' | 'quote' | 'pin'; callFirst: boolean } {

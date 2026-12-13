@@ -109,7 +109,6 @@ test("a page's own main button is the plan's, to a built page or a link the capt
   assert.deepEqual(checkShop(shop(), { links: new Set() }), [`action: ${store} is not in the capture: use the business's own link, as the capture has it`]);
   const toStub = { ...withShop, pages: withShop.pages.map((page) => (page.action ? { ...page, action: { label: 'Later', href: '/later/' } } : page)) };
   assert.deepEqual(checkShop(shop({ action: { label: 'Later', href: '/later/' } }), { pages: toStub }), ['action: /later/ is a stub']);
-  assert.deepEqual(checkShop(shop({ action: { label: 'Shop our skincare online', href: store } })), [`frontmatter "action": the phone's bottom bar fits 16 characters: give a shorter barLabel`]);
   assert.deepEqual(checkShop(shop({ buttons: false })), ['frontmatter "buttons": a page with an action shows its buttons: drop buttons: false']);
 });
 

@@ -446,7 +446,7 @@ export function ContactSplit({
   details: { id: string; title: string; lines: ContactLine[]; extra?: ReactNode };
 }) {
   return (
-    <div className="grid items-start gap-xl lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-2xl">
+    <div data-area="contact" className="grid items-start gap-xl lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-2xl">
       <div id={id} className={cn('grid min-w-0 gap-m', ANCHOR)}>
         <div>
           <h2 className={H2_SMALL}>{title}</h2>

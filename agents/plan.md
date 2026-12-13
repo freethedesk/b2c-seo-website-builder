@@ -53,14 +53,14 @@ their columns: where a table matters (a timetable, a price list), read the page 
   on the new site (`jobs`), or its drop is named with a reason the owner would accept. A newsletter sign-up's place is
   the footer's sign-up box, on every page. An add-on with no component in the library is a `custom` component. Each
   works as on the original; only sending waits for the site to go live.
-- **The main button** (`bookingUrl` and `bookingAction` in `business.ts`): the header's button and the phone bar's
-  second action. Can a customer walk in during the published hours without arranging anything (a shop, a showroom,
+- **The main button** (`bookingUrl` and `bookingAction` in `business.ts`): the header's button and the phone's
+  floating button. Can a customer walk in during the published hours without arranging anything (a shop, a showroom,
   a café)? Does the business take bookings (a system in `inventory.json`'s `booking`, or a site that leads with
   "Book")?
   - **Bookings, no walk-in:** the booking system, or the page its booking form is on.
   - **Walk-in, no bookings:** directions to the address
     (`https://www.google.com/maps/dir/?api=1&destination=<name and address>`), labelled with the business's own word
-    for the place ("Visit the store", "Visit the showroom"), icon `pin`, `barLabel: 'Directions'`.
+    for the place ("Visit the store", "Visit the showroom"), icon `pin`.
   - **Neither:** the contact page's form, labelled as the site labels it ("Get a quote").
   - **Both:** your judgement of which the business most wants.
 
@@ -68,7 +68,7 @@ their columns: where a table matters (a timetable, a price list), read the page 
 - **A page's own main action** (`action: { label, href }` in its entry): on a page of kind `page` whose main job,
   from `jobs`, is not the site's booking (a shop, gift cards, careers, a course sign-up). `href` is that job's own
   link as the capture holds it, or a page of the plan. It leads the page's buttons, and takes booking's place in the
-  phone's bar.
+  phone's floating button.
 - **The original's header links.** A link its header (or every page) carries for a job other than booking (an online
   store, gift cards) keeps a way in as easy to find: in the menu, the header or both. One you drop is named in
   `owner`, with why.

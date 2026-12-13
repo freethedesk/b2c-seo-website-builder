@@ -5,22 +5,16 @@ import { focusRingClassName } from '@/lib/controlState';
 import { cn } from '@/lib/utils';
 
 /**
- * Call on a phone, for two or more header numbers: a native `<details>` list, so it opens before the script loads;
- * DropdownDismiss closes it. `data-call-menu` marks it for the look check.
+ * Call in a phone's nav bar, for two or more header numbers: a native `<details>` list, so it opens before the script
+ * loads; DropdownDismiss closes it. `data-call-menu` marks it for the look check.
  */
-export function CallMenu({ lines, place, button }: { lines: PhoneLine[]; place: 'header' | 'bar'; button?: string }) {
-  const header = place === 'header';
+export function CallMenu({ lines }: { lines: PhoneLine[] }) {
   return (
-    <details data-call-menu="" className={cn('group/call relative', !header && 'w-full')}>
+    <details data-call-menu="" className="group/call relative">
       <summary
         className={cn(
-          'cursor-pointer list-none [&::-webkit-details-marker]:hidden',
-          header
-            ? cn(
-                'inline-flex min-h-[var(--tap-min)] shrink-0 items-center gap-2xs rounded-pill bg-action-primary px-s text-body font-strong text-text-on-brand shadow-s',
-                focusRingClassName,
-              )
-            : cn(button, 'w-full'),
+          'inline-flex min-h-[var(--tap-min)] shrink-0 cursor-pointer list-none items-center gap-2xs rounded-pill bg-action-primary px-s text-body font-strong text-text-on-brand shadow-s [&::-webkit-details-marker]:hidden',
+          focusRingClassName,
         )}
       >
         <Glyph name="phone" className="size-4 shrink-0" />
@@ -32,10 +26,7 @@ export function CallMenu({ lines, place, button }: { lines: PhoneLine[]; place: 
       </summary>
       <ul
         aria-label="Numbers to call"
-        className={cn(
-          'absolute z-50 m-0 grid w-max max-w-[calc(100vw-2*var(--gutter))] min-w-56 list-none gap-4xs rounded-md border border-border-default bg-surface-page p-2xs shadow-l',
-          header ? 'top-full right-0 mt-xs' : 'bottom-full left-0 mb-xs',
-        )}
+        className="absolute top-full right-0 z-50 m-0 mt-xs grid w-max max-w-[calc(100vw-2*var(--gutter))] min-w-56 list-none gap-4xs rounded-md border border-border-default bg-surface-page p-2xs shadow-l"
       >
         {lines.map((line) => (
           <li key={line.href}>
