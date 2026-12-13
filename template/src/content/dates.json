@@ -30,16 +30,16 @@
    "updated": "2026-12-12"
   },
   "/services/blocked-drains/": {
-   "digest": "e978865617153737",
+   "digest": "f73a1ed32220074e",
    "updated": "2026-12-13"
   },
   "/services/gas-fitting/": {
-   "digest": "f99a1b4bc9cdf90b",
-   "updated": "2026-12-06"
+   "digest": "84c2cc704e35bdd6",
+   "updated": "2026-12-13"
   },
   "/services/hot-water-systems/": {
-   "digest": "563530d69e62fcad",
-   "updated": "2026-12-09"
+   "digest": "b1e7f6ed264fa6f0",
+   "updated": "2026-12-13"
   }
  }
 }

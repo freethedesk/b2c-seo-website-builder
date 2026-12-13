@@ -1,5 +1,5 @@
 ---
-# EXAMPLE CONTENT. A service page: InnerHero, three key facts under it, the body beside the call panel (question
+# EXAMPLE CONTENT. A service page: the home hero under its breadcrumbs, three key facts under it, the body beside the call panel (question
 # headings, a photo under one section), its questions, the related block and the closing enquiry band.
 title: Blocked drains
 menuLabel: blocked drains

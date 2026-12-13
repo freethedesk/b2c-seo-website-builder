@@ -583,7 +583,7 @@ function BandBlock({ site, entry, block, band, custom }: { site: Site; entry: Co
 }
 
 /**
- * The home hero's one badge: the one `heroBadge.file` names among the site's (the footer's, the enquiry band's, the
+ * The home hero's one badge (a service page's hero shows home's): the one `heroBadge.file` names among the site's (the footer's, the enquiry band's, the
  * home page's badges blocks'), else the footer's first, else the enquiry band's; captioned in `heroBadge.caption`, else
  * its alt. None: no card.
  */
@@ -652,24 +652,28 @@ function PageView({ site, entry, custom }: { site: Site; entry: ContentEntry; cu
   const kicker = d.kicker ?? (service ? settings.services.kicker : undefined);
 
   let hero: ReactNode;
-  if (home) {
+  // A service page wears the home hero too, under its breadcrumbs, with home's rating and badge.
+  const homeEntry = home ? entry : site.entries().find((e) => e.data.path === '/');
+  const homePage = homeEntry?.kind === 'page' ? homeEntry.data : undefined;
+  if (home || service) {
     const visual =
-      entry.kind === 'page' && entry.data.heroVisual ? <Custom site={site} entry={entry} block={{ name: entry.data.heroVisual }} place="hero" custom={custom} /> : undefined;
-    if ((!image && !visual) || !kicker) throw new Error(`${site.slug}: home needs an image (or a heroVisual) and a kicker`);
-    const reviews = entry.kind === 'page' && entry.data.rating ? reviewDisplay(business) : null;
-    if (entry.kind === 'page' && entry.data.rating && !reviews?.rating) throw new Error(`${site.slug}: home asks for the rating, which lib/reviews.ts does not show`);
+      home && entry.kind === 'page' && entry.data.heroVisual ? <Custom site={site} entry={entry} block={{ name: entry.data.heroVisual }} place="hero" custom={custom} /> : undefined;
+    if (home && ((!image && !visual) || !kicker)) throw new Error(`${site.slug}: home needs an image (or a heroVisual) and a kicker`);
+    const reviews = homePage?.rating ? reviewDisplay(business) : null;
+    if (home && homePage?.rating && !reviews?.rating) throw new Error(`${site.slug}: home asks for the rating, which lib/reviews.ts does not show`);
     hero = (
       <HomeHero
+        crumbs={home ? undefined : crumbs}
         eyebrow={kicker}
         title={d.h1}
         lead={d.lead}
-        buttons={pageButtons}
+        buttons={home ? pageButtons : (buttons ?? [])}
         image={image}
         aspect={d.imageShape}
         focus={d.imageFocus}
         visual={visual}
         note={reviews?.rating ? { text: `${reviews.rating.toFixed(1)} on Google`, href: reviews.url, stars: true } : undefined}
-        credential={heroBadge(site, entry)}
+        credential={homeEntry ? heroBadge(site, homeEntry) : undefined}
       />
     );
   } else {

@@ -47,6 +47,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Service pages wear the home page's hero, under their breadcrumbs: the larger heading, the accent rule, the buttons,
+  the Google rating and the badge where home shows them, and the photo beside the words (a strip above them on a
+  phone). The key-facts strip still sits right under it. Other pages keep the plainer hero.
 - The hero's badge card shows the badge alone, a bigger share of the card; its caption is now the badge's alt text.
 - Call buttons show the phone icon and the number, without the word "Call", which screen readers still hear, so on
   a phone the second button fits beside it.

@@ -1,5 +1,5 @@
 ---
-# EXAMPLE CONTENT. A service page: InnerHero, the body beside the call panel (a photo under one section), its
+# EXAMPLE CONTENT. A service page: the home hero under its breadcrumbs, the body beside the call panel (a photo under one section), its
 # questions, the related block and the closing enquiry band.
 title: Gas fitting
 menuLabel: gas fitting

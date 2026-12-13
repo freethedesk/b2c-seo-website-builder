@@ -185,7 +185,7 @@ The `contact` block shows the address only as such a line or from `business.loca
 (across, down). A landscape photo in a hero, a split or a person's frame beside a bio is shown whole unless a
 `shape` is set; a portrait one is framed (inner hero 1:1, split and person 4:5). On a phone a tall frame becomes a
 strip (16:9 in a hero, 3:2 in a split). Grids and cards default to 4:3, and a person's card to 4:5. These replace
-`object-position` rules in `theme.css`. On the home page `imageFocus` is the part kept by the phone's 2:1 strip (5:2
+`object-position` rules in `theme.css`. On the home page and a service page (both wear the home hero) `imageFocus` is the part kept by the phone's 2:1 strip (5:2
 from 640px) and the 4:3 frame (`imageShape`) beside the words from 1024px; default `lower`. A photo under 640px both
 ways is never cut.
 
@@ -257,8 +257,8 @@ block (below).
 | `siteHelpers(business, options?)` | `lib/site-helpers.ts` | `href(path)`, `asset(file)`: addresses as served; `pic(file, alt)`, `smallPic` (its 800px copy): `{ src, alt, width, height }`; `tile(file, alt, { caption?, to?, focus? })`: a `PhotoGrid` tile; `md(text)`: Markdown as html for `Prose` (`pages.tsx`); and `canonical`, `crumb`, `size`, `pageButtons`, `buttonsFor(action?)`, `ownAction`, `onDark`, `keepPhone`, `prose`, `faqItems` |
 | `SiteLayout` | `SitePages.tsx` | `site`, `fonts`, `children` |
 | `homeRoute`, `contentRoutes` | `SitePages.tsx` | `site`, `{ custom? }` |
-| `HomeHero` | `heroes.tsx` | `eyebrow`, `title`, `lead`, `buttons`, `image?`, `visual?`, `note?`, `textLink?`, `credential?` (`{ badge, caption }`, the caption its alt), `aspect` ('4/3'), `focus` ('lower') |
-| `InnerHero` | `heroes.tsx` | `crumbs`, `eyebrow?`, `title`, `lead?`, `buttons?`, `image?`, `shape?`, `focus?`, `children?` |
+| `HomeHero` | `heroes.tsx` | home and service pages: `crumbs?` (a service page's), `eyebrow?`, `title`, `lead`, `buttons`, `image?`, `visual?`, `note?`, `textLink?`, `credential?` (`{ badge, caption }`, the caption its alt), `aspect` ('4/3'), `focus` ('lower') |
+| `InnerHero` | `heroes.tsx` | every other page: `crumbs`, `eyebrow?`, `title`, `lead?`, `buttons?`, `image?`, `shape?`, `focus?`, `children?` |
 | `Section`, `SectionHeading` | `sections.tsx` | `band` ('page'; or `muted`, `tint`, `dark`), `id?`, `foot` (false: the foot of the band above, its padding inside); `title`, `lead?`, `eyebrow?`, `heading` (true) |
 | `PhotoGrid` | `blocks.tsx` | `photos`, `narrow` (false), `shape` ('4/3') |
 | `PickerTiles` | `blocks.tsx` | `items`, `closing?` |

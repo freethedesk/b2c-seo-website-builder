@@ -51,6 +51,7 @@ function CredentialCard({ credential, className }: { credential: HeroBadge; clas
  * bottom corner on a phone, on the side away from `focus`; under the `visual` where there is one.
  */
 export function HomeHero({
+  crumbs,
   eyebrow,
   title,
   lead,
@@ -63,7 +64,9 @@ export function HomeHero({
   aspect = '4/3',
   focus = 'lower',
 }: {
-  eyebrow: string;
+  /** A service page's trail, above the hero. */
+  crumbs?: BreadcrumbItem[];
+  eyebrow?: string;
   title: string;
   lead: string;
   buttons: ButtonLink[];
@@ -80,117 +83,122 @@ export function HomeHero({
   const small = !!image && isSmall(image);
   const side = cardSide(focus);
   return (
-    <section data-area="hero" className={cn('hero-bg bg-surface-muted', visual && 'overflow-hidden')}>
-      {image && !visual && !small && (
-        <div className="relative lg:hidden">
-          <Image
-            src={image.src}
-            alt={image.alt}
-            width={image.width}
-            height={image.height}
-            priority
-            fetchPriority="high"
-            sizes={HOME_HERO_SIZES}
-            style={focusStyle(focus)}
-            className="aspect-[2/1] w-full object-cover sm:aspect-[5/2]"
-          />
-          {credential && <CredentialCard credential={credential} className={cn('absolute bottom-xs', side === 'left' ? 'left-xs' : 'right-xs')} />}
-        </div>
-      )}
-      <div
-        className={cn(
-          'site-shell grid items-center gap-2xl pt-l pb-section lg:pt-section-half lg:pb-section-half',
-          visual ? 'lg:grid-cols-[minmax(0,1.36fr)_minmax(0,0.87fr)]' : 'lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]',
+    <>
+      {crumbs && <Breadcrumbs items={crumbs} />}
+      <section data-area="hero" className={cn('hero-bg bg-surface-muted', visual && 'overflow-hidden')}>
+        {image && !visual && !small && (
+          <div className="relative lg:hidden">
+            <Image
+              src={image.src}
+              alt={image.alt}
+              width={image.width}
+              height={image.height}
+              priority
+              fetchPriority="high"
+              sizes={HOME_HERO_SIZES}
+              style={focusStyle(focus)}
+              className="aspect-[2/1] w-full object-cover sm:aspect-[5/2]"
+            />
+            {credential && <CredentialCard credential={credential} className={cn('absolute bottom-xs', side === 'left' ? 'left-xs' : 'right-xs')} />}
+          </div>
         )}
-      >
-        <div className="flex flex-col">
-          <div className="mb-s lg:mb-m">
-            <Kicker>{eyebrow}</Kicker>
-          </div>
-          <h1
-            style={{ fontSize: heroTitleSize(title) }}
-            className="m-0 text-(length:--site-hero-size) leading-[1.1] font-heavy tracking-(--site-heading-tracking) text-text-primary"
-          >
-            {title}
-          </h1>
-          <div aria-hidden="true" className="mt-l hidden h-[3px] w-16 bg-accent lg:block" />
-          <p className="order-last mt-l mb-0 text-lead text-text-muted lg:order-none lg:mb-l">{lead}</p>
-          <div className="mt-m lg:mt-0">
-            <ButtonRow buttons={buttons} />
-          </div>
-          {note && (
-            <p className="mt-m mb-0 text-body font-strong text-text-secondary">
-              {note.href ? (
-                <a
-                  href={note.href}
-                  target="_blank"
-                  rel="nofollow noopener noreferrer"
-                  className="inline-flex min-h-[var(--tap-min)] items-center gap-xs text-text-action underline-offset-4 hover:underline"
-                >
-                  {/* One star beside the figure: five full stars would overstate any rating under 5. */}
-                  {note.stars && (
-                    <span aria-hidden="true" className="text-accent">
-                      &#9733;
-                    </span>
-                  )}
-                  {note.text}&nbsp;<span aria-hidden="true">&#8599;</span>
-                </a>
-              ) : (
-                note.text
-              )}
-            </p>
+        <div
+          className={cn(
+            'site-shell grid items-center gap-2xl pt-l pb-section lg:pt-section-half lg:pb-section-half',
+            visual ? 'lg:grid-cols-[minmax(0,1.36fr)_minmax(0,0.87fr)]' : image && 'lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]',
           )}
-          {textLink && (
-            <p className="mt-m mb-0">
-              <Link href={textLink.href} className="text-body font-strong text-text-action underline underline-offset-4 hover:no-underline">
-                {textLink.label}&nbsp;<span aria-hidden="true">&rarr;</span>
-              </Link>
-            </p>
-          )}
-        </div>
-        {(visual || image) && (
-          <div className={cn('min-w-0', visual ? undefined : small ? 'justify-self-center lg:justify-self-end' : 'hidden lg:block')}>
-            {visual}
-            {visual && credential && <CredentialCard credential={credential} className="mt-l" />}
-            {image && !visual && (
-              <div className="relative">
-                <div aria-hidden="true" className="absolute -top-m -right-m h-2/5 w-2/5 rounded-lg bg-accent" />
-                {small ? (
-                  <Image
-                    src={image.src}
-                    alt={image.alt}
-                    width={image.width}
-                    height={image.height}
-                    priority
-                    fetchPriority="high"
-                    sizes={`${image.width}px`}
-                    className="relative h-auto w-auto max-w-full rounded-lg"
-                  />
-                ) : (
-                  <Image
-                    src={image.src}
-                    alt={image.alt}
-                    width={image.width}
-                    height={image.height}
-                    loading="eager"
-                    fetchPriority="high"
-                    sizes={HOME_HERO_SIZES}
-                    style={focusStyle(focus)}
-                    className={cn('relative w-full rounded-lg object-cover', ASPECT.base[aspect])}
-                  />
-                )}
-                {credential && (
-                  <CredentialCard
-                    credential={credential}
-                    className={cn('absolute bottom-0 z-10 translate-y-1/2', side === 'left' ? (small ? 'left-s' : '-left-xl') : small ? 'right-s' : '-right-m')}
-                  />
-                )}
+        >
+          <div className="flex flex-col">
+            {eyebrow && (
+              <div className="mb-s lg:mb-m">
+                <Kicker>{eyebrow}</Kicker>
               </div>
             )}
+            <h1
+              style={{ fontSize: heroTitleSize(title) }}
+              className="m-0 text-(length:--site-hero-size) leading-[1.1] font-heavy tracking-(--site-heading-tracking) text-text-primary"
+            >
+              {title}
+            </h1>
+            <div aria-hidden="true" className="mt-l hidden h-[3px] w-16 bg-accent lg:block" />
+            <p className="order-last mt-l mb-0 text-lead text-text-muted lg:order-none lg:mb-l">{lead}</p>
+            <div className="mt-m lg:mt-0">
+              <ButtonRow buttons={buttons} />
+            </div>
+            {note && (
+              <p className="mt-m mb-0 text-body font-strong text-text-secondary">
+                {note.href ? (
+                  <a
+                    href={note.href}
+                    target="_blank"
+                    rel="nofollow noopener noreferrer"
+                    className="inline-flex min-h-[var(--tap-min)] items-center gap-xs text-text-action underline-offset-4 hover:underline"
+                  >
+                    {/* One star beside the figure: five full stars would overstate any rating under 5. */}
+                    {note.stars && (
+                      <span aria-hidden="true" className="text-accent">
+                        &#9733;
+                      </span>
+                    )}
+                    {note.text}&nbsp;<span aria-hidden="true">&#8599;</span>
+                  </a>
+                ) : (
+                  note.text
+                )}
+              </p>
+            )}
+            {textLink && (
+              <p className="mt-m mb-0">
+                <Link href={textLink.href} className="text-body font-strong text-text-action underline underline-offset-4 hover:no-underline">
+                  {textLink.label}&nbsp;<span aria-hidden="true">&rarr;</span>
+                </Link>
+              </p>
+            )}
           </div>
-        )}
-      </div>
-    </section>
+          {(visual || image) && (
+            <div className={cn('min-w-0', visual ? undefined : small ? 'justify-self-center lg:justify-self-end' : 'hidden lg:block')}>
+              {visual}
+              {visual && credential && <CredentialCard credential={credential} className="mt-l" />}
+              {image && !visual && (
+                <div className="relative">
+                  <div aria-hidden="true" className="absolute -top-m -right-m h-2/5 w-2/5 rounded-lg bg-accent" />
+                  {small ? (
+                    <Image
+                      src={image.src}
+                      alt={image.alt}
+                      width={image.width}
+                      height={image.height}
+                      priority
+                      fetchPriority="high"
+                      sizes={`${image.width}px`}
+                      className="relative h-auto w-auto max-w-full rounded-lg"
+                    />
+                  ) : (
+                    <Image
+                      src={image.src}
+                      alt={image.alt}
+                      width={image.width}
+                      height={image.height}
+                      loading="eager"
+                      fetchPriority="high"
+                      sizes={HOME_HERO_SIZES}
+                      style={focusStyle(focus)}
+                      className={cn('relative w-full rounded-lg object-cover', ASPECT.base[aspect])}
+                    />
+                  )}
+                  {credential && (
+                    <CredentialCard
+                      credential={credential}
+                      className={cn('absolute bottom-0 z-10 translate-y-1/2', side === 'left' ? (small ? 'left-s' : '-left-xl') : small ? 'right-s' : '-right-m')}
+                    />
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </section>
+    </>
   );
 }
 

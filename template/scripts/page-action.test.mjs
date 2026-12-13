@@ -117,3 +117,19 @@ test("the home hero shows one badge alone on a card: the one heroBadge names, el
   assert.deepEqual(await hero(site(home())), [], 'no badges, no card');
   await assert.rejects(async () => hero(site(home({ heroBadge: { file: '/images/badge-none.png' } }), both)), /heroBadge names \/images\/badge-none.png, none of the site's badges/);
 });
+
+test("a service page wears the home hero under its breadcrumbs, with home's badge and no word but the number on Call", async () => {
+  const member = { file: '/images/badge-member.png', alt: 'Trade group member' };
+  const made = site({ '/': { image: '/images/hero.png', imageAlt: 'The salon', kicker: 'Skin care' } }, { footer: { ...settings.footer, badges: { items: [member] } }, services: { kicker: 'Treatments', crumb: { name: 'Treatments', path: '/treatments/' } } });
+  mkdirSync(join(root, 'src/content/services'), { recursive: true });
+  writeFileSync(join(root, 'src/content/services/facials.md'), '---\ntitle: Facials\nmenuLabel: facials\norder: 1\nsummary: Facials.\npath: /treatments/facials/\nmetaTitle: Facials\nmetaDescription: Facials.\nh1: Facials & peels\nlead: Facials.\nimage: /images/hero.png\nimageAlt: A facial\nsections: [what]\n---\n<h2 id="what">What</h2>\n\nWords.\n');
+  const $ = load(renderToStaticMarkup(await contentRoutes(made).Page({ params: Promise.resolve({ path: ['treatments', 'facials'] }) })));
+  const hero = $('[data-area="hero"]');
+  assert.equal(hero.prev().find('a[href="/treatments/"]').length, 1, 'the breadcrumbs sit right above it');
+  assert.ok(hero.hasClass('hero-bg'), 'the home hero');
+  assert.equal(hero.find('h1').text(), 'Facials & peels');
+  assert.deepEqual(hero.find('[data-badges] img').map((_, img) => $(img).attr('alt')).get(), ['Trade group member', 'Trade group member']);
+  const call = hero.find('a[href^="tel:"]');
+  assert.equal(call.find('.sr-only').text().trim(), 'Call');
+  assert.equal(call.clone().find('.sr-only').remove().end().text().trim(), business.phone.replace(/ /g, ' '));
+});
