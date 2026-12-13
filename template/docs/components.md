@@ -219,11 +219,11 @@ sender. Going live is meant to connect the business's own service (`provider`, `
 membership, health funds accepted, an award, as the original shows them: small in a row across the footer's whole width,
 centred, and in the enquiry band and the contact block beside the form. A page with a `badges` block of its own leaves out the
 enquiry band's. The home hero shows one, the business's best (a licence or registration, then a trade membership, then
-an award), on a small white card with one line beside it: on a desktop over the photo's bottom edge, on a phone on the
+an award), alone on a small white card: on a desktop over the photo's bottom edge, on a phone on the
 photo strip's bottom corner, so Call stays where it was; on the left, or the right where the photo's `imageFocus` is
 left of centre; under a `heroVisual`. `heroBadge: { file, caption }` in home.md sets it: `file` one of the site's
 badges (the footer's, the enquiry band's, a home `badges` block's; default the footer's first, else the enquiry band's),
-`caption` the business's own words for it (default its alt). `heroBadge: false` leaves it out; a site with none has no
+`caption` the business's own words for it, read as the badge's alt text, never shown (default its alt). `heroBadge: false` leaves it out; a site with none has no
 card. A badge file is WebP, PNG or JPEG, never SVG: the build reads each one's size and fails on an SVG.
 
 The menu, the footer, the other settings and the related block: "The shared parts", below.
@@ -257,7 +257,7 @@ block (below).
 | `siteHelpers(business, options?)` | `lib/site-helpers.ts` | `href(path)`, `asset(file)`: addresses as served; `pic(file, alt)`, `smallPic` (its 800px copy): `{ src, alt, width, height }`; `tile(file, alt, { caption?, to?, focus? })`: a `PhotoGrid` tile; `md(text)`: Markdown as html for `Prose` (`pages.tsx`); and `canonical`, `crumb`, `size`, `pageButtons`, `buttonsFor(action?)`, `ownAction`, `onDark`, `keepPhone`, `prose`, `faqItems` |
 | `SiteLayout` | `SitePages.tsx` | `site`, `fonts`, `children` |
 | `homeRoute`, `contentRoutes` | `SitePages.tsx` | `site`, `{ custom? }` |
-| `HomeHero` | `heroes.tsx` | `eyebrow`, `title`, `lead`, `buttons`, `image?`, `visual?`, `note?`, `textLink?`, `credential?` (`{ badge, caption }`), `aspect` ('4/3'), `focus` ('lower') |
+| `HomeHero` | `heroes.tsx` | `eyebrow`, `title`, `lead`, `buttons`, `image?`, `visual?`, `note?`, `textLink?`, `credential?` (`{ badge, caption }`, the caption its alt), `aspect` ('4/3'), `focus` ('lower') |
 | `InnerHero` | `heroes.tsx` | `crumbs`, `eyebrow?`, `title`, `lead?`, `buttons?`, `image?`, `shape?`, `focus?`, `children?` |
 | `Section`, `SectionHeading` | `sections.tsx` | `band` ('page'; or `muted`, `tint`, `dark`), `id?`, `foot` (false: the foot of the band above, its padding inside); `title`, `lead?`, `eyebrow?`, `heading` (true) |
 | `PhotoGrid` | `blocks.tsx` | `photos`, `narrow` (false), `shape` ('4/3') |

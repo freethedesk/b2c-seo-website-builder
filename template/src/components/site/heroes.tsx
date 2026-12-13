@@ -23,7 +23,7 @@ function isSmall(image: Picture): boolean {
  */
 const HOME_HERO_SIZES = '(min-width: 1024px) 55vw, 100vw';
 
-/** The home hero's credential: one of the business's badges and its own words for it. */
+/** The home hero's credential: one of the business's badges and its own words for it, read as the badge's alt text. */
 export interface HeroBadge {
   badge: Badge;
   caption: string;
@@ -35,12 +35,11 @@ function cardSide(focus: Focus): 'left' | 'right' {
   return x < 50 ? 'right' : 'left';
 }
 
-/** A small white card: the badge on its plate and its caption beside it; smaller on a phone, where it sits on the photo. */
+/** A small white card with the badge alone, its caption the badge's alt text; smaller on a phone, where it sits on the photo. */
 function CredentialCard({ credential, className }: { credential: HeroBadge; className?: string }) {
   return (
-    <div className={cn('flex w-fit items-center gap-3xs rounded-lg border border-border-default bg-surface-page p-2xs shadow-m lg:gap-s lg:p-s', className)}>
-      <BadgeRow badges={[credential.badge]} tight className="shrink-0" />
-      <p className="m-0 max-w-caption text-body-sm leading-snug font-strong text-text-primary">{credential.caption}</p>
+    <div className={cn('w-fit rounded-lg border border-border-default bg-surface-page p-2xs shadow-m lg:p-s', className)}>
+      <BadgeRow badges={[{ ...credential.badge, alt: credential.caption }]} tight />
     </div>
   );
 }
@@ -48,7 +47,7 @@ function CredentialCard({ credential, className }: { credential: HeroBadge; clas
 /**
  * On a phone, a 2:1 strip of the photo, then the kicker, h1, buttons and lead, so the first screen says what the
  * business does, where, and how to call. `visual` takes the photo's place with a component of the site's own.
- * `credential`: a card with one badge and its caption, over the photo's bottom edge on a desktop and on the strip's
+ * `credential`: a card with one badge, over the photo's bottom edge on a desktop and on the strip's
  * bottom corner on a phone, on the side away from `focus`; under the `visual` where there is one.
  */
 export function HomeHero({

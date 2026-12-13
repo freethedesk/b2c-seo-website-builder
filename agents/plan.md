@@ -136,7 +136,7 @@ name a case they don't cover in your hand-back. Change none of those folders, no
   opens on what the business does and where, with call and book in reach. The hero shows one of the business's real
   badges, where it has any: the best, a licence or registration, then a trade membership, then an award. Give home's
   writer its `heroBadge` in `.handoff/plan-for-writers.txt`: the badge's `file`, and a `caption` in the business's own
-  words for it. Then its `blocks`, drawn in the order you list them: its reviews, where the run collected them;
+  words for it, its alt text. Then its `blocks`, drawn in the order you list them: its reviews, where the run collected them;
   proof (years, licences or registrations, `badges`), beside a photo of the page's `photos` that nothing else on the
   page shows; the main services as cards, and no `picker`; how a first visit or job works; an about `split` where
   `photos.txt` has a real photo (kind `photo`) of the team, the premises or the work, beside a short paragraph about

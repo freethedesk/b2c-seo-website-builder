@@ -47,6 +47,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The hero's badge card shows the badge alone, a bigger share of the card; its caption is now the badge's alt text.
+- Call buttons show the phone icon and the number, without the word "Call", which screen readers still hear, so on
+  a phone the second button fits beside it.
 - Heroes are evenly spaced and flat: on a desktop the home hero leaves as much room under its words as above them
   (about 58px each, was 140px under), an inner page's hero counts its accent border in the room below, and no hero
   picture, photo or art, has a drop shadow. Phones are unchanged.

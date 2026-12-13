@@ -84,6 +84,8 @@ export interface ButtonLink {
   kind?: ButtonVariant;
   icon?: 'phone' | 'calendar' | 'quote' | 'pin';
   external?: boolean;
+  /** Words only a screen reader hears, before the label: "Call" before a number the icon already marks. */
+  spoken?: string;
 }
 
 /** A row of buttons; an external link (a booking system, `tel:`) is an `<a>`, a page of the site is a `Link`. */
@@ -95,6 +97,7 @@ export function ButtonRow({ buttons, center = false }: { buttons: ButtonLink[]; 
         const inner = (
           <>
             {IconTag && <IconTag className="size-4" aria-hidden="true" />}
+            {b.spoken && <span className="sr-only">{b.spoken} </span>}
             {b.label}
           </>
         );

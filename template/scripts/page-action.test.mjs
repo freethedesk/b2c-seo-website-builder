@@ -86,31 +86,31 @@ test("a page's formDefaults fill the contact block's form as they fill the enqui
   assert.deepEqual(chosen, ['Gas fitting', 'Gas fitting']);
 });
 
-test("the home hero shows one badge on a card: the one heroBadge names, else the footer's first, captioned", async () => {
+test("the home hero shows one badge alone on a card: the one heroBadge names, else the footer's first, its caption the alt", async () => {
   // The home page draws its photo and the badge at their true sizes, so the files are there.
   mkdirSync(join(root, 'public/images'), { recursive: true });
   for (const file of ['hero.png', 'badge-member.png', 'badge-award.png']) cpSync(fileURLToPath(new URL(`../public/images/${file}`, import.meta.url)), join(root, 'public/images', file));
   const member = { file: '/images/badge-member.png', alt: 'Trade group member', href: 'https://www.example.com/group' };
   const award = { file: '/images/badge-award.png', alt: 'Safety award' };
   const home = (extra = {}) => ({ '/': { image: '/images/hero.png', imageAlt: 'The salon', kicker: 'Skin care', ...extra } });
-  // Each card: where it sits (its classes), its badge's alt, and its caption.
+  // Each card: where it sits (its classes), its badge's alt, and any words shown (none).
   const hero = async (made) => {
     const $ = load(renderToStaticMarkup(homeRoute(made).Page()));
     return $('[data-area="hero"] [data-badges]')
       .map((_, ul) => {
         const card = $(ul).parent().parent();
-        return { at: card.attr('class').split(' ').filter((c) => /^(absolute|bottom-|-?left-|-?right-|translate-)/.test(c)).join(' '), badge: $(ul).find('img').attr('alt'), caption: card.children('p').text() };
+        return { at: card.attr('class').split(' ').filter((c) => /^(absolute|bottom-|-?left-|-?right-|translate-)/.test(c)).join(' '), badge: $(ul).find('img').attr('alt'), caption: card.find('p').text() };
       })
       .get();
   };
   const both = { footer: { ...settings.footer, badges: { items: [member] } }, enquiry: { ...settings.enquiry, badges: { label: 'Member of', items: [member, award] } } };
   // One card on the phone's strip, one over the desktop photo's bottom edge; both at the left by default.
   assert.deepEqual(await hero(site(home(), both)), [
-    { at: 'absolute bottom-xs left-xs', badge: 'Trade group member', caption: 'Trade group member' },
-    { at: 'absolute bottom-0 translate-y-1/2 -left-xl', badge: 'Trade group member', caption: 'Trade group member' },
+    { at: 'absolute bottom-xs left-xs', badge: 'Trade group member', caption: '' },
+    { at: 'absolute bottom-0 translate-y-1/2 -left-xl', badge: 'Trade group member', caption: '' },
   ]);
   const named = await hero(site(home({ heroBadge: { file: award.file, caption: 'Safety award 2024' } }), both));
-  assert.deepEqual(named.map((card) => [card.badge, card.caption]), [['Safety award', 'Safety award 2024'], ['Safety award', 'Safety award 2024']]);
+  assert.deepEqual(named.map((card) => [card.badge, card.caption]), [['Safety award 2024', ''], ['Safety award 2024', '']]);
   // A photo whose subject is left of centre keeps the card on the right.
   assert.deepEqual((await hero(site(home({ imageFocus: '30% 50%' }), both))).map((card) => card.at), ['absolute bottom-xs right-xs', 'absolute bottom-0 translate-y-1/2 -right-m']);
   assert.deepEqual(await hero(site(home({ heroBadge: false }), both)), [], 'heroBadge: false leaves it out');

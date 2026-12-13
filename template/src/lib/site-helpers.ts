@@ -191,7 +191,7 @@ export function siteHelpers(business: Business, options: SiteOptions = {}) {
   const callLabel = `Call ${business.phone}`;
 
   /** Call and the booking link, the business's lead one filled; with no booking link, Call alone. */
-  const call: ButtonLink = { href: business.phoneHref, label: keepPhone(callLabel), icon: 'phone' };
+  const call: ButtonLink = { href: business.phoneHref, label: keepPhone(business.phone), spoken: 'Call', icon: 'phone' };
   const book: ButtonLink | undefined = quote && { href: quote.href, label: quote.label, icon: action.icon, external: quote.external };
   const pageButtons: ButtonLink[] = !book
     ? [call]

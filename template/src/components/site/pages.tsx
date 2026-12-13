@@ -129,6 +129,7 @@ export function BookPanel({
   const call: ButtonLink = {
     href: business.phoneHref,
     label: business.phone,
+    spoken: 'Call',
     icon: 'phone',
     kind: link && !action.callFirst ? 'onDark' : 'onDarkPrimary',
   };
@@ -257,7 +258,7 @@ function ctaButtons(business: Business): ButtonLink[] {
   const book: ButtonLink[] = link
     ? [{ href: link.href, label: action.label, icon: action.icon, kind: action.callFirst ? 'onDark' : 'onDarkPrimary' }]
     : [];
-  const call: ButtonLink = { href: business.phoneHref, label: business.phone, icon: 'phone', kind: action.callFirst ? 'onDarkPrimary' : 'onDark' };
+  const call: ButtonLink = { href: business.phoneHref, label: business.phone, spoken: 'Call', icon: 'phone', kind: action.callFirst ? 'onDarkPrimary' : 'onDark' };
   return action.callFirst ? [call, ...book] : [...book, call];
 }
 
