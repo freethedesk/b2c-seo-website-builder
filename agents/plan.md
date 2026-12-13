@@ -181,8 +181,13 @@ name a case they don't cover in your hand-back. Change none of those folders, no
   A real photo beats stock only as a tie-breaker, between photos that fit a page equally well. A photo that opens
   most of the original's pages is its banner and binds none of them. A page with no opening photo of its own: a
   `hero` that shows its subject, from its own sources where one fits, else a `body` photo at least 900px wide. No
-  file opens two pages. A page with no photo that fits has none: a service page with none is the exception, not
-  the rule.
+  file opens two pages. A page with no photo that fits gets art, below.
+- **Art, where nothing fits.** A picture no image of `photos.txt` fits (a page with no photo of its subject, only
+  small or unusable ones, or the logo standing in) is drawn by the art step: name it `art/<name>.svg` as the page's
+  `photo` or among its `photos`, with an `art` entry, `{ "file", "subject" }`, the subject the trade's own kit or work
+  in a few words. The only test is fit: a photo that fits stays, stock included, and the business's own is never
+  swapped for art. A page opening on art says in `photoWhy` why nothing fits. Eight at most, on the pages a customer
+  sees first: a service's opening picture is its card's on the home page too.
 - **Every other photo a page shows** (`photos`: a split's, a badges block's, a person's, a section's). The writers show these and no
   others. Each is sharp at the size it is shown (`small` only as a tile), never one marked `no` or another page's
   `photo`. The original page's own images come first. A person's photo is their own: one with none has none. A
@@ -203,6 +208,9 @@ name a case they don't cover in your hand-back. Change none of those folders, no
       "purpose": "...", "words": 500, "thin": true, "checks": ["page-per-service", "title-says-what"],
       "blocks": ["steps", "faqs"], "photo": "treatment-room.webp",
       "photoWhy": "off subject: the original's opening photo is of the street", "photos": ["taping-a-knee.webp"] },
+    { "path": "/dry-needling/", "kind": "service", "from": [], "purpose": "...", "photo": "art/needling-tray.svg",
+      "photoWhy": "none fits: no photo shows needling", "art": [ { "file": "art/needling-tray.svg",
+      "subject": "a treatment tray with a needle box and a swab" } ] },
     { "path": "/privacy-policy/", "kind": "page", "from": ["https://www.example.com/privacy-policy/"],
       "purpose": "...", "privacy": "kept" }
   ],

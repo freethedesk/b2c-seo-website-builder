@@ -30,6 +30,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   byline; an "In this article" list of its sections that follows the reader, folded on a phone; its main points in
   "The short answer"; the author's box at the end; then related cards and the enquiry form. Its search markup is a
   BlogPosting whose author is the person in the byline, and its trail is Home, the list, the article.
+- Pictures for the gaps. Where a page needs a picture (a service page's hero, its card on the home page) and no image
+  the site has fits it, the plan marks it, and a new art step draws an illustration beside the writers: the trade's
+  own kit, flat and front-on, in the brand's colours, one style and one recurring detail across the set, eight at
+  most a site. It fills gaps only: a photo that fits stays, stock included, and the business's own is never replaced.
+  Each image is checked and looked at, its joins at twice the size, before the pages use it. The `art` step takes a
+  model and effort in the settings like any other.
 
 ### Changed
 
@@ -66,6 +72,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   before; a field with a problem has a red border. `BUTTON` in `buttons.ts` still works for existing components.
 - Node.js 22.13 or later is now needed, up from 22: the built site's lint check runs ESLint 10, which won't start
   on older Node 22 releases.
+
+### Removed
+
+- The Openverse stock-photo script (`npm run stock`), on trial and used by no step: the art step fills the gaps
+  instead.
 
 ### Security
 

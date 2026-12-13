@@ -14,7 +14,7 @@ Security problems never go in an issue: report them privately as [SECURITY.md](S
 1. Your OS, Node and Claude Code versions.
 2. The plugin's version: `claude plugin list`, or `version` in `.claude-plugin/plugin.json`.
 3. The command you ran, and the step that failed: starting the project, capture, photos, reviews, plan, components,
-   write, build and its look, fact check, the legal pass or the hand-over.
+   art, write, build and its look, fact check, the legal pass or the hand-over.
 4. The full error or output, copied from the terminal, not summed up.
 5. The site's address, if you can share it. If you can't, say what kind of site it is (how many pages, a shop or not).
 

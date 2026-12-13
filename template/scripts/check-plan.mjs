@@ -26,6 +26,11 @@ export const PREVIEW_PAGES = 10;
 /** The suburbs the home page's map sentence names at most (scripts/nearest-areas.mjs). */
 export const NAMED = 10;
 const STATES = ['suburbs', 'region', 'projects', 'nothing'];
+/** An illustration the art step draws (agents/art.md), as a page's "photo" or "photos" names it. */
+const ART = /^art\/[a-z0-9][a-z0-9-]*\.svg$/;
+const isArt = (name) => typeof name === 'string' && name.startsWith('art/');
+/** The illustrations a site gets at most. */
+export const ART_MOST = 8;
 
 export const HELP = `usage: npm run check:plan -- [--capture capture] [--plan plan.json] [--preview-pages <n>]
 Checks plan.json against the capture, photos.txt, the references and plan-preview.json. It fails:
@@ -38,7 +43,7 @@ Checks plan.json against the capture, photos.txt, the references and plan-previe
             /, or a home that is a stub; no "purpose" (a stub: no "name"); "from" not a list (a stub may leave it out)
             or naming an address the capture lacks (capture/<name>.txt by its name is fine); a check the catalogue
             lacks (npm run -s checks); a block not below; reviews in a regulated-health plan; a "faqs" block on an
-            FAQ page; "photo" or "photos" not in capture/images/; a photo opening two pages, or another page's opening
+            FAQ page; "photo" or "photos" not in capture/images/ (art excepted); a photo opening two pages, or another page's opening
             photo among "photos"; a page not opening with its original's opening photo (from photos.txt's opens:,
             unless small, no, or the banner of more than three pages) where "photoWhy" does not begin with words,
             not theirs, off subject or poor.
@@ -66,6 +71,9 @@ Checks plan.json against the capture, photos.txt, the references and plan-previe
             not a page of the plan.
   Custom    "name" not PascalCase; no "why", "id" or "title"; "pages" empty, naming no page, or a stub; a page with a
             custom block that no entry lists.
+  Art       an "art" entry not { "file": "art/<name>.svg", "subject" }, or not the page's "photo" or among its
+            "photos"; an art/ name there with no entry; one file on two pages; art on a stub; a page opening on art
+            with no "photoWhy"; more than ${ART_MOST} in the plan.
   Privacy   no page marked "privacy", or two; not "kept" or "written"; not of kind page; in a preview, not a stub;
             "kept" with no "from"; a saved address with "privacy" in its path that is not the "from" of a "kept" page.
   Action    on a page not of kind page or a stub; not { "label", "href" }; an href that is not a page of the plan
@@ -161,14 +169,14 @@ export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => t
     if (page.blocks?.includes('reviews') && plan.regulatedHealth) problems.push(`${label}: plans reviews, which a regulated health business may not show`);
     if (page.blocks?.includes('faqs') && FAQ_PAGE.test(path.split('/').pop().replace(/\.\w+$/, ''))) problems.push(`${label}: a page whose subject is its questions has them as its headings, not a "faqs" block`);
     if (page.photo) {
-      if (!fileExists(`capture/images/${page.photo}`)) problems.push(`${label}: "photo" names a file that is not in capture/images/: ${page.photo}`);
+      if (!isArt(page.photo) && !fileExists(`capture/images/${page.photo}`)) problems.push(`${label}: "photo" names a file that is not in capture/images/: ${page.photo}`);
       else if (photos.has(page.photo)) problems.push(`${label}: "photo" ${page.photo} already opens ${photos.get(page.photo)}`);
       photos.set(page.photo, page.path);
     }
   }
   for (const page of pages.filter((entry) => typeof entry.path === 'string' && entry.photos !== undefined)) {
     for (const file of Array.isArray(page.photos) ? page.photos : (problems.push(`page ${page.path}: "photos" is a list of files in capture/images/`), [])) {
-      if (!fileExists(`capture/images/${file}`)) problems.push(`page ${page.path}: "photos" names a file that is not in capture/images/: ${file}`);
+      if (!isArt(file) && !fileExists(`capture/images/${file}`)) problems.push(`page ${page.path}: "photos" names a file that is not in capture/images/: ${file}`);
       else if (photos.has(file)) problems.push(`page ${page.path}: "photos" names ${file}, which opens ${photos.get(file)}`);
     }
   }
@@ -309,6 +317,28 @@ export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => t
   for (const page of pages) {
     if (page.blocks?.includes('custom') && !page.stub && typeof page.path === 'string' && !placed.has(pathOf(page.path))) problems.push(`page ${page.path}: plans a custom block, but no "custom" entry lists the page in "pages"`);
   }
+  // Art fills a slot no image of the site fits: the page's photo, or one of its photos, each with its subject.
+  const drawn = new Map();
+  for (const page of pages.filter((entry) => typeof entry.path === 'string')) {
+    const label = `page ${page.path}`;
+    const shown = [page.photo, ...(Array.isArray(page.photos) ? page.photos : [])].filter(isArt);
+    const art = page.art === undefined ? [] : Array.isArray(page.art) ? page.art : (problems.push(`${label}: "art" is a list of { "file", "subject" }`), []);
+    if (page.stub && (shown.length || art.length)) {
+      problems.push(`${label}: a stub is not built, so it has no art`);
+      continue;
+    }
+    for (const entry of art) {
+      const file = entry?.file;
+      if (!ART.test(file ?? '')) problems.push(`${label}: an "art" entry's "file" is art/<name>.svg, in lower case: ${file ?? '(none)'}`);
+      if (typeof entry?.subject !== 'string' || !entry.subject.trim()) problems.push(`${label}: art ${file}: "subject" says what it shows`);
+      if (drawn.has(file)) problems.push(`${label}: art ${file} is ${drawn.get(file)}'s too: one file, one page`);
+      else drawn.set(file, page.path);
+      if (!shown.includes(file)) problems.push(`${label}: art ${file} is neither its "photo" nor among its "photos"`);
+    }
+    for (const file of shown) if (!art.some((entry) => entry?.file === file)) problems.push(`${label}: ${file} has no "art" entry with its subject`);
+    if (isArt(page.photo) && !String(page.photoWhy ?? '').trim()) problems.push(`${label}: opens on art, so "photoWhy" says why no photo of photos.txt fits`);
+  }
+  if (drawn.size > ART_MOST) problems.push(`the plan marks ${drawn.size} illustrations, ${ART_MOST} at most: keep the slots a customer sees first`);
   for (const page of pages.filter((entry) => entry.action !== undefined && typeof entry.path === 'string')) {
     const label = `page ${page.path}`;
     const { label: words, href } = page.action ?? {};

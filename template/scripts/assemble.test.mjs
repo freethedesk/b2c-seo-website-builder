@@ -130,15 +130,17 @@ test('a stub page with no record is kept if it differs from what assemble writes
   }
 });
 
-test('a file the site names that is in public/ but not in the capture is listed, and left alone', () => {
+test('a file the site names that is in public/ but not in the capture is listed, and left alone; the art step\'s are not listed', () => {
   const root = project({
     'src/content/pages/home.md': '---\nimage: /images/team-crop.webp\n---\n![x](/images/van.webp)\n',
+    'src/content/services/wiring.md': '---\nimage: /images/art/switchboard.svg\n---\n',
     'public/images/team-crop.webp': 'a cropped copy',
+    'public/images/art/switchboard.svg': '<svg/>',
     'capture/images/van.webp': 'van',
   });
   try {
     const done = assemble(root);
-    assert.deepEqual([done.onlyPublic, done.copied], [['images/team-crop.webp'], ['images/van.webp']]);
+    assert.deepEqual([done.onlyPublic, done.copied, done.missing], [['images/team-crop.webp'], ['images/van.webp'], []]);
     assert.equal(readFileSync(join(root, 'public/images/team-crop.webp'), 'utf8'), 'a cropped copy');
   } finally {
     rmSync(root, { recursive: true, force: true });

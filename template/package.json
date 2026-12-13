@@ -41,7 +41,7 @@
     "launch-guide": "node scripts/launch-guide.mjs",
     "handover": "node scripts/handover.mjs",
     "wordmark": "node scripts/wordmark.mjs",
-    "stock": "node scripts/stock.mjs",
+    "art": "node scripts/art.mjs",
     "page-dates": "node scripts/page-dates.mjs",
     "share-images": "node scripts/share-images.mjs",
     "test": "node --test \"scripts/**/*.test.mjs\"",

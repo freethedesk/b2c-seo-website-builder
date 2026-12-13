@@ -114,6 +114,10 @@ between the page and muted surfaces, from page. A block's `band` sets its own, a
 from there. A body beside the call panel is on the page surface. A body heading is written as `<h2 id="...">` so
 links and photos can name it.
 
+**A picture** is a WebP, PNG or JPEG named `/images/<name>`, or an illustration the art step drew where the plan
+marks one (`agents/art.md`): an SVG named `/images/art/<name>.svg`, sized by its viewBox and placed like a photo, in
+any frame (`image`, `photos`, a `split`'s), its alt beginning "Illustration:". An SVG anywhere else fails the build.
+
 Frontmatter text is plain: no Markdown, no links. FAQ answers (`faqs`, and a `faqs` block's `items`) are the
 exception: they take Markdown links, and no other Markdown.
 
@@ -657,6 +661,7 @@ options and rules with `npm run <name> -- --help`: that, and these docs, are the
 | `npm run check:look` | every page on a 390px phone and a 1440px desktop: overflow, images, the phone's call button, contrast, headings, and tap targets on the phone; dead space warned. The full results go to `.look/look.json` | `--port <n>`: the build served there, else served there; `--only <checks>`; `--json <file>`; `--root <build>`; `--url <live site>` |
 | `npm run shoot` | a whole-page shot in headless Chrome, named by page and device in `.look/shots/`. Over 16,384 device pixels it is drawn in parts and joined; it stops at 40,000 CSS pixels | `--url <page>`, or `--list <jobs.json>`: `[{ url, out?, device?, width?, viewport?, selector?, pad?, scale?, clip?, still?, hide?, click? }]`; a url is a full address, or a site path (`/about/`) with `--port <n>`, the port the build is served on. `--out <png>`; `--device phone` (390px at 2x) or `desktop` (1440px, the default); `--width 320,1024` (under 1024 a phone); `--viewport`: the first screen only; `--selector <css>`: one element (`--pad`, `--scale`), an embed too; `--clip x,y,w,h`; `--still`: no animation; `--hide <css>`; `--click <css>`, or `--click menu`: the phone menu open, one screen |
 | `npm run tiles -- <shot.png>` | cuts a tall shot into screens, `<shot>-1.jpg` and on, beside it | `--height 1600`, `--width 900` |
+| `npm run art` | checks each SVG in `public/images/art/` is shapes and fills only (no text, script, image or outside file; a viewBox; 40 KB at most), renders each into `.look/art/` at 1200px wide, and the set on `.look/art/sheet.png` | `--zoom <name> <x> <y> <w> <h>`: that box at twice the size, to look at a join |
 | `npm run wordmark -- "<name>"` | draws the name as a logo into `capture/images/`, and prints its width to its height | `--font "<face>"`, `--weight 700`, `--colour <hex>`, `--tracking 0.02`, `--stack [N]`: the first N words large over the rest (`wordmark-stacked.png`), `--out <png>`, `--fontfile <ttf>` |
 | `node scripts/chrome.mjs <url> --eval "<expression>"` | a probe: the expression's value on the page, as JSON, at each width. For more, a script of your own: `launch()`, then `connect(wsUrl)` gives `send`, `once` and `on`; `close()` (`--help`) | `--width 390,1440` (under 1024 a phone; default 1440), `--wait <ms>`. Its profile in `.look/`, removed when it closes |
 
@@ -668,6 +673,7 @@ options and rules with `npm run <name> -- --help`: that, and these docs, are the
 | `plan.json` | the plan | pages, redirects, jobs, brand, the business's country (`region`), and the sections of its rules that apply (`legal`, in `references/legal/<region>/`). `npm run check:plan` fails one that loses a page or a job |
 | `src/content/dates.json` | `npm run build` (`scripts/page-dates.mjs`) | the day each page's text last changed, by a digest of its file: the sitemap's `lastmod` and the page markup's `dateModified`. Commit it with the pages |
 | `src/content/redirects.json`, `public/images/`, `public/resources/` | `npm run assemble` | the plan's redirects, and each photo and document the site names, copied from the capture |
+| `public/images/art/`, `.look/art/` | the art step | the illustrations the plan marks, drawn as SVG; and the set's style (`style.md`), the script that draws it and the renders looked at |
 | `.look/brief/` | `npm run brief -- write <batch>` | everything a writer batch needs, in parts for one Read each. `npm run -s brief -- build` prints the part of the plan a build uses |
 | `.built/` | `npm run built-text` | the built site as a visitor reads it, a text file a page. `--parts 25` splits a large site's fact check into parts; `--new` leaves out the carried pages an older preview checked, where their words have not changed (a preview has no fact check: with no check recorded, it leaves out none); `--changed` keeps only the pages whose words changed since the last check; `--checked` records the words as checked, and later `--new` and `--changed` runs compare against that record |
 | A page file | a writer | `npm run check:page -- <file>` checks one page against the contract and the plan, without building |

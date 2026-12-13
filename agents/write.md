@@ -105,7 +105,8 @@ Every page reads as the business's own live site. Nothing on it says how it was 
     `/images/<name>`. Frame a photo with `shape` and `focus` (`imageShape` and
     `imageFocus` in the hero), as the plan's `photoWhy` says. Write each alt from `photos.txt`'s words, where you
     place the photo, and leave the page key `alts` out. Open a file only where the list does not say enough to write
-    its alt.
+    its alt. An illustration the plan names (`art/<name>.svg`, drawn beside you) is placed the same way, as
+    `/images/art/<name>.svg`, its alt "Illustration: " and its `art` entry's subject.
 16. **A service's `order`** is the one your brief gives it.
 17. **Follow the page's checks** (`checks` in the plan). Where one needs a fact about the business the capture lacks,
     do not invent it: the check is one you could not meet.

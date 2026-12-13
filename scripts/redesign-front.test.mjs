@@ -45,8 +45,8 @@ test('a preview: capture, photos and reviews, plan, then make builds the main pa
   assert.equal(nested[0].ref, 'b2c-seo-website-builder:make');
   const made = nested[0].args;
   assert.deepEqual(
-    { scope: made.scope, newSite: made.newSite, writerBatches: made.writerBatches, customComponents: made.customComponents, port: made.port, quiet: made.quiet },
-    { scope: 'preview', newSite: false, writerBatches: 2, customComponents: true, port: 4471, quiet: true },
+    { scope: made.scope, newSite: made.newSite, writerBatches: made.writerBatches, customComponents: made.customComponents, art: made.art, port: made.port, quiet: made.quiet },
+    { scope: 'preview', newSite: false, writerBatches: 2, customComponents: true, art: false, port: 4471, quiet: true },
   );
   assert.deepEqual(made.handoffs, ['.handoff/photos-for-plan.txt', '.handoff/reviews-for-plan.txt', '.handoff/plan-for-writers.txt', '.handoff/plan-for-build.txt']);
   assert.deepEqual(made.stepModels, { write: 'sonnet', plan: 'opus', 'fact-check': 'opus' });

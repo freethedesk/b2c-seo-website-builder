@@ -71,7 +71,8 @@ A claim is anything a customer could hold the business to:
 - **People:** every fact in a profile.
 - **Photos:** what an `alt` or a caption says a photo shows. Run `npm run sheet`: it puts every photo on numbered
   sheets in `.look/sheets/`, with its alts in `photos.txt`. Open the sheets, several per reply. The `alt:` and
-  `alts:` lines of `npm run check:photos` point to alts worth a look.
+  `alts:` lines of `npm run check:photos` point to alts worth a look. An illustration (`/images/art/`, its alt
+  beginning "Illustration:") is a drawing of the trade's kit, not of the business's work: it claims nothing.
 
 Not claims: a heading that only names a topic, a call to action, and a general explanation of how something works
 that promises nothing about this business.

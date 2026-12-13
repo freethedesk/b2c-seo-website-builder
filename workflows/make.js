@@ -1,23 +1,24 @@
 export const meta = {
   name: 'make',
-  description: "Internal step of /b2c-seo-website-builder:build-site: started by it, never run on its own. Builds what a redesign's finished plan lists: the custom components, the writers, the build and its look, and the fact check beside the look",
+  description: "Internal step of /b2c-seo-website-builder:build-site: started by it, never run on its own. Builds what a redesign's finished plan lists: the custom components, the art, the writers, the build and its look, and the fact check beside the look",
   whenToUse: 'Started by the redesign-front and carry-on-front workflows once their plan is done, or by /b2c-seo-website-builder:build-site\'s new-site steps once their plan is, with the project folder, the plan\'s figures and the settings as args. Not on its own.',
   phases: [
-    { title: 'Write', detail: "one writer for each of the plan's batches, and the components agent where the plan names custom components" },
+    { title: 'Write', detail: "one writer for each of the plan's batches, the components agent where the plan names custom components, and the art agent where it marks art" },
     { title: 'Build', detail: 'the build, its checks and its look' },
     { title: 'Fact check', detail: 'not in a preview: the fact check beside the look, in parts on a large site; then the edits it wrote, the pages the build changed, and the checks once more' },
   ],
 }
 
-// args: { project, scope, newSite, writerBatches, customComponents, handoffs, port, agentsAtOnce, stepModels,
+// args: { project, scope, newSite, writerBatches, customComponents, art, handoffs, port, agentsAtOnce, stepModels,
 // stepEfforts, rerun }. scope: preview (no fact check), full, or carry-on (the full build of a preview: every page is
-// checked, the preview's too). writerBatches and customComponents are the plan's; handoffs, the .handoff files the
+// checked, the preview's too). writerBatches, customComponents and art (true where the plan marks art to draw) are
+// the plan's; handoffs, the .handoff files the
 // steps before wrote. A setting left unfilled (blank, or the raw `${user_config.x}` text) takes its default. `rerun`
 // comes only from a stopped run's resumeArgs: it changes the brief of each step that stopped, so a resume runs it again.
 
 // ---- shared: the same in every workflow of this plugin (scripts/workflows.test.mjs holds them to it) ----
 const PLUGIN = 'b2c-seo-website-builder'
-const STEPS = ['photos', 'reviews', 'plan', 'components', 'write', 'build', 'fact-check', 'legal']
+const STEPS = ['photos', 'reviews', 'plan', 'components', 'art', 'write', 'build', 'fact-check', 'legal']
 const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max']
 
 let input = args ?? {}
@@ -210,6 +211,7 @@ if (!absolute || !scope || batches === null) {
 if (atOnce > slots) log(`agents at once is ${atOnce}; a workflow runs at most 10 at once`)
 const newSite = yes(input.newSite)
 const custom = yes(input.customComponents)
+const art = yes(input.art)
 const factCheck = scope !== 'preview'
 const RUN = {
   preview: newSite ? 'The run is a new site, and a preview.' : 'The run is a preview.',
@@ -239,10 +241,11 @@ const APPLIED = shape({
 const BUILD = shape({ checksPass: { type: 'boolean', description: 'true when npm run check and npm run check:look both passed the last time you ran them' } })
 const lookLine = port ? `npm run check:look -- --port ${port}` : 'npm run check:look'
 
-// 1. The writers, one a batch, and the components agent beside them.
+// 1. The writers, one a batch, and the components and art agents beside them.
 phase('Write')
 const writing = []
 if (custom) writing.push(['components', () => runStep('components', 'components', brief('components', 'components'), options('components', { phase: 'Write' }))])
+if (art) writing.push(['art', () => runStep('art', 'art', brief('art', 'art'), options('art', { phase: 'Write' }))])
 for (let batch = 1; batch <= batches; batch++) {
   const key = `write ${batch}`
   const lines = [`Your batch: ${batch} of ${batches} (the plan's writerBatches, counted from 1).`, files(handoffsFor('writers'))]
@@ -323,7 +326,7 @@ if (build.failed) return stop([build.failed])
 keep('build', build.result)
 
 if (!factCheck) {
-  return { status: 'done', project, scope, newSite, writerBatches: batches, components: custom, factCheck: 'none: a preview has no fact check', steps, problems: '.handoff/problems.md' }
+  return { status: 'done', project, scope, newSite, writerBatches: batches, components: custom, art, factCheck: 'none: a preview has no fact check', steps, problems: '.handoff/problems.md' }
 }
 
 // 3. The fact check: after the build where it did not start beside the look. Beside it, the run makes its edits once
@@ -385,6 +388,7 @@ return {
   newSite,
   writerBatches: batches,
   components: custom,
+  art,
   factCheck: { parts: fact.parts, beside, resumed, claimsPass: Boolean(claimsPass), checksPass: Boolean(final.result.pass), failing: final.result.failing },
   steps,
   problems: '.handoff/problems.md',

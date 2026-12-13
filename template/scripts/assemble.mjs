@@ -24,7 +24,8 @@ Brings the plan and the capture into the site, so nothing is copied by hand. Wri
              src/content/ or src/app/ is copied from capture/images/ or capture/resources/ to the same path in
              public/. A bare image name is /images/<name>, as the site reads it: as an image field's value (a
              badge's file: badge.webp), or in quotes in a custom component where capture/images/ has it. A file already in public/ with the same bytes is left; one changed in capture/ is copied again.
-             The plan's logo from outside capture/images/ is the foundation's copy, and is left as it is.
+             The plan's logo from outside capture/images/ is the foundation's copy, and an illustration in
+             public/images/art/ the art step's: both are left as they are.
   Fails a name with no file in public/ or capture/. Lists a name in public/ but not capture/: a fresh public/
   would lose it, so keep a copy in capture/.`;
 
@@ -231,6 +232,8 @@ export function assemble(project, { force = false } = {}) {
   for (const [path, namedIn] of wanted) {
     const inPublic = existsSync(at('public', path));
     if (inPublic && path === foundations) continue;
+    // The art step draws its illustrations into public/images/art/: they have no copy in the capture.
+    if (inPublic && path.startsWith('images/art/')) continue;
     if (!existsSync(at('capture', path))) {
       if (!inPublic) done.missing.push(`/${path} (named in ${namedIn})`);
       else if (existsSync(at('capture'))) done.onlyPublic.push(path);

@@ -238,6 +238,7 @@ Each run makes a project folder and works through these stages in it:
 | Photos and reviews | Looks at every image once and notes what it is fit for; reads the business's Google profile in your Chrome and keeps its five-star reviews word for word |
 | Plan | Decides the new site's pages and addresses, the redirects, where every form and download ends up, the brand direction, and the area the home page names: the suburbs the business claims, nearest first, ranked with OpenStreetMap's place data. Then writes what every page shares: the business's facts, the menu and footer, the theme and fonts |
 | Custom components | Only where the plan names one: builds what the library has no block for, such as a class timetable, beside the writers |
+| Art | Only where a page needs a picture and no image the site has fits it: draws an illustration of the trade's own kit in the brand's colours, one style for the set, beside the writers. It fills gaps and never replaces a photo that fits, stock included |
 | Write | Writes the pages from the business's own words, several writers at once |
 | Build and look | Builds the site, runs the checks, then looks at the pages on a phone and a desktop and fixes what it sees |
 | Fact check | Full build only. Starts while the build looks. Ties every claim to the original's words and makes the clear-cut fixes, leaving what the owner must confirm. A check fails any quote it cannot find |
@@ -293,7 +294,7 @@ from the next session.
 | Setting | Default | What it does |
 |---|---|---|
 | Agents at once | 5 | The most agents a run has going at the same time, such as writers and fact-check parts. Claude Code allows at least 20; `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` raises that |
-| Model per step | none | `step=model` pairs, such as `write=sonnet, fact-check=opus`. Steps: `photos`, `reviews`, `plan`, `components`, `write`, `build`, `fact-check`, `legal`. A step not listed uses its agent's own model |
+| Model per step | none | `step=model` pairs, such as `write=sonnet, fact-check=opus`. Steps: `photos`, `reviews`, `plan`, `components`, `art`, `write`, `build`, `fact-check`, `legal`. A step not listed uses its agent's own model |
 | Effort per step | none | `step=effort` pairs (`low`, `medium`, `high`, `xhigh`, `max`), such as `plan=high`. A step not listed runs at its usual effort |
 | Preview page cap | 10 | The most pages a preview builds. The others wait for the full build |
 | Legal pass | offer | At the end of a full build: `offer` it (the answer defaults to no), run it `always`, or `never` |
@@ -321,8 +322,8 @@ Yes is recommended. The full build keeps everything the preview made, and makes 
 |---|---|
 | `.claude-plugin/` | The plugin manifest and its settings |
 | `commands/` | The slash commands: `build-site` (start here) and `preview-build-site` |
-| `agents/` | The specialist agents: `photos`, `reviews`, `plan`, `components`, `write`, `build`, `fact-check`, and the optional `legal` pass |
-| `workflows/` | `redesign-front` (the capture to the plan, for a preview or the full build), `carry-on-front` (a preview's full plan) and `make` (the components to the fact check, from a finished plan) |
+| `agents/` | The specialist agents: `photos`, `reviews`, `plan`, `components`, `art`, `write`, `build`, `fact-check`, and the optional `legal` pass |
+| `workflows/` | `redesign-front` (the capture to the plan, for a preview or the full build), `carry-on-front` (a preview's full plan) and `make` (the components and art to the fact check, from a finished plan) |
 | `hooks/` | The hook that records each agent's token counts and times, for the estimate |
 | `scripts/` | `new-project.mjs`, which starts a project from the template (`--update <folder>` brings an older project's tools up to date), the hook's script, and the tests (`node --test scripts/`). Every other tool lives in `template/scripts/`, so it shares the site's one install |
 | `references/` | What the agents read during a run: the catalogue of checks, what a business's site may say in its country (`legal/`: Australia, the USA, the UK and the EU), the style rules, how a step uses Chrome (`chrome.md`), and the snippet the reviews step runs in the browser. Licensed CC BY 4.0, except the snippet, which is MIT |

@@ -60,4 +60,4 @@ What is still to do. Nothing here is a commitment.
 
 - Run levels by token budget, and which model the agents run on.
 - Which catalogue checks a plugin build can't meet, and how strict the fact check is with reworded text.
-- The Openverse stock-photo fallback, and hero photos from the business's Google profile.
+- Hero photos from the business's Google profile.

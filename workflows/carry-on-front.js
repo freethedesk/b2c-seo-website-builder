@@ -6,7 +6,7 @@ export const meta = {
     { title: 'Update', detail: "the tools brought up to date, the estimate, and every group's pages saved, by one script agent" },
     { title: 'Photos', detail: 'the photos agent, where the new pages brought images' },
     { title: 'Plan', detail: "the preview's plan extended into the full plan" },
-    { title: 'Make', detail: 'the make workflow: the components, the writers, the build and its look, and the fact check of every page' },
+    { title: 'Make', detail: 'the make workflow: the components, the art, the writers, the build and its look, and the fact check of every page' },
   ],
 }
 
@@ -16,7 +16,7 @@ export const meta = {
 
 // ---- shared: the same in every workflow of this plugin (scripts/workflows.test.mjs holds them to it) ----
 const PLUGIN = 'b2c-seo-website-builder'
-const STEPS = ['photos', 'reviews', 'plan', 'components', 'write', 'build', 'fact-check', 'legal']
+const STEPS = ['photos', 'reviews', 'plan', 'components', 'art', 'write', 'build', 'fact-check', 'legal']
 const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max']
 
 let input = args ?? {}
@@ -215,6 +215,7 @@ const UPDATED = shape({
 const PLAN = shape({
   writerBatches: { type: 'integer', minimum: 0, description: "How many entries plan.json's writerBatches holds" },
   customComponents: { type: 'boolean', description: 'true where a custom component in plan.json is new, or a new page places one' },
+  art: { type: 'boolean', description: "true where a page of plan.json has an art entry whose file public/images/art/ does not hold yet" },
   checkPlanPasses: { type: 'boolean', description: 'true when npm run check:plan passed the last time you ran it' },
 })
 
@@ -270,6 +271,7 @@ const makeArgs = {
   newSite,
   writerBatches: plan.result.writerBatches,
   customComponents: Boolean(plan.result.customComponents),
+  art: Boolean(plan.result.art),
   handoffs,
   port,
   agentsAtOnce: atOnce,
@@ -303,6 +305,7 @@ return {
   estimate: update.result.estimate,
   writerBatches: made.writerBatches,
   components: made.components,
+  art: made.art,
   factCheck: made.factCheck,
   steps: [...steps, ...made.steps],
   problems: '.handoff/problems.md',

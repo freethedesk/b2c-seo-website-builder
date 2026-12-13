@@ -27,7 +27,7 @@
     "step_models": {
       "type": "string",
       "title": "Model per step",
-      "description": "step=model pairs, comma-separated, such as write=sonnet, fact-check=opus. Steps: photos, reviews, plan, components, write, build, fact-check, legal. A step not listed keeps its agent's own model.",
+      "description": "step=model pairs, comma-separated, such as write=sonnet, fact-check=opus. Steps: photos, reviews, plan, components, art, write, build, fact-check, legal. A step not listed keeps its agent's own model.",
       "default": ""
     },
     "step_efforts": {

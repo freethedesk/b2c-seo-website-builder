@@ -195,6 +195,39 @@ test('a page keeps the photo its original opened with, unless it fails a test th
   assert.deepEqual(check((plan) => { plan.pages[3].photo = 'front.webp'; plan.pages[1].photo = 'van.webp'; }), []);
 });
 
+test('art fills a slot no photo fits: each named with its subject, one page each, the opening one with its reason, eight at most', () => {
+  const drawn = (plan) => {
+    plan.pages[2].photo = 'art/gas-meter.svg';
+    plan.pages[2].photoWhy = 'none fits: the site has no photo of gas work';
+    plan.pages[2].art = [{ file: 'art/gas-meter.svg', subject: 'a gas meter and its regulator on a wall' }];
+  };
+  // Not in capture/images/: the art step draws it after the plan.
+  const absent = checkPlan({ plan: (() => { const plan = good(); drawn(plan); return plan; })(), map, inventory, checkIds: new Set(['first-phone-screen', 'page-per-service']), fileExists: (file) => !file.startsWith('capture/images/art/') });
+  assert.deepEqual(absent.problems, []);
+  const wrong = (change, pattern) => assert.match(run((plan) => (drawn(plan), change(plan))).problems.join('\n'), pattern);
+  wrong((plan) => delete plan.pages[2].photoWhy, /page \/gas-fitting\/: opens on art, so "photoWhy" says why no photo of photos\.txt fits/);
+  wrong((plan) => (plan.pages[2].art[0].subject = ' '), /art art\/gas-meter\.svg: "subject" says what it shows/);
+  wrong((plan) => (plan.pages[2].art[0].file = 'art/Gas Meter.png'), /an "art" entry's "file" is art\/<name>\.svg/);
+  wrong((plan) => delete plan.pages[2].art, /page \/gas-fitting\/: art\/gas-meter\.svg has no "art" entry with its subject/);
+  wrong((plan) => plan.pages[2].art.push({ file: 'art/flue.svg', subject: 'a flue' }), /art art\/flue\.svg is neither its "photo" nor among its "photos"/);
+  wrong((plan) => {
+    plan.pages[1].photos = ['art/gas-meter.svg'];
+    plan.pages[1].art = [{ file: 'art/gas-meter.svg', subject: 'a gas meter' }];
+  }, /"photos" names art\/gas-meter\.svg, which opens \/gas-fitting\/[\s\S]*art art\/gas-meter\.svg is \/hot-water\/'s too/);
+  wrong((plan) => {
+    plan.pages[3].photos = Array.from({ length: 8 }, (_, n) => `art/office-${n}.svg`);
+    plan.pages[3].art = plan.pages[3].photos.map((file) => ({ file, subject: 'the office' }));
+  }, /the plan marks 9 illustrations, 8 at most/);
+  // A stub is not built.
+  const stub = run((plan) => {
+    drawn(plan);
+    plan.preview = true;
+    Object.assign(plan.pages[2], { stub: true, name: 'Gas fitting' });
+    plan.writerBatches[1].shift();
+  }).problems.join('\n');
+  assert.match(stub, /page \/gas-fitting\/: a stub is not built, so it has no art/);
+});
+
 test("the plan names every photo a page shows, none another page's opening photo, and gives an FAQ page no faqs block", () => {
   const photos = (plan) => {
     plan.pages[0].photo = 'front.webp';

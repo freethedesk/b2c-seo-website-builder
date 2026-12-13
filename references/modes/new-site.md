@@ -93,13 +93,13 @@ The folder: the one the command was given, else one named for the business.
    the plan learned from the competitors.
 
 7. **Build** (`npm run -s log -- make`). A port for the build: `npm run -s serve -- --free`. The plan's figures:
-   `node -p "const p = require('./plan.json'); JSON.stringify({ writerBatches: p.writerBatches.length, customComponents: (p.custom ?? []).length > 0 })"`.
+   `node -p "const p = require('./plan.json'); JSON.stringify({ writerBatches: p.writerBatches.length, customComponents: (p.custom ?? []).length > 0, art: p.pages.some((page) => (page.art ?? []).length > 0) })"`.
    Start the workflow `b2c-seo-website-builder:make` with these args, `scope` `preview` for a preview and `full`
    without one:
 
    ```json
    { "project": "<the project folder's full path>", "scope": "<preview or full>", "newSite": true,
-     "writerBatches": <writerBatches>, "customComponents": <customComponents>,
+     "writerBatches": <writerBatches>, "customComponents": <customComponents>, "art": <art>,
      "handoffs": ["<each file in .handoff/, from the project folder>"], "port": <the port>,
      "agentsAtOnce": <agents at once>, "stepModels": "<model per step>", "stepEfforts": "<effort per step>" }
    ```

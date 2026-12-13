@@ -34,7 +34,7 @@ export const partOf = (prompt) => Number(/your part is (\d+)/.exec(prompt)?.[1] 
  * What each step's agent hands back on a good day. `waited` answers the wait for the look: a mark, or a function
  * given the calls so far that returns one (or a promise of one).
  */
-export function answers({ batches = 2, custom = true, capture = {}, update = {}, plan = {}, checksPass = true, checks = { ok: true, pass: true, failing: '' }, parts = 1, waited = 'look', resume = [], applied = true, final = { pass: true, failing: '' } } = {}) {
+export function answers({ batches = 2, custom = true, art = false, capture = {}, update = {}, plan = {}, checksPass = true, checks = { ok: true, pass: true, failing: '' }, parts = 1, waited = 'look', resume = [], applied = true, final = { pass: true, failing: '' } } = {}) {
   return (prompt, opts, calls) => {
     const step = stepOf(opts);
     const base = { ok: true, handBack: `${step} done`, handoffs: [] };
@@ -48,9 +48,11 @@ export function answers({ batches = 2, custom = true, capture = {}, update = {},
       case 'reviews':
         return { ...base, handoffs: ['.handoff/reviews-for-plan.txt'] };
       case 'plan':
-        return { ...base, writerBatches: batches, customComponents: custom, checkPlanPasses: true, handoffs: ['.handoff/plan-for-writers.txt', '.handoff/plan-for-build.txt'], ...plan };
+        return { ...base, writerBatches: batches, customComponents: custom, art, checkPlanPasses: true, handoffs: ['.handoff/plan-for-writers.txt', '.handoff/plan-for-build.txt'], ...plan };
       case 'components':
         return { ...base, handoffs: ['.handoff/components-for-build.txt', '.handoff/components-for-fact-check.txt'] };
+      case 'art':
+        return { ...base, handoffs: ['.handoff/art-for-build.txt'] };
       case 'write':
         return { ...base, handBack: `write ${batchOf(prompt)} done`, handoffs: [`.handoff/write-${batchOf(prompt)}-for-build.txt`, `.handoff/write-${batchOf(prompt)}-for-fact-check.txt`] };
       case 'build':

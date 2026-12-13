@@ -19,8 +19,10 @@ const ARGS = {
 const carryOn = (args, answer, more) => run('carry-on-front', args, answer, more);
 
 test('a preview carried on: the update, the photos, the full plan, then make builds and checks every page', async () => {
-  const { result, calls, phases, nested, of } = await carryOn(ARGS, answers(), { delays: { build: 20 } });
+  const { result, calls, phases, nested, of } = await carryOn(ARGS, answers({ art: true }), { delays: { build: 20 } });
   assert.equal(result.status, 'done');
+  assert.equal(result.art, true);
+  assert.equal(of('art').length, 1);
   assert.deepEqual(calls.slice(0, 3).map((call) => call.step), ['update', 'photos', 'plan']);
   assert.deepEqual(phases.slice(0, 4), ['Update', 'Photos', 'Plan', 'Make']);
   assert.equal(result.estimate, 'estimate: 40 pages left, about 6M tokens');
@@ -37,7 +39,7 @@ test('a preview carried on: the update, the photos, the full plan, then make bui
   assert.match(of('plan')[0].prompt, /The \.handoff files for you: \.handoff\/photos-for-plan\.txt\./);
 
   assert.equal(nested[0].ref, 'b2c-seo-website-builder:make');
-  assert.deepEqual([nested[0].args.scope, nested[0].args.newSite], ['carry-on', false]);
+  assert.deepEqual([nested[0].args.scope, nested[0].args.newSite, nested[0].args.art], ['carry-on', false, true]);
   assert.match(of('fact-check start')[0].prompt, /built-text -- --new --parts 25 --checked/);
   assert.match(of('fact-check')[0].prompt, /\.handoff\/preview\//);
 });

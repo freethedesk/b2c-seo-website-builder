@@ -89,6 +89,17 @@ test('in parts: one fact check a part; a part with something left is resumed wit
   assert.equal(result.factCheck.parts, 3);
 });
 
+test('art the plan marks: the art agent beside the components and the writers; its hand-off goes to the build', async () => {
+  const { result, calls, of } = await make({ ...ARGS, art: true });
+  assert.equal(result.status, 'done');
+  assert.equal(result.art, true);
+  assert.deepEqual(calls.map((call) => call.step), ['components', 'art', 'write', 'write', 'build']);
+  assert.match(of('art')[0].prompt, /Your step: art\. The run is a preview\.[\s\S]*npm run -s log -- art\n/);
+  assert.match(of('build')[0].prompt, /\.handoff\/components-for-build\.txt, \.handoff\/art-for-build\.txt, \.handoff\/write-1-for-build\.txt/);
+  const none = await make({ ...ARGS, art: 'false' });
+  assert.equal(none.of('art').length, 0);
+});
+
 test('carrying on from a preview: only the new pages read again, every page checked, the preview\'s hand-offs too', async () => {
   const { result, of } = await make({ ...ARGS, scope: 'carry-on' });
   assert.equal(result.status, 'done');

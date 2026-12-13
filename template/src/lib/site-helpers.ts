@@ -77,9 +77,13 @@ export function lowerFirst(text: string): string {
   return /^[A-Z][a-z]/.test(text) ? text.charAt(0).toLowerCase() + text.slice(1) : text;
 }
 
-/** A file's width and height from its header: WebP (VP8, VP8L, VP8X), PNG or JPEG. */
+/** A file's width and height from its header: WebP (VP8, VP8L, VP8X), PNG or JPEG; an SVG the art step drew, its viewBox. */
 function readSize(file: string): { width: number; height: number } | undefined {
   const b = fs.readFileSync(file);
+  if (/[\\/]images[\\/]art[\\/][^\\/]+\.svg$/.test(file)) {
+    const box = b.toString('utf8', 0, 600).match(/viewBox="\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)/);
+    return box ? { width: Math.round(Number(box[1])), height: Math.round(Number(box[2])) } : undefined;
+  }
   if (b.toString('ascii', 0, 4) === 'RIFF') {
     const kind = b.toString('ascii', 12, 16);
     if (kind === 'VP8X') return { width: 1 + b.readUIntLE(24, 3), height: 1 + b.readUIntLE(27, 3) };
@@ -140,7 +144,7 @@ export function siteHelpers(business: Business, options: SiteOptions = {}) {
     const file = path.join(PUBLIC, src.replace(/^\/+/, ''));
     if (!fs.existsSync(file)) throw new Error(`${S}: no image ${src}`);
     const found = readSize(file);
-    if (!found) throw new Error(`${S}: ${src} is not a WebP, PNG or JPEG`);
+    if (!found) throw new Error(`${S}: ${src} is not a WebP, PNG or JPEG, nor an SVG in /images/art/ with a viewBox`);
     sizes.set(src, found);
     return found;
   }

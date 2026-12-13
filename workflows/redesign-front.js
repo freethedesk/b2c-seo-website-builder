@@ -6,7 +6,7 @@ export const meta = {
     { title: 'Capture', detail: 'the capture, the logo, the inventory, the photo sheets and the industry, by one script agent' },
     { title: 'Photos and reviews', detail: 'the photos agent, and the reviews agent beside it unless reviews are skipped' },
     { title: 'Plan', detail: 'the plan, then the files every page shares' },
-    { title: 'Make', detail: 'the make workflow: the components, the writers, the build and its look, and the fact check in a full build' },
+    { title: 'Make', detail: 'the make workflow: the components, the art, the writers, the build and its look, and the fact check in a full build' },
   ],
 }
 
@@ -17,7 +17,7 @@ export const meta = {
 
 // ---- shared: the same in every workflow of this plugin (scripts/workflows.test.mjs holds them to it) ----
 const PLUGIN = 'b2c-seo-website-builder'
-const STEPS = ['photos', 'reviews', 'plan', 'components', 'write', 'build', 'fact-check', 'legal']
+const STEPS = ['photos', 'reviews', 'plan', 'components', 'art', 'write', 'build', 'fact-check', 'legal']
 const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max']
 
 let input = args ?? {}
@@ -221,6 +221,7 @@ const SCRIPTS = shape({
 const PLAN = shape({
   writerBatches: { type: 'integer', minimum: 0, description: "How many entries plan.json's writerBatches holds" },
   customComponents: { type: 'boolean', description: 'true where plan.json names custom components' },
+  art: { type: 'boolean', description: "true where plan.json marks art: a page's art entries" },
   checkPlanPasses: { type: 'boolean', description: 'true when npm run check:plan passed the last time you ran it' },
 })
 
@@ -294,6 +295,7 @@ const makeArgs = {
   newSite: false,
   writerBatches: plan.result.writerBatches,
   customComponents: Boolean(plan.result.customComponents),
+  art: Boolean(plan.result.art),
   handoffs,
   port,
   agentsAtOnce: atOnce,
@@ -326,6 +328,7 @@ return {
   reviews: reviewsSkipped ?? 'read: see its hand-back',
   writerBatches: made.writerBatches,
   components: made.components,
+  art: made.art,
   factCheck: made.factCheck,
   steps: [...steps, ...made.steps],
   problems: '.handoff/problems.md',

@@ -12,8 +12,8 @@ import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync, r
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/** The agent steps, by agent. `components` runs only where the plan names a custom component. */
-export const STEPS = ['photos', 'plan', 'components', 'write', 'build', 'fact-check'];
+/** The agent steps, by agent. `components` runs only where the plan names a custom component, `art` only where it marks art. */
+export const STEPS = ['photos', 'plan', 'components', 'art', 'write', 'build', 'fact-check'];
 /** A step older runs had, kept so their figures still read. */
 export const OLDER_STEPS = ['foundation'];
 const KINDS = ['input', 'cacheWrite', 'cacheRead', 'output'];
