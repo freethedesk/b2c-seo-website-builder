@@ -47,6 +47,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The section after the hero (or after its key-facts strip) starts close under it, so on a desktop its first line
+  shows on the first screen and invites a scroll.
 - The plan judges a photo's size against the box it fills on the page (about 600px for a hero, 500 beside a
   section, 400 for a card), not a fixed 900px, so a sharp photo of the business's own is kept instead of drawn over
   as art.
@@ -55,7 +57,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Service pages wear the home page's hero, under their breadcrumbs: the larger heading, the accent rule, the buttons,
   the Google rating and the badge where home shows them, and the photo beside the words (a strip above them on a
   phone). The key-facts strip still sits right under it. Other pages keep the plainer hero.
-- The hero's badge card shows the badge alone, a bigger share of the card; its caption is now the badge's alt text.
+- The hero's badge shows alone in a thin frame, larger on a desktop (64px tall, was 48); its caption is now the
+  badge's alt text.
 - Call buttons show the phone icon and the number, without the word "Call", which screen readers still hear, so on
   a phone the second button fits beside it.
 - Heroes are evenly spaced and flat: on a desktop the home hero leaves as much room under its words as above them

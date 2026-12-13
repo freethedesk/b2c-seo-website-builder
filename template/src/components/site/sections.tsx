@@ -27,7 +27,7 @@ const BAND: Record<Band, string> = {
  */
 export function Section({ band = 'page', id, foot = false, children }: { band?: Band; id?: string; foot?: boolean; children: ReactNode }) {
   return (
-    <section id={id} className={cn(!foot && 'py-section', BAND[band])}>
+    <section id={id} data-foot={foot || undefined} className={cn(!foot && 'py-section', BAND[band])}>
       <div className={cn('site-shell', foot && 'pt-l pb-xl')}>{children}</div>
     </section>
   );

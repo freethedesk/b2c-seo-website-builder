@@ -35,10 +35,13 @@ function cardSide(focus: Focus): 'left' | 'right' {
   return x < 50 ? 'right' : 'left';
 }
 
-/** A small white card with the badge alone, its caption the badge's alt text; smaller on a phone, where it sits on the photo. */
+/**
+ * The badge alone on its plate, a thin frame, its caption the badge's alt text; smaller on a phone, where it sits on the
+ * photo.
+ */
 function CredentialCard({ credential, className }: { credential: HeroBadge; className?: string }) {
   return (
-    <div className={cn('w-fit rounded-lg border border-border-default bg-surface-page p-2xs shadow-m lg:p-s', className)}>
+    <div className={cn('w-fit rounded-md shadow-m', className)}>
       <BadgeRow badges={[{ ...credential.badge, alt: credential.caption }]} tight />
     </div>
   );

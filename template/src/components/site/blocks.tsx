@@ -661,8 +661,8 @@ export interface Badge extends Picture {
 }
 
 /**
- * Each drawn at its own size, never larger, at most 80px tall (48px `small`; `tight`: 32px on a phone on a slimmer
- * plate, as `small` from lg), on a light plate so it shows on any band.
+ * Each drawn at its own size, never larger, at most 80px tall (48px `small`; `tight`: on a slimmer plate, 32px on a
+ * phone and 64px from lg), on a light plate so it shows on any band.
  * `end`: the row lines up on the right; `center`: the label and the row are centred. The list is marked `data-badges`: npm run check:photos counts no logo in it.
  */
 export function BadgeRow({
@@ -696,13 +696,13 @@ export function BadgeRow({
               alt={badge.alt}
               width={badge.width}
               height={badge.height}
-              sizes={drawnWidth(badge, tight ? 48 : small ? 48 : 80)}
+              sizes={drawnWidth(badge, tight ? 64 : small ? 48 : 80)}
               loading="lazy"
-              className={cn('block h-auto w-auto max-w-full', tight ? 'max-h-8 lg:max-h-12' : small ? 'max-h-12' : 'max-h-20')}
+              className={cn('block h-auto w-auto max-w-full', tight ? 'max-h-8 lg:max-h-16' : small ? 'max-h-12' : 'max-h-20')}
             />
           );
           // At least 24px whether or not the logo has loaded yet (a lazy one far down the page draws nothing until then): WCAG 2.2's target size.
-          const plate = cn('flex min-h-6 min-w-6 items-center rounded-md bg-surface-page', tight ? 'p-3xs lg:p-2xs' : small ? 'p-2xs' : 'p-xs', !onDark && 'border border-border-default');
+          const plate = cn('flex min-h-6 min-w-6 items-center rounded-md bg-surface-page', tight ? 'p-3xs' : small ? 'p-2xs' : 'p-xs', !onDark && 'border border-border-default');
           return (
             <li key={badge.src} className="max-w-full">
               {badge.href ? (
