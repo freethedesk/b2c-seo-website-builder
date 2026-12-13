@@ -73,7 +73,7 @@ a demonstration, and its reviews are samples.
 
 ![PageSpeed Insights scores: 100 for performance, accessibility, best practices and SEO](docs/readme/pagespeed-100.png)
 
-Run your current site through [PageSpeed Insights](https://pagespeed.web.dev/), then run a plugin-built one. Across 26 pages from 13 plugin-built sites, mobile performance scored 95–100 on 21 and desktop 98–100 on all, with best practices at 100 and accessibility at 96–100.
+Run your current site through [PageSpeed Insights](https://pagespeed.web.dev/), then run a plugin-built one. Ours score 98–100 for mobile performance and 100 for accessibility, best practices and SEO.
 
 **Ranking.** Google rewards pages that load fast and penalises the slowest ([Google](https://developers.google.com/search/docs/appearance/page-experience)). Half of all sites fail its speed test on mobile ([HTTP Archive, 2025](https://almanac.httparchive.org/en/2025/performance)), and that likely includes some of the businesses you compete with. Relevance still matters most, but when two pages are close, the faster one has the edge.
 

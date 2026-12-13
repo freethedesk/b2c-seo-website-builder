@@ -126,6 +126,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Documentation
 
+- The README's PageSpeed section says 98–100 for mobile performance again, measured on 26 pages from 13 plugin-built
+  sites after the image fixes (desktop, accessibility and best practices 100 on all; SEO's only failure the previews'
+  deliberate noindex).
 - The README's opening scene labels its two boxes: "Ranks badly" turns to "Ranks better" over the search, and
   "Converts badly" to "Converts effectively" over the site.
 - The plugin's manifest is ready for Anthropic's plugin directory: an icon, its home page, repository, documentation,
