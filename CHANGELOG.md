@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-13
+
 Feature release: service pages rebuilt to sell the job (a trust strip, a headline section with the price or what's
 included, question headings, a fixed order, pictured sections first), a fixed home order, a video block, blog posts
 kept as articles, share cards and one linked markup graph on every page, illustrations where no photo fits, and
