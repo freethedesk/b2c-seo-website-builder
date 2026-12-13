@@ -33,6 +33,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The areas a business serves are now one sentence in the home page's map section, not a list of suburbs: where it
+  is based, its own words for its area, and at most ten suburbs it names itself, nearest first. Google's spam
+  policies count a block of places a page tries to rank for as keyword stuffing. No other page lists suburbs, an
+  areas page is planned only where the original site had one, and `check:plan` and `check:page` fail a list of more
+  than ten. The plan ranks the suburbs with the new `npm run areas`, which looks up their places on OpenStreetMap
+  (cached in the project; it sends the business's address only where its Google profile gives no pin).
 - Dangerous HTML found in a page's text is now treated as a sign the original site was hacked: the build agent
   removes it and records the page, and the hand-over tells you, under "Problems the build hit" and in its summary, to
   have your host or developer check your current site.

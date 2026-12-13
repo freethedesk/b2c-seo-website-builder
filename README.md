@@ -31,12 +31,13 @@ It does what a good web designer and SEO would, on every page:
   can be shown, and real reviews linked to their source.
 - **Phones and speed.** Pages that fit a phone, with tap targets big enough for thumbs, images that load lazily, and
   Core Web Vitals checked.
-- **Local search.** The same name, address and phone everywhere, the service area set, and the street address on the
-  site where customers can visit.
+- **Local search.** The same name, address and phone everywhere, the service area set, the nearest suburbs served
+  named in one sentence rather than a list Google counts as keyword stuffing, and the street address on the site where
+  customers can visit.
 - **AI search.** AI crawlers allowed, facts AI tools can read correctly, and an `llms.txt`.
 - **Facts.** Every claim on the new site tied back to the business's own words by the full build's fact check.
 
-And much more. Its 8 specialist agents base their decisions on 104 checks that cite 339 sources.
+And much more. Its 8 specialist agents base their decisions on 104 checks that cite 340 sources.
 
 ## How do you install the Claude Code plugin?
 
@@ -90,7 +91,7 @@ a demonstration, and its reviews are samples.
 
 ## What research backs each SEO and UX change?
 
-Every one of the plugin's 104 checks cites its sources, 339 links in all. Half of the checks cite a page of Google's
+Every one of the plugin's 104 checks cites its sources, 340 links in all. Half of the checks cite a page of Google's
 own, and the other sources include published split tests, local search research and usability studies. Each check is
 graded high, medium or low by the strength of its evidence.
 
@@ -225,7 +226,7 @@ Each run makes a project folder and works through these stages in it:
 | Capture | Lists every address, saves each page's words, images and documents, and finds the logo |
 | Inventory | Lists what the site does: forms, booking systems, downloads, maps, contact details |
 | Photos and reviews | Looks at every image once and notes what it is fit for; reads the business's Google profile in your Chrome and keeps its five-star reviews word for word |
-| Plan | Decides the new site's pages and addresses, the redirects, where every form and download ends up, and the brand direction. Then writes what every page shares: the business's facts, the menu and footer, the theme and fonts |
+| Plan | Decides the new site's pages and addresses, the redirects, where every form and download ends up, the brand direction, and the area the home page names: the suburbs the business claims, nearest first, ranked with OpenStreetMap's place data. Then writes what every page shares: the business's facts, the menu and footer, the theme and fonts |
 | Custom components | Only where the plan names one: builds what the library has no block for, such as a class timetable, beside the writers |
 | Write | Writes the pages from the business's own words, several writers at once |
 | Build and look | Builds the site, runs the checks, then looks at the pages on a phone and a desktop and fixes what it sees |
@@ -336,7 +337,9 @@ as it is, so every site gets the same tested layout. See [template/docs/componen
 The capture works on its own too: `npm run capture -- https://example.com` lists every address the site has and saves
 each page's words, images and documents, and `npm run inventory` then lists what the site does. See
 [template/docs/capture.md](template/docs/capture.md). `npm run checks` prints the catalogue one line a check, and
-`npm run checks -- <id>` prints one check in full with its sources.
+`npm run checks -- <id>` prints one check in full with its sources. `npm run areas` ranks the suburbs a business claims
+by distance from it, with place data from [OpenStreetMap](https://www.openstreetmap.org/copyright), © OpenStreetMap
+contributors, available under the Open Database Licence.
 
 ### Who makes this SEO website builder
 

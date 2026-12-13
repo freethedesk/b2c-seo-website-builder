@@ -54,6 +54,11 @@ Out of scope:
   [the README's questions](README.md#common-questions-about-ai-website-redesigns).
 - The business's Google profile and reviews, in your own Chrome through Claude in Chrome, in a tab of its own, when it
   is connected. A new site's competitor searches use it too. It never signs in, posts or answers a CAPTCHA.
+- Place data from OpenStreetMap during the plan (`npm run areas`): one Overpass query for the places around the
+  business, and Nominatim lookups, one a second, for the address where the Google profile gives no pin and for each
+  suburb Overpass missed. It sends the business's address and the suburb names it claims, nothing about you, with a
+  User-Agent naming the plugin. Every answer is cached in the project's `capture/osm-cache.json`, so a rerun sends
+  nothing. The data is © OpenStreetMap contributors, under the Open Database Licence.
 - Law sources from official sites, only in the optional legal pass.
 - npm packages from the npm registry, and the site's fonts from Google Fonts when it builds.
 

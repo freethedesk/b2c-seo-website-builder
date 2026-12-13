@@ -23,6 +23,9 @@ const PRIVACY = /privac/i;
 const FAQ_PAGE = /^(faqs?|frequently-asked-questions|questions)$/i;
 /** The preview page cap's default, the plugin's `preview_pages` setting unfilled. */
 export const PREVIEW_PAGES = 10;
+/** The suburbs the home page's map sentence names at most (scripts/nearest-areas.mjs). */
+export const NAMED = 10;
+const STATES = ['suburbs', 'region', 'projects', 'nothing'];
 
 export const HELP = `usage: npm run check:plan -- [--capture capture] [--plan plan.json] [--preview-pages <n>]
 Checks plan.json against the capture, photos.txt, the references and plan-preview.json. It fails:
@@ -68,6 +71,12 @@ Checks plan.json against the capture, photos.txt, the references and plan-previe
   Action    on a page not of kind page or a stub; not { "label", "href" }; an href that is not a page of the plan
             (not a stub) or a link the capture holds; with the check enquiry-step-on-page.
   Batches   a page in no writer batch or in two; a path no page has; a carried page with no "revise" in one.
+  Areas     no "serviceArea" where the home page plans a map or area block; "states" not suburbs, region, projects
+            or nothing; a "claimed" or "region" entry with no "name" (or "claim") and "source"; suburbs claimed but
+            no capture/areas.json (npm run areas); "named" over ${NAMED} (over 5 where only a region is stated; the
+            base alone where nothing is), or naming a suburb that is neither the base nor claimed; "areasPage" not a
+            page of the plan at an address the original had, or a page that keeps its words; a "service-area" block on
+            any other page (a suburb list belongs on the original's own areas page only).
 On success it prints the counts: pages, kept and new addresses, merged, redirects; a preview's built and stubs;
 carried, revised and to write; and a region with no reference yet.`;
 
@@ -94,7 +103,7 @@ export function openingPhotos(text) {
   return openers;
 }
 
-export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => true, served = () => false, photosText = null, previewPlan = null, named = new Set(), regions = null, links = null, previewPages = PREVIEW_PAGES }) {
+export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => true, served = () => false, photosText = null, previewPlan = null, named = new Set(), regions = null, links = null, previewPages = PREVIEW_PAGES, areas = null }) {
   const problems = [];
   const list = (key) => (Array.isArray(plan[key]) ? plan[key] : (problems.push(`"${key}" is missing or is not a list`), []));
   const pages = list('pages');
@@ -327,6 +336,7 @@ export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => t
     if (page.privacy === 'kept' && !from.length) problems.push(`${label}: "kept" keeps the original's policy, so "from" names its page`);
     if (policies.length && (page.privacy !== 'kept' || !policies.some((path) => from.includes(path)))) problems.push(`${label}: the original has a privacy policy (${policies.join(', ')}): keep it, "privacy": "kept" with it in "from"`);
   }
+  problems.push(...checkServiceArea({ plan, pages, captured, areas }));
   const batched = new Map();
   for (const path of batches.flat()) if (known(path, '"writerBatches"')) batched.set(pathOf(path), (batched.get(pathOf(path)) ?? 0) + 1);
   const revised = new Set(pages.filter((page) => page.carried && page.revise && typeof page.path === 'string').map((page) => pathOf(page.path)));
@@ -349,6 +359,41 @@ export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => t
     problems,
     counts: { pages: pages.length, kept, new: pages.length - kept, merged, redirected: redirects.length, stubs: stubs.size, preview: plan.preview === true, carried: carried.size, revised: revised.size, reference: regions && REGION.test(plan.region ?? '') ? regions.has(plan.region) : null },
   };
+}
+
+/**
+ * The service area: one sentence in the home page's map section names the base and the nearest suburbs the business
+ * claims, ten at most; a list of suburbs only on the original's own areas page (agents/plan.md, "The service area").
+ */
+function checkServiceArea({ plan, pages, captured, areas }) {
+  const problems = [];
+  const area = plan.serviceArea;
+  const home = pages.find((page) => page.kind === 'home');
+  const lists = pages.filter((page) => typeof page.path === 'string' && page.blocks?.includes('service-area'));
+  if (!area) {
+    if (home?.blocks?.some((block) => block === 'map' || block === 'area')) problems.push('"serviceArea" is missing: the home page\'s map section names the areas the business serves (npm run areas)');
+    for (const page of lists) problems.push(`page ${page.path}: a "service-area" block lists suburbs on the original's own areas page only, named in "serviceArea.areasPage"`);
+    return problems;
+  }
+  const label = '"serviceArea"';
+  if (!STATES.includes(area.states)) problems.push(`${label}: "states" is what the business says of where it works: ${STATES.join(', ')}`);
+  const claimed = Array.isArray(area.claimed) ? area.claimed : (problems.push(`${label}: "claimed" is a list of { name, source } ([] where it names no suburb)`), []);
+  for (const entry of claimed) if (!entry?.name || !entry?.source) problems.push(`${label}: a "claimed" entry needs "name" and "source": ${JSON.stringify(entry)}`);
+  for (const entry of Array.isArray(area.region) ? area.region : []) if (!entry?.claim || !entry?.source) problems.push(`${label}: a "region" entry needs "claim" (its words) and "source": ${JSON.stringify(entry)}`);
+  if (claimed.length && !areas) problems.push(`${label}: suburbs are claimed, but there is no capture/areas.json: run npm run areas`);
+  const named = Array.isArray(area.named) ? area.named : (problems.push(`${label}: "named" lists the suburbs the map sentence names, base first ([] for none)`), []);
+  const most = area.states === 'region' ? 5 : area.states === 'nothing' ? (area.base ? 1 : 0) : NAMED;
+  if (named.length > most) problems.push(`${label}: "named" has ${named.length}; ${most} at most${area.states === 'region' ? ' where only a region is stated' : area.states === 'nothing' ? ' where the business states no area (the base alone)' : ''}`);
+  const known = new Set([area.base, ...claimed.map((entry) => entry?.name)].filter(Boolean).map((name) => String(name).toLowerCase()));
+  if (area.states !== 'region') for (const name of named) if (!known.has(String(name).toLowerCase())) problems.push(`${label}: "named" has ${name}, which the business does not claim: name only the base and suburbs in "claimed"`);
+  const areasPage = area.areasPage ? pages.find((page) => typeof page.path === 'string' && pathOf(page.path) === pathOf(area.areasPage)) : null;
+  if (area.areasPage) {
+    const original = areasPage && (captured.has(pathOf(areasPage.path)) || (areasPage.from ?? []).some((address) => captured.has(pathOf(address))));
+    if (!areasPage) problems.push(`${label}: "areasPage" names ${area.areasPage}, which is not a page of the plan`);
+    else if (!original) problems.push(`${label}: "areasPage" is the original's own areas page: ${area.areasPage} is at no address the original had, and keeps no page's words`);
+  }
+  for (const page of lists) if (!areasPage || pathOf(page.path) !== pathOf(areasPage.path)) problems.push(`page ${page.path}: a "service-area" block lists suburbs on the original's own areas page only${area.areasPage ? ` (${area.areasPage})` : ', named in "serviceArea.areasPage"'}: the home page's map sentence names the rest`);
+  return problems;
 }
 
 /** The --preview-pages value: a whole number from 1, else (unfilled, as the setting's raw text) the default. */
@@ -412,6 +457,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     regions: legalSections(legal),
     links: capturedLinks(capture),
     previewPages: previewCap(option('--preview-pages', '')),
+    areas: existsSync(resolve(capture, 'areas.json')) ? read(resolve(capture, 'areas.json')) : null,
   });
   if (problems.length) {
     console.error(`check-plan: ${problems.length} problem${problems.length === 1 ? '' : 's'}\n${problems.map((problem) => `  - ${problem}`).join('\n')}`);

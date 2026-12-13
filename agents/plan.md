@@ -82,6 +82,15 @@ name a case they don't cover in your hand-back. Change none of those folders, no
 - **The original's header links.** A link its header (or every page) carries for a job other than booking (an online
   store, gift cards) keeps a way in as easy to find: in the menu, the header or both. One you drop is named in
   `owner`, with why.
+- **The service area** (`serviceArea`): where the business says it works, and the few suburbs the home page names.
+  `claimed` is every suburb it names itself as served or worked in (its pages, its Google profile's service area),
+  each `{ name, source }`, with `lookup` where the place has another name (Perth CBD: Perth); `base` the suburb it
+  says it is based in; `region` its own words for its area (`{ claim, source }`); `within` its state or county; and
+  `states`, what it says: `suburbs`, `region` (a region only), `projects` (only where it has done jobs), or `nothing`.
+  Then run `npm run areas` (its `--help` gives the rules): it ranks them by distance into `capture/areas.json`.
+  `named` is what it chose, the base then the nearest, ten at most; with a region only, 3 to 5 of its `nearby` that
+  lie inside the region. Where it could not rank (no location, or offline), `named` is the base alone or none, and
+  `owner` says so. Nothing is named that the business didn't claim.
 - **The region** (`region`): the business's country, from the capture: its address, its phone numbers' format, its
   prices' currency, its domain. `au`, `us`, `uk`, `eu` for a member state of the EU, or another country's two
   letters (`nz`). Where these disagree or say nothing (a `.com` with no address), set the likeliest and say so
@@ -131,8 +140,13 @@ name a case they don't cover in your hand-back. Change none of those folders, no
   proof (years, licences or registrations, `badges`), beside a photo of the page's `photos` that nothing else on the
   page shows; the main services as cards, and no `picker`; how a first visit or job works; an about `split` where
   `photos.txt` has a real photo (kind `photo`) of the team, the premises or the work, beside a short paragraph about
-  the business from its own facts; the team (`people`); the location and hours, or the areas served (`service-area`). A
-  part the site has no facts for is left out and named in `owner`.
+  the business from its own facts; the team (`people`); last, where it works: a `map` block (`area` where
+  `business.ts` has no map) whose line is one sentence naming the base, the region and `serviceArea.named`. A part
+  the site has no facts for is left out and named in `owner`.
+- **No lists of suburbs.** Google's spam policies call a block of text listing the places a page tries to rank for
+  keyword stuffing. The home page's area sentence is the one place that names suburbs. A `service-area` block, and
+  an areas page, only where the original had an areas page: that page, as `serviceArea.areasPage`. A service page
+  may keep a short list in the business's own words. No other areas or suburb pages are planned.
 - **Reviews** are planned only where the run collected them, and never for regulated health. A service page may
   carry the block as well as the home page. Give each review its `about` in `business.ts`: the paths of the service
   pages (a shop's category pages too) it is plainly about, because it names that service, job or product. The draft
@@ -200,6 +214,10 @@ name a case they don't cover in your hand-back. Change none of those folders, no
               "new": "the enquiry band on service pages and contact" } ],
   "custom": [ { "name": "ClassTimetable", "why": "...", "pages": ["/clinical-pilates/"], "id": "classes",
                 "title": "Class timetable" } ],
+  "serviceArea": { "states": "suburbs", "base": "Northbay", "within": "WA",
+                   "region": [ { "claim": "right across the metro area", "source": "https://www.example.com/" } ],
+                   "claimed": [ { "name": "Eastvale", "source": "https://www.example.com/contact/" } ],
+                   "named": ["Northbay", "Eastvale"] },
   "writerBatches": [["/a/", "/b/"], ["/c/"]],
   "risks": ["..."],
   "owner": ["decisions the owner may want to overrule"]

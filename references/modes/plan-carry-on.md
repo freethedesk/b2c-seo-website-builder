@@ -10,7 +10,8 @@ rules of your instructions. Don't start again.
   service the preview's gap missed.
 - Change any carried page the full site needs changed: give it `revise`, saying what to change. A hub that names
   pages without a link needs it, as do the home page's cards and picker where new pages belong, and any page that
-  links a stub now redirected.
+  links a stub now redirected. A preview made before the service-area rule (a `service-area` block or a long list
+  of suburbs off the original's own areas page) needs it too: plan `serviceArea`, and say what to change.
 - The jobs still point at the right entries. A new entry is at the end of its
   list and needs a job of its own.
 - `writerBatches` hold the new and revised pages only.

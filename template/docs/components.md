@@ -147,16 +147,16 @@ Each has a `type`, and may have an `id` and a `band` (`page` or `muted`; not `re
 | `reviews` | `label?` | the Google reviews carousel (at least five reviews) |
 | `steps` | `title`, `lead?`, `steps` (`{ title, text }`) | numbered steps; the columns follow the count, never one card alone in a row: 3 across from a tablet, 5 as 3 + 2 then one row from 1280px, 4 and 6 in pairs then 4 or 3 across |
 | `photos` | `photos` (a file, or `{ file, alt?, caption?, href?, focus? }`), `title?`, `lead?`, `shape?` (4/3; `own`: each whole, in columns), `link?` | a photo grid |
-| `area` | `title`, `text`, `lines` | where the business works, beside contact lines |
+| `area` | `title`, `text`, `lines` | where the business works, beside contact lines: the home page's area sentence (below) where `business.ts` has no `mapEmbed` |
 | `faqs` | `title`, `kicker?`, `items`; or none of them | questions; with no `items`, the page's own `faqs`, here |
 | `contact` | `title`, `text`, `formLabel`, `details` (`{ id, title, lines }`) | the form beside the contact details, every location (`business.locations`) and the enquiry badges |
-| `map` | `title`, `text` | the business's map beside a line |
+| `map` | `title`, `text` | the business's map beside a line. On the home page, the line is the area sentence: where the business is based and the main area it serves, naming at most ten suburbs (plan.json `serviceArea.named`, from `npm run areas`), never a list |
 | `cart` | `link` (back to the products), `shipping?` (the shipping calculator: below) | a shop's cart: lines, quantities, subtotal, Check out |
 | `wishlist` | `link`, `share?` (the words of a share-by-email link) | the saved products, each with Add to cart and Remove |
 | `account` | `action` (`sign-in` or `create`), `fields` (`{ label, type, required?, autocomplete? }`), `button`, `title?`, `text?`, `forgot?`, `aside?`, `link?` | the original's sign-in or create-account form, sending nothing |
 | `people` | `people` (`{ name, role?, image?, imageAlt?, focus?, line?, bio? }`), `title?`, `lead?`, `shape?` | a card each: the photo over the name, role and `line` (one short line, 120 characters at most). The columns follow the count, so a row has no empty place: 3 or 4 across from a tablet, 5 as 3 + 2 then one row from 1280px; one or two keep about the size of a card four across. A person with no photo gets a tinted card of words as tall as the others in its row, never a stand-in face. Where anyone has a `bio` (Markdown: paragraphs and links), each photo beside the name, role and bio instead |
 | `badges` | `items` (`{ file, alt, href? }`), `label?`, `title?`, `lead?`, `image?`, `imageAlt?`, `shape?`, `focus?` | small logos in a row, each at its own size; `href` opens in a new tab, nofollow. With an `image`: the title, lead and logos beside the photo, framed as a split's, stacked on a phone |
-| `service-area` | `areas` (a name, or `{ name, href }`) or `groups` (`{ title, areas }`), `map?` (`true`: the business's map; or an embed address), `note?`, `title?`, `lead?` | the suburbs served, in columns, beside the map from a laptop up |
+| `service-area` | `areas` (a name, or `{ name, href }`) or `groups` (`{ title, areas }`), `map?` (`true`: the business's map; or an embed address), `note?`, `title?`, `lead?` | the suburbs served, in columns, beside the map from a laptop up. Only on the original's own areas page (plan.json `serviceArea.areasPage`): `check:plan` and `check:page` fail it anywhere else, and any paragraph, list or line naming more than ten of the claimed suburbs, as Google's spam policies count such lists as keyword stuffing |
 | `articles` | `title?`, `lead?` | every article as a card, newest first: its photo over its date, reading time, title and `summary`. On one fixed page, the list the articles' trail leads back to |
 | `custom` | `name`, `title?`, `settings?` | a custom component, by name (below) |
 

@@ -239,6 +239,8 @@ export function opportunities(run) {
 
   // The areas served: a page for each suburb the site lists, where none has one; or the area, where the site names none.
   const areas = [...run.pages.values()].flatMap((content) => (content.data.blocks ?? []).filter((block) => block?.type === 'service-area').flatMap((block) => [...(block.areas ?? []), ...(block.groups ?? []).flatMap((group) => group.areas ?? [])]));
+  // The suburbs the business claims (plan.json serviceArea), where the site names them in a sentence, not a list.
+  for (const entry of plan.serviceArea?.claimed ?? []) areas.push(entry?.name);
   const areaNames = [...new Set(areas.map((area) => clean(typeof area === 'string' ? area : area?.name)).filter(Boolean))];
   const withoutPage = areaNames.filter((name) => ![...paths.values()].some((path) => path.toLowerCase().includes(slug(name))));
   if (areaNames.length >= 3 && withoutPage.length === areaNames.length) {
@@ -246,7 +248,7 @@ export function opportunities(run) {
       title: 'Pages for the areas you serve',
       why: 'Many people search for a service with their suburb\'s name. A page for an area you really work in, with jobs you have done there, can come up for those searches. A page with nothing local on it does not.',
       need: `For each area worth a page (the site lists ${list(areaNames.slice(0, 6))}${areaNames.length > 6 ? ' and more' : ''}): jobs you have done there, with photos.`,
-      from: [`src/content/: the site lists ${plural(areaNames.length, 'area')} served, and none has a page`],
+      from: [`src/content/ and plan.json: the business names ${plural(areaNames.length, 'area')} served, and none has a page`],
     });
   } else if (notes.has('areas')) {
     add({

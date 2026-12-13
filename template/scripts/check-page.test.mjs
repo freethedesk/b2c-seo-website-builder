@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 import { createJiti } from 'jiti';
 
-import { checkPage } from './check-page.mjs';
+import { checkPage, suburbRuns } from './check-page.mjs';
 
 const src = fileURLToPath(new URL('../src', import.meta.url));
 const schemas = await createJiti(import.meta.url, { alias: { '@': src } }).import(`${src}/lib/site-content.ts`);
@@ -123,4 +123,21 @@ test('an article lives in articles/, keeps its own dates and author, and plans n
   assert.deepEqual(article({ kicker: 'Tips' }), ['frontmatter: Unrecognized key: "kicker": kicker']);
   assert.match(article({ blocks: [{ type: 'cards', cards: ['/about/'] }] }).join('\n'), /an article plans no blocks but a bare faqs/);
   assert.deepEqual(article({ author: { name: 'Sam Example', image: '/images/sam.webp' } }), ['/images/sam.webp: no such file in public/ or the capture']);
+});
+
+test('no page lists more than ten of the suburbs the business claims, except the original\'s own areas page', () => {
+  const names = ['Homeport', 'Northbay', 'Eastvale', 'Westhaven', 'Sampleton', 'Demo Heights', 'Testville', 'Mockford', 'Placeholder Park', 'Illustration Bay', 'Farfield', 'Outer Reach'];
+  const areaPlan = { ...plan, pages: [...plan.pages, { path: '/areas/', kind: 'page' }], serviceArea: { base: 'Homeport', claimed: names.slice(1).map((name) => ({ name, source: 'x' })), areasPage: '/areas/' } };
+  const sentence = `Based in Homeport, we work right across the metro area, including ${names.slice(1, 10).join(', ')}.`;
+  const listed = `We cover ${names.join(', ')}.`;
+  const page = (path, body, more = {}) => `---\n${Object.entries({ title: 'Areas', path, metaTitle: 'Areas | Example', metaDescription: 'Where we work.', h1: 'Where we work', lead: 'Where we work.', sections: ['where'], ...more }).map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join('\n')}\n---\n<h2 id="where">Where we work</h2>\n\n${body}\n`;
+  const check = (file, raw) => checkPage({ file, raw, schemas, plan: areaPlan, fileExists: () => true });
+  assert.deepEqual(check('/x/src/content/pages/about.md', page('/about/', sentence)), []);
+  assert.deepEqual(check('/x/src/content/pages/about.md', page('/about/', listed)), ['12 suburbs in one place (Homeport, Northbay, Eastvale, Westhaven, ...): 10 at most, and those only in the home page\'s map sentence. A list of places a page tries to rank for is keyword stuffing to Google']);
+  assert.match(check('/x/src/content/pages/about.md', page('/about/', 'Text.', { blocks: [{ type: 'map', title: 'Where we work', text: listed }] })).join(), /^12 suburbs in one place/);
+  assert.deepEqual(check('/x/src/content/pages/about.md', page('/about/', 'Text.', { blocks: [{ type: 'service-area', areas: names.slice(0, 3) }] })), ['blocks: a service-area block lists suburbs on the original\'s own areas page only (plan.json serviceArea.areasPage): name the areas in the home page\'s map sentence instead']);
+  assert.deepEqual(check('/x/src/content/pages/areas.md', page('/areas/', listed, { blocks: [{ type: 'service-area', areas: names }] })), []);
+  // A list in Markdown is one place; names are whole words, so Northbayside is not Northbay.
+  assert.equal(suburbRuns({}, names.map((name) => `- ${name}`).join('\n'), names).length, 1);
+  assert.deepEqual(suburbRuns({}, `${names.slice(0, 10).join(', ')} and Northbayside`, names), []);
 });

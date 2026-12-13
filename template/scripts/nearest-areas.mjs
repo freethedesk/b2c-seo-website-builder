@@ -1,0 +1,281 @@
+#!/usr/bin/env node
+/**
+ * The suburbs a business says it serves, nearest first, for the one sentence in the home page's map section
+ * (agents/plan.md, "The service area"). Points come from OpenStreetMap: one Overpass query for the places around the
+ * business, Nominatim for the few it misses. Every answer is cached in capture/osm-cache.json, so a rerun sends
+ * nothing. `--help` gives the rules.
+ */
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { setTimeout as wait } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
+
+/** Ten suburbs at most in the sentence: the base, then the nearest. */
+export const KEEP = 10;
+/** The places searched around the business: 80 km covers a city and its edges. */
+export const RADIUS = 80_000;
+/** Nominatim's usage policy: an absolute maximum of one request a second, and a User-Agent naming the application. */
+export const PACE = 1_100;
+export const USER_AGENT = 'b2c-seo-website-builder (+https://github.com/freethedesk/b2c-seo-website-builder)';
+export const CREDIT = 'Places from OpenStreetMap, © OpenStreetMap contributors, available under the Open Database Licence: https://www.openstreetmap.org/copyright';
+const OVERPASS = 'https://overpass-api.de/api/interpreter';
+const NOMINATIM = 'https://nominatim.openstreetmap.org/search';
+const PLACES = ['city', 'town', 'village', 'hamlet', 'suburb', 'quarter', 'neighbourhood', 'locality'];
+/** Nominatim lookups in one run at most, at a second each. */
+const LOOKUPS = 100;
+/** Where the business names a region only: the nearest places listed, for the plan to pick 3 to 5 inside it. */
+const NEARBY = 15;
+
+export const HELP = `usage: npm run -s areas [-- --at <lat,lng>] [--address "<street address>"] [--keep <n>]
+Ranks the suburbs the business itself claims (plan.json "serviceArea") by straight-line distance from it, and writes
+capture/areas.json: each suburb with its km, nearest first, and "named", the ones the home page's map sentence names.
+  Where it is   --at, else the pin in the Google profile's link in capture/gbp.txt (!3d<lat>!4d<lng>; else the
+                map's centre, @lat,lng), else the street address (--address, gbp.txt's "address:", else the
+                inventory's first) found with Nominatim, else the suburb it says it is based in ("base").
+                None of those (a mobile business with no base): nothing is ranked, and it says so. Name the
+                business's stated region, with no suburbs.
+  The suburbs   "claimed": every suburb the business names as served or worked in, { name, source }; "lookup"
+                where OpenStreetMap knows it by another name (Perth CBD: Perth). One Overpass query finds every
+                place within ${RADIUS / 1000} km; Nominatim ("<lookup>, <within>", one a second) the rest, the
+                nearest settlement of that name. A suburb not found is listed as unplaced, never guessed.
+  Named         "base" first, then the nearest claimed suburbs, ${KEEP} in all at most (--keep fewer). With no
+                suburbs claimed, only a region: "nearby" lists the ${NEARBY} nearest places, for the plan to pick 3
+                to 5 that lie inside the region.
+  Offline       OpenStreetMap unreachable: a clear error, exit 1, and areas.json says nothing was ranked. The plan
+                goes on with the business's stated region, and says so in "owner". Run it again later.
+Sends the business's address (only where gbp.txt has no pin) and the suburbs' names to OpenStreetMap, and nothing
+else. Every answer is cached in capture/osm-cache.json. Data from OpenStreetMap, © OpenStreetMap contributors, ODbL.`;
+
+export function km(a, b) {
+  const p = Math.PI / 180;
+  const h = Math.sin(((b.lat - a.lat) * p) / 2) ** 2 + Math.cos(a.lat * p) * Math.cos(b.lat * p) * Math.sin(((b.lng - a.lng) * p) / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(h));
+}
+
+const point = (lat, lng) => (Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : null);
+
+/** The pin in a Google Maps place link (!3d<lat>!4d<lng>); else the map's centre (@lat,lng), a few hundred metres off. */
+export function pinIn(text) {
+  const pin = /!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/.exec(text ?? '');
+  const at = pin && point(Number(pin[1]), Number(pin[2]));
+  if (at) return { ...at, how: 'pin' };
+  const centre = /@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/.exec(text ?? '');
+  const middle = centre && point(Number(centre[1]), Number(centre[2]));
+  return middle ? { ...middle, how: 'centre' } : null;
+}
+
+/** "--at -31.9,115.8" */
+export function parseAt(value) {
+  const [lat, lng] = String(value ?? '').split(',').map((part) => Number(part.trim()));
+  return point(lat, lng);
+}
+
+/** The country Nominatim is held to: plan.json's region, uk as gb; eu and anything else, none. */
+export function countryOf(region) {
+  if (region === 'uk') return 'gb';
+  return /^[a-z]{2}$/.test(region ?? '') && region !== 'eu' ? region : '';
+}
+
+const norm = (name) => String(name ?? '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
+/** Overpass's answer, kept small: each named place, its kind and point. */
+export function placesIn(answer) {
+  return (answer?.elements ?? []).filter((element) => element.tags?.name && point(element.lat, element.lon)).map((element) => ({ name: element.tags.name, place: element.tags.place, lat: element.lat, lng: element.lon }));
+}
+
+class Unreachable extends Error {}
+
+/**
+ * The ranking, network and cache passed in, so a test sends nothing. `ask(url, form?)` returns the parsed answer or
+ * throws; `cache` is the answers so far, by request, added to as it goes.
+ */
+export async function nearestAreas({ area, region = '', gbp = '', inventory = null, at = null, address = null, keep = KEEP, cache = {}, ask, pause = () => wait(PACE), saved = () => {} }) {
+  const country = countryOf(region);
+  const within = String(area.within ?? '').trim();
+  const base = String(area.base ?? '').trim() || null;
+  const notes = [];
+  let asked = false;
+  let lookups = 0;
+  const request = async (key, url, form, keep = (answer) => answer) => {
+    if (key in cache) return cache[key];
+    if (asked) await pause();
+    asked = true;
+    let answer;
+    try {
+      answer = await ask(url, form);
+    } catch (error) {
+      throw new Unreachable(`${new URL(url).hostname}: ${error.message}`);
+    }
+    cache[key] = keep(answer);
+    saved(cache);
+    return cache[key];
+  };
+  const search = (q) => {
+    const params = new URLSearchParams({ q, format: 'jsonv2', limit: '5' });
+    if (country) params.set('countrycodes', country);
+    return request(`nominatim:${q}|${country}`, `${NOMINATIM}?${params}`);
+  };
+  const settlements = (answer) => (Array.isArray(answer) ? answer : []).filter((hit) => PLACES.includes(hit.addresstype) || PLACES.includes(hit.type)).map((hit) => ({ ...hit, lat: Number(hit.lat), lng: Number(hit.lon) })).filter((hit) => point(hit.lat, hit.lng));
+  const where = (name) => [name, within].filter(Boolean).join(', ');
+
+  const claimed = [];
+  for (const entry of Array.isArray(area.claimed) ? area.claimed : []) {
+    if (!entry?.name || claimed.some((seen) => norm(seen.name) === norm(entry.name))) continue;
+    claimed.push({ name: String(entry.name).trim(), source: entry.source ?? null, lookup: entry.lookup ?? null });
+  }
+  const result = { credit: CREDIT, origin: null, ranked: false, base, within, keep, named: [], suburbs: [], unplaced: [], notes };
+
+  try {
+    // 1. Where the business is.
+    let origin = null;
+    const pin = pinIn(gbp);
+    const street = address ?? /^address:\s*(.+)$/m.exec(gbp ?? '')?.[1]?.trim() ?? inventory?.contact?.addresses?.[0]?.address ?? null;
+    if (at) origin = { ...at, from: 'given (--at)' };
+    else if (pin) origin = { lat: pin.lat, lng: pin.lng, from: pin.how === 'pin' ? "capture/gbp.txt: the Google profile's pin" : "capture/gbp.txt: the centre of the Google profile's map, a few hundred metres off" };
+    if (!origin && street) {
+      const hit = (await search(street))?.[0];
+      if (hit && point(Number(hit.lat), Number(hit.lon))) origin = { lat: Number(hit.lat), lng: Number(hit.lon), from: `the address "${street}", found by Nominatim` };
+      else notes.push(`Nominatim found no place for the address "${street}".`);
+    }
+    if (!origin && base) {
+      const hit = settlements(await search(where(base)))[0];
+      if (hit) origin = { lat: hit.lat, lng: hit.lng, from: `the suburb it says it is based in, ${base}, found by Nominatim` };
+    }
+    if (!origin) {
+      result.why = 'No location: no pin in capture/gbp.txt, no street address, and no base suburb found. Nothing is ranked: name the business\'s stated region, with no suburbs, and say so in "owner".';
+      result.unplaced = claimed.map(({ name, source }) => ({ name, source, why: 'not ranked: no location' }));
+      return result;
+    }
+    result.origin = { lat: origin.lat, lng: origin.lng, from: origin.from };
+
+    // 2. Every place around it, once.
+    let places = [];
+    const query = `[out:json][timeout:60];node["place"~"^(${PLACES.join('|')})$"](around:${RADIUS},${origin.lat.toFixed(5)},${origin.lng.toFixed(5)});out;`;
+    try {
+      places = await request(`overpass:${origin.lat.toFixed(4)},${origin.lng.toFixed(4)},${RADIUS}`, OVERPASS, { data: query }, placesIn);
+    } catch (error) {
+      notes.push(`Overpass failed (${error.message}): each suburb was looked up with Nominatim instead.`);
+    }
+    const nearest = new Map();
+    for (const place of places) {
+      const at = { ...place, km: km(origin, place) };
+      const key = norm(place.name);
+      if (!nearest.has(key) || at.km < nearest.get(key).km) nearest.set(key, at);
+    }
+
+    // 3. Each claimed suburb's point, and the base's.
+    const wanted = [...claimed];
+    if (base && !claimed.some((entry) => norm(entry.name) === norm(base))) wanted.unshift({ name: base, source: 'base', lookup: null });
+    const rows = [];
+    for (const entry of wanted) {
+      const name = entry.lookup || entry.name;
+      let hit = nearest.get(norm(name));
+      let found = hit ? `Overpass, place=${hit.place}` : null;
+      if (!hit && lookups >= LOOKUPS) {
+        result.unplaced.push({ name: entry.name, source: entry.source, why: `not looked up: over ${LOOKUPS} Nominatim lookups in one run` });
+        continue;
+      }
+      if (!hit) {
+        lookups += 1;
+        const options = settlements(await search(where(name))).map((option) => ({ ...option, km: km(origin, option) })).sort((a, b) => a.km - b.km);
+        if (options[0]) {
+          hit = options[0];
+          found = `Nominatim, ${hit.addresstype || hit.type}`;
+        }
+      }
+      if (!hit) result.unplaced.push({ name: entry.name, source: entry.source, why: 'OpenStreetMap has no place of that name' });
+      else rows.push({ name: entry.name, source: entry.source, km: Math.round(hit.km * 10) / 10, found, place: norm(name) });
+    }
+    rows.sort((a, b) => a.km - b.km);
+
+    // 4. The base first, then the nearest, to `keep` in all.
+    const limit = Math.max(1, Math.min(KEEP, Math.floor(keep) || KEEP));
+    // A name looked up as another (Perth CBD as Perth) is the same place, named once.
+    const named = base ? [base] : [];
+    const seen = new Set(base ? [norm(wanted.find((entry) => norm(entry.name) === norm(base))?.lookup || base)] : []);
+    for (const row of rows) {
+      if (named.length >= limit || seen.has(row.place)) continue;
+      named.push(row.name);
+      seen.add(row.place);
+    }
+    result.named = named;
+    result.suburbs = rows.map(({ place, ...row }) => ({ ...row, named: named.includes(row.name) }));
+    result.ranked = true;
+    if (!claimed.length) {
+      result.nearby = [...nearest.values()].filter((place) => ['suburb', 'town', 'village', 'quarter', 'neighbourhood'].includes(place.place)).sort((a, b) => a.km - b.km).slice(0, NEARBY).map((place) => ({ name: place.name, km: Math.round(place.km * 10) / 10, place: place.place }));
+      notes.push('No suburbs claimed, only a region: pick 3 to 5 of "nearby" that lie inside it, and word the sentence "including".');
+    }
+    return result;
+  } catch (error) {
+    if (!(error instanceof Unreachable)) throw error;
+    result.origin = null;
+    result.ranked = false;
+    result.named = [];
+    result.suburbs = [];
+    result.unplaced = claimed.map(({ name, source }) => ({ name, source, why: 'not ranked: OpenStreetMap unreachable' }));
+    result.why = `OpenStreetMap could not be reached (${error.message}). Nothing is ranked: name the business's stated region, with no suburbs, say so in "owner", and run npm run areas again later.`;
+    result.offline = true;
+    return result;
+  }
+}
+
+async function askOsm(url, form) {
+  const res = await fetch(url, {
+    method: form ? 'POST' : 'GET',
+    body: form ? new URLSearchParams(form) : undefined,
+    headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
+    signal: AbortSignal.timeout(90_000),
+  }).catch((error) => {
+    throw new Error(error?.cause?.code ?? error?.name ?? String(error));
+  });
+  if (!res.ok) throw new Error(`status ${res.status}`);
+  return res.json();
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const args = process.argv.slice(2);
+  if (args.includes('--help')) {
+    console.log(HELP);
+    process.exit(0);
+  }
+  const option = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : null);
+  const project = resolve(option('--project') ?? fileURLToPath(new URL('..', import.meta.url)));
+  const readJson = (file) => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null);
+  const plan = readJson(join(project, 'plan.json'));
+  if (!plan?.serviceArea) {
+    console.error('areas: plan.json has no "serviceArea" yet: record what the business claims first (agents/plan.md, "The service area")');
+    process.exit(2);
+  }
+  const at = option('--at') ? parseAt(option('--at')) : null;
+  if (option('--at') && !at) {
+    console.error('areas: --at is "<lat>,<lng>", such as -31.95,115.86');
+    process.exit(2);
+  }
+  const cacheFile = join(project, 'capture/osm-cache.json');
+  const cache = readJson(cacheFile)?.answers ?? {};
+  const gbpFile = join(project, 'capture/gbp.txt');
+  console.log('areas: asking OpenStreetMap for what is not cached yet (Overpass can take a minute)');
+  const result = await nearestAreas({
+    area: plan.serviceArea,
+    region: plan.region,
+    gbp: existsSync(gbpFile) ? readFileSync(gbpFile, 'utf8') : '',
+    inventory: readJson(join(project, 'capture/inventory.json')),
+    at,
+    address: option('--address'),
+    keep: Number(option('--keep') ?? KEEP),
+    cache,
+    ask: askOsm,
+    saved: (answers) => writeFileSync(cacheFile, `${JSON.stringify({ credit: CREDIT, answers }, null, 1)}\n`),
+  });
+  writeFileSync(join(project, 'capture/areas.json'), `${JSON.stringify(result, null, 1)}\n`);
+  if (result.origin) console.log(`areas: from ${result.origin.from} (${result.origin.lat}, ${result.origin.lng})`);
+  for (const [n, row] of result.suburbs.entries()) console.log(`${String(n + 1).padStart(3)} ${row.named ? 'named' : '     '} ${row.name.padEnd(24)} ${String(row.km).padStart(6)} km  ${row.found}`);
+  for (const row of result.unplaced) console.log(`    unplaced ${row.name}: ${row.why}`);
+  for (const row of result.nearby ?? []) console.log(`    nearby ${row.name.padEnd(24)} ${String(row.km).padStart(6)} km  ${row.place}`);
+  for (const note of result.notes) console.log(`areas: ${note}`);
+  if (!result.ranked) {
+    console.error(`areas: ${result.why}`);
+    process.exit(result.offline ? 1 : 0);
+  }
+  console.log(`areas: named ${result.named.length}: ${result.named.join(', ') || 'none'} -> capture/areas.json. ${CREDIT}`);
+}

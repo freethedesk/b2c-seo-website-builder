@@ -36,7 +36,6 @@ What is still to do. Nothing here is a commitment.
 - A date and article markup for a post; the hours strip's days before the script runs.
 - A check that every form, booking and download has a working place on the built site.
 - A page for each person where a site lists its people.
-- Rework the long lists of suburbs on built pages: a service-area block naming 12–30 suburbs on the home page and others.
 
 ## Data and analytics
 

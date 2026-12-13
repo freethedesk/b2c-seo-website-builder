@@ -9,7 +9,8 @@ own facts.
   business's own photos have no `on:`: give a page any that fits it.
 - **The competitors** are in `competitors/<name>/`, captured as a site is: read each one's `site-map.json`,
   `inventory.json` and the pages a customer opens first. They give structure only: the pages, what each covers, the
-  questions customers ask, what a visitor can do. Never their words, claims or photos.
+  questions customers ask, what a visitor can do. Never their words, claims or photos, nor their areas: the
+  service area's `claimed` comes from the business's answers and profile.
 - `"fromScratch": true`. `site` is the business's own domain, or `https://<name>.example/` until it has one, which
   `owner` says.
 - **No logo:** the colours and the two faces are yours, to suit the trade. Draw the name as the logo

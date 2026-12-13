@@ -90,6 +90,7 @@ export function writerBrief({ project, batch, references = referencesOf(project)
   }
   const custom = (plan.custom ?? []).filter((entry) => (entry.pages ?? []).some((path) => want.includes(pathOf(path))));
   if (custom.length) add(`== The custom blocks these pages place ==\n\n${custom.map((entry) => JSON.stringify(entry)).join('\n')}`);
+  if (want.includes('/') && plan.serviceArea) add(`== The service area (plan.json "serviceArea"): the home page's map sentence names "named", base first, and no other ==\n\n${JSON.stringify(plan.serviceArea, null, 2)}`);
   const anchored = (plan.redirects ?? []).filter((redirect) => typeof redirect.to === 'string' && redirect.to.includes('#') && want.includes(pathOf(redirect.to.split('#')[0])));
   if (anchored.length) add(`== Redirects to these pages' sections: each id is an h2 id or a block's id ==\n\n${anchored.map((redirect) => `${redirect.from} -> ${redirect.to}`).join('\n')}`);
   add(

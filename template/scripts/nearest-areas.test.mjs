@@ -1,0 +1,142 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+import { CREDIT, countryOf, km, nearestAreas, parseAt, pinIn, placesIn } from './nearest-areas.mjs';
+
+const script = fileURLToPath(new URL('./nearest-areas.mjs', import.meta.url));
+const shop = { lat: -31.9, lng: 115.8 };
+/** A place this many km north of the shop (a degree of latitude is about 111.2 km). */
+const north = (distance) => ({ lat: shop.lat + distance / 111.195, lng: shop.lng });
+const node = (name, distance, place = 'suburb') => ({ type: 'node', ...north(distance), lon: north(distance).lng, tags: { name, place } });
+const OVERPASS = {
+  elements: [
+    node('Homeport', 0.5), node('Northbay', 1.2), node('Eastvale', 2), node('Westhaven', 2.5), node('Sampleton', 3), node('Demo Heights', 4),
+    node('Testville', 5), node('Mockford', 6), node('Placeholder Park', 7), node('Illustration Bay', 8), node('Farfield', 40, 'town'),
+    node('Northbay', 60), // A second place of the name, further off: the nearer is taken.
+    { type: 'node', lat: -31.95, lon: 115.85, tags: { place: 'suburb' } }, // No name.
+  ],
+};
+const gbp = 'name: Example Panels\naddress: 1 Example Street, Homeport WA 6000\nreviews: https://www.google.com/maps/place/Example/@-31.91,115.81,17z/data=!3d-31.9!4d115.8!16s?hl=en\n';
+const claimed = ['Northbay', 'Eastvale', 'Westhaven', 'Sampleton', 'Demo Heights', 'Testville', 'Mockford', 'Placeholder Park', 'Illustration Bay', 'Farfield', 'Outer Reach', 'Nowhere Flats'].map((name) => ({ name, source: 'https://www.example.com/areas/' }));
+const area = { base: 'Homeport', within: 'WA', claimed };
+
+/** Answers by address; anything else fails the test. */
+function osm(answers) {
+  const asked = [];
+  const ask = async (url, form) => {
+    asked.push(form ? `${url} ${form.data}` : url);
+    for (const [part, answer] of Object.entries(answers)) if (url.includes(part)) return typeof answer === 'function' ? answer(url) : answer;
+    throw new Error(`unexpected request: ${url}`);
+  };
+  return { ask, asked };
+}
+const nominatim = (url) => (new URL(url).searchParams.get('q') === 'Outer Reach, WA' ? [{ lat: String(north(30).lat), lon: '115.8', addresstype: 'suburb' }, { lat: '-20', lon: '120', addresstype: 'suburb' }] : []);
+const ranked = (options) => nearestAreas({ area, region: 'au', gbp, pause: async () => {}, ...options });
+
+test("the base comes first, then the nearest claimed suburbs, ten in all; a suburb OpenStreetMap lacks is unplaced, never guessed", async () => {
+  const { ask, asked } = osm({ 'overpass-api.de': OVERPASS, 'nominatim.openstreetmap.org': nominatim });
+  const cache = {};
+  const result = await ranked({ ask, cache });
+  assert.equal(result.ranked, true);
+  assert.deepEqual(result.origin, { ...shop, from: "capture/gbp.txt: the Google profile's pin" });
+  assert.deepEqual(result.named, ['Homeport', 'Northbay', 'Eastvale', 'Westhaven', 'Sampleton', 'Demo Heights', 'Testville', 'Mockford', 'Placeholder Park', 'Illustration Bay']);
+  assert.deepEqual(result.suburbs.map((row) => [row.name, row.km]).slice(0, 3), [['Homeport', 0.5], ['Northbay', 1.2], ['Eastvale', 2]]);
+  assert.deepEqual(result.suburbs.slice(-2).map((row) => [row.name, row.km, row.named, row.found]), [['Outer Reach', 30, false, 'Nominatim, suburb'], ['Farfield', 40, false, 'Overpass, place=town']]);
+  assert.deepEqual(result.unplaced, [{ name: 'Nowhere Flats', source: 'https://www.example.com/areas/', why: 'OpenStreetMap has no place of that name' }]);
+  assert.equal(result.credit, CREDIT);
+  assert.equal(asked.length, 3, 'one Overpass query, and Nominatim only for the two it missed');
+  assert.match(asked[0], /around:80000,-31\.90000,115\.80000/);
+  assert.match(asked[1], /countrycodes=au/);
+  // Cached: a rerun sends nothing.
+  const again = osm({});
+  assert.deepEqual((await ranked({ ask: again.ask, cache })).named, result.named);
+  assert.equal(again.asked.length, 0);
+  assert.deepEqual((await ranked({ ask: again.ask, cache, keep: 4 })).named, ['Homeport', 'Northbay', 'Eastvale', 'Westhaven']);
+  // A name OpenStreetMap knows by another is that place, named once.
+  const alias = await ranked({ ask: again.ask, cache, area: { base: 'Homeport', within: 'WA', claimed: [{ name: 'Homeport Centre', lookup: 'Homeport', source: 'x' }, { name: 'Northbay', source: 'x' }] } });
+  assert.deepEqual(alias.named, ['Homeport', 'Northbay']);
+  assert.deepEqual(alias.suburbs.map((row) => [row.name, row.named]), [['Homeport', true], ['Homeport Centre', false], ['Northbay', true]]);
+});
+
+test("the profile's pin, else its map's centre; --at, the country and the distance", () => {
+  assert.deepEqual(pinIn(gbp), { ...shop, how: 'pin' });
+  assert.deepEqual(pinIn('https://www.google.com/maps/place/Example/@-31.91,115.81,17z'), { lat: -31.91, lng: 115.81, how: 'centre' });
+  assert.equal(pinIn('address: 1 Example Street'), null);
+  assert.equal(pinIn('@95,200'), null);
+  assert.deepEqual(parseAt('-31.95, 115.86'), { lat: -31.95, lng: 115.86 });
+  assert.equal(parseAt('Perth'), null);
+  assert.deepEqual(['au', 'uk', 'eu', 'nz', ''].map(countryOf), ['au', 'gb', '', 'nz', '']);
+  assert.equal(Math.round(km(shop, north(10)) * 10) / 10, 10);
+});
+
+test('with no pin the street address is looked up; with no address, the suburb it is based in', async () => {
+  const noPin = 'name: Example Panels\naddress: 1 Example Street, Homeport WA 6000\n';
+  const street = osm({ 'overpass-api.de': OVERPASS, 'q=1+Example+Street': [{ lat: '-31.9', lon: '115.8', addresstype: 'building' }], 'nominatim.openstreetmap.org': nominatim });
+  const found = await ranked({ gbp: noPin, ask: street.ask });
+  assert.equal(found.origin.from, 'the address "1 Example Street, Homeport WA 6000", found by Nominatim');
+  assert.equal(found.named.length, 10);
+
+  const based = osm({ 'overpass-api.de': OVERPASS, 'q=Homeport%2C+WA': [{ lat: '-31.9', lon: '115.8', addresstype: 'suburb' }], 'nominatim.openstreetmap.org': nominatim });
+  const mobile = await ranked({ gbp: '', ask: based.ask });
+  assert.equal(mobile.origin.from, 'the suburb it says it is based in, Homeport, found by Nominatim');
+});
+
+test('a mobile business with no pin, address or base: nothing is ranked or sent, and it says to name the region', async () => {
+  const { ask, asked } = osm({});
+  const result = await nearestAreas({ area: { claimed }, gbp: '', ask, pause: async () => {} });
+  assert.equal(result.ranked, false);
+  assert.match(result.why, /^No location.*name the business's stated region, with no suburbs/);
+  assert.equal(result.unplaced.length, claimed.length);
+  assert.equal(asked.length, 0);
+});
+
+test('offline: a clear reason, nothing ranked, and the plan goes on with the stated region', async () => {
+  const ask = async () => {
+    throw new Error('ENOTFOUND');
+  };
+  const result = await ranked({ ask });
+  assert.equal(result.ranked, false);
+  assert.equal(result.offline, true);
+  assert.deepEqual(result.named, []);
+  assert.match(result.why, /^OpenStreetMap could not be reached \(nominatim\.openstreetmap\.org: ENOTFOUND\).*stated region/);
+});
+
+test('Overpass down: each suburb is looked up with Nominatim instead', async () => {
+  const each = (url) => {
+    const q = new URL(url).searchParams.get('q').split(',')[0];
+    const place = OVERPASS.elements.find((element) => element.tags.name === q);
+    return place ? [{ lat: String(place.lat), lon: String(place.lon), addresstype: place.tags.place }] : [];
+  };
+  const { ask } = osm({ 'overpass-api.de': () => { throw new Error('status 504'); }, 'nominatim.openstreetmap.org': each });
+  const result = await ranked({ ask, area: { base: 'Homeport', within: 'WA', claimed: claimed.slice(0, 3) } });
+  assert.deepEqual(result.named, ['Homeport', 'Northbay', 'Eastvale', 'Westhaven']);
+  assert.match(result.notes[0], /^Overpass failed \(overpass-api\.de: status 504\)/);
+});
+
+test('a region and no suburbs: the nearest places, for the plan to pick 3 to 5 inside the region', async () => {
+  const { ask } = osm({ 'overpass-api.de': OVERPASS });
+  const result = await ranked({ ask, area: { base: 'Homeport', within: 'WA', region: [{ claim: 'the northern suburbs', source: 'gbp' }], claimed: [] } });
+  assert.deepEqual(result.named, ['Homeport']);
+  assert.deepEqual(result.nearby.slice(0, 3).map((place) => place.name), ['Homeport', 'Northbay', 'Eastvale']);
+  assert.match(result.notes.at(-1), /pick 3 to 5 of "nearby"/);
+});
+
+test('the command reads the plan and the capture, writes capture/areas.json, and sends nothing when cached', () => {
+  const project = mkdtempSync(join(tmpdir(), 'areas-'));
+  mkdirSync(join(project, 'capture'));
+  writeFileSync(join(project, 'plan.json'), JSON.stringify({ region: 'au', serviceArea: { ...area, claimed: claimed.slice(0, 9) } }));
+  writeFileSync(join(project, 'capture/gbp.txt'), gbp);
+  const answers = { 'overpass:-31.9000,115.8000,80000': placesIn(OVERPASS) };
+  writeFileSync(join(project, 'capture/osm-cache.json'), JSON.stringify({ credit: CREDIT, answers }));
+  const out = execFileSync(process.execPath, [script, '--project', project], { encoding: 'utf8' });
+  assert.match(out, /named 10: Homeport, Northbay, .*Illustration Bay -> capture\/areas\.json/);
+  const written = JSON.parse(readFileSync(join(project, 'capture/areas.json'), 'utf8'));
+  assert.equal(written.named.length, 10);
+  assert.match(execFileSync(process.execPath, [script, '--help'], { encoding: 'utf8' }), /^usage: npm run -s areas/);
+  rmSync(project, { recursive: true, force: true });
+});

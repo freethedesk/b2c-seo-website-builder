@@ -1300,7 +1300,7 @@
   {
    "id": "real-prose",
    "name": "Key pages carry real prose of their own, not template or keyword lists",
-   "should": "Each page that sells (not a guide, a form or a policy) has at least 80 words that are its own, not sentences the template repeats on other pages, and that text reads as prose rather than a list of search terms.",
+   "should": "Each page that sells (not a guide, a form or a policy) has at least 80 words that are its own, not sentences the template repeats on other pages, and that text reads as prose rather than a list of search terms. No page lists the suburbs it hopes to rank in: the home page names the base and at most ten nearby suburbs the business serves, in one sentence.",
    "why": "Engines rank natural writing over keyword lists and fold near-identical pages into one, so a suburb page that is mostly template competes with its siblings instead of adding reach.",
    "measure": "Pages indexed and clicks per page in Search Console; +7–8% per real data element in split tests of location pages",
    "strength": "medium",
@@ -1311,7 +1311,8 @@
     "https://doi.org/10.1109/LAWEB.2003.1250280",
     "https://doi.org/10.1145/1242572.1242592",
     "https://www.searchpilot.com/resources/case-studies/how-valuable-is-unique-content-seo",
-    "https://baymard.com/research-articles/structure-descriptions-by-highlights"
+    "https://baymard.com/research-articles/structure-descriptions-by-highlights",
+    "https://developers.google.com/search/docs/essentials/spam-policies"
    ]
   },
   {

@@ -1,6 +1,6 @@
 ---
 # EXAMPLE CONTENT for a made-up business. Home: HomeHero, then blocks in the order listed (reviews, split, picker,
-# cards, steps, photos, area) and the closing enquiry band. No body.
+# cards, steps, photos, map) and the closing enquiry band. No body.
 title: Home
 path: /
 metaTitle: "Plumber and Gas Fitter in Perth | Example Plumbing & Gas"
@@ -79,17 +79,10 @@ blocks:
         href: /services/gas-fitting/
         # The part of the photo its tile keeps.
         focus: right
-  - type: area
+  # The areas served, in one sentence beside the map: the base, then the nearest suburbs the business itself names,
+  # ten at most (npm run areas). Never a list of suburbs.
+  - type: map
     id: area
     title: Plumbing across Perth's inner suburbs
-    text: "Example Plumbing & Gas is based in Perth and works across the inner suburbs. On a real site, this block names the areas the business itself lists."
-    lines:
-      - label: Call
-        key: phone
-      - label: Email
-        key: email
-      - label: Open
-        value: Monday to Friday, 7am to 5pm
-      - label: Based in
-        value: Perth, WA 6000
+    text: "Based in Perth, Example Plumbing & Gas works right across the inner suburbs, including Example North, Sampleton, Demo Heights and Example South. The business and its suburbs are made up."
 ---

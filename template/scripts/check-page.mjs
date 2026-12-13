@@ -12,6 +12,8 @@ import { marked } from 'marked';
 
 import { capturedLinks, linkKey } from './capture/links.mjs';
 
+/** The suburbs one paragraph, list or line may name: the home page's map sentence names ten at most. */
+export const MOST_AREAS = 10;
 export const HELP = `usage: npm run check:page -- <file.md> [<file.md> ...]
 Checks page files without building, so a writer can check a page while others write theirs. Several files at once.
 A file that is not a page (data.ts) is skipped: npm run typecheck checks it. For each page:
@@ -26,6 +28,9 @@ A file that is not a page (data.ts) is skipped: npm run typecheck checks it. For
   - its path is a page of the plan;
   - its \`action\` is the plan's: to a page that is not a stub, or a link the capture holds;
   - metaTitle is 60 characters at most, metaDescription 155; the h1 is not empty;
+  - no list of suburbs: no paragraph, list or line names more than ${MOST_AREAS} of the suburbs plan.json's serviceArea
+    claims, and no service-area block, except on the original's own areas page (serviceArea.areasPage). Google's
+    spam policies name blocks of text listing the places a page tries to rank for as keyword stuffing;
   - no dangerous HTML in its text (a script, a frame, code run on a click, hidden content, a meta or form tag): it is
     most likely from a hacked original site, so remove it and record it in .handoff/site-findings.md. Ordinary
     formatting passes, but write links, bold, line breaks and tables in Markdown.
@@ -120,6 +125,13 @@ export function checkPage({ file, raw, schemas, plan, fileExists, links = null, 
 
   for (const [field, limit] of Object.entries(WRITE_TO)) if (d[field].length > limit) problems.push(`${field}: ${d[field].length} characters; write to ${limit}`);
   if (!d.h1.trim()) problems.push('h1: empty');
+  const area = plan?.serviceArea;
+  const areasPage = Boolean(area?.areasPage && planned && key(area.areasPage) === key(planned.path));
+  if (!areasPage) {
+    if (d.blocks.some((block) => block.type === 'service-area')) problems.push('blocks: a service-area block lists suburbs on the original\'s own areas page only (plan.json serviceArea.areasPage): name the areas in the home page\'s map sentence instead');
+    const names = [area?.base, ...(area?.claimed ?? []).map((entry) => entry?.name), ...(area?.named ?? [])];
+    for (const run of suburbRuns(data, content, names)) problems.push(`${run.length} suburbs in one place (${run.slice(0, 4).join(', ')}, ...): ${MOST_AREAS} at most, and those only in the home page's map sentence. A list of places a page tries to rank for is keyword stuffing to Google`);
+  }
   if (rawHtml) {
     const above = raw.slice(0, content ? raw.lastIndexOf(content) : raw.length).split('\n').length - 1;
     for (const { line, html, why } of [...rawHtml.rawHtmlInData(data, raw), ...rawHtml.rawHtmlIn(content, above)]) {
@@ -127,6 +139,26 @@ export function checkPage({ file, raw, schemas, plan, fileExists, links = null, 
     }
   }
   return problems;
+}
+
+/**
+ * Each paragraph, list, line or frontmatter text (a list of names counted as one) that names more than MOST_AREAS of
+ * the given suburbs: the names it holds, in order.
+ */
+export function suburbRuns(data, content, names) {
+  const wanted = [...new Set(names.filter((name) => typeof name === 'string' && name.trim()).map((name) => name.trim()))];
+  if (wanted.length <= MOST_AREAS) return [];
+  const texts = content.split(/\n\s*\n/);
+  const walk = (value) => {
+    if (typeof value === 'string') texts.push(value);
+    else if (Array.isArray(value) && value.every((item) => typeof item === 'string')) texts.push(value.join(', '));
+    else if (Array.isArray(value)) value.forEach(walk);
+    else if (value && typeof value === 'object') Object.values(value).forEach(walk);
+  };
+  walk(data);
+  const escape = (name) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
+  const patterns = wanted.map((name) => [name, new RegExp(`(?<![\\p{L}\\p{N}])${escape(name)}(?![\\p{L}\\p{N}])`, 'u')]);
+  return texts.map((text) => patterns.filter(([, pattern]) => pattern.test(text)).map(([name]) => name)).filter((found) => found.length > MOST_AREAS);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

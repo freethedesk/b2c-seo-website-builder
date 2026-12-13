@@ -36,6 +36,7 @@ const plan = () => ({
     'Switchboards and lighting are pinned as the money pages (/switchboards/, /lighting/).',
   ],
   risks: ['Licences: the site shows no electrical contractor licence number; none is added unless the owner supplies it.'],
+  serviceArea: { states: 'suburbs', base: 'Northbay', claimed: ['Northbay', 'Eastvale', 'Westhaven'].map((name) => ({ name, source: 'https://www.saltbush-electrical.example.com/' })), named: ['Northbay', 'Eastvale', 'Westhaven'] },
 });
 
 const pages = () =>
@@ -43,7 +44,7 @@ const pages = () =>
     ['/switchboards', { data: { path: '/switchboards/', title: 'Switchboard upgrades', image: '/images/board.webp', faqs: [{ q: 'How long?', a: 'A day.' }] }, body: 'Upgrades from $1,200.' }],
     ['/lighting', { data: { path: '/lighting/', title: 'Lighting' }, body: 'Downlights and outdoor lights.' }],
     ['/solar', { data: { path: '/solar/', title: 'Solar panels', image: '/images/solar.webp', faqs: [{ q: 'Rebates?', a: 'Ask us.' }] }, body: 'Panels and inverters.' }],
-    ['/', { data: { path: '/', title: 'Home', blocks: [{ type: 'service-area', areas: ['Northbay', 'Eastvale', { name: 'Westhaven' }] }] }, body: '' }],
+    ['/', { data: { path: '/', title: 'Home', blocks: [{ type: 'map', title: 'Where we work', text: 'Based in Northbay, we work across Eastvale and Westhaven.' }] }, body: '' }],
   ]);
 
 const run = (over = {}) => ({

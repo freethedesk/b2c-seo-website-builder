@@ -84,7 +84,7 @@ test('a plan names only what exists', () => {
   wrong((plan) => plan.pages[1].from.push(`${site}/made-up/`), /"from" names an address the capture does not have/);
   wrong((plan) => plan.pages[1].checks.push('be-nice'), /no check is called "be-nice"/);
   wrong((plan) => plan.pages[1].blocks.push('carousel'), /no block is called "carousel"/);
-  assert.deepEqual(run((plan) => plan.pages[0].blocks.push('people', 'badges', 'service-area')).problems, []);
+  assert.deepEqual(run((plan) => plan.pages[0].blocks.push('people', 'badges')).problems, []);
   wrong((plan) => (plan.redirects[0].to = '/nowhere/'), /goes to \/nowhere\/, which is not a page of the plan/);
   wrong((plan) => plan.redirects.push({ from: '/contact/', to: '/', why: 'x' }), /is also a page/);
   wrong((plan) => plan.pinned.push('/nope/'), /"pinned" names \/nope\//);
@@ -94,6 +94,32 @@ test('a plan names only what exists', () => {
   wrong((plan) => (plan.brand.action = 'blue'), /brand\.action must be a colour/);
   wrong((plan) => delete plan.region, /"region" is the business's country as two letters/);
   wrong((plan) => (plan.region = 'Australia'), /"region" is the business's country as two letters.*uk \(the United Kingdom/);
+});
+
+test('the home page names the areas served in one sentence: the base and the nearest claimed suburbs, ten at most', () => {
+  const claimed = ['Northbay', 'Eastvale', 'Westhaven', 'Sampleton', 'Demo Heights', 'Testville', 'Mockford', 'Placeholder Park', 'Illustration Bay', 'Farfield', 'Outer Reach'].map((name) => ({ name, source: `${site}/contact/` }));
+  const area = (more = {}) => (plan) => {
+    plan.pages[0].blocks.push('map');
+    plan.serviceArea = { states: 'suburbs', base: 'Homeport', region: [{ claim: 'right across the metro area', source: `${site}/` }], claimed, named: ['Homeport', ...claimed.slice(0, 9).map((entry) => entry.name)], ...more };
+  };
+  const areas = { ranked: true, named: [] };
+  const check = (change) => {
+    const plan = good();
+    change(plan);
+    return checkPlan({ plan, map, inventory, checkIds: new Set(['first-phone-screen', 'page-per-service']), areas }).problems;
+  };
+  assert.deepEqual(check(area()), []);
+  assert.deepEqual(check((plan) => plan.pages[0].blocks.push('map')), ['"serviceArea" is missing: the home page\'s map section names the areas the business serves (npm run areas)']);
+  assert.deepEqual(check((plan) => area({ named: ['Homeport', ...claimed.map((entry) => entry.name)] })(plan)), ['"serviceArea": "named" has 12; 10 at most']);
+  assert.deepEqual(check(area({ named: ['Homeport', 'Elsewhere'] })), ['"serviceArea": "named" has Elsewhere, which the business does not claim: name only the base and suburbs in "claimed"']);
+  assert.deepEqual(check(area({ states: 'region', claimed: [], named: ['Homeport', 'Northbay', 'Eastvale', 'Westhaven', 'Sampleton', 'Testville'] })), ['"serviceArea": "named" has 6; 5 at most where only a region is stated']);
+  assert.deepEqual(check(area({ states: 'nothing', claimed: [], named: ['Homeport'] })), []);
+  assert.deepEqual(check(area({ states: 'everywhere' })), ['"serviceArea": "states" is what the business says of where it works: suburbs, region, projects, nothing']);
+  assert.match(checkPlan({ plan: (() => { const plan = good(); area()(plan); return plan; })(), map, inventory, checkIds: new Set(['first-phone-screen', 'page-per-service']) }).problems.join(), /no capture\/areas\.json: run npm run areas/);
+  // A list of suburbs only on the original's own areas page.
+  assert.deepEqual(check((plan) => area()(plan) || plan.pages[0].blocks.push('service-area')), ['page /: a "service-area" block lists suburbs on the original\'s own areas page only, named in "serviceArea.areasPage": the home page\'s map sentence names the rest']);
+  assert.deepEqual(check((plan) => area({ areasPage: '/contact/' })(plan) || plan.pages[3].blocks.push('service-area')), []);
+  assert.deepEqual(check(area({ areasPage: '/gas-fitting/' })), ['"serviceArea": "areasPage" is the original\'s own areas page: /gas-fitting/ is at no address the original had, and keeps no page\'s words']);
 });
 
 test("the plan says whether the business's country has a reference, and names the sections of it that apply", () => {

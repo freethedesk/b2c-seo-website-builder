@@ -90,26 +90,32 @@ Every page reads as the business's own live site. Nothing on it says how it was 
     `people` block comes from the capture only: each name, role and `line` the business's own, never an invented role
     or bio. On the home page the `badges` block shows a photo of the page's `photos` (`image`, `imageAlt`), and an
     about `split` is one short paragraph about the business, from the capture's facts, beside its real photo.
-12. **FAQs** where the plan gives the page a `faqs` block: three to five questions customers ask, answered by rules
+12. **Where it works,** on the home page: the `map` (or `area`) block's `text` is one sentence in the site's voice,
+    naming the base, the business's own words for its region, and the brief's `serviceArea.named` with "including":
+    "Based in Northbay, we repair cars for drivers right across the metro area, including Eastvale, Westhaven and
+    Sampleton." A region only: those words and the named few. Project places only: "has completed projects across
+    <region>, including ...", never that it serves them. No other place lists suburbs: no paragraph, list or line
+    names more than ten (`check:page`), and none copies the sentence.
+13. **FAQs** where the plan gives the page a `faqs` block: three to five questions customers ask, answered by rules
     1 and 5, written as the page's own `faqsTitle` and `faqs` and placed by a bare `- type: faqs` where the plan
     lists the block.
-13. **`metaTitle`** 60 characters or fewer, **`metaDescription`** 155 or fewer. The title ends with the business's name, set apart, where it fits; where it doesn't, what
+14. **`metaTitle`** 60 characters or fewer, **`metaDescription`** 155 or fewer. The title ends with the business's name, set apart, where it fits; where it doesn't, what
     the page is and the place come first and the name is left out.
-14. **Photos:** the plan's. The page opens on its `photo` and shows its `photos`, and no others, as
+15. **Photos:** the plan's. The page opens on its `photo` and shows its `photos`, and no others, as
     `/images/<name>`. Frame a photo with `shape` and `focus` (`imageShape` and
     `imageFocus` in the hero), as the plan's `photoWhy` says. Write each alt from `photos.txt`'s words, where you
     place the photo, and leave the page key `alts` out. Open a file only where the list does not say enough to write
     its alt.
-15. **A service's `order`** is the one your brief gives it.
-16. **Follow the page's checks** (`checks` in the plan). Where one needs a fact about the business the capture lacks,
+16. **A service's `order`** is the one your brief gives it.
+17. **Follow the page's checks** (`checks` in the plan). Where one needs a fact about the business the capture lacks,
     do not invent it: the check is one you could not meet.
-17. **A legal page** (privacy, terms, returns, shipping) keeps its own words, whole and in its order: fix typos
+18. **A legal page** (privacy, terms, returns, shipping) keeps its own words, whole and in its order: fix typos
     only. Anything in it that reads as a template's leftover or disagrees with another page goes to the fact check.
     A privacy page the plan marks `"written"` has no original: write a short, plain one from the shared files' facts
     alone: what each form asks for (`enquiryForm`, a sign-up), that it is used to reply, and who to contact (the
     business's name, email, phone). No law named, no promise the business has not made.
 
-18. **An article** is its original post, in the post's own words: its facts, order and voice kept, typos fixed,
+19. **An article** is its original post, in the post's own words: its facts, order and voice kept, typos fixed,
     headings given ids, nothing added about the subject. `published` and `updated` are the post's own dates (its
     text, or its capture's `published:` line), or the business's; none where neither states one. `author` is the
     person the post or the business names, with their own role and bio; none, and the business is the author. Never
