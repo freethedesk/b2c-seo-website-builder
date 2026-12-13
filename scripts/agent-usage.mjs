@@ -9,6 +9,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const WORKFLOW_AGENT = 'workflow-subagent';
 
 function pluginName() {
   try {
@@ -18,8 +19,16 @@ function pluginName() {
   }
 }
 
-function opening(transcript) {
+const RELAYED = '[Workflow harness — user request]';
+
+/**
+ * The agent's opening task, before its first reply. A workflow's agent may open with the user's request relayed, then
+ * the task the workflow wrote: only the task is read, since the request may name another project.
+ */
+export function opening(transcript) {
   let fd;
+  const texts = [];
+  let cwd = null;
   try {
     fd = openSync(transcript, 'r');
     const head = Buffer.alloc(1 << 18);
@@ -31,15 +40,26 @@ function opening(transcript) {
       } catch {
         continue;
       }
+      if (entry.type === 'assistant') break;
       if (entry.type !== 'user') continue;
       const content = entry.message?.content;
-      const prompt = typeof content === 'string' ? content : Array.isArray(content) ? content.map((part) => part?.text ?? '').join('\n') : '';
-      return { prompt, cwd: entry.cwd };
+      const said = typeof content === 'string' ? content : Array.isArray(content) ? content.map((part) => part?.text ?? '').join('\n') : '';
+      if (said && !said.startsWith(RELAYED)) texts.push(said);
+      cwd ??= entry.cwd ?? null;
     }
   } catch {} finally {
     if (fd !== undefined) closeSync(fd);
   }
-  return { prompt: '', cwd: null };
+  return { prompt: texts.join('\n'), cwd };
+}
+
+/** A workflow's own agent with no type of the plugin's (the capture, the checks): its label, from the file beside its transcript. */
+function workflowLabel(transcript) {
+  try {
+    const meta = JSON.parse(readFileSync(transcript.replace(/\.jsonl$/, '.meta.json'), 'utf8'));
+    if (meta.inWorkflowRun && meta.description) return String(meta.description).replace(/ \(again\)$/, '');
+  } catch {}
+  return null;
 }
 
 function projectAbove(start) {
@@ -49,9 +69,9 @@ function projectAbove(start) {
   }
 }
 
-export function findProject(input, { prompt, cwd }) {
+export function findProject(input, { prompt, cwd }, { namedOnly = false } = {}) {
   const named = (prompt.match(/(?<![\w.])\/[^\s`'"()<>,;:]+/g) ?? []).map((path) => path.replace(/[.]+$/, '')).slice(0, 40);
-  for (const candidate of [...named, cwd, input.cwd].filter(Boolean)) {
+  for (const candidate of [...named, ...(namedOnly ? [] : [cwd, input.cwd])].filter(Boolean)) {
     const project = projectAbove(candidate);
     if (project) return project;
   }
@@ -60,10 +80,13 @@ export function findProject(input, { prompt, cwd }) {
 
 export async function record(input, plugin = pluginName()) {
   const type = String(input?.agent_type ?? '');
-  if (!type.startsWith(`${plugin}:`) || !input.agent_transcript_path || !existsSync(input.agent_transcript_path)) return null;
+  if (!input?.agent_transcript_path || !existsSync(input.agent_transcript_path)) return null;
+  // A workflow's agent of no type counts only where its own task names the project.
+  const label = type === WORKFLOW_AGENT ? workflowLabel(input.agent_transcript_path) : null;
+  if (!type.startsWith(`${plugin}:`) && !label) return null;
   // Imported here so that even a missing file is a quiet exit 0.
   const { agentLines, currentRun, readRun, spansOf, usageOf } = await import('../template/scripts/run-log.mjs');
-  const project = findProject(input, opening(input.agent_transcript_path));
+  const project = findProject(input, opening(input.agent_transcript_path), { namedOnly: !!label });
   const current = project && currentRun(readRun(project));
   if (!current) return null;
   const { replies, input: tokensIn, cacheWrite, cacheRead, output, started, ended, model } = usageOf(input.agent_transcript_path);
@@ -76,7 +99,7 @@ export async function record(input, plugin = pluginName()) {
   }
   const line = {
     run: current.number,
-    agent: type.slice(plugin.length + 1),
+    agent: label ?? type.slice(plugin.length + 1),
     id: input.agent_id ?? null,
     started,
     ended,

@@ -110,6 +110,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- The run's token record (`run-agents.jsonl`) now has every agent of the plugin's workflows: an agent whose task
+  opened with your request relayed was missed, so some runs recorded nothing, and the capture and check agents were
+  never recorded. The preview's estimate counts them.
 - Phone numbers, emails and text lines in the footer, and the footer's links, are at least 24px tall on a desktop too,
   and a badge's link holds 24x24px before its logo loads: PageSpeed Insights' "touch targets" accessibility check no
   longer fails on them.

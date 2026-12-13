@@ -100,3 +100,37 @@ test("a resumed agent's second line keeps the spans it worked, without the wait 
     assert.deepEqual(line.spans, [['2026-12-08T01:10:00.000Z', '2026-12-08T01:16:00.000Z'], ['2026-12-08T01:26:00.000Z', '2026-12-08T01:28:00.000Z']]);
   }
 });
+
+test("a workflow's agent: the project its task names, not one the relayed request names", async () => {
+  const { project, transcript } = setUp('site-g');
+  const other = setUp('site-h').project;
+  const lines = readFileSync(transcript, 'utf8').trim().split('\n').map((line) => JSON.parse(line));
+  const relayed = { ...lines[0], message: { role: 'user', content: `[Workflow harness — user request] The harness relays the request:\n  fix the sentence in ${other}/src/content` } };
+  const task = { ...lines[0], cwd: work, message: { role: 'user', content: `[Workflow harness — computed task] The computed task text follows:\n  The project folder: ${project}. Run every command from it.` } };
+  writeFileSync(transcript, `${[relayed, task, ...lines.slice(1)].map((line) => JSON.stringify(line)).join('\n')}\n`);
+  await hook(input(transcript, { agent_type: 'b2c-seo-website-builder:build' }));
+  assert.equal(JSON.parse(readFileSync(join(project, 'run-agents.jsonl'), 'utf8')).agent, 'build');
+  assert.ok(!existsSync(join(other, 'run-agents.jsonl')));
+});
+
+test("a workflow's untyped agent (the capture, the checks) is recorded by its label, only where its task names the project", async () => {
+  const { project, transcript } = setUp('site-i');
+  const meta = transcript.replace(/\.jsonl$/, '.meta.json');
+  writeFileSync(meta, JSON.stringify({ agentType: 'workflow-subagent', description: 'capture (again)', inWorkflowRun: true }));
+  await hook(input(transcript, { agent_type: 'workflow-subagent', agent_id: 'c1' }));
+  assert.deepEqual(readFileSync(join(project, 'run-agents.jsonl'), 'utf8').trim().split('\n').map((line) => JSON.parse(line).agent), ['capture']);
+
+  // Outside a workflow, or with no label: left alone.
+  const loose = setUp('site-j');
+  writeFileSync(loose.transcript.replace(/\.jsonl$/, '.meta.json'), JSON.stringify({ agentType: 'workflow-subagent', description: 'capture' }));
+  await hook(input(loose.transcript, { agent_type: 'workflow-subagent' }));
+  const bare = setUp('site-k');
+  await hook(input(bare.transcript, { agent_type: 'workflow-subagent' }));
+  // Its task names no project; the session's folder is one: left alone.
+  const unnamed = setUp('site-l');
+  writeFileSync(unnamed.transcript.replace(/\.jsonl$/, '.meta.json'), JSON.stringify({ description: 'tidy', inWorkflowRun: true }));
+  const lines = readFileSync(unnamed.transcript, 'utf8').trim().split('\n').map((line) => JSON.parse(line));
+  writeFileSync(unnamed.transcript, `${[{ ...lines[0], cwd: unnamed.project, message: { role: 'user', content: 'Tidy the notes.' } }, ...lines.slice(1)].map((line) => JSON.stringify(line)).join('\n')}\n`);
+  await hook(input(unnamed.transcript, { agent_type: 'workflow-subagent', cwd: unnamed.project }));
+  for (const site of [loose, bare, unnamed]) assert.ok(!existsSync(join(site.project, 'run-agents.jsonl')));
+});

@@ -3,7 +3,7 @@
   "hooks": {
     "SubagentStop": [
       {
-        "matcher": "^b2c-seo-website-builder:",
+        "matcher": "^(b2c-seo-website-builder:|workflow-subagent$)",
         "hooks": [
           {
             "type": "command",
