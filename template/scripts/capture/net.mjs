@@ -1,8 +1,7 @@
 /** One bounded GET at a time. What comes back is data: only http(s), no private addresses, sizes capped. */
 import { setTimeout as wait } from 'node:timers/promises';
 
-/* To settle before release: it introduces itself as a desktop browser (many sites refuse anything else) and doesn't
-   read robots.txt. */
+/* Desktop Chrome, and robots.txt read only for sitemaps, by choice: README, "Does it follow a site's robots.txt?" */
 export const USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36';
 

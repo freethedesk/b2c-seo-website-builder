@@ -49,6 +49,9 @@ Out of scope:
 **Fetches**
 
 - The site you name: its pages, images and documents. For a new site, the sites of the competitors you approve.
+  It reads a site's `robots.txt` only for its sitemap and introduces itself as desktop Chrome: one site, once, at
+  your request, as your browser would. It's for sites you own or have the owner's permission to rebuild. Why, in
+  [the README's questions](README.md#common-questions-about-ai-website-redesigns).
 - The business's Google profile and reviews, in your own Chrome through Claude in Chrome, in a tab of its own, when it
   is connected. A new site's competitor searches use it too. It never signs in, posts or answers a CAPTCHA.
 - Law sources from official sites, only in the optional legal pass.

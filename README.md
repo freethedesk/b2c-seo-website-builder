@@ -56,6 +56,8 @@ And much more. Its 8 specialist agents base their decisions on 104 checks that c
    /b2c-seo-website-builder:build-site
    ```
 
+Use it on sites you own or have the owner's permission to rebuild.
+
 ## Want to click through a live website redesign?
 
 Both sites are live: open the before and the after below and click around. Kentia Pools is a made-up business, shown as
@@ -121,6 +123,24 @@ business.
 Yes. It captures any public site from its address, whatever it's built on. Where a builder like Wix or Squarespace
 draws parts of a page with scripts, the capture reads that page in a hidden Chrome, as a visitor sees it. The new site
 is a Next.js project of its own, not a theme for the old platform.
+
+**Does it follow a site's robots.txt?**
+No. It reads `robots.txt` only to find the sitemap, and it introduces itself as desktop Chrome, because many sites
+refuse anything else. Why:
+
+1. **robots.txt is for crawlers; this is one person's request.** The plugin fetches one site, once, because a person
+   typed its address, much as their browser would. Google says its
+   [user-triggered fetchers](https://developers.google.com/search/docs/crawling-indexing/google-user-triggered-fetchers)
+   "generally ignore robots.txt rules" because a user requested the fetch, and
+   [OpenAI says of ChatGPT-User](https://developers.openai.com/docs/gptbot) "Because these actions are initiated by a
+   user, robots.txt rules may not apply".
+2. **It's for your own site.** robots.txt is a site owner's note to other people's bots. The owner, or a designer
+   they've hired, rebuilding their own site isn't the third party it addresses. The plugin is for sites you own or have
+   the owner's permission to rebuild.
+3. **Following it would change nothing in practice.** On 13 Dec 2026 we read the robots.txt files of 91 small-business
+   sites the plugin has rebuilt (78 had one). None blocks general visitors from the whole site, and the rules for
+   general visitors block only admin, cart and search addresses (`/wp-admin/`, WooCommerce internals, `/search`), never
+   a page or photo the capture reads.
 
 **How do I update a Claude Code plugin?**
 Turn on auto-update for its marketplace in `/plugin`, or select the marketplace there and choose Update marketplace,

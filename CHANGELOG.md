@@ -87,6 +87,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Documentation
 
+- The README now says why the capture doesn't follow a site's `robots.txt` (it reads it only for the sitemap) and
+  introduces itself as desktop Chrome, and that the plugin is for sites you own or have the owner's permission to
+  rebuild. `SECURITY.md` says the same where it lists what the plugin fetches.
 - `SECURITY.md` now also lists the headless Chrome's temp folder in `/tmp` (`b2c-look-XXXXXX`, removed when Chrome
   closes) among the few things written outside the project folder.
 - The contributing guide now says what a bug report needs (and the bug form asks for each part), sets out the code
