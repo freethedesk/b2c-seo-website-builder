@@ -47,6 +47,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The plan judges a photo's size against the box it fills on the page (about 600px for a hero, 500 beside a
+  section, 400 for a card), not a fixed 900px, so a sharp photo of the business's own is kept instead of drawn over
+  as art.
 - Page titles (each page's h1 and its title in search results) use "&" for "and", which leaves room for more of
   what the page is.
 - Service pages wear the home page's hero, under their breadcrumbs: the larger heading, the accent rule, the buttons,

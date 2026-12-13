@@ -182,8 +182,9 @@ name a case they don't cover in your hand-back. Change none of those folders, no
   Stock is not a reason, not even for the `real-photos` check, and neither is a photo you would have liked better.
   A real photo beats stock only as a tie-breaker, between photos that fit a page equally well. A photo that opens
   most of the original's pages is its banner and binds none of them. A page with no opening photo of its own: a
-  `hero` that shows its subject, from its own sources where one fits, else a `body` photo at least 900px wide. No
-  file opens two pages. A page with no photo that fits gets art, below.
+  `hero` that shows its subject, from its own sources where one fits, else a `body` photo as wide as the box it fills
+  on a desktop, at 1x: about 600px for a hero, 500 beside a section, 400 for a card. No file opens two pages. A page
+  with no photo that fits gets art, below.
 - **Art, where nothing fits.** A picture no image of `photos.txt` fits (a page with no photo of its subject, only
   small or unusable ones, or the logo standing in) is drawn by the art step: name it `art/<name>.svg` as the page's
   `photo` or among its `photos`, with an `art` entry, `{ "file", "subject" }`, the subject the trade's own kit or work
@@ -192,7 +193,7 @@ name a case they don't cover in your hand-back. Change none of those folders, no
   sees first: a service's opening picture is its card's on the home page too.
 - **Every other photo a page shows** (`photos`: a split's, a badges block's, a person's, a section's). The writers show these and no
   others. On a service page each shows what its section or the page is about, or it is art. Each is sharp at the
-  size it is shown (`small` only as a tile), never one marked `no` or another page's `photo`. The original page's own images come first. A person's photo is their own: one with none has none. A
+  size it is shown, judged against its box as above (`small` only as a tile), never one marked `no` or another page's `photo`. The original page's own images come first. A person's photo is their own: one with none has none. A
   `badge` is shown only in a badge row (a `badges` block, or the footer's or the enquiry band's), a `document` is
   never a photo, and a photo marked `brand:` is used only credited to that brand.
 
