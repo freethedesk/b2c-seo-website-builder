@@ -28,11 +28,9 @@ routes in `src/app/page.tsx` and `src/app/[...path]/page.tsx`.
 - An add-on (a chat, a calculator, an alert sign-up) is built whole and works as on the original, with its own
   words. Only sending waits for the site to go live: a send says nothing was sent and offers the phone and email
   (`ChatButton` does this for a chat).
-- Its content comes from the capture.
 - Name a photo as `/images/<file>` and a document as `/resources/<file>`, with the file's name in
   `capture/images/` or `capture/resources/`.
 - One that lists a shop's products marks its wrapper `data-area="products"`.
-- A YouTube video is the library's `video` block, not a custom component.
 - One that loads from another site (a booking system's frame or script) names each origin in
   data.ts `loads` ("A custom component"): the build's security headers block any other.
 

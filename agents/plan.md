@@ -77,11 +77,7 @@ their columns: where a table matters (a timetable, a price list), read the page 
   each `{ name, source }`, with `lookup` where the place has another name (Perth CBD: Perth); `base` the suburb it
   says it is based in; `region` its own words for its area (`{ claim, source }`); `within` its state or county; and
   `states`, what it says: `suburbs`, `region` (a region only), `projects` (only where it has done jobs), or `nothing`.
-  Then run `npm run areas` (its `--help` gives the rules): it ranks them by distance into `capture/areas.json`.
-  `named` is what it chose, ten at most, base first, less any the region's words name: the suburbs the business
-  states, nearest first (the nearest of them where it states ten or more); where it states fewer than ten, the
-  nearest other suburbs fill the ten (`"stated": false`), except where it names only project places. Where it could
-  not rank (no location, or offline), `named` is the base alone or none, and `owner` says so.
+  Then `npm run areas` (its `--help` gives the rules); copy its `named`. Where it could not rank, `owner` says so.
 - **The region** (`region`): the business's country, from the capture: its address, its phone numbers' format, its
   prices' currency, its domain. `au`, `us`, `uk`, `eu` for a member state of the EU, or another country's two
   letters (`nz`). Where these disagree or say nothing (a `.com` with no address), set the likeliest and say so
@@ -123,15 +119,16 @@ their columns: where a table matters (a timetable, a price list), read the page 
 - **The privacy page.** Every site has one, its entry marked `privacy`. The original's own policy is `"kept"`, with
   its page in `from`. With none, `"written"`: a new page (`/privacy/`), a plain policy from the business's own facts,
   which the owner checks. `business.ts`'s `privacy` is its path.
-- **The home page** opens on what the business does and where, with call and book in reach. The hero shows one of the
-  business's real badges, where it has any: the best, a licence or registration, then a trade membership, then an award. Give home's
-  writer its `heroBadge` in `.handoff/plan-for-writers.txt`: the badge's `file`, and a `caption` in the business's own
-  words for it, its alt text. Then its `blocks`, in this order: its reviews, where the run collected them; the main
-  services as cards, and no `picker`; how a first visit or job works; the main selling point or proof (years,
-  licences or registrations, `badges`), beside a photo of the page's `photos` that nothing else on the page shows; an
-  about `split` where `photos.txt` has a real photo (kind `photo`) of the team, the premises or the work, beside a
-  short paragraph about the business from its own facts; the team (`people`); a video, where the business has one
-  (the template puts it here, by itself); last, where it works: a `map` block (`area` where `business.ts` has no map)
+- **The home page** opens on what the business does and where, with call and book in reach. The hero shows the
+  business's best badge: a licence or registration, else a trade membership, else an award mark, never a review site's
+  rating picture (Google stars, "4.9 star") or another graphic; with none of those, no hero badge. Give home's writer
+  its `heroBadge` in `.handoff/plan-for-writers.txt`: the badge's `file`, and a `caption` in the business's own words
+  for it, its alt text. Then its `blocks`, in this order: its reviews, where the run collected them; the main services
+  as cards, and no `picker`; how a first visit or job works; the main selling point or proof (years, licences or
+  registrations, `badges`), beside a photo of the page's `photos` that nothing else on the page shows; an about
+  `split` where `photos.txt` has a real photo (kind `photo`) of the team, the premises or the work, beside a short
+  paragraph about the business from its own facts; the team (`people`); a video, where the business has one (the
+  template puts it here, by itself); last, where it works: a `map` block (`area` where `business.ts` has no map)
   holding the area sentence. A part the site has no facts for is left out and named in `owner`.
 - **No lists of suburbs.** The original's areas page, where it had one, is `serviceArea.areasPage`. No other areas or
   suburb pages are planned.
@@ -154,13 +151,15 @@ their columns: where a table matters (a timetable, a price list), read the page 
 - **FAQs.** A page whose subject is its questions (an FAQ page) gets no `faqs` block: its questions are its headings.
 - **Checks.** Each page lists the checks that shaped it (`checks`), by id. Not every check: the ones a decision
   rests on. `enquiry-step-on-page` only where an enquiry or a booking is the page's job, never with an `action`.
-- **Each page's opening photo** (`photo`), from `photos.txt`. Keep the photo the original page opened with (`opens:`)
-  unless it fails one of these, and then name the test in `photoWhy`:
+- **Each page's opening photo** (`photo`), from `photos.txt`. Usually keep the photo the original page opened with
+  (`opens:`). Pick another where it fails one of these tests, or where another fits the page better, and begin
+  `photoWhy` with the test, or `better fit` and why:
   - **small**: marked `small` (under 600px wide).
   - **words**: words, a logo or a border in the picture.
   - **not theirs**: a template's sample picture, another firm's mark, a watermark.
   - **off subject**: shows nothing of what the page is about (a service page: that service).
   - **poor**: dark or blurred: say what.
+  - **no subject**: a plain texture, pattern or background with nothing in it.
 
   The hero's frame is no reason: keep the photo, and say in `photoWhy` the part to frame it on, or `rotate` where
   `photos.txt` says so. On the home page the frame is a 2:1 strip on a phone (5:2 from 640px wide), a little below
@@ -169,17 +168,17 @@ their columns: where a table matters (a timetable, a price list), read the page 
   photo always fills its frame: one too small for it at 1x gets art. Elsewhere, a photo under 640px both ways is
   drawn whole at its own size.
 
-  Stock is not a reason, not even for the `real-photos` check, and neither is a photo you would have liked better.
-  A photo that opens most of the original's pages is its banner and binds none of them. A page with no opening photo of its own: a
-  `hero` that shows its subject, from its own sources where one fits, else a `body` photo as wide as the box it fills
-  on a desktop, at 1x: about 600px for a hero, 500 beside a section, 400 for a card. No file opens two pages. A page
-  with no photo that fits gets art, below.
+  Stock alone is not a reason, not even for the `real-photos` check. A photo that opens most of the original's pages
+  is its banner and binds none of them. A page with no opening photo of its own: a `hero` that shows its subject, from
+  its own sources where one fits, else a `body` photo as wide as the box it fills on a desktop, at 1x: about 600px for
+  a hero, 500 beside a section, 400 for a card. No file opens two pages. A page with no photo that fits gets art,
+  below.
 - **Art, where nothing fits.** A picture no image of `photos.txt` fits (a page with no photo of its subject, only
   small or unusable ones, or the logo standing in) is drawn by the art step: name it `art/<name>.svg` as the page's
   `photo` or among its `photos`, with an `art` entry, `{ "file", "subject" }`, the subject the trade's own kit or work
-  in a few words. The only test is fit. A page opening on art says in `photoWhy` why nothing fits. Eight at most, on
-  the pages a customer sees first (a service's opening picture is its card's on the home page too), besides each
-  service page's body pictures.
+  in a few words. The only test is fit, and the business's own photo that fits is never swapped for art. A page
+  opening on art says in `photoWhy` why nothing fits. Eight at most, on the pages a customer sees first (a service's
+  opening picture is its card's on the home page too), besides each service page's body pictures.
 - **A service page's body pictures.** Besides its hero, each service page shows one to three pictures in its body,
   each beside a section and of that section's subject, for its most important sections (what is included, how it
   works, a comparison), which the writer puts first: name them in its `photos`. Where the business has no photo of
@@ -287,12 +286,10 @@ and the weights each face has.
 4. **`src/app/theme.css`**: the brand as token values under `[data-site]`, values only, never names. The draft
    computes them from the plan's two colours: make it the brand's own, from the original site's colours
    (`capture/colours.json`), keeping those that suit the logo (the header's ground where the logo needs a dark one,
-   the corners, the heading weight). Set every role the brand changes directly. Buttons use the action colour; the
-   accent is decoration, never text on a light ground unless it meets 4.5:1.
+   the corners, the heading weight).
 5. **`src/app/layout.tsx`**: the two faces, each with the weights it has.
 
-Then `npm run typecheck` and `npm run lint`, both clean. Don't build, serve or shoot the site: its pages aren't
-written yet.
+Then `npm run typecheck` and `npm run lint`, both clean. Don't build, serve or shoot the site.
 
 ## Hand back
 

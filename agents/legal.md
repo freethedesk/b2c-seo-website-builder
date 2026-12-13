@@ -43,15 +43,12 @@ What you remember of a law is a lead to its source, never the rule. Every concer
 - **A regulator's guidance** beside it, or alone where that is all there is. Report it as guidance ("the regulator's
   guidance says"), never as the law.
 - **A law firm's or an industry body's article** may lead you to a source. It is never the source.
-- WebSearch and WebFetch find pages. Neither is a source.
 
 Some registers draw a law's text with script, so a fetch saves the menus and the contents but not the words: open the
 saved file and find the provision before you quote it. Most registers publish the same text as plain HTML (a
 whole-act, print or EPUB view): save that. A PDF cannot be saved as a source: find the HTML version.
 
 ## Which laws: your first job
-
-Work it out fresh each time.
 
 1. **What the business does:** sells goods or a service, gives advice, treats people, takes bookings, holds a licence
    or a registration, and where it trades and where its customers are. The law follows the customer.

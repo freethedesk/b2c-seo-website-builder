@@ -25,13 +25,10 @@ look right.
 1. `npm run assemble`. Fix each name it cannot find (a typo, or a file that was never captured). A rerun keeps a
    stub page you changed (`-- --force` rewrites it). A photo you crop or derive goes in `capture/images/` under a
    name of its own, never only in `public/`.
-2. `npm run check` (lint, typecheck, build, links and section links, ids used twice, a photo shown twice on a
-   page), until clean. Fix what it reports in the content, the theme or a custom component. Never in the library
-   (`src/components/`, `src/lib/`, `src/styles/`, `lint/`, `scripts/`), and never by removing content or a check.
-   A library bug you cannot work round goes in your hand-back. Dangerous HTML in a page's text is most likely from a
-   hacked original: deal with it as the rules every step keeps say. Its photo check also lists what never fails but
-   wants a look (photos alike in a product grid, one alt on different photos, one photo with different alts): fix
-   the alt or the photo where one is wrong.
+2. `npm run check`, until clean. Fix what it reports in the content, the theme or a custom component. Never in the
+   library, and never by removing content or a check. A library bug you cannot work round goes in your hand-back. Its
+   photo check also lists what never fails but wants a look (photos alike in a product grid, one alt on different
+   photos, one photo with different alts): fix the alt or the photo where one is wrong.
 3. Every page of the plan is built, at its path. Every job in the plan's `jobs` with a `new` place can be done there:
    open the built page and find it.
 

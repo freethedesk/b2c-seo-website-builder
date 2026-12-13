@@ -72,8 +72,8 @@ that promises nothing about this business.
 
 ## 3. Settle each claim
 
-Find the sentence in the capture that says it: most are in the claim's pair. A claim its source plainly backs is
-done: write nothing. Write only what is wrong or uncertain. A `conflict` or `inferred` claim goes in the ledger:
+Find the sentence in the capture that says it: most are in the claim's pair. Write only what is wrong or uncertain.
+A `conflict` or `inferred` claim goes in the ledger:
 
 ```json
 { "id": "walk-ins", "claim": "Walk-ins welcome", "source": "https://www.example.com/",
@@ -106,8 +106,8 @@ A rewrite drops or softens the words the source does not bear.
 The business's own words that break one of the region's rules (a health claim, a "guaranteed" result, an unbacked
 "best") stay as the site has them: no finding. Flag each in `confirm`: `what`, the claim as the site has it; `pages`;
 `why`, the rule it may break and its section; `safer`, a wording the owner can choose; and its `source` and `quote`.
-A maker's claim the business repeats is flagged too, its `safer` crediting the brand ("L'Oréal describes INOA
-as…"); a health or skin-treatment claim's `safer` cuts it.
+A maker's claim the business repeats is flagged too, its `safer` crediting the brand; a health or skin-treatment
+claim's `safer` cuts it.
 
 An `alt` or a caption the photo does not bear out is a finding (`unsupported`) with the words that match the photo,
 and has no ledger entry.
@@ -149,8 +149,8 @@ once in it; `new` replaces them, `""` to cut. A claim on several pages has an ed
 judgement (a lost fact put back where it belongs) may be `fix`, in words, with no `edits`: you make it by hand. One
 the content cannot take is a `fix` that begins `none:`, and goes in your hand-back.
 
-Told the build is still looking, stop here: the run makes your edits. Otherwise run `npm run apply-findings`. Make by hand each fix it lists, then `npm run check:page -- <each page file you changed>` and
-`npm run check:claims` until both pass.
+Run `npm run apply-findings`. Make by hand each fix it lists, then `npm run check:page -- <each page file you
+changed>` and `npm run check:claims` until both pass.
 
 ## Beside the build
 

@@ -48,23 +48,19 @@ Open another file only for what the brief doesn't settle:
    compares them.
    **The headline section (service pages).** Its first section sells the job: a price and what it covers, where the
    business gives one; otherwise what's included, as a list in the business's words, and how the price works (quote,
-   deposit, terms). Its heading is a question in searchers' words; its picture is the
-   strongest, a real before-and-after pair where there is one (two `photos` with a `caption` each). `check:page`
-   fails a first section with neither a price nor a list.
-   **Length (service pages).** The main body (the sections under the headings) runs 200–600 words; aim for under
-   600. Start from the business's own facts; if they give less than 200 words, fill to 200 with plain answers a
-   customer would ask, in general terms ("a typical repair takes…"), never as a claim about this business. Never cut
-   the business's own facts to get under 600. FAQ answers, steps, reviews, the key-facts strip and the form don't
-   count.
+   deposit, terms). Its picture is the strongest, a real before-and-after pair where there is one (two `photos` with
+   a `caption` each). `check:page` fails a first section with neither a price nor a list.
+   **Length (service pages).** The main body runs 200–600 words (`check:page` counts; FAQs, steps, reviews, key
+   facts and the form don't count). Never cut the business's own facts to get under 600.
 5. **Headings are what people search.** The h1 names what the page is (the service, the person and their role, the
    topic) and the place. On a service page, every section heading you write is a question people likely search, in
    their words, with a keyword (the service; the place where natural), and its first sentence answers it; blocks keep
    short labels. Elsewhere, a question people ask is the heading, answered in the first sentence. The `metaTitle`
    and every heading carry one or two search terms, used naturally: no synonym lists, no place name in every
-   heading, no teaser. The h1 and the `metaTitle` write "&" for "and", to save room ("Roof restorations & repairs
-   in Perth"); the body and question headings keep "and".
-6. **The place, naturally:** in the h1, the `metaTitle`, and once or twice in the body.
-7. **The hero.** `lead` is the business's own facts: two sentences, about 35 words, on the home page and a
+   heading, no teaser. The place goes in the h1, the `metaTitle`, and once or twice in the body, naturally. The h1
+   and the `metaTitle` write "&" for "and", to save room ("Roof restorations & repairs in Perth"); the body and
+   question headings keep "and".
+6. **The hero.** `lead` is the business's own facts: two sentences, about 35 words, on the home page and a
    service page, and one sentence on any other page. On the home page: first what it treats or does, as its main
    problems or services in customers' words; then why here and how soon, as its own selling points and one reason
    to trust it. On a service page: first what the service is for; then what is particular to it here (who does
@@ -74,13 +70,13 @@ Open another file only for what the brief doesn't settle:
    lacks where that reads naturally. The home page has one. A service page shows the site's, and sets its own
    only where it has a stronger one. Any other page has none unless it has a trust line of its own. Never the h1
    again, a list of who the customers are, a head count, or praise.
-8. **No call to action in the body.** The page template adds the booking, phone and enquiry panels. A page the plan
+7. **No call to action in the body.** The page template adds the booking, phone and enquiry panels. A page the plan
    gives an `action` sets it as the plan has it. A service
    page's closing band reads "Ask us about <menu label>", the label's first letter lowered: where the label starts
    with a name (Colorbond), set `enquiry: { title: ... }`.
-9. **Links** between pages use the plan's paths. A section a redirect points at (the part after `#`, in your
+8. **Links** between pages use the plan's paths. A section a redirect points at (the part after `#`, in your
    brief) is written as `<h2 id="that-id">`, or is a block with that `id`.
-10. **Blocks:** the plan's `blocks` for the page, in its order. A block is a band of its own under the body, or
+9. **Blocks:** the plan's `blocks` for the page, in its order. A block is a band of its own under the body, or
     sits under a body section (`after: <h2 id>`) or straight under the hero (`after: hero`): choose what reads in
     order. A `key-facts` block goes `after: hero`: three of the business's own selling points for this service. A
     `custom` block is placed as the plan's
@@ -88,17 +84,17 @@ Open another file only for what the brief doesn't settle:
     `people` block comes from the capture: each name, role and `line` the business's own. On the home page the
     `badges` block shows a photo of the page's `photos` (`image`, `imageAlt`), and an about `split` is one short
     paragraph about the business, from the capture's facts, beside its real photo.
-11. **Where it works,** on the home page: the `map` (or `area`) block's `text` is the area sentence, in the site's
+10. **Where it works,** on the home page: the `map` (or `area`) block's `text` is the area sentence, in the site's
     voice, the brief's `serviceArea.named` after "including": "Based in Northbay, we repair cars for drivers right
     across the metro area, including Eastvale, Westhaven and Sampleton." A region only: those words and `named`.
     Project places only: "has completed projects across <region>, including ...", never that it serves them. None the
     base or the region's words name goes in "including". `check:page` checks this, and the suburbs rule.
-12. **FAQs** where the plan gives the page a `faqs` block: three to five secondary questions customers ask, answered
+11. **FAQs** where the plan gives the page a `faqs` block: three to five secondary questions customers ask, answered
     by rules 1 and 4, written as the page's own `faqsTitle` and `faqs` and placed by a bare `- type: faqs` where the
     plan lists the block. Answers are folded: a price, fee, timing, area or warranty in one is on the page too.
-13. **`metaTitle`** 60 characters or fewer, **`metaDescription`** 155 or fewer. The title ends with the business's name, set apart, where it fits; where it doesn't, what
+12. **`metaTitle`** 60 characters or fewer, **`metaDescription`** 155 or fewer. The title ends with the business's name, set apart, where it fits; where it doesn't, what
     the page is and the place come first and the name is left out.
-14. **Photos:** the plan's. The page opens on its `photo` and shows its `photos`, and no others, as
+13. **Photos:** the plan's. The page opens on its `photo` and shows its `photos`, and no others, as
     `/images/<name>`. One that fits nowhere is left out, and named for the build. Frame a photo with `shape` and `focus`
     (`imageShape` and `imageFocus` in the hero), as the plan's `photoWhy` says. Write each alt from `photos.txt`'s words, where you
     place the photo, and leave the page key `alts` out. Open a file only where the list does not say enough to write
@@ -106,17 +102,17 @@ Open another file only for what the brief doesn't settle:
     `/images/art/<name>.svg`, its alt "Illustration: " and its `art` entry's subject. A service page shows its
     `photos` (one to three) in its body, each with the section whose subject it shows (`section`). The pictured
     sections come first, after the opening words; each is drawn beside its picture, and the sections without one follow
-    beside the call panel. A pictured section after one without a picture fails the build.
-15. **A service's `order`** is the one your brief gives it.
-16. **Follow the page's checks** (`checks` in the plan). Where one needs a fact about the business the capture lacks,
+    beside the call panel.
+14. **A service's `order`** is the one your brief gives it.
+15. **Follow the page's checks** (`checks` in the plan). Where one needs a fact about the business the capture lacks,
     the check is one you could not meet.
-17. **A legal page** (privacy, terms, returns, shipping) keeps its own words, whole and in its order: fix typos
+16. **A legal page** (privacy, terms, returns, shipping) keeps its own words, whole and in its order: fix typos
     only. Anything in it that reads as a template's leftover or disagrees with another page goes to the fact check.
     A privacy page the plan marks `"written"` has no original: write a short, plain one from the shared files' facts
     alone: what each form asks for (`enquiryForm`, a sign-up), that it is used to reply, and who to contact (the
     business's name, email, phone). No law named, no promise the business has not made.
 
-18. **An article** is its original post, in the post's own words: its facts, order and voice kept, typos fixed,
+17. **An article** is its original post, in the post's own words: its facts, order and voice kept, typos fixed,
     headings given ids, nothing added about the subject. `published` and `updated` are the post's own dates (its
     text, or its capture's `published:` line), or the business's; none where neither states one. `author` is the
     person the post or the business names, with their own role and bio; none, and the business is the author.
@@ -131,8 +127,7 @@ make the change it names, and list each change for the fact check.
 **In a new site**, a `from` that is a name is a file of `capture/` (`answers`, the owner's answers; `gbp`, the
 Google profile), in your brief as a page. Nothing comes from `competitors/`.
 
-Write links, bold, line breaks and tables in Markdown, not HTML. A Markdown link to another site gets
-`rel="nofollow noopener"` by itself.
+Write links, bold, line breaks and tables in Markdown, not HTML.
 
 Check each page with `npm run check:page -- <file>` until it passes.
 Don't run the build.

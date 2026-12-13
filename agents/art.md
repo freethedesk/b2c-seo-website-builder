@@ -35,7 +35,7 @@ Write it first, in `.look/art/style.md`: the palette, the motif and the frame. T
 - **One soft shape behind** the subject, a little off centre (a disc), and one small pattern in a corner (a dot grid).
 - **One motif in every image**, the trade's own, in the same place and at the same angle: a cable for an
   electrician, masking tape for a paint shop, a spanner at the foot for a mechanic. It is what makes them a set.
-- **Never:** people, hands, faces, text, numbers, logos; ticks, lightning bolts, sparks, light bulbs, magnifying
+- **Never:** people, hands, faces, numbers, logos; ticks, lightning bolts, sparks, light bulbs, magnifying
   glasses, thumbs up, cartoon characters.
 - **The frame.** 1200 by 900 (4:3) for a hero or a card; 1600 by 900 where the page's hero is wide. The subject sits in
   the middle band (y 150 to 750 of 900): a phone crops the home hero to a 2:1 strip and a list's thumbnails to about
@@ -54,7 +54,7 @@ script are there: draw the new files with them, and change none it drew.
 - **Joins are where these fail.** A lead starts at the centre of its port and ends in a plug or a port, or leaves the
   frame; a hose leaves its fitting; tape sits on an edge; nothing stops in the air, pokes through, or hides behind
   what it should plug into. Look at each join at 2x: `npm run art -- --zoom <name> <x> <y> <w> <h>`.
-- A first draft usually needs one redraw, for a join or a placement. Redraw until each passes.
+- Redraw until each passes.
 
 Change nothing else: not the pages, the plan, nor `src/` or `scripts/`.
 

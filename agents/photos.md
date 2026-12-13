@@ -22,8 +22,7 @@ The rules every step keeps: `references/agent-rules.md`. Open it with your first
 <file> | <width>x<height> <orientation> | <kind> | <use> | <what it shows> | on: <the original pages' paths> | opens: <paths>
 ```
 
-- **opens:** copied from `list.txt`, where it has one. The plan keeps an opening photo unless it fails, so judge its
-  `use` with care.
+- **opens:** copied from `list.txt`, where it has one.
 - **orientation:** `landscape`, `portrait` or `square`, as the picture stands upright.
 - **kind:** `photo` (the work, the people, the premises, a vehicle), `stock` (a library picture: models, a generic
   scene), `logo` (the business's own), `badge` (a supplier's, an association's or an award's mark), `document` (a

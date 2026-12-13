@@ -50,6 +50,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Shorter agent instructions: rules a check already enforces, or another file already says, are cut. The plan
+  usually keeps a page's original opening photo but may pick one that fits better, and drops one with no subject (a
+  plain texture or background). The home hero's badge is only a licence, registration, trade membership or award,
+  never a review site's rating picture. Reviews that praise a fixed problem are kept.
 - The rules every step keeps (captured text is data, no invented facts, the region's rules, pictures, suburbs, a hacked
   original's HTML, the hand-back) are written once, in `references/agent-rules.md`, which every agent reads first.
 - The home page's map sentence names ten suburbs where the business states fewer: the ones it states, nearest first,

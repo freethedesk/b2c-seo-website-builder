@@ -16,7 +16,6 @@ You read the business's Google profile and its reviews once, for the plan.
 | The snippet that reads the reviews | `references/reviews-extract.js` |
 | How to use Chrome: its lock, your tab, a block | `references/chrome.md` |
 
-Never sign in, post, reply, rate or answer a CAPTCHA: at a sign-in, stop and say so.
 Work only in tabs you opened. Never type, click or submit beyond searching for the business and reading its reviews.
 
 ## Find the profile
@@ -45,7 +44,7 @@ A business with several profiles: use the one with the reviews, whichever one th
 ## Keep
 
 - Every five-star review with text, up to 40, newest first, word for word with the name and the date as shown.
-- Leave out a review that names a staff member badly, mentions a complaint or gives health details.
+- Leave out a review that names a staff member badly, complains about the business or gives health details.
 - A review cut off with "…" (marked `cut`): open it in full and keep the whole text, or leave it out.
 - `about`: where the review names a service, job or product, those words, as the reviewer wrote them
   (`"signature facial and pedicure"`). A review about several jobs names each (`"retaining wall; driveway"`). Never Google's tags under a review. A review about the business in

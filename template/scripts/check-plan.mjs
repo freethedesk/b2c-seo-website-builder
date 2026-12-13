@@ -20,8 +20,8 @@ const ARTICLE_BLOCKS = ['faqs'];
 const JOB_LISTS = ['forms', 'booking', 'downloads', 'logins', 'maps', 'addons'];
 const HEX = /^#[0-9a-f]{6}$/i;
 const REGION = /^[a-z]{2}$/;
-/** The tests that let a page give up its original's opening photo (agents/plan.md); a small one binds nothing. */
-const LETS_GO = /^\s*(words|not theirs|off subject|poor)\b/i;
+/** The reasons that let a page give up its original's opening photo (agents/plan.md); a small one binds nothing. */
+const LETS_GO = /^\s*(words|not theirs|off subject|poor|no subject|better fit)\b/i;
 const PRIVACY = /privac/i;
 const FAQ_PAGE = /^(faqs?|frequently-asked-questions|questions)$/i;
 /** The preview page cap's default, the plugin's `preview_pages` setting unfilled. */
@@ -49,7 +49,7 @@ Checks plan.json against the capture, photos.txt, the references and plan-previe
             FAQ page; "photo" or "photos" not in capture/images/ (art excepted); a photo opening two pages, or another page's opening
             photo among "photos"; a page not opening with its original's opening photo (from photos.txt's opens:,
             unless small, no, or the banner of more than three pages) where "photoWhy" does not begin with words,
-            not theirs, off subject or poor.
+            not theirs, off subject, poor, no subject or better fit.
   Articles  an article planning a block other than faqs; an article, but no page of kind page with the "articles"
             block (the list its trail leads back to), or that block on two pages or on a page not of kind page.
             Blocks: ${BLOCKS.join(', ')}.
@@ -187,7 +187,7 @@ export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => t
     }
   }
   const homes = pages.filter((page) => page.kind === 'home');
-  // A page keeps the photo its original opened with, unless it is small or `no`, or "photoWhy" names a test that
+  // A page keeps the photo its original opened with, unless it is small or `no`, or "photoWhy" names a reason that
   // lets it go (agents/plan.md). The hero's frame is not one: the photo is framed instead.
   const openers = openingPhotos(photosText);
   for (const page of pages) {
@@ -196,7 +196,7 @@ export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => t
     const opener = original && openers.get(original);
     if (!opener || ['small', 'no'].includes(opener.use) || page.photo === opener.file || LETS_GO.test(page.photoWhy ?? '')) continue;
     if (photos.has(opener.file)) continue; // It opens another page of the plan.
-    problems.push(`page ${page.path}: the original opened with ${opener.file}; open with it too, or begin "photoWhy" with the test it fails: words, not theirs, off subject or poor`);
+    problems.push(`page ${page.path}: the original opened with ${opener.file}; open with it too, or begin "photoWhy" with why not: words, not theirs, off subject, poor, no subject or better fit`);
   }
   if (homes.length !== 1 || pathOf(homes[0].path ?? '') !== '/') problems.push('there must be one page of kind "home", at /');
   const lists = pages.filter((page) => page.blocks?.includes('articles'));

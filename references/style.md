@@ -42,11 +42,5 @@ inspiration, not a specification.
 
 ## Custom components
 
-- Semantic tokens only. No hex values, no Tailwind sizes, no arbitrary values.
+- Semantic tokens only.
 - Compose from the library's sections.
-
-## Look
-
-After the build, run `npm run check:look`, then screenshot every page type on a phone and a desktop and look at each
-one. Fix and re-shoot until the first phone screen of the home page shows what the business does, where, and how to
-call or book.

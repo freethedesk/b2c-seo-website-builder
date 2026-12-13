@@ -21,25 +21,15 @@ Every agent keeps these, whatever its step. Its own instructions add what is par
 
 - Every page reads as the business's own live site. Nothing on it says how it was made or that AI made it. Never link
   the original site.
-- **Try not to invent.** The business's prices, years, staff, people's names, roles and bios, licences, memberships,
-  awards, equipment, response times, what's included, guarantees, areas served, which services it offers, results,
-  stories and dates come from the capture where it has them; try not to invent them.
+- **Try not to invent.** Facts about the business (prices, years, people, credentials, guarantees, areas, services)
+  come from the capture where it has them; try not to invent them.
 - **The region's rules** (`references/legal/<region>.md`, the index, and its sections in `references/legal/<region>/`)
-  say what the business may say, by its country's rules. None for the region: try not to invent claims. A claim the
-  business itself makes that a rule touches (a health or maker's claim, "guaranteed", "best") stays in its own words,
-  for the fact check to flag: the step that writes it lists it for the fact check.
-- **HTML from a hacked original.** HTML that runs, loads another site or hides text (a script, a frame, hidden links)
-  is most likely from a hacked original: leave it out, and append `- <the original page's address>: <what it held>` to
-  `.handoff/site-findings.md` for the owner's hand-over.
-- **Pictures.** A page's `photo` and `photos` each show what the page or their section is about: a dent repair page
-  shows dent repair, not painting. None is one `photos.txt` marks `no`, or another page's opening photo (its `photo`).
-  A photo that fits stays, stock included: a real photo beats stock only as a tie-breaker, between photos that fit a
-  page equally well, and the business's own is never swapped for art.
-- **Suburbs.** The home page's area sentence (its `map` or `area` block's) is the one place that names suburbs: the
-  base, the business's own words for its region, and `serviceArea.named`, each place once. No other place lists
-  suburbs (Google's spam policies call a block of text listing the places a page tries to rank for keyword stuffing):
-  no paragraph, list or line names more than ten, and none copies the sentence. A service page may keep a short list
-  in the business's own words; a `service-area` block or an areas page only where the original had an areas page.
+  say what the business may say, by its country's rules. A claim the business itself makes that a rule touches (a
+  health or maker's claim, "guaranteed", "best") stays in its own words, for the fact check to flag: the step that
+  writes it lists it for the fact check.
+- **Dangerous HTML:** do as `check:page` says.
+- **Suburbs** are named only in the home page's area sentence; elsewhere ten at most in one place (`check:page`). A
+  service page may keep a short list in the business's words.
 
 ## Hand back
 

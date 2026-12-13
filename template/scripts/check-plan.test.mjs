@@ -201,6 +201,8 @@ test('a page keeps the photo its original opened with, unless it fails a test th
   assert.match(dropped[1], /page \/hot-water\/: the original opened with van\.webp/);
   // Kept, or swapped with a test that lets it go: both pass.
   assert.deepEqual(check((plan) => { plan.pages[0].photo = 'front.webp'; plan.pages[1].photoWhy = 'words: a price list across the van'; }), []);
+  assert.deepEqual(check((plan) => { plan.pages[0].photo = 'front.webp'; plan.pages[1].photoWhy = 'no subject: a plain brick wall'; }), []);
+  assert.deepEqual(check((plan) => { plan.pages[0].photo = 'front.webp'; plan.pages[1].photoWhy = 'better fit: the tank being fitted'; }), []);
   // The hero's frame is no reason to swap: the photo is framed instead.
   assert.match(check((plan) => { plan.pages[0].photo = 'front.webp'; plan.pages[1].photoWhy = 'crop: the van is cut off'; }).join('\n'), /page \/hot-water\/: the original opened with van\.webp/);
   const body = photosText.replace('500x400 | photo | small', '700x500 | photo | body');
