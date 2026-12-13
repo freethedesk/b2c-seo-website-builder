@@ -47,6 +47,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The template's example service pages follow the service-page rules writers model on: facts first, question
+  headings, the cost in its own section, a key-facts strip, and a main body of about 270–300 words.
 - The section after the hero (or after its key-facts strip) starts close under it, so on a desktop its first line
   shows on the first screen and invites a scroll.
 - The plan judges a photo's size against the box it fills on the page (about 600px for a hero, 500 beside a

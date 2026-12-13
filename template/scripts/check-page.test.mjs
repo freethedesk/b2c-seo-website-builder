@@ -186,3 +186,10 @@ test('the map sentence names each place once', () => {
     'blocks: the map sentence names Eastvale, Farfield twice: name each place once, leaving out of "including" any the base or the region\'s words name',
   ]);
 });
+
+test("the template's example service pages pass, as writers read them as models", () => {
+  const template = fileURLToPath(new URL('..', import.meta.url));
+  const pages = ['blocked-drains', 'gas-fitting', 'hot-water-systems'].map((name) => `src/content/services/${name}.md`);
+  const printed = execFileSync('node', ['scripts/check-page.mjs', ...pages], { cwd: template, encoding: 'utf8' });
+  assert.equal(printed.trim().split('\n').filter((line) => line.startsWith('ok ')).length, 3, printed);
+});
