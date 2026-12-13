@@ -14,6 +14,8 @@ import { capturedLinks, linkKey } from './capture/links.mjs';
 
 /** The suburbs one paragraph, list or line may name: the home page's map sentence names ten at most. */
 export const MOST_AREAS = 10;
+/** A service page's main body: at least this many words (write.md, "Length"); no upper limit is checked. */
+export const SERVICE_FLOOR = 200;
 export const HELP = `usage: npm run check:page -- <file.md> [<file.md> ...]
 Checks page files without building, so a writer can check a page while others write theirs. Several files at once.
 A file that is not a page (data.ts) is skipped: npm run typecheck checks it. For each page:
@@ -28,6 +30,8 @@ A file that is not a page (data.ts) is skipped: npm run typecheck checks it. For
   - its path is a page of the plan;
   - its \`action\` is the plan's: to a page that is not a stub, or a link the capture holds;
   - metaTitle is 60 characters at most, metaDescription 155; the h1 is not empty;
+  - a service page's main body (the sections under its headings; not its questions, blocks or form) has
+    ${SERVICE_FLOOR} words at least;
   - no list of suburbs: no paragraph, list or line names more than ${MOST_AREAS} of the suburbs plan.json's serviceArea
     claims, and no service-area block, except on the original's own areas page (serviceArea.areasPage). Google's
     spam policies name blocks of text listing the places a page tries to rank for as keyword stuffing;
@@ -127,6 +131,10 @@ export function checkPage({ file, raw, schemas, plan, fileExists, links = null, 
 
   for (const [field, limit] of Object.entries(WRITE_TO)) if (d[field].length > limit) problems.push(`${field}: ${d[field].length} characters; write to ${limit}`);
   if (!d.h1.trim()) problems.push('h1: empty');
+  if (folder === 'services') {
+    const count = bodyWords(html);
+    if (count < SERVICE_FLOOR) problems.push(`body: ${count} words under the headings; a service page's main body has ${SERVICE_FLOOR} at least (aim under 600): add plain answers a customer would ask, in general terms`);
+  }
   const area = plan?.serviceArea;
   const areasPage = Boolean(area?.areasPage && planned && key(area.areasPage) === key(planned.path));
   if (!areasPage) {
@@ -144,6 +152,12 @@ export function checkPage({ file, raw, schemas, plan, fileExists, links = null, 
     }
   }
   return problems;
+}
+
+/** The words of a body's sections, its headings left out. `html` is the body as Markdown makes it. */
+export function bodyWords(html) {
+  const text = html.replace(/<h[1-6][^>]*>[\s\S]*?<\/h[1-6]>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&[a-z#0-9]+;/gi, ' ');
+  return (text.match(/[\p{L}\p{N}][\p{L}\p{N}'’.,-]*/gu) ?? []).length;
 }
 
 const NUMBERS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];

@@ -56,10 +56,15 @@ Every page reads as the business's own live site. Nothing on it says how it was 
 4. **The business's own spelling** of its language, programs and products. Fix typos.
 5. **Facts first, no filler.** Every sentence is the business's own fact or a plain answer a buyer needs. General
    background about the subject only where it is such an answer, in general terms, never as a promise about this
-   business ("we always…"). A page runs as long as its facts and the buyer's questions need: roughly 200 words at
-   least, no upper limit (the plan's `words` is a loose guide). Plain, warm and confident, in paragraphs of two to
-   four sentences. A service page puts the business's facts for the service first; where the buyer has a real
-   choice (two methods), a table compares them; the cost has a section of its own.
+   business ("we always…"). Another page runs as long as its facts and the buyer's questions need (the plan's
+   `words` is a loose guide). Plain, warm and confident, in paragraphs of two to four sentences. A service page puts
+   the business's facts for the service first; where the buyer has a real choice (two methods), a table compares
+   them; the cost has a section of its own.
+   **Length (service pages).** The main body (the sections under the headings) runs 200–600 words; aim for under
+   600. Start from the business's own facts; if they give less than 200 words, fill to 200 with plain answers a
+   customer would ask, in general terms ("a typical repair takes…"), never as a claim about this business. Never cut
+   the business's own facts to get under 600. FAQ answers, steps, reviews, the key-facts strip and the form don't
+   count.
 6. **Headings are what people search.** The h1 names what the page is (the service, the person and their role, the
    topic) and the place. On a service page, every section heading you write is a question people likely search, in
    their words, with a keyword (the service; the place where natural), and its first sentence answers it; blocks keep

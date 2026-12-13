@@ -237,9 +237,9 @@ name a case they don't cover in your hand-back. Change none of those folders, no
 - A page's `kind` is `home`, `page`, `service` or `article`. Its `purpose` is two sentences at most: what the page covers and
   for whom. It states no fact that is not on one of them. `from` is
   the original addresses its words come from. A new page lists the pages that say something about its subject.
-- `words` is a loose guide to the page's length: roughly 200 words at least, with no upper limit, as long as its facts
-  and the buyer's questions need. `thin: true` marks a page whose sources say too little to reach it: its writer
-  adds plain answers a buyer needs, never filler.
+- `words` for a service page: 200–600, by how much the business says about that service. For another page, a loose
+  guide: as long as its facts and the buyer's questions need. `thin: true` marks a page whose sources say too little
+  to reach it: its writer adds plain answers a buyer needs, never filler.
 - `custom` names each custom component (`name`, in PascalCase), why, the pages whose `custom` block places it
   (`pages`), and that block's `id` and `title`, with any `settings` it takes. Where a redirect points at the section it draws, the part after
   `#` is its `id`.
