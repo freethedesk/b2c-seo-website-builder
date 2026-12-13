@@ -30,7 +30,7 @@ It does what a good web designer and SEO would, on every page:
 - **Customers.** The call, booking or enquiry on a phone's first screen, short forms, clear buttons, prices where they
   can be shown, and real reviews linked to their source.
 - **Phones and speed.** Pages that fit a phone, with tap targets big enough for thumbs, images that load lazily, and
-  Core Web Vitals checked.
+  code held to Next.js's Core Web Vitals lint rules. See the [PageSpeed scores](#perfect-pagespeed-scores).
 - **Local search.** The same name, address and phone everywhere, the service area set, the nearest suburbs served
   named in one sentence rather than a list Google counts as keyword stuffing, and the street address on the site where
   customers can visit.
@@ -68,6 +68,16 @@ a demonstration, and its reviews are samples.
 
 [Open the before](https://previews.freethedesk.com.au/kentia-pools-before/) ·
 [Open the after](https://previews.freethedesk.com.au/kentia-pools/)
+
+## Perfect PageSpeed scores
+
+![PageSpeed Insights scores: 100 for performance, accessibility, best practices and SEO](docs/readme/pagespeed-100.png)
+
+Run your current site through [PageSpeed Insights](https://pagespeed.web.dev/), then run a plugin-built one. Ours score 98–100 for mobile performance and 100 for accessibility, best practices and SEO.
+
+**Ranking.** Google rewards pages that load fast and penalises the slowest ([Google](https://developers.google.com/search/docs/appearance/page-experience)). Half of all sites fail its speed test on mobile ([HTTP Archive, 2025](https://almanac.httparchive.org/en/2025/performance)), and that likely includes some of the businesses you compete with. Relevance still matters most, but when two pages are close, the faster one has the edge.
+
+**Visitors.** Slow sites are one of the most annoying things on the web, and people don't wait for them. They hit back and try the next result. Chrome's own data shows visitors are 24% less likely to give up on a page before it loads when the site meets Google's speed thresholds. A fast site means the visitor you worked to get actually sees your page.
 
 ## What does the plugin believe about SEO and UX?
 

@@ -97,6 +97,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Documentation
 
+- The README now shows a plugin-built page's PageSpeed Insights scores on mobile (100 for performance, accessibility,
+  best practices and SEO) and why speed matters, and no longer says Core Web Vitals are checked: the build holds the
+  code to Next.js's Core Web Vitals lint rules, but nothing measures them.
 - The README now says why the capture doesn't follow a site's `robots.txt` (it reads it only for the sitemap) and
   introduces itself as desktop Chrome, and that the plugin is for sites you own or have the owner's permission to
   rebuild. `SECURITY.md` says the same where it lists what the plugin fetches.
