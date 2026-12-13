@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Cuts a release: the mechanical steps of CLAUDE.md's Releases section. Run it only when the owner has asked for one.
+ * Cuts a release: the mechanical steps of .claude/CLAUDE.md's Releases section. Run it only when the owner has asked for one.
  *
  *   node scripts/release.mjs <patch|minor|major|X.Y.Z> "<plain summary>" [--no-validate]
  *   node scripts/release.mjs notes [X.Y.Z]    prints a version's changelog entry, the GitHub Release's notes

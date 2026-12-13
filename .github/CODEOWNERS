@@ -24,4 +24,4 @@
 # CI, repository settings and the rules agents follow in this repo.
 /.github/             @ethanbetts63
 /SECURITY.md          @ethanbetts63
-/CLAUDE.md            @ethanbetts63
+/.claude/CLAUDE.md    @ethanbetts63

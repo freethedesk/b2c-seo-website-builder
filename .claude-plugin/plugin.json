@@ -7,6 +7,12 @@
     "name": "FreeTheDesk",
     "url": "https://freethedesk.com.au"
   },
+  "homepage": "https://www.freethedesk.com.au/b2c-seo-website-builder",
+  "repository": "https://github.com/freethedesk/b2c-seo-website-builder",
+  "icon": "./.claude-plugin/icon.png",
+  "documentationUrl": "https://github.com/freethedesk/b2c-seo-website-builder#readme",
+  "supportUrl": "https://github.com/freethedesk/b2c-seo-website-builder/issues",
+  "privacyPolicyUrl": "https://www.freethedesk.com.au/legal/privacy",
   "keywords": [
     "seo",
     "website-redesign",
@@ -16,6 +22,16 @@
     "website-builder",
     "small-business"
   ],
+  "network": {
+    "hosts": [
+      "www.google.com",
+      "overpass-api.de",
+      "nominatim.openstreetmap.org",
+      "registry.npmjs.org",
+      "fonts.googleapis.com",
+      "fonts.gstatic.com"
+    ]
+  },
   "userConfig": {
     "agents_at_once": {
       "type": "number",
@@ -47,7 +63,11 @@
       "type": "string",
       "title": "Legal pass",
       "description": "At the end of a full build: offer it (the answer defaults to no), always run it, or never.",
-      "options": ["offer", "always", "never"],
+      "options": [
+        "offer",
+        "always",
+        "never"
+      ],
       "default": "offer"
     }
   }

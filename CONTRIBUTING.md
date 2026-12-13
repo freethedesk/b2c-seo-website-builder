@@ -45,7 +45,7 @@ cd template && npm ci --ignore-scripts && npm test && npm run check
 
 ## Rules
 
-These come from [CLAUDE.md](CLAUDE.md) and apply to every change:
+These come from [.claude/CLAUDE.md](.claude/CLAUDE.md) and apply to every change:
 
 - **Changelog.** A change a user would notice gets a line under `## [Unreleased]` in `CHANGELOG.md`, in the same
   commit, under Added, Changed, Removed, Fixed, Security or Documentation. Say what changed for the person running the

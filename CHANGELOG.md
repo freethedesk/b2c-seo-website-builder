@@ -126,6 +126,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Documentation
 
+- The plugin's manifest is ready for Anthropic's plugin directory: an icon, its home page, repository, documentation,
+  support and privacy policy links, and the fixed hosts it reaches (Google, OpenStreetMap's Overpass and Nominatim,
+  the npm registry and Google Fonts) under `network.hosts`. The site you name, the competitors you approve and the
+  legal pass's sources are any host, so they are listed in `SECURITY.md`, not there. The repo's working notes moved
+  to `.claude/CLAUDE.md`, so `claude plugin validate . --strict` passes.
 - The README's PageSpeed section gives the scores measured across 26 pages from 13 plugin-built sites.
 
 - The README now shows a plugin-built page's PageSpeed Insights scores on mobile (100 for performance, accessibility,
