@@ -236,7 +236,7 @@ Each run makes a project folder and works through these stages in it:
 | Capture | Lists every address, saves each page's words, images and documents, and finds the logo |
 | Inventory | Lists what the site does: forms, booking systems, downloads, maps, contact details |
 | Photos and reviews | Looks at every image once and notes what it is fit for; reads the business's Google profile in your Chrome and keeps its five-star reviews word for word |
-| Plan | Decides the new site's pages and addresses, the redirects, where every form and download ends up, the brand direction, and the area the home page names: the suburbs the business claims, nearest first, ranked with OpenStreetMap's place data. Then writes what every page shares: the business's facts, the menu and footer, the theme and fonts |
+| Plan | Decides the new site's pages and addresses, the redirects, where every form and download ends up, the brand direction, and the area the home page names: the suburbs the business claims, nearest first, filled with the nearest others where it claims fewer than ten, ranked with OpenStreetMap's place data. Then writes what every page shares: the business's facts, the menu and footer, the theme and fonts |
 | Custom components | Only where the plan names one: builds what the library has no block for, such as a class timetable, beside the writers |
 | Art | Only where a page needs a picture and no image the site has fits it: draws an illustration of the trade's own kit in the brand's colours, one style for the set, beside the writers. It fills gaps and never replaces a photo that fits, stock included |
 | Write | Writes the pages from the business's own words, several writers at once |

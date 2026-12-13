@@ -58,9 +58,9 @@ test("the base comes first, then the nearest claimed suburbs, ten in all; a subu
   assert.equal(again.asked.length, 0);
   assert.deepEqual((await ranked({ ask: again.ask, cache, keep: 4 })).named, ['Homeport', 'Northbay', 'Eastvale', 'Westhaven']);
   // A name OpenStreetMap knows by another is that place, named once.
-  const alias = await ranked({ ask: again.ask, cache, area: { base: 'Homeport', within: 'WA', claimed: [{ name: 'Homeport Centre', lookup: 'Homeport', source: 'x' }, { name: 'Northbay', source: 'x' }] } });
-  assert.deepEqual(alias.named, ['Homeport', 'Northbay']);
-  assert.deepEqual(alias.suburbs.map((row) => [row.name, row.named]), [['Homeport', true], ['Homeport Centre', false], ['Northbay', true]]);
+  const alias = await ranked({ ask: again.ask, cache, keep: 3, area: { base: 'Homeport', within: 'WA', claimed: [{ name: 'Homeport Centre', lookup: 'Homeport', source: 'x' }, { name: 'Northbay', source: 'x' }] } });
+  assert.deepEqual(alias.named, ['Homeport', 'Northbay', 'Eastvale']);
+  assert.deepEqual(alias.suburbs.map((row) => [row.name, row.named, row.stated]), [['Homeport', true, true], ['Homeport Centre', false, true], ['Northbay', true, true], ['Eastvale', true, false]]);
   // A place the region's own words name ("from Northbay to Farfield") is not named again: the next nearest is.
   const region = await ranked({ ask: again.ask, cache, keep: 4, area: { ...area, region: [{ claim: 'from Northbay to Farfield', source: 'x' }] } });
   assert.deepEqual(region.named, ['Homeport', 'Eastvale', 'Westhaven', 'Sampleton']);
@@ -122,12 +122,25 @@ test('Overpass down: each suburb is looked up with Nominatim instead', async () 
   assert.match(result.notes[0], /^Overpass failed \(overpass-api\.de: status 504\)/);
 });
 
-test('a region and no suburbs: the nearest places, for the plan to pick 3 to 5 inside the region', async () => {
+test('exactly ten stated: those, nearest first, and no other', async () => {
   const { ask } = osm({ 'overpass-api.de': OVERPASS });
-  const result = await ranked({ ask, area: { base: 'Homeport', within: 'WA', region: [{ claim: 'the northern suburbs', source: 'gbp' }], claimed: [] } });
-  assert.deepEqual(result.named, ['Homeport']);
-  assert.deepEqual(result.nearby.slice(0, 3).map((place) => place.name), ['Homeport', 'Northbay', 'Eastvale']);
-  assert.match(result.notes.at(-1), /pick 3 to 5 of "nearby"/);
+  const result = await ranked({ ask, area: { base: 'Homeport', within: 'WA', claimed: [{ name: 'Homeport', source: 'x' }, ...claimed.slice(0, 9)] } });
+  assert.deepEqual(result.named, ['Homeport', 'Northbay', 'Eastvale', 'Westhaven', 'Sampleton', 'Demo Heights', 'Testville', 'Mockford', 'Placeholder Park', 'Illustration Bay']);
+  assert.ok(result.suburbs.every((row) => row.stated));
+});
+
+test('fewer than ten stated: those nearest first, then the nearest others to ten; none for project places only', async () => {
+  const { ask } = osm({ 'overpass-api.de': OVERPASS });
+  const few = { base: 'Homeport', within: 'WA', claimed: [{ name: 'Westhaven', source: 'x' }, { name: 'Northbay', source: 'x' }] };
+  const result = await ranked({ ask, area: few });
+  assert.deepEqual(result.named, ['Homeport', 'Northbay', 'Westhaven', 'Eastvale', 'Sampleton', 'Demo Heights', 'Testville', 'Mockford', 'Placeholder Park', 'Illustration Bay']);
+  assert.deepEqual(result.suburbs.slice(2, 4).map((row) => [row.name, row.source, row.km, row.stated]), [['Westhaven', 'x', 2.5, true], ['Eastvale', 'nearest', 2, false]]);
+  assert.match(result.notes.at(-1), /^2 suburbs stated, fewer than 10: the nearest 7 others fill the rest/);
+  // None stated, a region only: the base and the nearest nine, less any the region's words name.
+  const region = await ranked({ ask, area: { base: 'Homeport', within: 'WA', region: [{ claim: 'Eastvale and the northern suburbs', source: 'gbp' }], claimed: [] } });
+  assert.deepEqual(region.named, ['Homeport', 'Northbay', 'Westhaven', 'Sampleton', 'Demo Heights', 'Testville', 'Mockford', 'Placeholder Park', 'Illustration Bay', 'Farfield']);
+  // Project places only: never filled, as that would say it worked where it has not.
+  assert.deepEqual((await ranked({ ask, area: { ...few, states: 'projects' } })).named, ['Homeport', 'Northbay', 'Westhaven']);
 });
 
 test('the command reads the plan and the capture, writes capture/areas.json, and sends nothing when cached', () => {

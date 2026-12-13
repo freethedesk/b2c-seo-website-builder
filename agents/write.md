@@ -106,7 +106,7 @@ Every page reads as the business's own live site. Nothing on it says how it was 
 12. **Where it works,** on the home page: the `map` (or `area`) block's `text` is one sentence in the site's voice,
     naming the base, the business's own words for its region, and the brief's `serviceArea.named` with "including":
     "Based in Northbay, we repair cars for drivers right across the metro area, including Eastvale, Westhaven and
-    Sampleton." A region only: those words and the named few. Project places only: "has completed projects across
+    Sampleton." A region only: those words and `named`. Project places only: "has completed projects across
     <region>, including ...", never that it serves them. It names each place once: none the base or the region's
     words name goes in "including" (`check:page`). No other place lists suburbs: no paragraph, list or line names
     more than ten (`check:page`), and none copies the sentence.

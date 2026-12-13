@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * The suburbs a business says it serves, nearest first, for the one sentence in the home page's map section
+ * The suburbs a business says it serves, nearest first, filled with the nearest others where it states fewer than
+ * ten, for the one sentence in the home page's map section
  * (agents/plan.md, "The service area"). Points come from OpenStreetMap: one Overpass query for the places around the
  * business, Nominatim for the few it misses. Every answer is cached in capture/osm-cache.json, so a rerun sends
  * nothing. `--help` gives the rules.
@@ -10,7 +11,7 @@ import { join, resolve } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
-/** Ten suburbs at most in the sentence: the base, then the nearest. */
+/** Ten suburbs in the sentence at most: the base, the stated suburbs nearest first, then the nearest others. */
 export const KEEP = 10;
 /** The places searched around the business: 80 km covers a city and its edges. */
 export const RADIUS = 80_000;
@@ -23,12 +24,12 @@ const NOMINATIM = 'https://nominatim.openstreetmap.org/search';
 const PLACES = ['city', 'town', 'village', 'hamlet', 'suburb', 'quarter', 'neighbourhood', 'locality'];
 /** Nominatim lookups in one run at most, at a second each. */
 const LOOKUPS = 100;
-/** Where the business names a region only: the nearest places listed, for the plan to pick 3 to 5 inside it. */
-const NEARBY = 15;
+/** The kinds of place that fill the ten where the business states fewer suburbs. */
+const FILL = ['suburb', 'town', 'village', 'quarter', 'neighbourhood'];
 
 export const HELP = `usage: npm run -s areas [-- --at <lat,lng>] [--address "<street address>"] [--keep <n>]
 Ranks the suburbs the business itself claims (plan.json "serviceArea") by straight-line distance from it, and writes
-capture/areas.json: each suburb with its km, nearest first, and "named", the ones the home page's map sentence names.
+capture/areas.json: each suburb with its km and "stated", and "named", the ones the home page's map sentence names.
   Where it is   --at, else the pin in the Google profile's link in capture/gbp.txt (!3d<lat>!4d<lng>; else the
                 map's centre, @lat,lng), else the street address (--address, gbp.txt's "address:", else the
                 inventory's first) found with Nominatim, else the suburb it says it is based in ("base").
@@ -38,10 +39,10 @@ capture/areas.json: each suburb with its km, nearest first, and "named", the one
                 where OpenStreetMap knows it by another name (Perth CBD: Perth). One Overpass query finds every
                 place within ${RADIUS / 1000} km; Nominatim ("<lookup>, <within>", one a second) the rest, the
                 nearest settlement of that name. A suburb not found is listed as unplaced, never guessed.
-  Named         "base" first, then the nearest claimed suburbs, ${KEEP} in all at most (--keep fewer), less any the
-                region's own words ("region" claims) already name, so the sentence names each place once. With no
-                suburbs claimed, only a region: "nearby" lists the ${NEARBY} nearest places, for the plan to pick 3
-                to 5 that lie inside the region.
+  Named         "base" first, then the claimed suburbs nearest first, ${KEEP} in all at most (--keep fewer). Where
+                fewer than ${KEEP} are claimed, the nearest other suburbs fill the ${KEEP} ("stated": false), except
+                where the business names only project places ("states": "projects"). Less any the region's own
+                words ("region" claims) already name, so the sentence names each place once.
   Offline       OpenStreetMap unreachable: a clear error, exit 1, and areas.json says nothing was ranked. The plan
                 goes on with the business's stated region, and says so in "owner". Run it again later.
 Sends the business's address (only where gbp.txt has no pin) and the suburbs' names to OpenStreetMap, and nothing
@@ -204,11 +205,11 @@ export async function nearestAreas({ area, region = '', gbp = '', inventory = nu
         }
       }
       if (!hit) result.unplaced.push({ name: entry.name, source: entry.source, why: 'OpenStreetMap has no place of that name' });
-      else rows.push({ name: entry.name, source: entry.source, km: Math.round(hit.km * 10) / 10, found, place: norm(name) });
+      else rows.push({ name: entry.name, source: entry.source, km: Math.round(hit.km * 10) / 10, found, stated: true, place: norm(name) });
     }
     rows.sort((a, b) => a.km - b.km);
 
-    // 4. The base first, then the nearest, to `keep` in all.
+    // 4. The base first, then the nearest stated, to `keep` in all.
     const limit = Math.max(1, Math.min(KEEP, Math.floor(keep) || KEEP));
     // A name looked up as another (Perth CBD as Perth) is the same place, named once.
     const named = base ? [base] : [];
@@ -222,13 +223,21 @@ export async function nearestAreas({ area, region = '', gbp = '', inventory = nu
       named.push(row.name);
       seen.add(row.place);
     }
+    // 5. Fewer than ten stated: the nearest other suburbs fill the ten. Never for project places only.
+    if (claimed.length < KEEP && named.length < limit && area.states !== 'projects') {
+      const stated = new Set(wanted.flatMap((entry) => [norm(entry.name), norm(entry.lookup)]).filter(Boolean));
+      const others = [...nearest.values()].filter((place) => FILL.includes(place.place) && !stated.has(norm(place.name)) && !seen.has(norm(place.name)) && !mentions(regionWords, place.name)).sort((a, b) => a.km - b.km);
+      const before = named.length;
+      for (const place of others.slice(0, limit - named.length)) {
+        named.push(place.name);
+        seen.add(norm(place.name));
+        rows.push({ name: place.name, source: 'nearest', km: Math.round(place.km * 10) / 10, found: `Overpass, place=${place.place}`, stated: false, place: norm(place.name) });
+      }
+      notes.push(named.length > before ? `${claimed.length} suburbs stated, fewer than ${KEEP}: the nearest ${named.length - before} others fill the rest ("stated": false).` : `${claimed.length} suburbs stated, fewer than ${KEEP}, and no other places known around it to fill the rest.`);
+    }
     result.named = named;
     result.suburbs = rows.map(({ place, ...row }) => ({ ...row, named: named.includes(row.name) }));
     result.ranked = true;
-    if (!claimed.length) {
-      result.nearby = [...nearest.values()].filter((place) => ['suburb', 'town', 'village', 'quarter', 'neighbourhood'].includes(place.place)).sort((a, b) => a.km - b.km).slice(0, NEARBY).map((place) => ({ name: place.name, km: Math.round(place.km * 10) / 10, place: place.place }));
-      notes.push('No suburbs claimed, only a region: pick 3 to 5 of "nearby" that lie inside it, and word the sentence "including".');
-    }
     return result;
   } catch (error) {
     if (!(error instanceof Unreachable)) throw error;
@@ -293,9 +302,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   });
   writeFileSync(join(project, 'capture/areas.json'), `${JSON.stringify(result, null, 1)}\n`);
   if (result.origin) console.log(`areas: from ${result.origin.from} (${result.origin.lat}, ${result.origin.lng})`);
-  for (const [n, row] of result.suburbs.entries()) console.log(`${String(n + 1).padStart(3)} ${row.named ? 'named' : '     '} ${row.name.padEnd(24)} ${String(row.km).padStart(6)} km  ${row.found}`);
+  for (const [n, row] of result.suburbs.entries()) console.log(`${String(n + 1).padStart(3)} ${row.named ? 'named' : '     '} ${row.name.padEnd(24)} ${String(row.km).padStart(6)} km  ${row.found}${row.stated ? '' : ', not stated: nearest'}`);
   for (const row of result.unplaced) console.log(`    unplaced ${row.name}: ${row.why}`);
-  for (const row of result.nearby ?? []) console.log(`    nearby ${row.name.padEnd(24)} ${String(row.km).padStart(6)} km  ${row.place}`);
   for (const note of result.notes) console.log(`areas: ${note}`);
   if (!result.ranked) {
     console.error(`areas: ${result.why}`);

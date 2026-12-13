@@ -67,7 +67,7 @@ blocks:
       label: More about the team
       href: /about/
   # The areas served, in one sentence beside the map: the base, then the nearest suburbs the business itself names,
-  # ten at most (npm run areas). Never a list of suburbs.
+  # filled with the nearest others where it names fewer, ten at most (npm run areas). Never a list of suburbs.
   - type: map
     id: area
     title: Plumbing across Perth's inner suburbs

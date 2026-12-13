@@ -86,8 +86,9 @@ Checks plan.json against the capture, photos.txt, the references and plan-previe
   Batches   a page in no writer batch or in two; a path no page has; a carried page with no "revise" in one.
   Areas     no "serviceArea" where the home page plans a map or area block; "states" not suburbs, region, projects
             or nothing; a "claimed" or "region" entry with no "name" (or "claim") and "source"; suburbs claimed but
-            no capture/areas.json (npm run areas); "named" over ${NAMED} (over 5 where only a region is stated; the
-            base alone where nothing is), or naming a suburb that is neither the base nor claimed; "areasPage" not a
+            no capture/areas.json (npm run areas); "named" over ${NAMED}, or naming a suburb that is neither the base
+            nor claimed, unless fewer than ${NAMED} are claimed and capture/areas.json names it as one of the nearest
+            (never where "states" is projects); "areasPage" not a
             page of the plan at an address the original had, or a page that keeps its words; a "service-area" block on
             any other page (a suburb list belongs on the original's own areas page only).
 On success it prints the counts: pages, kept and new addresses, merged, redirects; a preview's built and stubs;
@@ -410,7 +411,8 @@ export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => t
 
 /**
  * The service area: one sentence in the home page's map section names the base and the nearest suburbs the business
- * claims, ten at most; a list of suburbs only on the original's own areas page (agents/plan.md, "The service area").
+ * claims, ten at most, filled with the nearest others where it claims fewer than ten; a list of suburbs only on the
+ * original's own areas page (agents/plan.md, "The service area").
  */
 function checkServiceArea({ plan, pages, captured, areas }) {
   const problems = [];
@@ -427,12 +429,19 @@ function checkServiceArea({ plan, pages, captured, areas }) {
   const claimed = Array.isArray(area.claimed) ? area.claimed : (problems.push(`${label}: "claimed" is a list of { name, source } ([] where it names no suburb)`), []);
   for (const entry of claimed) if (!entry?.name || !entry?.source) problems.push(`${label}: a "claimed" entry needs "name" and "source": ${JSON.stringify(entry)}`);
   for (const entry of Array.isArray(area.region) ? area.region : []) if (!entry?.claim || !entry?.source) problems.push(`${label}: a "region" entry needs "claim" (its words) and "source": ${JSON.stringify(entry)}`);
-  if (claimed.length && !areas) problems.push(`${label}: suburbs are claimed, but there is no capture/areas.json: run npm run areas`);
   const named = Array.isArray(area.named) ? area.named : (problems.push(`${label}: "named" lists the suburbs the map sentence names, base first ([] for none)`), []);
-  const most = area.states === 'region' ? 5 : area.states === 'nothing' ? (area.base ? 1 : 0) : NAMED;
-  if (named.length > most) problems.push(`${label}: "named" has ${named.length}; ${most} at most${area.states === 'region' ? ' where only a region is stated' : area.states === 'nothing' ? ' where the business states no area (the base alone)' : ''}`);
-  const known = new Set([area.base, ...claimed.map((entry) => entry?.name)].filter(Boolean).map((name) => String(name).toLowerCase()));
-  if (area.states !== 'region') for (const name of named) if (!known.has(String(name).toLowerCase())) problems.push(`${label}: "named" has ${name}, which the business does not claim: name only the base and suburbs in "claimed"`);
+  if (named.length > NAMED) problems.push(`${label}: "named" has ${named.length}; ${NAMED} at most`);
+  const lower = (name) => String(name).toLowerCase();
+  const known = new Set([area.base, ...claimed.map((entry) => entry?.name)].filter(Boolean).map(lower));
+  const unstated = named.filter((name) => !known.has(lower(name)));
+  if ((claimed.length || unstated.length) && !areas) problems.push(`${label}: ${claimed.length ? 'suburbs are claimed' : '"named" has suburbs not claimed'}, but there is no capture/areas.json: run npm run areas`);
+  // Fewer than ten claimed: the nearest others fill the ten, as npm run areas chose them. Never for project places.
+  const nearest = new Set((claimed.length < NAMED && area.states !== 'projects' && Array.isArray(areas?.named) ? areas.named : []).map(lower));
+  for (const name of unstated) {
+    if (nearest.has(lower(name))) continue;
+    if (claimed.length >= NAMED || area.states === 'projects') problems.push(`${label}: "named" has ${name}, which the business does not claim: name only the base and suburbs in "claimed"${area.states === 'projects' ? ' (project places only)' : ` (it claims ${NAMED} or more)`}`);
+    else if (areas) problems.push(`${label}: "named" has ${name}, which the business does not claim and capture/areas.json does not name: under ${NAMED} claimed, only the nearest it chose fill the rest`);
+  }
   const areasPage = area.areasPage ? pages.find((page) => typeof page.path === 'string' && pathOf(page.path) === pathOf(area.areasPage)) : null;
   if (area.areasPage) {
     const original = areasPage && (captured.has(pathOf(areasPage.path)) || (areasPage.from ?? []).some((address) => captured.has(pathOf(address))));

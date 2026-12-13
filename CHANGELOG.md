@@ -50,6 +50,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The home page's map sentence names ten suburbs where the business states fewer: the ones it states, nearest first,
+  then the nearest others to its base. Where it states ten or more, the nearest ten of those, as before. A business
+  that names only places it has done projects in still gets only those.
 - The writers' rule on facts about the business is now "try not to invent" rather than "only what it says, or stay
   out", and the same wording replaces "hold to inventing no claims" where a region has no rules reference yet.
 - Service pages are drawn in a fixed order: the hero, the key facts, the headline section, the reviews, the video,

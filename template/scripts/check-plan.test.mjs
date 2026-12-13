@@ -96,24 +96,38 @@ test('a plan names only what exists', () => {
   wrong((plan) => (plan.region = 'Australia'), /"region" is the business's country as two letters.*uk \(the United Kingdom/);
 });
 
-test('the home page names the areas served in one sentence: the base and the nearest claimed suburbs, ten at most', () => {
+test('the home page names the areas served in one sentence: the base and the nearest claimed suburbs, ten at most, filled with the nearest others under ten', () => {
   const claimed = ['Northbay', 'Eastvale', 'Westhaven', 'Sampleton', 'Demo Heights', 'Testville', 'Mockford', 'Placeholder Park', 'Illustration Bay', 'Farfield', 'Outer Reach'].map((name) => ({ name, source: `${site}/contact/` }));
   const area = (more = {}) => (plan) => {
     plan.pages[0].blocks.push('map');
     plan.serviceArea = { states: 'suburbs', base: 'Homeport', region: [{ claim: 'right across the metro area', source: `${site}/` }], claimed, named: ['Homeport', ...claimed.slice(0, 9).map((entry) => entry.name)], ...more };
   };
-  const areas = { ranked: true, named: [] };
-  const check = (change) => {
+  let areas = { ranked: true, named: [] };
+  const check = (change, chosen = areas) => {
     const plan = good();
     change(plan);
-    return checkPlan({ plan, map, inventory, checkIds: new Set(['first-phone-screen', 'page-per-service']), areas }).problems;
+    return checkPlan({ plan, map, inventory, checkIds: new Set(['first-phone-screen', 'page-per-service']), areas: chosen }).problems;
   };
   assert.deepEqual(check(area()), []);
   assert.deepEqual(check((plan) => plan.pages[0].blocks.push('map')), ['"serviceArea" is missing: the home page\'s map section names the areas the business serves (npm run areas)']);
   assert.deepEqual(check((plan) => area({ named: ['Homeport', ...claimed.map((entry) => entry.name)] })(plan)), ['"serviceArea": "named" has 12; 10 at most']);
-  assert.deepEqual(check(area({ named: ['Homeport', 'Elsewhere'] })), ['"serviceArea": "named" has Elsewhere, which the business does not claim: name only the base and suburbs in "claimed"']);
-  assert.deepEqual(check(area({ states: 'region', claimed: [], named: ['Homeport', 'Northbay', 'Eastvale', 'Westhaven', 'Sampleton', 'Testville'] })), ['"serviceArea": "named" has 6; 5 at most where only a region is stated']);
+  // More than ten claimed: the nearest ten of them, and no other.
+  assert.deepEqual(check(area({ named: ['Homeport', 'Elsewhere'] }), { ranked: true, named: ['Homeport', 'Elsewhere'] }), ['"serviceArea": "named" has Elsewhere, which the business does not claim: name only the base and suburbs in "claimed" (it claims 10 or more)']);
+  // Exactly ten claimed: those, and no other.
+  const ten = claimed.slice(0, 10);
+  assert.deepEqual(check(area({ claimed: ten, named: ten.map((entry) => entry.name) })), []);
+  assert.deepEqual(check(area({ claimed: ten, named: ['Homeport', 'Elsewhere'] }), { ranked: true, named: ['Homeport', 'Elsewhere'] }), ['"serviceArea": "named" has Elsewhere, which the business does not claim: name only the base and suburbs in "claimed" (it claims 10 or more)']);
+  // Fewer than ten claimed, none included: the nearest others npm run areas chose fill the ten, and only those.
+  const filled = ['Homeport', 'Northbay', 'Eastvale', 'Westhaven', 'Sampleton', 'Demo Heights', 'Testville', 'Mockford', 'Placeholder Park', 'Illustration Bay'];
+  areas = { ranked: true, named: filled };
+  assert.deepEqual(check(area({ claimed: claimed.slice(0, 3), named: filled })), []);
+  assert.deepEqual(check(area({ states: 'region', claimed: [], named: filled })), []);
   assert.deepEqual(check(area({ states: 'nothing', claimed: [], named: ['Homeport'] })), []);
+  assert.deepEqual(check(area({ claimed: claimed.slice(0, 3), named: [...filled.slice(0, 9), 'Elsewhere'] })), ['"serviceArea": "named" has Elsewhere, which the business does not claim and capture/areas.json does not name: under 10 claimed, only the nearest it chose fill the rest']);
+  assert.deepEqual(check(area({ states: 'region', claimed: [], named: [...filled, 'Farfield'] }), { ranked: true, named: [...filled, 'Farfield'] }), ['"serviceArea": "named" has 11; 10 at most']);
+  assert.deepEqual(check(area({ states: 'projects', claimed: claimed.slice(0, 3), named: filled })), ['Sampleton', 'Demo Heights', 'Testville', 'Mockford', 'Placeholder Park', 'Illustration Bay'].map((name) => `"serviceArea": "named" has ${name}, which the business does not claim: name only the base and suburbs in "claimed" (project places only)`));
+  assert.match(check(area({ states: 'region', claimed: [], named: filled }), null).join(), /"named" has suburbs not claimed, but there is no capture\/areas\.json/);
+  areas = { ranked: true, named: [] };
   assert.deepEqual(check(area({ states: 'everywhere' })), ['"serviceArea": "states" is what the business says of where it works: suburbs, region, projects, nothing']);
   assert.match(checkPlan({ plan: (() => { const plan = good(); area()(plan); return plan; })(), map, inventory, checkIds: new Set(['first-phone-screen', 'page-per-service']) }).problems.join(), /no capture\/areas\.json: run npm run areas/);
   // A list of suburbs only on the original's own areas page.
