@@ -27,7 +27,7 @@ const BAND: Record<Band, string> = {
  */
 export function Section({ band = 'page', id, foot = false, children }: { band?: Band; id?: string; foot?: boolean; children: ReactNode }) {
   return (
-    <section id={id} data-foot={foot || undefined} className={cn(!foot && 'py-section', BAND[band])}>
+    <section id={id} className={cn(!foot && 'py-section', BAND[band])}>
       <div className={cn('site-shell', foot && 'pt-l pb-xl')}>{children}</div>
     </section>
   );
@@ -147,7 +147,7 @@ export function Hero({
   badge?: ReactNode;
 }) {
   return (
-    <section className="hero-bg bg-surface-muted pt-section-half pb-section-tall lg:pb-section-half">
+    <section className="hero-bg bg-surface-muted py-section">
       <div className="site-shell grid items-center gap-2xl lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
         <div className="order-2 lg:order-1">
           <div className="mb-m">

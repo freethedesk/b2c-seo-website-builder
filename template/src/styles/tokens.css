@@ -344,8 +344,10 @@
   --hero-grid-opacity: 0.035;
   --hero-grid-size: 64px;
 
-  --space-section: clamp(56px, 9vw, 115px);
-  /* The taller band a hero or an article header wants. */
+  /* Every band's padding, top and bottom, the hero's included: one standard amount (56px on a phone, 58px on a
+     desktop). */
+  --space-section: clamp(56px, 4vw, 58px);
+  /* The taller band a hero or an article header once wanted: no band uses it now. */
   --space-section-tall: clamp(84px, 10vw, 140px);
   /* Two sections that read as one block share a single section's worth of air
      between them rather than stacking two. */

@@ -1,15 +1,6 @@
 /* Two neighbouring sections on one background would show a double gap: the second drops its top padding. Nothing
    inside a section adds a margin after its last element. Unlayered on purpose: it must beat the py-section and mb-*
    utilities in Tailwind's layers. */
-/* The section after the hero (and its key-facts strip) starts close under it, so its first line shows on a desktop's
-   first screen and invites a scroll. The rule below still wins where it shares the hero's surface. */
-[data-site] main > [data-area='hero'] + section,
-[data-site] main > [data-area='hero'] + :not(section) > section:first-child,
-[data-site] main > [data-area='hero'] + [data-foot] + section,
-[data-site] main > [data-area='hero'] + [data-foot] + :not(section) > section:first-child {
-  padding-top: var(--space-l);
-}
-
 [data-site] main > section.bg-surface-page + section.bg-surface-page,
 [data-site] main > section.bg-surface-muted + section.bg-surface-muted,
 [data-site] main > section.bg-surface-tint + section.bg-surface-tint,

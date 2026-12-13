@@ -107,7 +107,7 @@ export function HomeHero({
         )}
         <div
           className={cn(
-            'site-shell grid items-center gap-2xl pt-l pb-section lg:pt-section-half lg:pb-section-half',
+            'site-shell grid items-center gap-2xl pt-l pb-section lg:pt-section',
             visual ? 'lg:grid-cols-[minmax(0,1.36fr)_minmax(0,0.87fr)]' : image && 'lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]',
           )}
         >
@@ -236,7 +236,7 @@ export function InnerHero({
     <>
       <Breadcrumbs items={crumbs} />
       {/* eslint-disable-next-line no-restricted-syntax -- the 4px is the accent border's own, so the room below matches the room above */}
-      <section data-area="hero" className="border-b-4 border-b-accent bg-surface-muted pt-section-half pb-[calc(var(--spacing-section-half)-4px)]">
+      <section data-area="hero" className="border-b-4 border-b-accent bg-surface-muted pt-section pb-[calc(var(--spacing-section)-4px)]">
         <div className={cn('site-shell grid items-center gap-xl', image && 'lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:gap-2xl')}>
           <div>
             {eyebrow && (

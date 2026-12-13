@@ -70,7 +70,7 @@ export function GuideArticle({
   return (
     <>
       <section className="bg-surface-tint">
-        <div className="site-shell grid gap-2xl pt-xl pb-section-half lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-center lg:pt-section-half">
+        <div className="site-shell grid gap-2xl pt-xl pb-section lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-center lg:pt-section">
           <div>
             <GuideTrail trail={trail} />
             <h1 className="m-0 text-title leading-[1.08] font-heavy tracking-(--site-heading-tracking) text-text-primary sm:text-display">{guide.heading}</h1>
@@ -93,7 +93,7 @@ export function GuideArticle({
         </div>
       </section>
 
-      <section className="bg-surface-page py-section-half">
+      <section className="bg-surface-page py-section">
         <div className="site-shell grid gap-xl lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-2xl">
           <aside className="lg:order-none">
             <div className="lg:sticky lg:top-[calc(var(--header-height-lg)+var(--space-l))]">

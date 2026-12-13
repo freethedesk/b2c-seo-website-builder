@@ -47,6 +47,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Every band, the hero's included, has one standard padding, top and bottom: 56px on a phone, 58px on a desktop.
+  The section after the hero no longer closes up to 24px.
 - Each service page shows one picture in its body besides the hero, by the section whose subject it shows: the
   business's own photo, or an illustration where it has none (these don't count against the eight-illustration
   cap). `npm run check:plan` fails a service page that plans none, and `npm run check:page` one that shows none.

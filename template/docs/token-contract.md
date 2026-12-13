@@ -52,7 +52,7 @@ changing the sizes in `tokens.css`, run `npm run tokens:text-scale`.
 | Family | Classes | Steps |
 |---|---|---|
 | Space | `p-*`, `m-*`, `gap-*` | `4xs` 2px, `3xs` 4px, `2xs` 6px, `xs` 8px, `s` 12px, `m` 16px, `ml` 20px, `l` 24px, then `xl`, `2xl`, `3xl`, which grow with the screen |
-| Section rhythm | `py-section`, `py-section-tall`, `py-section-half` | a page section's own padding |
+| Section rhythm | `py-section` | every band's padding, top and bottom, the hero's included: one standard amount |
 | Radius | `rounded-*` | `2xs`, `xs`, `sm`, `md`, `lg`, `pill`, `circle` |
 | Shadow | `shadow-*` | `xs`, `s`, `m`, `l`, `xl` |
 | Weight | `font-*` | `normal` 400, `medium` 500, `semibold` 600, `control` and `strong` 700, `heavy` 800, `black` 900 |
