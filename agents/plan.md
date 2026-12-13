@@ -177,7 +177,7 @@ their columns: where a table matters (a timetable, a price list), read the page 
   small or unusable ones, or the logo standing in) is drawn by the art step: name it `art/<name>.svg` as the page's
   `photo` or among its `photos`, with an `art` entry, `{ "file", "subject" }`, the subject the trade's own kit or work
   in a few words. The only test is fit, and the business's own photo that fits is never swapped for art. A page
-  opening on art says in `photoWhy` why nothing fits. Eight at most, on the pages a customer sees first (a service's
+  opening on art says in `photoWhy` why nothing fits. In a preview, fifteen at most, on the pages a customer sees first (a service's
   opening picture is its card's on the home page too), besides each service page's body pictures.
 - **A service page's body pictures.** Besides its hero, each service page shows one to three pictures in its body,
   each beside a section and of that section's subject, for its most important sections (what is included, how it

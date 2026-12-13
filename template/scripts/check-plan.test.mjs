@@ -211,7 +211,7 @@ test('a page keeps the photo its original opened with, unless it fails a test th
   assert.deepEqual(check((plan) => { plan.pages[3].photo = 'front.webp'; plan.pages[1].photo = 'van.webp'; }), []);
 });
 
-test('art fills a slot no photo fits: each named with its subject, one page each, the opening one with its reason, eight at most', () => {
+test('art fills a slot no photo fits: each named with its subject, one page each, the opening one with its reason, fifteen at most in a preview', () => {
   const drawn = (plan) => {
     plan.pages[2].photo = 'art/gas-meter.svg';
     plan.pages[2].photoWhy = 'none fits: the site has no photo of gas work';
@@ -230,10 +230,12 @@ test('art fills a slot no photo fits: each named with its subject, one page each
     plan.pages[1].photos = ['art/gas-meter.svg'];
     plan.pages[1].art = [{ file: 'art/gas-meter.svg', subject: 'a gas meter' }];
   }, /"photos" names art\/gas-meter\.svg, which opens \/gas-fitting\/[\s\S]*art art\/gas-meter\.svg is \/hot-water\/'s too/);
-  wrong((plan) => {
-    plan.pages[3].photos = Array.from({ length: 8 }, (_, n) => `art/office-${n}.svg`);
+  const many = (plan) => {
+    plan.pages[3].photos = Array.from({ length: 15 }, (_, n) => `art/office-${n}.svg`);
     plan.pages[3].art = plan.pages[3].photos.map((file) => ({ file, subject: 'the office' }));
-  }, /the plan marks 9 illustrations besides service pages' body pictures, 8 at most/);
+  };
+  assert.doesNotMatch(run((plan) => (drawn(plan), many(plan))).problems.join('\n'), /illustrations besides/, 'a full build has no cap');
+  wrong((plan) => (many(plan), (plan.preview = true)), /the preview's plan marks 16 illustrations besides service pages' body pictures, 15 at most/);
   // A stub is not built.
   const stub = run((plan) => {
     drawn(plan);

@@ -65,8 +65,8 @@ shorter agent instructions with the shared rules written once.
   BlogPosting whose author is the person in the byline, and its trail is Home, the list, the article.
 - Pictures for the gaps. Where a page needs a picture (a service page's hero, its card on the home page) and no image
   the site has fits it, the plan marks it, and a new art step draws an illustration beside the writers: the trade's
-  own kit, flat and front-on, in the brand's colours, one style and one recurring detail across the set, eight at
-  most a site. It fills gaps only: a photo that fits stays, stock included, and the business's own is never replaced.
+  own kit, flat and front-on, in the brand's colours, one style and one recurring detail across the set, fifteen
+  at most in a preview and no cap in a full build. It fills gaps only: a photo that fits stays, stock included, and the business's own is never replaced.
   Each image is checked and looked at, its joins at twice the size, before the pages use it. The `art` step takes a
   model and effort in the settings like any other.
 
@@ -107,7 +107,7 @@ shorter agent instructions with the shared rules written once.
 - Every band, the hero's included, has one standard padding, top and bottom: 56px on a phone, 58px on a desktop.
   The section after the hero no longer closes up to 24px.
 - Each service page shows one picture in its body besides the hero, by the section whose subject it shows: the
-  business's own photo, or an illustration where it has none (these don't count against the eight-illustration
+  business's own photo, or an illustration where it has none (these don't count against a preview's illustration
   cap). `npm run check:plan` fails a service page that plans none, and `npm run check:page` one that shows none.
 - The hero heading is sized to its title: as large as fits two even lines (three for a long title) in its column,
   never splitting a long word, up to the hero size on the home page and a step smaller on a service page, so a

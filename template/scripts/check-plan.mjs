@@ -33,7 +33,8 @@ const STATES = ['suburbs', 'region', 'projects', 'nothing'];
 const ART = /^art\/[a-z0-9][a-z0-9-]*\.svg$/;
 const isArt = (name) => typeof name === 'string' && name.startsWith('art/');
 /** The illustrations a site gets at most. */
-export const ART_MOST = 8;
+/** The illustrations a preview's plan marks at most, besides service pages' body pictures; a full build has no cap. */
+export const ART_MOST = 15;
 
 export const HELP = `usage: npm run check:plan -- [--capture capture] [--plan plan.json] [--preview-pages <n>]
 Checks plan.json against the capture, photos.txt, the references and plan-preview.json. It fails:
@@ -76,7 +77,7 @@ Checks plan.json against the capture, photos.txt, the references and plan-previe
             custom block that no entry lists.
   Art       an "art" entry not { "file": "art/<name>.svg", "subject" }, or not the page's "photo" or among its
             "photos"; an art/ name there with no entry; one file on two pages; art on a stub; a page opening on art
-            with no "photoWhy"; more than ${ART_MOST} in the plan, besides each service page's one body picture.
+            with no "photoWhy"; in a preview, more than ${ART_MOST} in the plan, besides each service page's body pictures.
   Body      a service page (not a stub) with no picture in "photos" for its body (a photo of its subject, else art),
             or more than three (a before-and-after pair counts as one).
   Privacy   no page marked "privacy", or two; not "kept" or "written"; not of kind page; in a preview, not a stub;
@@ -356,7 +357,7 @@ export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => t
   }
   // A service page's body picture is art only where no photo fits; it does not count against the cap.
   const capped = [...drawn.keys()].filter((file) => !bodyArt.has(file));
-  if (capped.length > ART_MOST) problems.push(`the plan marks ${capped.length} illustrations besides service pages' body pictures, ${ART_MOST} at most: keep the slots a customer sees first`);
+  if (plan.preview && capped.length > ART_MOST) problems.push(`the preview's plan marks ${capped.length} illustrations besides service pages' body pictures, ${ART_MOST} at most: keep the slots a customer sees first`);
   for (const page of pages.filter((entry) => entry.action !== undefined && typeof entry.path === 'string')) {
     const label = `page ${page.path}`;
     const { label: words, href } = page.action ?? {};
