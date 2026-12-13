@@ -126,6 +126,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Documentation
 
+- The README's opening scene labels its two boxes: "Ranks badly" turns to "Ranks better" over the search, and
+  "Converts badly" to "Converts effectively" over the site.
 - The plugin's manifest is ready for Anthropic's plugin directory: an icon, its home page, repository, documentation,
   support and privacy policy links, and the fixed hosts it reaches (Google, OpenStreetMap's Overpass and Nominatim,
   the npm registry and Google Fonts) under `network.hosts`. The site you name, the competitors you approve and the
