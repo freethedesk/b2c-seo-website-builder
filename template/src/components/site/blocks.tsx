@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { Glyph } from '@/components/site/Glyph';
 import { Icon, SocialIcon } from '@/components/site/icons';
 import { Panel, Prose } from '@/components/site/pages';
+import { VideoFacade } from '@/components/site/VideoFacade';
 import { ButtonRow, HEADING_FACE, type ButtonLink } from '@/components/site/sections';
 import type { PhotoTile, Picture } from '@/lib/site-helpers';
 import { ASPECT, drawnWidth, focusStyle, isLandscape, phoneShape, ratioOf, type CutShape, type Focus, type Shape } from '@/lib/photo-shape';
@@ -540,6 +541,63 @@ export function SplitText({
           tall && 'md:max-w-[26rem]',
         )}
       />
+    </div>
+  );
+}
+
+/**
+ * A video beside its words: the heading, a lead, a quote from the video where there is one, a button. The video plays
+ * only when tapped; `side` puts it left or right on a desktop. On a phone the words come first, then the video.
+ */
+export function VideoSplit({
+  heading,
+  paragraphs,
+  quote,
+  cite,
+  button,
+  video,
+  side = 'right',
+}: {
+  heading: ReactNode;
+  paragraphs: string[];
+  quote?: string;
+  cite?: string;
+  button?: ButtonLink;
+  video: { id: string; title: string; poster?: Picture; portrait?: boolean };
+  side?: 'left' | 'right';
+}) {
+  const watch = `https://www.youtube.com/watch?v=${video.id}`;
+  return (
+    <div className="grid items-center gap-xl md:grid-cols-2 md:gap-2xl">
+      <div className="max-w-measure-wide">
+        {heading}
+        <div className="grid gap-m text-lead text-text-secondary">
+          {paragraphs.map((p) => (
+            <p key={p} className="m-0">
+              {p}
+            </p>
+          ))}
+        </div>
+        {quote && (
+          <figure className="mt-l border-l-4 border-border-strong pl-m">
+            <blockquote className="m-0 text-lead text-text-primary italic">“{quote}”</blockquote>
+            {cite && <figcaption className="mt-2xs text-body text-text-muted">{cite}</figcaption>}
+          </figure>
+        )}
+        {button && (
+          <div className="mt-l">
+            <ButtonRow buttons={[button]} />
+          </div>
+        )}
+      </div>
+      <div className={cn(side === 'left' && 'md:order-first')}>
+        <VideoFacade {...video} />
+        <p className="mt-xs mb-0 text-body-sm">
+          <a href={watch} {...outside(watch)} className={TEXT_LINK}>
+            Watch on YouTube
+          </a>
+        </p>
+      </div>
     </div>
   );
 }

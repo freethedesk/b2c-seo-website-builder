@@ -156,7 +156,8 @@ name a case they don't cover in your hand-back. Change none of those folders, no
 - **Service pages** lead with the business's facts: a `key-facts` block under the hero, three of its own selling
   points for the service, where the capture states three. FAQs hold secondary questions only.
 - **Library first.** Plan each page from the page kinds and blocks in `docs/components.md`. A custom component
-  (`custom`) only where the content has no block that fits, or a distinctive part of the original would be lost.
+  (`custom`) only where the content has no block that fits, or a distinctive part of the original would be lost. A
+  YouTube video is a `video` block, never a custom component.
 - **Blog posts and articles.** Each post the plan keeps (a blog's, a news page's) is a page of kind `article` at its
   own address, from its post; the page that listed them gets the `articles` block. A post that is only a dated
   announcement may redirect to that list, named in `owner`. An article plans no blocks but `faqs`.

@@ -133,3 +133,20 @@ test("a service page wears the home hero under its breadcrumbs, with home's badg
   assert.equal(call.find('.sr-only').text().trim(), 'Call');
   assert.equal(call.clone().find('.sr-only').remove().end().text().trim(), business.phone.replace(/ /g, ' '));
 });
+
+test('a video block sets its words beside a video that loads nothing from YouTube until tapped, and needs the frame allowed', async () => {
+  const video = { type: 'video', id: 'watch', after: 'what', title: 'A customer on her new kitchen', youtube: 'AbCdEfGh_12', videoTitle: 'Our customer Mia', paragraphs: ['Mia tells how her kitchen went.'], quote: 'They left it spotless.', cite: 'Mia, Northbank', side: 'left', link: { label: 'Get a quote', href: '/' } };
+  const made = site({ '/kitchens/': { blocks: [video] } }, { loads: { frames: ['https://www.youtube-nocookie.com'], images: ['https://i.ytimg.com'] } });
+  const page = await contentRoutes(made).Page({ params: Promise.resolve({ path: ['kitchens'] }) });
+  const $ = load(renderToStaticMarkup(page));
+  const band = $('section#watch');
+  assert.equal(band.find('h2').text(), 'A customer on her new kitchen');
+  assert.equal(band.find('blockquote').text(), '“They left it spotless.”');
+  assert.equal(band.find('button[aria-label="Play the video: Our customer Mia"]').length, 1);
+  assert.equal(band.find('iframe').length, 0, 'no frame before a tap');
+  assert.ok(band.find('.md\\:order-first').length, 'the video on the left on a desktop');
+  assert.equal(band.find('a[href="https://www.youtube.com/watch?v=AbCdEfGh_12"]').text(), 'Watch on YouTube');
+  assert.equal(band.find('img[src="https://i.ytimg.com/vi/AbCdEfGh_12/hqdefault.jpg"]').length, 1, "the video's own still, where the block has no photo");
+  assert.throws(() => site({ '/kitchens/': { blocks: [video] } }, { loads: { frames: ['https://www.youtube-nocookie.com'] } }).entries(), /add it to data\.ts loads\.images, or give the block an image/);
+  assert.throws(() => site({ '/kitchens/': { blocks: [video] } }).entries(), /a video block plays from https:\/\/www\.youtube-nocookie\.com: add it to data\.ts loads\.frames/);
+});

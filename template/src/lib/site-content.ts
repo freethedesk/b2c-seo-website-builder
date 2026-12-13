@@ -7,6 +7,7 @@ import { MEASUREMENT_ID } from '@/lib/measure';
 import { isOwnPath } from '@/lib/paths';
 import { focusSchema, shapeSchema } from '@/lib/photo-shape';
 import { imageFile, siteHelpers, splitH2, type SiteOptions } from '@/lib/site-helpers';
+import { THUMB_ORIGIN, YOUTUBE_ORIGIN } from '@/lib/video';
 import { firstSentence, relatedFor, type RelatedBlock, type RelatedPage, type RelatedPlan } from '@/lib/related';
 import type { FaqItem } from '@/types/FaqItem';
 
@@ -104,6 +105,33 @@ export const blockSchema = z.discriminatedUnion('type', [
       imageAlt: z.string(),
       shape: shapeSchema.optional(),
       focus: focusSchema.optional(),
+      link: link.optional(),
+    })
+    .strict(),
+  /**
+   * A YouTube video beside words: an h2, a lead in the business's own words (who speaks, what the job was), a quote
+   * from the video's caption or transcript where the capture has one, a button. The video plays only when tapped;
+   * `side` puts it left or right on a desktop (default right); on a phone the words come first. Use it, not a custom
+   * component, for any video.
+   */
+  z
+    .object({
+      type: z.literal('video'),
+      ...at,
+      title: z.string(),
+      /** The YouTube id: 11 characters. */
+      youtube: z.string().regex(/^[\w-]{11}$/, "a YouTube id: the 11 characters after 'v='"),
+      /** The video's own title on YouTube, for the play button and the frame. */
+      videoTitle: z.string(),
+      paragraphs: z.array(z.string()).min(1, 'a lead: who speaks, what the job was'),
+      quote: z.string().optional(),
+      /** Who the quote is from. */
+      cite: z.string().optional(),
+      /** The business's photo the play button sits on; none, the video's own still from YouTube. */
+      image: z.string().optional(),
+      side: z.enum(['left', 'right']).optional(),
+      /** A Short, upright. */
+      portrait: z.boolean().optional(),
       link: link.optional(),
     })
     .strict(),
@@ -581,6 +609,11 @@ export function defineSite({ business, settings, related }: { business: Business
         if ('link' in b && b.link) known(b.link.href, from);
         if (b.type === 'account' && b.aside) known(b.aside.link.href, from);
         if (b.type === 'split') used.push([from, b.image, b.imageAlt]);
+        if (b.type === 'video') {
+          if (b.image) helpers.size(b.image);
+          if (!settings.loads?.frames?.includes(YOUTUBE_ORIGIN)) throw new Error(`${from}: a video block plays from ${YOUTUBE_ORIGIN}: add it to data.ts loads.frames`);
+          if (!b.image && !settings.loads?.images?.includes(THUMB_ORIGIN)) throw new Error(`${from}: a video block with no image shows the video's still from ${THUMB_ORIGIN}: add it to data.ts loads.images, or give the block an image`);
+        }
         if (b.type === 'photos') {
           for (const ph of b.photos) {
             if (typeof ph === 'string') {
@@ -644,6 +677,7 @@ export function defineSite({ business, settings, related }: { business: Business
     const files = [e.data.image, ...e.data.photos.map((ph) => ph.file)];
     for (const b of e.data.blocks) {
       if (b.type === 'split') files.push(b.image);
+      if (b.type === 'video' && b.image) files.push(b.image);
       if (b.type === 'badges' && b.image) files.push(b.image);
       if (b.type === 'people') files.push(...b.people.map((p) => p.image ?? ''));
       if (b.type === 'photos') files.push(...b.photos.map((ph) => (typeof ph === 'string' ? ph : ph.file)));

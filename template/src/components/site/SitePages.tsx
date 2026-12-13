@@ -31,6 +31,7 @@ import {
   ServiceCards,
   SocialLinks,
   SplitText,
+  VideoSplit,
   Steps,
   type AreaPlace,
   type Badge,
@@ -398,6 +399,20 @@ function BandBlock({ site, entry, block, band, custom }: { site: Site; entry: Co
             shape={block.shape}
             focus={block.focus}
             link={block.link && { label: block.link.label, href: helpers.href(block.link.href) }}
+          />
+        </Section>
+      );
+    case 'video':
+      return (
+        <Section id={block.id} band={band}>
+          <VideoSplit
+            heading={<SectionHeading title={block.title} />}
+            paragraphs={block.paragraphs}
+            quote={block.quote}
+            cite={block.cite}
+            button={block.link && { label: block.link.label, href: helpers.href(block.link.href) }}
+            video={{ id: block.youtube, title: block.videoTitle, poster: block.image ? helpers.smallPic(block.image, '') : undefined, portrait: block.portrait }}
+            side={block.side}
           />
         </Section>
       );

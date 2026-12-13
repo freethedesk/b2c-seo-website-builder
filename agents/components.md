@@ -43,7 +43,8 @@ routes in `src/app/page.tsx` and `src/app/[...path]/page.tsx`.
 - Name a photo as `/images/<file>` and a document as `/resources/<file>`, with the file's name in
   `capture/images/` or `capture/resources/`.
 - One that lists a shop's products marks its wrapper `data-area="products"`.
-- One that loads from another site (a video's frame, a booking system's frame or script) names each origin in
+- A YouTube video is the library's `video` block, not a custom component.
+- One that loads from another site (a booking system's frame or script) names each origin in
   data.ts `loads` ("A custom component"): the build's security headers block any other.
 
 **Carrying on from a preview**, a component already in `src/app/_components/` is built: write the new ones, and

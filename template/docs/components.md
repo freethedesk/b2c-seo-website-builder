@@ -151,6 +151,7 @@ Each has a `type`, and may have an `id` and a `band` (`page` or `muted`; not `re
 | type | keys | draws |
 |---|---|---|
 | `split` | `title`, `paragraphs`, `image`, `imageAlt`, `shape?`, `focus?`, `link?` | words beside a photo |
+| `video` | `title`, `youtube` (the id), `videoTitle` (its title on YouTube), `paragraphs`, `quote?`, `cite?`, `image?`, `side?`, `portrait?`, `link?` | a YouTube video beside its words: a lead in the business's own words (who speaks, what the job was), a quote from the video's caption or transcript where the capture has one, `link` a button. The video plays from youtube-nocookie only when tapped, over `image` (the business's photo) or the video's own still; `side` puts it `left` or `right` (default) on a desktop; on a phone the words come first. data.ts `loads.frames` lists `https://www.youtube-nocookie.com`, and `loads.images` `https://i.ytimg.com` where there is no `image`, or the build fails. Every video is this block, never a custom component |
 | `picker` | `title`, `lead?`, `items` (`{ label, href }`), `closing?` | needs in the customer's words, each a tile to its page |
 | `cards` | `cards` (paths), `title?`, `lead?`, `columns?` (3; or 2 or 4), `shape?` (4/3), `link?` | a card per page: its title, summary and photo (a page's `imageFocus` kept) |
 | `reviews` | `label?` | the Google reviews carousel (at least five reviews) |
