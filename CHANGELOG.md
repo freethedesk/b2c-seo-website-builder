@@ -9,6 +9,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Service pages open with a trust strip: under the hero, three of the business's own selling points for that service
+  (how soon, the quote, a warranty, say), each an icon, a bold title and one line. It is a new library block,
+  `key-facts`, which the plan gives each service page where the business states three.
 - `npm run check:photos` fails a page that draws a picture of the site's own that is not WebP or is wider than any
   screen shows it, and `npm run check:look` fails one drawn far smaller than its file, or a link or button under
   24x24px too close to another (WCAG 2.2's target size, measured as PageSpeed Insights does), on the phone and the
@@ -44,6 +47,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Service pages put the business's facts first and pad nothing: every sentence is its own fact or a plain answer a
+  buyer needs. The writer's floor is roughly 200 words, down from about 400, and general text about the trade is no
+  longer invited as filler. Where the buyer has a real choice (two methods), a table compares them, and the cost has
+  a section of its own.
+- A service page's section headings are the questions people search, with the service (and the place where it reads
+  naturally) in them, each answered in its first sentence. Reviews, steps, the form and related links keep short
+  labels.
+- No fact hides in a folded FAQ answer: a price, fee, timing, area or warranty there is on the page too, and
+  `npm run check:page` fails an answer whose figure, fee, warranty or suburb the page shows nowhere else.
+- Every picture on a service page shows what its section or page is about; where the business has no image of the
+  service, the plan marks it for the art step.
+- A service page's Service markup is described by the page's lead, which the page shows, not the meta description,
+  which it doesn't.
 - Every photo a site shows is now served as WebP and no wider than the page draws it, with smaller copies for
   phones: a JPEG or PNG added by hand, a logo and a badge too. The build makes the copies after the export; the files
   in `public/images/` and the capture stay as they are for the hand-over. A home page's opening photo on a phone drops

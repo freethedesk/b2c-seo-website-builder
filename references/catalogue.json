@@ -59,7 +59,7 @@
   {
    "id": "facts-visible-on-load",
    "name": "Key facts are visible on load, not behind tabs or in images",
-   "should": "The facts a customer decides on are readable as soon as the page opens, not inside tabs, accordions, images or PDFs.",
+   "should": "The facts a customer decides on are readable as soon as the page opens, not inside tabs, accordions, images or PDFs. A price, fee, timing, area or warranty in a folded FAQ answer is on the page too (check:page).",
    "why": "Google weighs hidden content less, and customers leave a local site that hides its phone or prices.",
    "measure": "Search Console clicks to the pages; +12–14% in split tests. Also the enquiry rate",
    "strength": "medium",

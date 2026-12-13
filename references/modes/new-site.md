@@ -13,8 +13,8 @@ The folder: the one the command was given, else one named for the business.
 - The build-site command's "Throughout" holds, `references/run.md` included. The run is a new site.
 - **Nothing about the business goes on the site that it didn't say.** Its sources are its own: its answers, its
   Google profile, its social pages, any old site. A part about the business with nothing to fill it is left out.
-  What a page says about its subject (what a service is, how it goes, what customers ask) is written freely, in
-  general terms, as in any redesign.
+  What a page says about its subject is a plain answer a buyer needs, in general terms, never filler, as in any
+  redesign.
 - **Competitors give structure, never content:** the pages they have, what each covers, the questions their
   customers ask. None of their words, claims or photos. Their captures go in `competitors/`, never `capture/`.
 - Every answer goes in `capture/answers.txt` as it comes, word for word under its question. What a profile or a page read in the browser says goes in `capture/<name>.txt` the same way

@@ -55,6 +55,19 @@ const at = { id: z.string().optional(), band: band.optional(), after: z.string()
 
 export const PERSON_LINE = 120;
 
+/** The icons a key fact may take (components/site/icons.tsx). */
+export const FACT_ICONS = ['check', 'clock', 'calendar', 'pin', 'phone', 'quote', 'award', 'shield', 'badge', 'wrench', 'hammer', 'car', 'truck', 'home', 'users', 'percent', 'file', 'star', 'droplet', 'leaf'] as const;
+/** A key fact is a short title and one line. */
+export const FACT_TITLE = 40;
+export const FACT_LINE = 100;
+const fact = z
+  .object({
+    icon: z.enum(FACT_ICONS).optional(),
+    title: z.string().max(FACT_TITLE, `a short title: ${FACT_TITLE} characters at most`),
+    text: z.string().max(FACT_LINE, `one line: ${FACT_LINE} characters at most`),
+  })
+  .strict();
+
 /** `bio` is Markdown, so the checks read it as the page's words. */
 const person = z
   .object({
@@ -111,6 +124,8 @@ export const blockSchema = z.discriminatedUnion('type', [
     .strict(),
   /** The Google reviews carousel (lib/reviews.ts rules), its title a label. */
   z.object({ type: z.literal('reviews'), id: z.string().optional(), after: z.string().optional(), label: z.string().optional() }).strict(),
+  /** Three of the business's own selling points for the page, each an icon, a title and a line: the strip under the hero. */
+  z.object({ type: z.literal('key-facts'), ...at, title: z.string().optional(), items: z.array(fact).length(3, 'exactly three key facts') }).strict(),
   z.object({ type: z.literal('steps'), ...at, title: z.string(), lead: z.string().optional(), steps: z.array(z.object({ title: z.string(), text: z.string() }).strict()) }).strict(),
   z
     .object({

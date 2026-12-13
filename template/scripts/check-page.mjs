@@ -31,6 +31,8 @@ A file that is not a page (data.ts) is skipped: npm run typecheck checks it. For
   - no list of suburbs: no paragraph, list or line names more than ${MOST_AREAS} of the suburbs plan.json's serviceArea
     claims, and no service-area block, except on the original's own areas page (serviceArea.areasPage). Google's
     spam policies name blocks of text listing the places a page tries to rank for as keyword stuffing;
+  - no fact only in a folded answer: a price, fee, time, warranty or claimed suburb in an FAQ answer is on the page
+    too (the hero, the body or a block), since the answers are folded;
   - no dangerous HTML in its text (a script, a frame, code run on a click, hidden content, a meta or form tag): it is
     most likely from a hacked original site, so remove it and record it in .handoff/site-findings.md. Ordinary
     formatting passes, but write links, bold, line breaks and tables in Markdown.
@@ -132,6 +134,9 @@ export function checkPage({ file, raw, schemas, plan, fileExists, links = null, 
     const names = [area?.base, ...(area?.claimed ?? []).map((entry) => entry?.name), ...(area?.named ?? [])];
     for (const run of suburbRuns(data, content, names)) problems.push(`${run.length} suburbs in one place (${run.slice(0, 4).join(', ')}, ...): ${MOST_AREAS} at most, and those only in the home page's map sentence. A list of places a page tries to rank for is keyword stuffing to Google`);
   }
+  for (const { q, facts } of foldedFacts(d, content, [area?.base, ...(area?.claimed ?? []).map((entry) => entry?.name)])) {
+    problems.push(`faqs: "${q}" says ${facts.join(', ')}, which the page shows nowhere else: say it on the page too, as a folded answer hides it`);
+  }
   if (rawHtml) {
     const above = raw.slice(0, content ? raw.lastIndexOf(content) : raw.length).split('\n').length - 1;
     for (const { line, html, why } of [...rawHtml.rawHtmlInData(data, raw), ...rawHtml.rawHtmlIn(content, above)]) {
@@ -139,6 +144,62 @@ export function checkPage({ file, raw, schemas, plan, fileExists, links = null, 
     }
   }
   return problems;
+}
+
+const NUMBERS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+/** A fact a buyer decides on, as words: a price, a time, a fee, a warranty. Numbers in words are read as digits. */
+const FACT_WORDS = [
+  [/\$\s?\d[\d,]*(?:\.\d+)?/g, (m) => m.replace(/[\s,]/g, '')],
+  [/\b(\d+(?:\.\d+)?)[\s-]*(minute|min|hour|hr|day|week|month|year)s?\b/g, (m, n, unit) => `${n} ${{ min: 'minute', hr: 'hour' }[unit] ?? unit}${n === '1' ? '' : 's'}`],
+  [/\b(\d+(?:\.\d+)?)\s*(?:%|per\s?cent\b)/g, (m, n) => `${n}%`],
+  [/\b24\/7\b/g, () => '24/7'],
+  [/\bsame[\s-]day\b/g, () => 'same day'],
+  [/\bcall[\s-]?out fees?\b/g, () => 'call-out fee'],
+  [/\bfree quotes?\b/g, () => 'free quote'],
+  [/\bwarrant(?:y|ies)\b/g, () => 'warranty'],
+  [/\bguarantee[ds]?\b/g, () => 'guarantee'],
+];
+const plainWords = (text) =>
+  text
+    .toLowerCase()
+    .replace(/<[^>]+>/g, ' ')
+    .replace(new RegExp(`\\b(${NUMBERS.join('|')})\\b`, 'g'), (word) => String(NUMBERS.indexOf(word) + 1));
+const factsIn = (text) => {
+  const plain = plainWords(text);
+  return new Set(FACT_WORDS.flatMap(([pattern, as]) => [...plain.matchAll(pattern)].map((match) => as(...match))));
+};
+/** What the page shows unfolded: the hero, the body and every block's words but a faqs block's. */
+function shownText(d, content) {
+  const words = [d.h1, d.lead, d.kicker ?? '', content];
+  const skip = new Set(['type', 'id', 'band', 'after', 'image', 'imageAlt', 'alt', 'file', 'href', 'focus', 'shape', 'icon']);
+  const walk = (value, key) => {
+    if (skip.has(key)) return;
+    if (typeof value === 'string') words.push(value);
+    else if (Array.isArray(value)) value.forEach((item) => walk(item));
+    else if (value && typeof value === 'object') for (const [k, v] of Object.entries(value)) walk(v, k);
+  };
+  for (const block of d.blocks) if (block.type !== 'faqs') walk(block);
+  for (const photo of d.photos ?? []) words.push(photo.caption ?? '');
+  return words.join('\n');
+}
+
+/**
+ * Each FAQ answer's facts (a price, fee, time, warranty or one of the given suburbs) that the page shows nowhere but
+ * the answer, which is folded: `{ q, facts }`. `d` is the parsed frontmatter, its questions `{ question, answer }`.
+ */
+export function foldedFacts(d, content, suburbs = []) {
+  const answers = [...(d.faqs ?? []), ...d.blocks.flatMap((block) => (block.type === 'faqs' && block.items) || [])];
+  if (!answers.length) return [];
+  const shown = shownText(d, content);
+  const seen = factsIn(shown);
+  const places = [...new Set(suburbs.filter((name) => typeof name === 'string' && name.trim()))];
+  const named = (text, name) => new RegExp(`(?<![\\p{L}\\p{N}])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'iu').test(text);
+  return answers
+    .map((faq) => ({
+      q: faq.question,
+      facts: [...[...factsIn(faq.answer)].filter((fact) => !seen.has(fact)), ...places.filter((name) => named(faq.answer, name) && !named(shown, name))],
+    }))
+    .filter((found) => found.facts.length);
 }
 
 /**

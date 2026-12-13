@@ -21,10 +21,14 @@ const BAND: Record<Band, string> = {
   dark: 'bg-surface-dark text-text-on-dark',
 };
 
-export function Section({ band = 'page', id, children }: { band?: Band; id?: string; children: ReactNode }) {
+/**
+ * `foot`: the foot of the band above, on its surface (a strip under the hero). Its padding is inside, so rhythm.css,
+ * which drops the top padding of a section after one on the same surface, leaves its gap.
+ */
+export function Section({ band = 'page', id, foot = false, children }: { band?: Band; id?: string; foot?: boolean; children: ReactNode }) {
   return (
-    <section id={id} className={cn('py-section', BAND[band])}>
-      <div className="site-shell">{children}</div>
+    <section id={id} className={cn(!foot && 'py-section', BAND[band])}>
+      <div className={cn('site-shell', foot && 'pt-l pb-xl')}>{children}</div>
     </section>
   );
 }

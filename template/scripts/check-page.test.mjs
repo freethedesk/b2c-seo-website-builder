@@ -141,3 +141,24 @@ test('no page lists more than ten of the suburbs the business claims, except the
   assert.equal(suburbRuns({}, names.map((name) => `- ${name}`).join('\n'), names).length, 1);
   assert.deepEqual(suburbRuns({}, `${names.slice(0, 10).join(', ')} and Northbayside`, names), []);
 });
+
+test('a key-facts strip holds exactly three facts, each a short title and one line, with an icon of the set', () => {
+  const facts = (items, more = {}) => check('/x/src/content/services/drains.md', service({ blocks: [{ type: 'key-facts', after: 'hero', items, ...more }] }));
+  const fact = (title, more = {}) => ({ icon: 'clock', title, text: 'Most drains cleared the same visit.', ...more });
+  assert.deepEqual(facts([fact('Cleared fast'), fact('Camera first', { icon: undefined }), fact('Licensed')]), []);
+  assert.deepEqual(facts([fact('Cleared fast'), fact('Licensed')]), ['frontmatter "blocks.0.items": exactly three key facts']);
+  assert.deepEqual(facts([fact('x'.repeat(41)), fact('Camera first'), fact('Licensed')]), ['frontmatter "blocks.0.items.0.title": a short title: 40 characters at most']);
+  assert.match(facts([fact('Cleared fast', { icon: 'rocket' }), fact('Camera first'), fact('Licensed')])[0], /^frontmatter "blocks\.0\.items\.0\.icon": /);
+});
+
+test('a price, time, fee, warranty or suburb in an FAQ answer is on the page too, as the answers are folded', () => {
+  const areaPlan = { ...plan, serviceArea: { base: 'Homeport', claimed: [{ name: 'Eastvale', source: 'x' }] } };
+  const page = (answer, body = '<h2 id="what">What we clear</h2>\n\nText.\n\n<h2 id="prices">Prices</h2>\n\nText.\n', more = {}) =>
+    checkPage({ file: '/x/src/content/services/drains.md', raw: service({ faqs: [{ q: 'How much?', a: answer }], ...more }, body), schemas, plan: areaPlan, fileExists: (name) => have.has(name) });
+  assert.deepEqual(page('Call out is $99, and most jobs take one to two hours, with a 12-month warranty, in Eastvale too.'), [
+    'faqs: "How much?" says $99, 2 hours, 12 months, warranty, Eastvale, which the page shows nowhere else: say it on the page too, as a folded answer hides it',
+  ]);
+  const shown = '<h2 id="what">What we clear</h2>\n\nCall-out $99; most jobs take 1–2 hours, in Eastvale.\n\n<h2 id="prices">Prices</h2>\n\nText.\n';
+  assert.deepEqual(page('Call out is $99, and most jobs take one to two hours, with a 12-month warranty, in Eastvale too.', shown, { blocks: [{ type: 'key-facts', after: 'hero', items: ['Fast', 'Warranty', 'Local'].map((title) => ({ title, text: 'A 12-month warranty on every job.' })) }] }), []);
+  assert.deepEqual(page('Usually, yes: ask us.'), []);
+});

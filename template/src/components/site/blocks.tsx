@@ -320,6 +320,28 @@ export function Steps({ steps, title = 'p' }: { steps: { title: string; text: st
   );
 }
 
+/** Three selling points, each an icon on a disc, a bold title and one line: across from a tablet, stacked on a phone. */
+export function KeyFacts({ facts, title }: { facts: { icon?: keyof typeof Icon; title: string; text: string }[]; title?: string }) {
+  return (
+    <>
+      {title && <h2 className="m-0 mb-l text-lead leading-snug font-heavy text-text-primary">{title}</h2>}
+      <ul className="m-0 grid list-none gap-x-l gap-y-m p-0 md:grid-cols-3">
+        {facts.map((fact) => (
+          <li key={fact.title} className="flex items-start gap-s">
+            <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-circle bg-surface-tint-strong text-accent">
+              <Glyph name={fact.icon ?? 'check'} className="size-5" />
+            </span>
+            <div className="min-w-0">
+              <p className={cn('m-0 text-body leading-snug font-heavy text-text-primary', HEADING_FACE)}>{fact.title}</p>
+              <p className="m-0 mt-3xs text-body text-text-muted">{fact.text}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 /** One contact line: its label, then the words, linked where `href` is given (tel:, mailto:, a social page). */
 export interface ContactLine {
   label: string;

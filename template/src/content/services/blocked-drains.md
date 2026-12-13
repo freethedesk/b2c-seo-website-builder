@@ -1,6 +1,6 @@
 ---
-# EXAMPLE CONTENT. A service page: InnerHero, the body beside the call panel (a photo under one section), its
-# questions, the related block and the closing enquiry band.
+# EXAMPLE CONTENT. A service page: InnerHero, three key facts under it, the body beside the call panel (question
+# headings, a photo under one section), its questions, the related block and the closing enquiry band.
 title: Blocked drains
 menuLabel: blocked drains
 path: /services/blocked-drains/
@@ -19,6 +19,19 @@ photos:
   - file: /images/work-drain.png
     alt: "Example photo: a cleared drain at an inspection opening"
     section: what-we-do
+blocks:
+  - type: key-facts
+    after: hero
+    items:
+      - icon: clock
+        title: How soon
+        text: "Example: how soon the business says it comes out, in its words."
+      - icon: quote
+        title: The price first
+        text: "Example: its quote or call-out terms, as it states them."
+      - icon: shield
+        title: Its guarantee
+        text: "Example: a guarantee or licence the business itself names."
 formDefaults:
   job: Blocked drain
 faqsTitle: Questions about blocked drains, toilets and sinks
@@ -32,11 +45,11 @@ faqs:
 This is example text. On a real site, the opening paragraph says what the service is and who it is for, in the
 business's own words.
 
-<h2 id="what-we-do">Clearing blocked drains, toilets and sinks</h2>
+<h2 id="what-we-do">Can you clear a blocked toilet or sink in Perth?</h2>
 
-A real page lists the work the business does under this service, taken from its live site: nothing is added that the
-business does not already say.
+Yes: the first sentence answers the heading. A real page lists the work the business does under this service, taken
+from its live site: nothing is added that the business does not already say.
 
-<h2 id="what-to-expect">What a blocked drain call-out involves</h2>
+<h2 id="what-to-expect">What happens when a plumber comes out to a blocked drain?</h2>
 
 A plumber looks at the job, tells you what it will take, then does the work.

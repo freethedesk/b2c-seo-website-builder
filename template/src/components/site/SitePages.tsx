@@ -20,6 +20,7 @@ import {
   CallPanel,
   ContactLines,
   ContactSplit,
+  KeyFacts,
   LocationList,
   MapSplit,
   MoreLink,
@@ -424,6 +425,12 @@ function BandBlock({ site, entry, block, band, custom }: { site: Site; entry: Co
           <ReviewCarousel business={business} path={entry.data.path} heading={false} kicker={block.label} band={band === 'muted' ? 'muted' : 'page'} />
         </div>
       );
+    case 'key-facts':
+      return (
+        <Section id={block.id} band={band} foot={block.after === 'hero' && band === 'muted'}>
+          <KeyFacts facts={block.items.map((f) => ({ ...f, text: helpers.keepPhone(f.text) }))} title={block.title} />
+        </Section>
+      );
     case 'steps':
       return (
         <Section id={block.id} band={band}>
@@ -626,7 +633,8 @@ function PageView({ site, entry, custom }: { site: Site; entry: ContentEntry; cu
       '@id': serviceId(url),
       name: d.h1,
       serviceType: d.title,
-      description: d.metaDescription,
+      // What the page shows: markup describes visible content, and the meta description is not on the page.
+      description: d.lead,
       url,
       provider: { '@id': businessId(business) },
       ...(settings.services.area ? { areaServed: { '@type': 'City', name: settings.services.area } } : {}),
@@ -670,7 +678,9 @@ function PageView({ site, entry, custom }: { site: Site; entry: ContentEntry; cu
 
   const next = bander();
   const out: ReactNode[] = [];
-  const band = (b: Block) => <BandBlock key={`block-${d.blocks.indexOf(b)}`} site={site} entry={entry} block={b} band={next('band' in b ? b.band : undefined)} custom={custom} />;
+  // A key-facts strip under the hero is the hero's foot, on its surface, unless it names a band.
+  const ownBand = (b: Block) => ('band' in b && b.band) || (b.type === 'key-facts' && b.after === 'hero' ? 'muted' : undefined);
+  const band = (b: Block) => <BandBlock key={`block-${d.blocks.indexOf(b)}`} site={site} entry={entry} block={b} band={next(ownBand(b))} custom={custom} />;
   const parts = entry.html.trim() ? helpers.splitH2(entry.html) : [];
   const h2 = new Set(parts.map((p) => p.id).filter(Boolean));
   const inSection = (b: Block) => Boolean(b.after && h2.has(b.after));

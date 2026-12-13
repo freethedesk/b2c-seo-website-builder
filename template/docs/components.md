@@ -154,6 +154,7 @@ Each has a `type`, and may have an `id` and a `band` (`page` or `muted`; not `re
 | `picker` | `title`, `lead?`, `items` (`{ label, href }`), `closing?` | needs in the customer's words, each a tile to its page |
 | `cards` | `cards` (paths), `title?`, `lead?`, `columns?` (3; or 2 or 4), `shape?` (4/3), `link?` | a card per page: its title, summary and photo (a page's `imageFocus` kept) |
 | `reviews` | `label?` | the Google reviews carousel (at least five reviews) |
+| `key-facts` | `items` (exactly three `{ icon?, title, text }`), `title?` | three of the business's own selling points for the page, each an icon on a disc, a bold title (40 characters at most) and one line (100): across from a tablet, stacked on a phone. Placed `after: hero` it is the hero's foot, on its surface, unless it names a `band`. `icon`: `check` (default), `clock`, `calendar`, `pin`, `phone`, `quote`, `award`, `shield`, `badge`, `wrench`, `hammer`, `car`, `truck`, `home`, `users`, `percent`, `file`, `star`, `droplet`, `leaf` |
 | `steps` | `title`, `lead?`, `steps` (`{ title, text }`) | numbered steps; the columns follow the count, never one card alone in a row: 3 across from a tablet, 5 as 3 + 2 then one row from 1280px, 4 and 6 in pairs then 4 or 3 across |
 | `photos` | `photos` (a file, or `{ file, alt?, caption?, href?, focus? }`), `title?`, `lead?`, `shape?` (4/3; `own`: each whole, in columns), `link?` | a photo grid |
 | `area` | `title`, `text`, `lines` | where the business works, beside contact lines: the home page's area sentence (below) where `business.ts` has no `mapEmbed` |
@@ -258,11 +259,12 @@ block (below).
 | `homeRoute`, `contentRoutes` | `SitePages.tsx` | `site`, `{ custom? }` |
 | `HomeHero` | `heroes.tsx` | `eyebrow`, `title`, `lead`, `buttons`, `image?`, `visual?`, `note?`, `textLink?`, `credential?` (`{ badge, caption }`), `aspect` ('4/3'), `focus` ('lower') |
 | `InnerHero` | `heroes.tsx` | `crumbs`, `eyebrow?`, `title`, `lead?`, `buttons?`, `image?`, `shape?`, `focus?`, `children?` |
-| `Section`, `SectionHeading` | `sections.tsx` | `band` ('page'; or `muted`, `tint`, `dark`), `id?`; `title`, `lead?`, `eyebrow?`, `heading` (true) |
+| `Section`, `SectionHeading` | `sections.tsx` | `band` ('page'; or `muted`, `tint`, `dark`), `id?`, `foot` (false: the foot of the band above, its padding inside); `title`, `lead?`, `eyebrow?`, `heading` (true) |
 | `PhotoGrid` | `blocks.tsx` | `photos`, `narrow` (false), `shape` ('4/3') |
 | `PickerTiles` | `blocks.tsx` | `items`, `closing?` |
 | `ServiceCards` | `blocks.tsx` | `cards`, `columns` (4), `title` ('p'), `fallback?`, `closing?`, `shape` ('4/3') |
 | `Steps` | `blocks.tsx` | `steps`, `title` ('p') |
+| `KeyFacts` | `blocks.tsx` | `facts` (`{ icon?, title, text }`), `title?` |
 | `ContactLines`, `CallPanel` | `blocks.tsx` | `items`; `title`, `line?`, `buttons`, `email?` |
 | `ContactSplit`, `MapSplit`, `SplitText` | `blocks.tsx` | the form beside the details (`details.extra` under them); the map beside a line; words beside a photo (`paragraphs?`, `shape?`, `focus?`, `children?` under the words) |
 | `People` | `blocks.tsx` | `people` (`{ name, role?, image?, focus?, line?, bio? }`, bio as html), `shape?`, `name` ('h3'), `narrow` (false): `PeopleCards` unless anyone has a bio |
@@ -612,7 +614,7 @@ not where it is published.
   pointing at it) and the website (`#website`, published by it) once, from the layout, and its own `WebPage`
   (`<page>#webpage`: part of the website, published by the business, its `dateModified` where recorded). Every page but
   home adds its `BreadcrumbList` (`#breadcrumb`, which the page names); a service page its `Service` (`#service`, the
-  page's main entity, provided by the business); questions are `FAQPage` at the page's own `#webpage`, so they join
+  page's main entity, provided by the business, described by its `lead`, which the page shows); questions are `FAQPage` at the page's own `#webpage`, so they join
   the page rather than make a second one. Nodes point at each other by `@id`, never a second copy.
 - **The host's redirects**: after the build, `out/_redirects` holds the plan's old addresses
   (`src/content/redirects.json`), one `<from> <to> 301` line each, in Cloudflare's format. Cloudflare takes 2,000 lines

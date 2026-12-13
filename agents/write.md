@@ -54,18 +54,18 @@ Every page reads as the business's own live site. Nothing on it says how it was 
    makes that a rule touches (a health or maker's claim, "guaranteed", "best") stays in its own words: list it for
    the fact check.
 4. **The business's own spelling** of its language, programs and products. Fix typos.
-5. **About the subject, write freely:** what the service is and why it matters, signs you need it, what affects the
-   job or its cost, how the work usually goes, local conditions, upkeep, and the questions customers ask. Put it in
-   general terms ("a typical check covers…"), never as a promise about this business ("we always…"). No padding:
-   answer what a customer would ask until the page is useful (a `thin` page is mostly this). The plan's `words` is
-   a loose guide: a page runs as long as its facts and the customer's questions need, about 400 words at least,
-   with no upper limit. Plain, warm and confident, in
-   paragraphs of two to four sentences. A service page's sections are the ones a customer asks for: what it is, who
-   it helps, what a visit involves, what happens next.
-6. **Every heading names its subject, in the words people search.** The h1 names what the page is (the service,
-   the person and their role, the topic) and the place. A question people ask is the heading, with the answer in
-   the first sentence. The `metaTitle` and every heading carry one or two search terms, used naturally: no synonym
-   lists, no place name in every heading, no teaser.
+5. **Facts first, no filler.** Every sentence is the business's own fact or a plain answer a buyer needs. General
+   background about the subject only where it is such an answer, in general terms, never as a promise about this
+   business ("we always…"). A page runs as long as its facts and the buyer's questions need: roughly 200 words at
+   least, no upper limit (the plan's `words` is a loose guide). Plain, warm and confident, in paragraphs of two to
+   four sentences. A service page puts the business's facts for the service first; where the buyer has a real
+   choice (two methods), a table compares them; the cost has a section of its own.
+6. **Headings are what people search.** The h1 names what the page is (the service, the person and their role, the
+   topic) and the place. On a service page, every section heading you write is a question people likely search, in
+   their words, with a keyword (the service; the place where natural), and its first sentence answers it; blocks keep
+   short labels. Elsewhere, a question people ask is the heading, answered in the first sentence. The `metaTitle`
+   and every heading carry one or two search terms, used naturally: no synonym lists, no place name in every
+   heading, no teaser.
 7. **The place, naturally:** in the h1, the `metaTitle`, and once or twice in the body.
 8. **The hero.** `lead` is the business's own facts: two sentences, about 35 words, on the home page and a
    service page, and one sentence on any other page. On the home page: first what it treats or does, as its main
@@ -85,7 +85,8 @@ Every page reads as the business's own live site. Nothing on it says how it was 
    brief) is written as `<h2 id="that-id">`, or is a block with that `id`.
 11. **Blocks:** the plan's `blocks` for the page, in its order. A block is a band of its own under the body, or
     sits under a body section (`after: <h2 id>`) or straight under the hero (`after: hero`): choose what reads in
-    order. A `custom` block is placed as the plan's
+    order. A `key-facts` block goes `after: hero`: three of the business's own selling points for this service. A
+    `custom` block is placed as the plan's
     `custom` entry for your page names it (`name`, `id`, `title`, `settings`); don't write its content. A
     `people` block comes from the capture only: each name, role and `line` the business's own, never an invented role
     or bio. On the home page the `badges` block shows a photo of the page's `photos` (`image`, `imageAlt`), and an
@@ -96,14 +97,15 @@ Every page reads as the business's own live site. Nothing on it says how it was 
     Sampleton." A region only: those words and the named few. Project places only: "has completed projects across
     <region>, including ...", never that it serves them. No other place lists suburbs: no paragraph, list or line
     names more than ten (`check:page`), and none copies the sentence.
-13. **FAQs** where the plan gives the page a `faqs` block: three to five questions customers ask, answered by rules
-    1 and 5, written as the page's own `faqsTitle` and `faqs` and placed by a bare `- type: faqs` where the plan
-    lists the block.
+13. **FAQs** where the plan gives the page a `faqs` block: three to five secondary questions customers ask, answered
+    by rules 1 and 5, written as the page's own `faqsTitle` and `faqs` and placed by a bare `- type: faqs` where the
+    plan lists the block. Answers are folded: a price, fee, timing, area or warranty in one is on the page too.
 14. **`metaTitle`** 60 characters or fewer, **`metaDescription`** 155 or fewer. The title ends with the business's name, set apart, where it fits; where it doesn't, what
     the page is and the place come first and the name is left out.
 15. **Photos:** the plan's. The page opens on its `photo` and shows its `photos`, and no others, as
-    `/images/<name>`. Frame a photo with `shape` and `focus` (`imageShape` and
-    `imageFocus` in the hero), as the plan's `photoWhy` says. Write each alt from `photos.txt`'s words, where you
+    `/images/<name>`. Each shows what its section or page is about: a dent repair page shows dent repair, not
+    painting. One that fits nowhere is left out, and named for the build. Frame a photo with `shape` and `focus`
+    (`imageShape` and `imageFocus` in the hero), as the plan's `photoWhy` says. Write each alt from `photos.txt`'s words, where you
     place the photo, and leave the page key `alts` out. Open a file only where the list does not say enough to write
     its alt. An illustration the plan names (`art/<name>.svg`, drawn beside you) is placed the same way, as
     `/images/art/<name>.svg`, its alt "Illustration: " and its `art` entry's subject.

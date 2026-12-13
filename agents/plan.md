@@ -153,6 +153,8 @@ name a case they don't cover in your hand-back. Change none of those folders, no
   marks each `about: TODO` with the reviewer's words for it. Read each one: never match by a keyword. A review about
   several jobs, separated by "; ", gets every one of those pages. A review about the business in general has none,
   and so does one you are unsure of.
+- **Service pages** lead with the business's facts: a `key-facts` block under the hero, three of its own selling
+  points for the service, where the capture states three. FAQs hold secondary questions only.
 - **Library first.** Plan each page from the page kinds and blocks in `docs/components.md`. A custom component
   (`custom`) only where the content has no block that fits, or a distinctive part of the original would be lost.
 - **Blog posts and articles.** Each post the plan keeps (a blog's, a news page's) is a page of kind `article` at its
@@ -168,7 +170,7 @@ name a case they don't cover in your hand-back. Change none of those folders, no
   - **small**: marked `small` (under 600px wide).
   - **words**: words, a logo or a border in the picture.
   - **not theirs**: a template's sample picture, another firm's mark, a watermark.
-  - **off subject**: shows nothing of what the business does.
+  - **off subject**: shows nothing of what the page is about (a service page: that service).
   - **poor**: dark or blurred: say what.
 
   The hero's frame is no reason: keep the photo, and say in `photoWhy` the part to frame it on, or `rotate` where
@@ -189,8 +191,8 @@ name a case they don't cover in your hand-back. Change none of those folders, no
   swapped for art. A page opening on art says in `photoWhy` why nothing fits. Eight at most, on the pages a customer
   sees first: a service's opening picture is its card's on the home page too.
 - **Every other photo a page shows** (`photos`: a split's, a badges block's, a person's, a section's). The writers show these and no
-  others. Each is sharp at the size it is shown (`small` only as a tile), never one marked `no` or another page's
-  `photo`. The original page's own images come first. A person's photo is their own: one with none has none. A
+  others. On a service page each shows what its section or the page is about, or it is art. Each is sharp at the
+  size it is shown (`small` only as a tile), never one marked `no` or another page's `photo`. The original page's own images come first. A person's photo is their own: one with none has none. A
   `badge` is shown only in a badge row (a `badges` block, or the footer's or the enquiry band's), a `document` is
   never a photo, and a photo marked `brand:` is used only credited to that brand.
 
@@ -206,7 +208,7 @@ name a case they don't cover in your hand-back. Change none of those folders, no
   "pages": [
     { "path": "/sports-physio/", "kind": "service", "from": ["https://www.example.com/sports-physio/"],
       "purpose": "...", "words": 500, "thin": true, "checks": ["page-per-service", "title-says-what"],
-      "blocks": ["steps", "faqs"], "photo": "treatment-room.webp",
+      "blocks": ["key-facts", "steps", "faqs"], "photo": "treatment-room.webp",
       "photoWhy": "off subject: the original's opening photo is of the street", "photos": ["taping-a-knee.webp"] },
     { "path": "/dry-needling/", "kind": "service", "from": [], "purpose": "...", "photo": "art/needling-tray.svg",
       "photoWhy": "none fits: no photo shows needling", "art": [ { "file": "art/needling-tray.svg",
@@ -235,9 +237,9 @@ name a case they don't cover in your hand-back. Change none of those folders, no
 - A page's `kind` is `home`, `page`, `service` or `article`. Its `purpose` is two sentences at most: what the page covers and
   for whom. It states no fact that is not on one of them. `from` is
   the original addresses its words come from. A new page lists the pages that say something about its subject.
-- `words` is a loose guide to the page's length: about 400 words at least, with no upper limit, as long as its facts
-  and the customer's questions need. `thin: true` marks a page whose sources
-  say too little to reach it: its writer fills it out about the subject.
+- `words` is a loose guide to the page's length: roughly 200 words at least, with no upper limit, as long as its facts
+  and the buyer's questions need. `thin: true` marks a page whose sources say too little to reach it: its writer
+  adds plain answers a buyer needs, never filler.
 - `custom` names each custom component (`name`, in PascalCase), why, the pages whose `custom` block places it
   (`pages`), and that block's `id` and `title`, with any `settings` it takes. Where a redirect points at the section it draws, the part after
   `#` is its `id`.

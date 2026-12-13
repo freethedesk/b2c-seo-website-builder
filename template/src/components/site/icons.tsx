@@ -1,4 +1,29 @@
-import { CalendarDays, Check, ClipboardList, Clock, Mail, MapPin, MessageCircle, MessageSquareText, Phone, type LucideIcon } from 'lucide-react';
+import {
+  Award,
+  BadgeCheck,
+  CalendarDays,
+  Car,
+  Check,
+  ClipboardList,
+  Clock,
+  Droplets,
+  FileText,
+  Hammer,
+  House,
+  Leaf,
+  Mail,
+  MapPin,
+  MessageCircle,
+  MessageSquareText,
+  Percent,
+  Phone,
+  ShieldCheck,
+  Star,
+  Truck,
+  Users,
+  Wrench,
+  type LucideIcon,
+} from 'lucide-react';
 import type { SVGProps } from 'react';
 
 export const Icon = {
@@ -13,6 +38,21 @@ export const Icon = {
   /** A text-only line (`sms:`), beside the phone. */
   text: MessageSquareText,
   chat: MessageCircle,
+  /** The rest are for a key-facts strip (lib/site-content.ts FACT_ICONS). */
+  award: Award,
+  shield: ShieldCheck,
+  badge: BadgeCheck,
+  wrench: Wrench,
+  hammer: Hammer,
+  car: Car,
+  truck: Truck,
+  home: House,
+  users: Users,
+  percent: Percent,
+  file: FileText,
+  star: Star,
+  droplet: Droplets,
+  leaf: Leaf,
 };
 
 const mark = (d: string) =>

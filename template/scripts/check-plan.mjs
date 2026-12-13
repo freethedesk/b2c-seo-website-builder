@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { capturedLinks, linkKey } from './capture/links.mjs';
 import { namedSources, sourceName } from './capture/sources.mjs';
 
-export const BLOCKS = ['split', 'picker', 'cards', 'reviews', 'steps', 'photos', 'area', 'faqs', 'contact', 'map', 'cart', 'wishlist', 'account', 'people', 'badges', 'service-area', 'articles', 'custom'];
+export const BLOCKS = ['split', 'picker', 'cards', 'reviews', 'key-facts', 'steps', 'photos', 'area', 'faqs', 'contact', 'map', 'cart', 'wishlist', 'account', 'people', 'badges', 'service-area', 'articles', 'custom'];
 const KINDS = ['home', 'page', 'service', 'article'];
 /** The blocks an article may plan: its questions only. Its layout draws the rest. */
 const ARTICLE_BLOCKS = ['faqs'];
