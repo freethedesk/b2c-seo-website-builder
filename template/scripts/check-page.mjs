@@ -41,7 +41,7 @@ A file that is not a page (data.ts) is skipped: npm run typecheck checks it. For
   - no fact only in a folded answer: a price, fee, time, warranty or claimed suburb in an FAQ answer is on the page
     too (the hero, the body or a block), since the answers are folded;
   - no dangerous HTML in its text (a script, a frame, code run on a click, hidden content, a meta or form tag): it is
-    most likely from a hacked original site, so remove it and record it in .handoff/site-findings.md. Ordinary
+    most likely from a hacked original site, so remove it and append a line to .handoff/site-findings.md. Ordinary
     formatting passes, but write links, bold, line breaks and tables in Markdown.
 The build checks the whole site afterwards (npm run -s docs -- "What fails the build").`;
 export const WRITE_TO = { metaTitle: 60, metaDescription: 155 };
@@ -163,7 +163,7 @@ export function checkPage({ file, raw, schemas, plan, fileExists, links = null, 
   if (rawHtml) {
     const above = raw.slice(0, content ? raw.lastIndexOf(content) : raw.length).split('\n').length - 1;
     for (const { line, html, why } of [...rawHtml.rawHtmlInData(data, raw), ...rawHtml.rawHtmlIn(content, above)]) {
-      problems.push(`line ${line}: ${html}, ${why}: most likely from a hacked original site. Remove it (a genuine embed is a block, its site in data.ts loads), and record it: a line in .handoff/site-findings.md, "- <the original page's address>: <what it held>". The build refuses it`);
+      problems.push(`line ${line}: ${html}, ${why}: most likely from a hacked original site. Remove it (a genuine embed is a block, its site in data.ts loads), and append a line to .handoff/site-findings.md for the owner's hand-over, "- <the original page's address>: <what it held>". The build refuses it`);
     }
   }
   return problems;

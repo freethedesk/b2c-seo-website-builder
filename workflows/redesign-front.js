@@ -112,7 +112,7 @@ function brief(step, key, lines = []) {
   return [
     `The project folder: ${project}. Run every command from it.`,
     `Your step: ${key}. ${RUN}`,
-    'Write and delete only inside the project folder. Scratch files go in .look/.',
+    'Write and delete only inside the project folder. The rules every step keeps: references/agent-rules.md.',
     `Start by marking your step: npm run -s log -- ${step}`,
     ...lines,
     ...againLine(key),

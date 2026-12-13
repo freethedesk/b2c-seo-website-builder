@@ -14,11 +14,12 @@ The rules every command keeps while it runs steps itself, and starts the workflo
 For each agent:
 
 - Give it the project folder, what its step names, and the kind of run (a preview, carrying on from a preview, a new
-  site), and tell it to write and delete only inside that folder (scratch files in `.look/`).
+  site), and tell it to write and delete only inside that folder. Its instructions give it the rules every step keeps
+  (`references/agent-rules.md`): don't retype them.
 - It adds the problems it met with its instructions or tools to `.handoff/problems.md`, under its step's name: tell
   it to, appending (`>>`), never rewriting. Pass the file on at the end.
-- It writes what the steps after it need in `.handoff/` (`<its step>-for-<the next>.txt`), and hands back in about
-  ten lines. Give the next agent the paths of the files for it, never their text retyped.
+- It writes its hand-off files and hands back as those rules say. Give the next agent the paths of the files for it,
+  never their text retyped.
 
 ## The workflows
 

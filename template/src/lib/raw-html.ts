@@ -176,7 +176,7 @@ export function rawHtmlInData(data: unknown, source: string): RawHtml[] {
 
 /** What to do about a refusal, for the build's error and the page check. */
 export const RAW_HTML_REMEDY =
-  'It is most likely text captured from a hacked original site. Remove it: never keep it or rewrite it into the page (a genuine embed, a video or a booking form, is a block or custom component, its site in data.ts `loads`). Then record it for the hand-over: append a line to .handoff/site-findings.md, "- <the original page\'s address>: <what it held, in plain words: hidden links to another site, a script from another site>".';
+  'It is most likely text captured from a hacked original site. Remove it: never keep it or rewrite it into the page (a genuine embed, a video or a booking form, is a block or custom component, its site in data.ts `loads`). Then append a line to .handoff/site-findings.md for the owner\'s hand-over, "- <the original page\'s address>: <what it held, in plain words: hidden links to another site, a script from another site>".';
 
 /** The build's refusal, one line a tag. */
 export function rawHtmlProblem(found: { file: string; line: number; html: string; why: string }[]): string {

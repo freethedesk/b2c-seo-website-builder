@@ -326,7 +326,7 @@ Yes is recommended. The full build keeps everything the preview made, and makes 
 | `workflows/` | `redesign-front` (the capture to the plan, for a preview or the full build), `carry-on-front` (a preview's full plan) and `make` (the components and art to the fact check, from a finished plan) |
 | `hooks/` | The hook that records each agent's token counts and times, for the estimate |
 | `scripts/` | `new-project.mjs`, which starts a project from the template (`--update <folder>` brings an older project's tools up to date), the hook's script, and the tests (`node --test scripts/`). Every other tool lives in `template/scripts/`, so it shares the site's one install |
-| `references/` | What the agents read during a run: the catalogue of checks, what a business's site may say in its country (`legal/`: Australia, the USA, the UK and the EU), the style rules, how a step uses Chrome (`chrome.md`), and the snippet the reviews step runs in the browser. Licensed CC BY 4.0, except the snippet, which is MIT |
+| `references/` | What the agents read during a run: the catalogue of checks, what a business's site may say in its country (`legal/`: Australia, the USA, the UK and the EU), the style rules, the rules every step keeps (`agent-rules.md`), how a step uses Chrome (`chrome.md`), and the snippet the reviews step runs in the browser. Licensed CC BY 4.0, except the snippet, which is MIT |
 | `template/` | The starter project every site is built from: the component library, the capture tool, the checks and the docs (`template/docs/`) |
 | `docs/` | The README's animated scenes and the before-and-after images |
 
