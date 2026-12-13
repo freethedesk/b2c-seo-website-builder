@@ -50,6 +50,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The key-facts strip under the hero has even padding: 24px above and below.
 - A service page opens its body with its pictured sections, each across the page beside its picture, sides
   alternating, then its other sections beside the call panel. It shows one to three pictures; the plan names up to
   three, and the build fails a pictured section placed after one without a picture.
