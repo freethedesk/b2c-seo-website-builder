@@ -73,7 +73,8 @@ Checks plan.json against the capture, photos.txt, the references and plan-previe
             custom block that no entry lists.
   Art       an "art" entry not { "file": "art/<name>.svg", "subject" }, or not the page's "photo" or among its
             "photos"; an art/ name there with no entry; one file on two pages; art on a stub; a page opening on art
-            with no "photoWhy"; more than ${ART_MOST} in the plan.
+            with no "photoWhy"; more than ${ART_MOST} in the plan, besides each service page's one body picture.
+  Body      a service page (not a stub) with no picture in "photos" for its body: a photo of its subject, else art.
   Privacy   no page marked "privacy", or two; not "kept" or "written"; not of kind page; in a preview, not a stub;
             "kept" with no "from"; a saved address with "privacy" in its path that is not the "from" of a "kept" page.
   Action    on a page not of kind page or a stub; not { "label", "href" }; an href that is not a page of the plan
@@ -319,6 +320,7 @@ export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => t
   }
   // Art fills a slot no image of the site fits: the page's photo, or one of its photos, each with its subject.
   const drawn = new Map();
+  const bodyArt = new Set();
   for (const page of pages.filter((entry) => typeof entry.path === 'string')) {
     const label = `page ${page.path}`;
     const shown = [page.photo, ...(Array.isArray(page.photos) ? page.photos : [])].filter(isArt);
@@ -337,8 +339,15 @@ export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => t
     }
     for (const file of shown) if (!art.some((entry) => entry?.file === file)) problems.push(`${label}: ${file} has no "art" entry with its subject`);
     if (isArt(page.photo) && !String(page.photoWhy ?? '').trim()) problems.push(`${label}: opens on art, so "photoWhy" says why no photo of photos.txt fits`);
+    // A service page shows one picture in its body, of its section's subject: a photo, else art.
+    if (page.kind === 'service' && !page.stub && !(Array.isArray(page.photos) && page.photos.length)) {
+      problems.push(`${label}: a service page shows one picture in its body besides the hero: name it in "photos", or art (art/<name>.svg) where no photo shows its subject`);
+    }
+    if (page.kind === 'service') for (const file of (Array.isArray(page.photos) ? page.photos : []).filter(isArt).slice(0, 1)) bodyArt.add(file);
   }
-  if (drawn.size > ART_MOST) problems.push(`the plan marks ${drawn.size} illustrations, ${ART_MOST} at most: keep the slots a customer sees first`);
+  // A service page's body picture is art only where no photo fits; it does not count against the cap.
+  const capped = [...drawn.keys()].filter((file) => !bodyArt.has(file));
+  if (capped.length > ART_MOST) problems.push(`the plan marks ${capped.length} illustrations besides service pages' body pictures, ${ART_MOST} at most: keep the slots a customer sees first`);
   for (const page of pages.filter((entry) => entry.action !== undefined && typeof entry.path === 'string')) {
     const label = `page ${page.path}`;
     const { label: words, href } = page.action ?? {};

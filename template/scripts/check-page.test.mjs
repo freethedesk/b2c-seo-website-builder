@@ -23,7 +23,7 @@ const service = (changes = {}, body = `<h2 id="what">What we clear</h2>\n\n${TEX
     title: 'Blocked drains', menuLabel: 'blocked drains', path: '/drains/', order: 1,
     metaTitle: 'Blocked drains in Perth | Example', metaDescription: 'Blocked drains cleared.', h1: 'Blocked drains in Perth',
     lead: 'We clear drains.', summary: 'Drains cleared.', image: '/images/drain.webp', imageAlt: 'A drain being cleared',
-    sections: ['what', 'prices'], ...changes,
+    sections: ['what', 'prices'], photos: [{ file: '/images/drain.webp', alt: 'A cleared drain', section: 'what' }], ...changes,
   };
   return `---\n${Object.entries(front).map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join('\n')}\n---\n${body}`;
 };
@@ -192,4 +192,8 @@ test("the template's example service pages pass, as writers read them as models"
   const pages = ['blocked-drains', 'gas-fitting', 'hot-water-systems'].map((name) => `src/content/services/${name}.md`);
   const printed = execFileSync('node', ['scripts/check-page.mjs', ...pages], { cwd: template, encoding: 'utf8' });
   assert.equal(printed.trim().split('\n').filter((line) => line.startsWith('ok ')).length, 3, printed);
+});
+
+test('a service page shows one picture in its body besides the hero', () => {
+  assert.deepEqual(check('/x/src/content/services/drains.md', service({ photos: [] })), ["photos: a service page shows one picture in its body besides the hero, of its section's subject: the plan's photo, or its art"]);
 });

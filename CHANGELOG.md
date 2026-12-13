@@ -47,6 +47,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Each service page shows one picture in its body besides the hero, by the section whose subject it shows: the
+  business's own photo, or an illustration where it has none (these don't count against the eight-illustration
+  cap). `npm run check:plan` fails a service page that plans none, and `npm run check:page` one that shows none.
 - The hero heading is sized to its title: as large as fits two even lines (three for a long title) in its column,
   never splitting a long word, up to the hero size on the home page and a step smaller on a service page, so a
   service page's heading no longer runs to three lines at full size.

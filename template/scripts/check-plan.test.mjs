@@ -22,8 +22,8 @@ const good = () => ({
   brand: { logo: 'capture/images/logo.webp', action: '#1f4e79', accent: '#e8a33d', headingFont: 'Archivo', bodyFont: 'Inter', why: 'from the logo' },
   pages: [
     { path: '/', kind: 'home', from: [`${site}/`], purpose: 'what and where', checks: ['first-phone-screen'], blocks: ['picker', 'cards'] },
-    { path: '/hot-water/', kind: 'service', from: [`${site}/hot-water/`, `${site}/old-hot-water/`], purpose: 'hot water', checks: ['page-per-service'], blocks: ['faqs'] },
-    { path: '/gas-fitting/', kind: 'service', from: [], purpose: 'a service the menu names', checks: ['page-per-service'] },
+    { path: '/hot-water/', kind: 'service', from: [`${site}/hot-water/`, `${site}/old-hot-water/`], purpose: 'hot water', checks: ['page-per-service'], blocks: ['faqs'], photos: ['hot-water-job.webp'] },
+    { path: '/gas-fitting/', kind: 'service', from: [], purpose: 'a service the menu names', checks: ['page-per-service'], photos: ['gas-job.webp'] },
     { path: '/contact/', kind: 'page', from: [`${site}/contact/`], purpose: 'contact', blocks: ['contact', 'map'] },
     { path: '/privacy/', kind: 'page', from: [], purpose: 'how the business handles what its form collects', privacy: 'written' },
   ],
@@ -217,7 +217,7 @@ test('art fills a slot no photo fits: each named with its subject, one page each
   wrong((plan) => {
     plan.pages[3].photos = Array.from({ length: 8 }, (_, n) => `art/office-${n}.svg`);
     plan.pages[3].art = plan.pages[3].photos.map((file) => ({ file, subject: 'the office' }));
-  }, /the plan marks 9 illustrations, 8 at most/);
+  }, /the plan marks 9 illustrations besides service pages' body pictures, 8 at most/);
   // A stub is not built.
   const stub = run((plan) => {
     drawn(plan);
@@ -414,7 +414,7 @@ test("a page whose job is not the site's booking names its own main button: the 
   assert.deepEqual(plan((made) => (shop(made).action.href = '/contact/#enquiry')), []);
   assert.deepEqual(plan((made) => (shop(made).action.href = '/nowhere/')), ['page /shop/ "action" names /nowhere/, which is not a page of the plan']);
   assert.deepEqual(plan((made) => (shop(made).action = { label: 'Shop online' })), ['page /shop/: "action" is { "label", "href" }']);
-  assert.deepEqual(plan((made) => (shop(made).kind = 'service')), ['page /shop/: "action" is for a built page of kind "page" whose job is not the site\'s booking']);
+  assert.deepEqual(plan((made) => Object.assign(shop(made), { kind: 'service', photos: ['shop.webp'] })), ['page /shop/: "action" is for a built page of kind "page" whose job is not the site\'s booking']);
   // Its job is its action, not an enquiry: the booking panels' check does not shape it.
   assert.deepEqual(plan((made) => shop(made).checks.push('enquiry-step-on-page')), ['page /shop/: its job is its "action", not an enquiry: drop "enquiry-step-on-page"']);
 });
@@ -434,4 +434,17 @@ test('an article needs the page that lists them, plans no block but faqs, and on
   assert.deepEqual(problems((plan) => listed(plan) || (plan.pages.at(-2).blocks = ['faqs'])), []);
   assert.match(problems((plan) => listed(plan) || (plan.pages.at(-2).blocks = ['cards'])).join('\n'), /an article plans no "cards" block/);
   assert.match(problems((plan) => listed(plan) || plan.pages[1].blocks.push('articles')).join('\n'), /"articles" block goes on a page of kind page[\s\S]*one page lists the articles/);
+});
+
+test("a service page shows one picture in its body: a photo of its subject, else art, which the cap does not count", () => {
+  const ids = new Set(['first-phone-screen', 'page-per-service']);
+  const none = good();
+  delete none.pages[2].photos;
+  assert.match(checkPlan({ plan: none, map, inventory, checkIds: ids }).problems.join('\n'), /page \/gas-fitting\/: a service page shows one picture in its body besides the hero/);
+  const art = good();
+  art.pages[2].photos = ['art/gas-flue.svg'];
+  art.pages[2].art = [{ file: 'art/gas-flue.svg', subject: 'a gas flue on an outside wall' }];
+  art.pages[3].photos = Array.from({ length: 8 }, (_, n) => `art/office-${n}.svg`);
+  art.pages[3].art = art.pages[3].photos.map((file) => ({ file, subject: 'the office' }));
+  assert.deepEqual(checkPlan({ plan: art, map, inventory, checkIds: ids, fileExists: (file) => !file.startsWith('capture/images/art/') }).problems, []);
 });
