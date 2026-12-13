@@ -42,6 +42,7 @@ export function RelatedPages({
                   alt={page.image.alt}
                   width={480}
                   height={320}
+                  sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 33vw"
                   style={focusStyle(page.image.focus)}
                   className="w-1/3 shrink-0 bg-surface-muted object-cover sm:aspect-[3/2] sm:w-full"
                 />

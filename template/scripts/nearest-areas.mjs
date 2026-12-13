@@ -70,6 +70,13 @@ export function parseAt(value) {
   return point(lat, lng);
 }
 
+/** An option's value, given as `--name value` or `--name=value`; null when not given. */
+export function optionOf(args, name) {
+  const joined = args.find((arg) => arg.startsWith(`${name}=`));
+  if (joined !== undefined) return joined.slice(name.length + 1);
+  return args.includes(name) ? (args[args.indexOf(name) + 1] ?? null) : null;
+}
+
 /** The country Nominatim is held to: plan.json's region, uk as gb; eu and anything else, none. */
 export function countryOf(region) {
   if (region === 'uk') return 'gb';
@@ -238,7 +245,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     console.log(HELP);
     process.exit(0);
   }
-  const option = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : null);
+  const option = (name) => optionOf(args, name);
   const project = resolve(option('--project') ?? fileURLToPath(new URL('..', import.meta.url)));
   const readJson = (file) => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null);
   const plan = readJson(join(project, 'plan.json'));

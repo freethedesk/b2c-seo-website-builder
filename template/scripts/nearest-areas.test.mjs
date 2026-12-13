@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { CREDIT, countryOf, km, nearestAreas, parseAt, pinIn, placesIn } from './nearest-areas.mjs';
+import { CREDIT, countryOf, km, nearestAreas, optionOf, parseAt, pinIn, placesIn } from './nearest-areas.mjs';
 
 const script = fileURLToPath(new URL('./nearest-areas.mjs', import.meta.url));
 const shop = { lat: -31.9, lng: 115.8 };
@@ -138,5 +138,18 @@ test('the command reads the plan and the capture, writes capture/areas.json, and
   const written = JSON.parse(readFileSync(join(project, 'capture/areas.json'), 'utf8'));
   assert.equal(written.named.length, 10);
   assert.match(execFileSync(process.execPath, [script, '--help'], { encoding: 'utf8' }), /^usage: npm run -s areas/);
+  // --at=<lat,lng> is --at <lat,lng>: the place given, not the profile's pin.
+  for (const at of [['--at=-31.9,115.8'], ['--at', '-31.9,115.8']]) {
+    execFileSync(process.execPath, [script, '--project', project, ...at], { encoding: 'utf8' });
+    assert.equal(JSON.parse(readFileSync(join(project, 'capture/areas.json'), 'utf8')).origin.from, 'given (--at)');
+  }
   rmSync(project, { recursive: true, force: true });
+});
+
+test('an option is read as --name value or --name=value', () => {
+  assert.equal(optionOf(['--at=-31.9,115.8'], '--at'), '-31.9,115.8');
+  assert.equal(optionOf(['--at', '-31.9,115.8'], '--at'), '-31.9,115.8');
+  assert.equal(optionOf(['--address=1 Main St, Homeport'], '--address'), '1 Main St, Homeport');
+  assert.equal(optionOf(['--keep', '12'], '--at'), null);
+  assert.equal(optionOf(['--atlas=1'], '--at'), null);
 });

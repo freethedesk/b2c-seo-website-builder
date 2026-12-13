@@ -9,6 +9,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- `npm run check:photos` fails a page that draws a picture of the site's own that is not WebP or is wider than any
+  screen shows it, and `npm run check:look` fails one drawn far smaller than its file, or a link or button under
+  24x24px too close to another (WCAG 2.2's target size, measured as PageSpeed Insights does), on the phone and the
+  desktop.
+
 - Every page now has Open Graph and Twitter card tags (title, description, address, the business's name, `en_AU`
   and an image), so a link shared in a message or a post shows a proper card. Each page's image is made in the build:
   its own hero photo cut to 1200x630, or, where it has none, a card with the logo and the page's title in the site's
@@ -39,6 +44,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Every photo a site shows is now served as WebP and no wider than the page draws it, with smaller copies for
+  phones: a JPEG or PNG added by hand, a logo and a badge too. The build makes the copies after the export; the files
+  in `public/images/` and the capture stay as they are for the hand-over. A home page's opening photo on a phone drops
+  from several hundred KB to about a fifth of that, which was what held five previews' mobile PageSpeed scores at 85–94.
+- The opening photo is fetched first (`fetchpriority="high"` on it and its preload) and never lazily, on a phone and a
+  desktop, where the desktop copy used to wait for the page to load.
 - The areas a business serves are now one sentence in the home page's map section, not a list of suburbs: where it
   is based, its own words for its area, and at most ten suburbs it names itself, nearest first. Google's spam
   policies count a block of places a page tries to rank for as keyword stuffing. No other page lists suburbs, an
@@ -78,6 +89,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The Openverse stock-photo script (`npm run stock`), on trial and used by no step: the art step fills the gaps
   instead.
 
+### Fixed
+
+- Phone numbers, emails and text lines in the footer, and the footer's links, are at least 24px tall on a desktop too,
+  and a badge's link holds 24x24px before its logo loads: PageSpeed Insights' "touch targets" accessibility check no
+  longer fails on them.
+- `npm run areas -- --at=<lat,lng>` is read as `--at <lat,lng>` is; it was ignored.
+
 ### Security
 
 - A live site's enquiry form is harder to abuse. The worker now takes at most 5 enquiries a minute from one visitor
@@ -107,6 +125,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   Google Maps embed address.
 
 ### Documentation
+
+- The README's PageSpeed section gives the scores measured across 26 pages from 13 plugin-built sites.
 
 - The README now shows a plugin-built page's PageSpeed Insights scores on mobile (100 for performance, accessibility,
   best practices and SEO) and why speed matters, and no longer says Core Web Vitals are checked: the build holds the

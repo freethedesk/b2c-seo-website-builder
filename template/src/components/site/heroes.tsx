@@ -17,6 +17,12 @@ function isSmall(image: Picture): boolean {
   return Math.max(image.width, image.height) < 640;
 }
 
+/**
+ * The home hero's photo is drawn twice, full width above the words on a phone and in its column from lg. Both copies
+ * share one `sizes`, so at any width both pick the same file and it is fetched once, early (the page's largest paint).
+ */
+const HOME_HERO_SIZES = '(min-width: 1024px) 55vw, 100vw';
+
 /** The home hero's credential: one of the business's badges and its own words for it. */
 export interface HeroBadge {
   badge: Badge;
@@ -84,7 +90,8 @@ export function HomeHero({
             width={image.width}
             height={image.height}
             priority
-            sizes="100vw"
+            fetchPriority="high"
+            sizes={HOME_HERO_SIZES}
             style={focusStyle(focus)}
             className="aspect-[2/1] w-full object-cover sm:aspect-[5/2]"
           />
@@ -156,6 +163,7 @@ export function HomeHero({
                     width={image.width}
                     height={image.height}
                     priority
+                    fetchPriority="high"
                     sizes={`${image.width}px`}
                     className="relative h-auto w-auto max-w-full rounded-lg shadow-l"
                   />
@@ -165,7 +173,9 @@ export function HomeHero({
                     alt={image.alt}
                     width={image.width}
                     height={image.height}
-                    sizes="55vw"
+                    loading="eager"
+                    fetchPriority="high"
+                    sizes={HOME_HERO_SIZES}
                     style={focusStyle(focus)}
                     className={cn('relative w-full rounded-lg object-cover shadow-l', ASPECT.base[aspect])}
                   />
@@ -240,6 +250,7 @@ export function InnerHero({
                 width={image.width}
                 height={image.height}
                 priority
+                fetchPriority="high"
                 sizes={`${image.width}px`}
                 className="h-auto w-auto max-w-full rounded-lg shadow-m lg:justify-self-center"
               />
@@ -250,6 +261,7 @@ export function InnerHero({
                 width={image.width}
                 height={image.height}
                 priority
+                fetchPriority="high"
                 sizes="(min-width: 1024px) 36vw, 100vw"
                 style={focusStyle(focus)}
                 className={cn('w-full rounded-lg object-cover shadow-m', ASPECT.base[phoneShape(frame, '16/9')], ASPECT.lg[frame])}

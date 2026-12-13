@@ -161,6 +161,8 @@ export function Hero({
             width={image.width}
             height={image.height}
             priority
+            fetchPriority="high"
+            sizes="(min-width: 1024px) 50vw, 100vw"
             className="relative aspect-[4/3] w-full rounded-lg object-cover shadow-l"
           />
           {badge && (
@@ -219,6 +221,7 @@ export function CardGrid({ cards, linkLabel = 'Learn more', fit = 'cover' }: { c
             alt={card.imageAlt}
             width={480}
             height={360}
+            sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
             className={cn('aspect-[4/3] w-full bg-surface-muted', fit === 'cover' ? 'object-cover' : 'object-contain')}
           />
           <div className="flex flex-1 flex-col gap-xs p-l">
@@ -244,7 +247,7 @@ export function DarkTiles({ tiles }: { tiles: Card[] }) {
           href={tile.href}
           className="flex flex-col overflow-hidden rounded-lg border border-border-on-dark bg-surface-dark-soft transition-[background,transform] duration-200 hover:-translate-y-3xs hover:bg-surface-dark-hover"
         >
-          <Image src={tile.image} alt={tile.imageAlt} width={360} height={360} className="aspect-square w-full bg-surface-page object-cover" />
+          <Image src={tile.image} alt={tile.imageAlt} width={360} height={360} sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw" className="aspect-square w-full bg-surface-page object-cover" />
           <div className="grid gap-2xs p-m">
             <h3 className="m-0 text-lead font-heavy text-text-on-dark">{tile.title}</h3>
             <p className="m-0 text-body-sm text-text-on-dark-muted">{tile.text}</p>
@@ -269,7 +272,7 @@ export function SplitFeature({
   return (
     <div className="grid items-center gap-2xl lg:grid-cols-2">
       <div className={cn('relative', reverse && 'lg:order-2')}>
-        <Image src={image.src} alt={image.alt} width={image.width} height={image.height} className="w-full rounded-lg object-cover shadow-m" />
+        <Image src={image.src} alt={image.alt} width={image.width} height={image.height} sizes="(min-width: 1024px) 50vw, 100vw" className="w-full rounded-lg object-cover shadow-m" />
         {badge && <div className="absolute -bottom-m left-m w-64 rounded-md bg-surface-page p-m shadow-m">{badge}</div>}
       </div>
       <div className="grid content-start gap-m">{children}</div>
@@ -333,6 +336,7 @@ export function PersonGrid({ people, size = 'm' }: { people: Person[]; size?: 's
               alt={`${person.name}, ${person.role}`}
               width={300}
               height={300}
+              sizes={size === 'm' ? '(min-width: 1024px) 20vw, (min-width: 640px) 33vw, 50vw' : '(min-width: 1024px) 17vw, (min-width: 640px) 25vw, 50vw'}
               className="aspect-square w-full rounded-lg bg-surface-muted object-cover object-top"
             />
             <p className="mt-s mb-0 text-body font-heavy text-text-primary">{person.name}</p>

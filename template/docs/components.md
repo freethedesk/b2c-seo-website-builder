@@ -117,6 +117,11 @@ links and photos can name it.
 **A picture** is a WebP, PNG or JPEG named `/images/<name>`, or an illustration the art step drew where the plan
 marks one (`agents/art.md`): an SVG named `/images/art/<name>.svg`, sized by its viewBox and placed like a photo, in
 any frame (`image`, `photos`, a `split`'s), its alt beginning "Illustration:". An SVG anywhere else fails the build.
+The build serves every photo as WebP, at the widths each page draws it (`scripts/sized-images.mjs`), whatever its
+format in `public/images/`; the files there stay as they are. A custom component draws a photo with next/image's
+`<Image>` and gives it a `sizes` that says how wide it is drawn (`sizes="(min-width: 1024px) 33vw, 100vw"`), so a phone
+fetches a phone's copy; the opening photo, the page's largest paint, also gets `priority` and `fetchPriority="high"`.
+A link or button is at least 24x24px, 44 where the design has room.
 
 Frontmatter text is plain: no Markdown, no links. FAQ answers (`faqs`, and a `faqs` block's `items`) are the
 exception: they take Markdown links, and no other Markdown.
@@ -636,7 +641,7 @@ not where it is published.
 |---|---|
 | Anything | `npm run check` (lint, typecheck, text scale, build, links, photos) |
 | A link | `npm run check:links` fails a link or old address that goes nowhere, a link to a section (`#id`, `/services/#gas`) whose page has no such id, an id given twice on one page, and a page or a form asking for details that does not link the plan's privacy page |
-| A photo | `npm run check:photos` fails a page that shows one photo twice (a section photo repeating the hero; a logo in a badge row is no photo). It lists to look at: same-named sizes; photos that look alike in a product grid (a box marked `data-area="products"`, or cards with Add to cart); one alt on different photos; one photo with different alts |
+| A photo | `npm run check:photos` fails a page that shows one photo twice (a section photo repeating the hero; a logo in a badge row is no photo), and a picture of the site's own a page draws that is not WebP, is over 1920px wide, or is wider than its srcset says. It lists to look at: same-named sizes; photos that look alike in a product grid (a box marked `data-area="products"`, or cards with Add to cart); one alt on different photos; one photo with different alts |
 | How a page looks | `npm run check:look`, then look at the pages with `serve`, `shoot` and `tiles` (below) |
 | Tokens | `npm run tokens:text-scale` |
 
@@ -644,7 +649,7 @@ The npm scripts: `check`, `lint`, `typecheck`, `build`, `dev`, `serve`, `test`, 
 `check:photos`, `check:text-scale`, `tokens:text-scale`, `check:page`, `check:plan`, `check:claims`,
 `apply-findings`, `checks`, `capture`, `inventory`, `sheet`, `shoot`, `tiles`, `assemble`, `foundation`, `brief`,
 `built-text`, `log`, `estimate`, `chrome`, `wordmark`, `legal:source`, `check:legal`, `docs`, `launch-guide`, `handover`,
-`page-dates`, `share-images`. Each one in `scripts/` prints its
+`page-dates`, `share-images`, `sized-images`. Each one in `scripts/` prints its
 options and rules with `npm run <name> -- --help`: that, and these docs, are the reference, not the scripts' source.
 `npm run -s docs -- "<heading>"` prints one section of these docs; with no heading, it lists them.
 

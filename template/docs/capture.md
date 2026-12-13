@@ -68,7 +68,7 @@ Everything goes in `capture/`. Nothing is written anywhere else.
 | `shared.txt` | The lines at least half of the pages carry (menus, the footer, repeated forms), as many times as they carry them |
 | `pages/<name>.json` | Everything the page says, shared lines included, as data |
 | `html/<name>.html` | The page as served (not committed) |
-| `images/` | Every image as WebP, at most 2400px wide, and SVGs |
+| `images/` | Every image as WebP, at most 2400px wide, and SVGs. The build serves each at the widths its pages draw it |
 | `originals/` | Every image as served (not committed) |
 | `images.json` | Each image's address, file and size |
 | `resources/` | PDFs and documents the pages link to, on the site or wherever the site keeps its images |

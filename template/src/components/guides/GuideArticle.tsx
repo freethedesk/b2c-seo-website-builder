@@ -17,6 +17,7 @@ function GuidePicture({ image, style, placeholder }: { image: GuideImage; style?
         width={1536}
         height={1024}
         preload
+        fetchPriority="high"
         sizes="(min-width: 1024px) 45vw, 100vw"
         style={style}
         className="aspect-[3/2] h-auto w-full rounded-lg border border-border-default object-cover"

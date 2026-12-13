@@ -10,6 +10,7 @@ import { CallMenu } from '@/components/site/CallMenu';
 import { Glyph } from '@/components/site/Glyph';
 import { bookingAction, bookingLink, headerLines, type Business } from '@/lib/business';
 import { siteHref } from '@/lib/paths';
+import { drawnWidth } from '@/lib/photo-shape';
 import { focusRingClassName } from '@/lib/controlState';
 
 /**
@@ -51,6 +52,7 @@ export function BusinessHeader({
             width={business.logo.width}
             height={business.logo.height}
             priority
+            sizes={drawnWidth(business.logo, logoSize === 'tall' ? 64 : 48)}
             className={cn('max-w-full object-contain object-left', logoSize === 'tall' ? 'h-14 w-auto lg:h-16' : 'h-10 w-auto lg:h-12')}
           />
         </Link>

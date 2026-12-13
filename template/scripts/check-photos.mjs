@@ -5,6 +5,10 @@
  * (`data-badges`: the home hero's beside a badges block's), nor an article author's face by the byline and in the box
  * at its end (`data-author`), and copies that never show together (phone and wide) are one. Near matches, lookalikes in a product grid (makers shoot products alike) and alts that differ across pages are
  * listed to look at, never failing. Crops and flat images are not found.
+ *
+ * It also fails a picture of the site's own a page draws (img, srcset, an image preload, a style's url()) that is not
+ * WebP, or is wider than any screen draws it, or than its srcset says: `npm run build` serves each as WebP at the widths
+ * the page asks for (scripts/sized-images.mjs), so one that isn't came some other way.
  */
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
@@ -189,9 +193,71 @@ export function altsAcrossPages(pages, looks = new Map()) {
   return { shared, split };
 }
 
+/** The widest a served picture needs to be: a full-width photo on a large screen (next.config.ts's largest size). */
+export const SERVED_MAX = 1920;
+const RASTER = /\.(jpe?g|png|gif|avif|tiff?|bmp|webp)$/i;
+
+/** The pictures a page draws: <img> and <source> src and srcset, an image preload, and url() in a style attribute. */
+export function drawnPictures(html) {
+  const $ = load(html);
+  const found = [];
+  const add = (url, how, descriptor) => url && !url.startsWith('data:') && found.push({ url, how, ...(descriptor ? { descriptor } : {}) });
+  const set = (value, how) => {
+    for (const part of (value ?? '').split(/,\s+/)) {
+      const [url, descriptor] = part.trim().split(/\s+/);
+      add(url, how, descriptor);
+    }
+  };
+  $('img, source').each((_, el) => {
+    add($(el).attr('src'), 'src');
+    set($(el).attr('srcset'), 'srcset');
+  });
+  $('link[rel="preload"][as="image"]').each((_, el) => {
+    add($(el).attr('href'), 'preload');
+    set($(el).attr('imagesrcset'), 'preload');
+  });
+  $('[style*="url("]').each((_, el) => {
+    for (const [, url] of ($(el).attr('style') ?? '').matchAll(/url\(\s*['"]?([^'")]+)['"]?\s*\)/g)) add(url, 'style');
+  });
+  return found;
+}
+
+/**
+ * The site's own raster pictures a page draws that are not WebP, wider than SERVED_MAX, or wider than their srcset
+ * says (a browser picking by the label would fetch more than it needs). `sizeOf(path)` gives a file's width, or null.
+ */
+export async function servedProblems(pages, sizeOf) {
+  const problems = [];
+  for (const { path, html } of pages) {
+    const seen = new Set();
+    for (const { url, how, descriptor } of drawnPictures(html)) {
+      let address;
+      try {
+        address = new URL(url, 'http://site/');
+      } catch {
+        continue;
+      }
+      if (address.host !== 'site' || !RASTER.test(address.pathname)) continue;
+      const file = address.pathname;
+      const key = `${file}|${descriptor ?? ''}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      if (!/\.webp$/i.test(file)) {
+        problems.push({ path, url: file, why: `is not WebP (${how})` });
+        continue;
+      }
+      const width = await sizeOf(file);
+      if (!width) continue;
+      if (width > SERVED_MAX) problems.push({ path, url: file, why: `is ${width}px wide, more than any screen draws it (${SERVED_MAX}px at most)` });
+      else if (/^\d+w$/.test(descriptor ?? '') && width > parseInt(descriptor, 10) * 1.05 + 2) problems.push({ path, url: file, why: `is ${width}px wide but its srcset says ${descriptor}` });
+    }
+  }
+  return problems;
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (process.argv.includes('--help')) {
-    console.log('usage: node scripts/check-photos.mjs [--root <build>]   fails a page of the build (default out/) that shows one photo twice; lists photos and alts to look at');
+    console.log('usage: node scripts/check-photos.mjs [--root <build>]   fails a page of the build (default out/) that shows one photo twice, or draws a picture of its own that is not WebP or is too wide; lists photos and alts to look at');
     process.exit(0);
   }
   const flag = process.argv.indexOf('--root');
@@ -217,6 +283,23 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   }
   let failed = 0;
   let alike = 0;
+  const widths = new Map();
+  const widthOf = async (src) => {
+    if (!widths.has(src)) {
+      let name = src;
+      try {
+        name = decodeURIComponent(src);
+      } catch {
+        /* Keep the name as written. */
+      }
+      const file = join(root, name);
+      widths.set(src, existsSync(file) ? ((await sharp(file).metadata().catch(() => ({}))).width ?? null) : null);
+    }
+    return widths.get(src);
+  };
+  const served = await servedProblems(pages.map((file) => ({ path: `/${relative(root, file)}`.replace(/index\.html$/, ''), html: html.get(file) })), widthOf);
+  for (const problem of served) console.error(`served:   ${problem.path} ${problem.url} ${problem.why}`);
+  failed += served.length;
   const pathOf = (file) => `/${relative(root, file)}`.replace(/index\.html$/, '');
   for (const file of pages) {
     const path = pathOf(file);
@@ -237,6 +320,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     console.log(`alts:     ${src} has ${given.length} alts: ${given.map((entry) => `"${entry.alt}" (${short(entry.pages)})`).join(', ')}: look whether one alt fits it everywhere`);
   }
   alike += alts.shared.length + alts.split.length;
-  console.log(`photos: ${pages.length} pages, ${failed} repeated, ${alike} to look at`);
+  console.log(`photos: ${pages.length} pages, ${failed - served.length} repeated, ${served.length} served too large or not WebP, ${alike} to look at`);
   process.exit(failed ? 1 : 0);
 }

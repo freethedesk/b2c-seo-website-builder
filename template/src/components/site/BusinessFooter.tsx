@@ -5,6 +5,8 @@ import { SiteFooter, type FooterColumn } from '@/components/layout/SiteFooter';
 import { phoneLines, type Business } from '@/lib/business';
 import { outside } from '@/lib/outside';
 import { siteHref } from '@/lib/paths';
+import { cn } from '@/lib/utils';
+import { drawnWidth } from '@/lib/photo-shape';
 
 interface FooterLinks {
   label: string;
@@ -13,6 +15,8 @@ interface FooterLinks {
 
 /** A tap's height on a phone, as the footer's links are, so a finger on one doesn't catch the next. */
 const CONTACT_LINE = 'flex min-h-[var(--tap-min)] items-center gap-3xs lg:block lg:min-h-0';
+/** Its link at least 24px tall on a desktop too, where the lines sit closer (WCAG 2.2 target size). */
+const CONTACT_LINK = 'inline-block min-h-6';
 
 const pathKey = (path: string) => path.split('#')[0].replace(/\/+$/, '') || '/';
 
@@ -82,14 +86,14 @@ export function BusinessFooter({
           {phoneLines(business).map((line) => (
             <span key={line.href} className={CONTACT_LINE}>
               {line.label && `${line.label}: `}
-              <a href={line.href} className="font-strong text-text-primary hover:text-text-action">
+              <a href={line.href} className={cn(CONTACT_LINK, 'font-strong text-text-primary hover:text-text-action')}>
                 {line.number}
               </a>
             </span>
           ))}
           {business.email && (
             <span className={CONTACT_LINE}>
-              <a href={`mailto:${business.email}`} className="[overflow-wrap:anywhere] hover:text-text-action">
+              <a href={`mailto:${business.email}`} className={cn(CONTACT_LINK, '[overflow-wrap:anywhere] hover:text-text-action')}>
                 {/* A long address wraps after the @ or before a dot, before it is cut mid-word ("…com.a" / "u"). */}
                 {business.email.split(/(?<=@)|(?=\.)/).map((part, i) => (
                   <Fragment key={i}>
@@ -124,6 +128,7 @@ export function BusinessFooter({
             alt={business.name}
             width={business.logo.width}
             height={business.logo.height}
+            sizes={drawnWidth(business.logo, 48)}
             className="h-12 w-auto max-w-full object-contain object-left"
           />
           <p className="m-0 max-w-copy text-body text-text-muted">{blurb}</p>

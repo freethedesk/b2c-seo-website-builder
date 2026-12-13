@@ -55,6 +55,8 @@ export function PageHero({
               width={480}
               height={480}
               priority
+              fetchPriority="high"
+              sizes="(min-width: 1024px) 40vw, 100vw"
               className={cn(
                 'aspect-[4/3] w-full rounded-lg bg-surface-page shadow-m lg:aspect-square',
                 imageFit === 'cover' ? 'object-cover object-top' : 'object-contain',
@@ -284,7 +286,7 @@ export function ProductGrid({ products }: { products: { name: string; image: str
     <div data-area="products" className="grid gap-m sm:grid-cols-2 lg:grid-cols-3">
       {products.map((p) => (
         <div key={p.name} className="grid grid-cols-[88px_minmax(0,1fr)] gap-m rounded-md border border-border-default bg-surface-page p-m">
-          <Image src={p.image} alt={p.name} width={88} height={88} className="size-22 rounded-sm object-contain" />
+          <Image src={p.image} alt={p.name} width={88} height={88} sizes="88px" className="size-22 rounded-sm object-contain" />
           <div>
             <h3 className="mt-0 mb-2xs text-body font-heavy text-text-primary">{p.name}</h3>
             <p className="m-0 text-body-sm text-text-muted">{p.text}</p>

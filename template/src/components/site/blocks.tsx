@@ -7,7 +7,7 @@ import { Icon, SocialIcon } from '@/components/site/icons';
 import { Panel, Prose } from '@/components/site/pages';
 import { ButtonRow, HEADING_FACE, type ButtonLink } from '@/components/site/sections';
 import type { PhotoTile, Picture } from '@/lib/site-helpers';
-import { ASPECT, focusStyle, isLandscape, phoneShape, ratioOf, type CutShape, type Focus, type Shape } from '@/lib/photo-shape';
+import { ASPECT, drawnWidth, focusStyle, isLandscape, phoneShape, ratioOf, type CutShape, type Focus, type Shape } from '@/lib/photo-shape';
 import { focusRingClassName } from '@/lib/controlState';
 import { outside } from '@/lib/outside';
 import { cn } from '@/lib/utils';
@@ -674,12 +674,13 @@ export function BadgeRow({
               alt={badge.alt}
               width={badge.width}
               height={badge.height}
-              sizes={`${badge.width}px`}
+              sizes={drawnWidth(badge, tight ? 48 : small ? 48 : 80)}
               loading="lazy"
               className={cn('block h-auto w-auto max-w-full', tight ? 'max-h-8 lg:max-h-12' : small ? 'max-h-12' : 'max-h-20')}
             />
           );
-          const plate = cn('flex items-center rounded-md bg-surface-page', tight ? 'p-3xs lg:p-2xs' : small ? 'p-2xs' : 'p-xs', !onDark && 'border border-border-default');
+          // At least 24px whether or not the logo has loaded yet (a lazy one far down the page draws nothing until then): WCAG 2.2's target size.
+          const plate = cn('flex min-h-6 min-w-6 items-center rounded-md bg-surface-page', tight ? 'p-3xs lg:p-2xs' : small ? 'p-2xs' : 'p-xs', !onDark && 'border border-border-default');
           return (
             <li key={badge.src} className="max-w-full">
               {badge.href ? (

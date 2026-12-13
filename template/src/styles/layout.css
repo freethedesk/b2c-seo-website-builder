@@ -28,10 +28,10 @@
     @apply flex min-h-[var(--tap-min)] items-center pr-s pl-l text-body font-strong text-text-secondary transition-colors hover:text-text-primary;
   }
 
-  /* A column's links: rows are ~19px tall, so below lg they take the tap minimum; overflow-wrap for long emails. */
+  /* A column's links: rows are ~19px tall, so below lg they take the tap minimum, and from lg 24px (WCAG 2.2 target size); overflow-wrap for long emails. */
   .footer-row {
     overflow-wrap: anywhere;
-    @apply flex min-h-[var(--tap-min)] items-center text-text-muted transition-colors hover:text-text-action lg:inline lg:min-h-0;
+    @apply flex min-h-[var(--tap-min)] items-center text-text-muted transition-colors hover:text-text-action lg:inline-block lg:min-h-6;
   }
 }
 

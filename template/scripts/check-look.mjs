@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 import { chromePath, close, connect, launch, sleep } from './chrome.mjs';
 import { DEAD_SPACE, deadSpace } from './dead-space.mjs';
+import { IMAGE_FIT, drawnImages, pixelsPerPoint, tooLarge } from './image-fit.mjs';
 import { TAP_TARGETS, tapTargets } from './tap-targets.mjs';
 
 const FRONTEND = resolve(fileURLToPath(new URL('..', import.meta.url)));
@@ -25,7 +26,7 @@ const PHONE_UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
 const CONCURRENCY = 6;
 const TOP_LINES = 25;
-const CHECKS = ['overflow', 'images', 'phone', 'contrast', 'headings', 'tap-targets'];
+const CHECKS = ['overflow', 'images', 'phone', 'contrast', 'headings', 'tap-targets', 'target-size'];
 
 function usage(message) {
   if (message) console.error(`check-look: ${message}`);
@@ -43,8 +44,9 @@ function arg(name) {
 
 if (process.argv.includes('--help') || process.argv.includes('-h')) {
   console.log(`usage: node scripts/check-look.mjs [--root <build>] [--port <n>] | --url <https://site/>  [--only <checks>] [--json <out.json>]
-Every page on a 390px phone and a 1440px desktop: overflow, images, phone, contrast, headings; tap targets on the
-phone; dead space warned at 1440 and 1024. All results in .look/look.json.
+Every page on a 390px phone and a 1440px desktop: overflow, images (broken, not WebP, or far larger than drawn),
+phone, contrast, headings, target size (WCAG 2.2, axe's rule as Lighthouse runs it); tap targets on the phone; dead
+space warned at 1440 and 1024. All results in .look/look.json.
 --port <n>  check the build already served there (npm run serve -- --port <n>), else serve it there; default: a free port`);
   process.exit(0);
 }
@@ -323,6 +325,18 @@ async function probe() {
   return { vw, scrollsBy, overflow, brokenImages, notLoaded, tel, headings };
 }
 
+/** Axe's target-size rule (WCAG 2.2 2.5.8, Lighthouse's audit): a target under 24x24px too close to another. */
+const TARGET_SIZE = `(async () => {
+  const r = await axe.run(document, { runOnly: { type: 'rule', values: ['target-size'] }, resultTypes: ['violations'] });
+  return r.violations.flatMap((rule) => rule.nodes.map((node) => {
+    let el = null; try { el = document.querySelector(node.target[node.target.length - 1]); } catch {}
+    const text = ((el && (el.innerText || el.textContent || el.getAttribute('aria-label') || (el.querySelector('img[alt]') && el.querySelector('img[alt]').alt))) || '').replace(/\\s+/g, ' ').trim();
+    const box = el ? el.getBoundingClientRect() : null;
+    return { path: el && window.__lookPath ? window.__lookPath(el) : node.target.flat().join(' '), text: text.length > 40 ? text.slice(0, 39) + '…' : text,
+      size: box ? Math.round(box.width) + 'x' + Math.round(box.height) : '', why: (node.any[0] && node.any[0].message) || node.failureSummary || '' };
+  }));
+})()`;
+
 const CONTRAST = `(async () => {
   const r = await axe.run(document, { runOnly: { type: 'rule', values: ['color-contrast'] }, resultTypes: ['violations', 'incomplete'] });
   // The elements axe could not judge (text over a picture or a gradient), named so they can be found and looked at.
@@ -400,15 +414,17 @@ async function checkPage(conn, origin, page, deviceName) {
     if (nav.errorText) throw new Error(`navigation failed: ${nav.errorText}`);
     if (!(await loaded)) throw new Error('the page did not finish loading in 30s');
     await networkIdle(300, 4000);
+    if (runs('contrast') || runs('target-size')) await evaluate(send, sessionId, AXE_SOURCE);
+    // As Lighthouse measures it: before a scroll loads the lazy images, so a logo not yet drawn counts at its empty size.
+    const targetSize = runs('target-size') ? await evaluate(send, sessionId, TARGET_SIZE) : [];
     await evaluate(send, sessionId, SCROLL);
     await networkIdle();
     await evaluate(send, sessionId, 'scrollTo(0, 0)');
     await sleep(700); // reveal transitions and the sticky header settle
     const found = await evaluate(send, sessionId, `(${probe.toString()})()`);
-    if (runs('contrast')) {
-      await evaluate(send, sessionId, AXE_SOURCE);
-      found.contrast = await evaluate(send, sessionId, CONTRAST);
-    } else found.contrast = { failures: [], incomplete: 0, unclear: [] };
+    found.contrast = runs('contrast') ? await evaluate(send, sessionId, CONTRAST) : { failures: [], incomplete: 0, unclear: [] };
+    found.targetSize = targetSize;
+    if (runs('images')) found.drawnImages = await evaluate(send, sessionId, `(() => { const pixelsPerPoint = ${pixelsPerPoint.toString()}; const tooLarge = ${tooLarge.toString()}; return (${drawnImages.toString()})(${JSON.stringify(IMAGE_FIT)}, tooLarge, pixelsPerPoint); })()`);
     if (device.mobile && runs('tap-targets')) found.tapTargets = await evaluate(send, sessionId, `(${tapTargets.toString()})(${JSON.stringify(TAP_TARGETS)})`);
     found.network = [...failed.values()];
     if (deviceName === 'desktop' && runs('dead-space')) {
@@ -505,6 +521,10 @@ each((page, device, found) => {
   for (const img of found.brokenImages) {
     fail('images', page, device, `img|${img.src}`, `broken <img> ${img.src.replace(origin, '')} (${img.selector})`, { image: img });
   }
+  for (const img of found.drawnImages ?? []) {
+    const why = [!img.webp && 'is not WebP', img.large && `is ${img.natural} drawn at ${img.drawn} (${img.ratio} pixels to each CSS pixel)`].filter(Boolean).join(' and ');
+    fail('images', page, device, `drawn|${img.src}|${img.webp}|${img.large}`, `${img.src} ${why} (${img.selector}): give the <Image> a sizes that says how wide it is drawn`, { image: img });
+  }
   for (const req of found.network) {
     if (!req.url) continue;
     if (!req.url.startsWith(origin)) {
@@ -588,6 +608,12 @@ each((page, device, found) => {
   }
 });
 
+each((page, device, found) => {
+  for (const t of found.targetSize ?? []) {
+    fail('target-size', page, device, `${t.path}`, `"${t.text}" ${t.size}px is under 24x24px and too close to another target (${t.path})`, { element: t, text: t.text });
+  }
+});
+
 // Dead space: a warning to judge, never a failure. Each place once, with what it measured at each width.
 const warnings = [];
 each((page, _device, found) => {
@@ -637,7 +663,7 @@ const summary = {
   overflow: ok('overflow') ? 'no sideways overflow' : `${distinct('overflow')} distinct (${totalOf('overflow')} page-device hits) on ${pagesWith('overflow')}/${n} pages`,
   images: ok('images')
     ? `no broken images or failed same-origin requests${crossOrigin.length ? ` (${new Set(crossOrigin.map((c) => c.url)).size} cross-origin failures in the json)` : ''}`
-    : `${distinct('images')} distinct broken images/failed requests on ${pagesWith('images')}/${n} pages`,
+    : `${distinct('images')} distinct broken, not-WebP or oversized images or failed requests on ${pagesWith('images')}/${n} pages`,
   phone: phoneSkipped ? `skipped: ${phoneSkipped}` : ok('phone') ? 'header tel: link visible on every page and device'
     : `${pagesWith('phone')}/${n} pages lack a visible header tel: link (phone ${failures.filter((f) => f.check === 'phone' && f.device === 'phone').length}, desktop ${failures.filter((f) => f.check === 'phone' && f.device === 'desktop').length})`,
   contrast: (ok('contrast') ? 'no color-contrast failures'
@@ -646,6 +672,8 @@ const summary = {
   headings: ok('headings') ? 'one h1 per page, no empty or template-label headings' : `${distinct('headings')} distinct problems on ${pagesWith('headings')}/${n} pages`,
   'tap-targets': ok('tap-targets') ? `no phone tap target under ${TAP_TARGETS.size}px crowds another`
     : `${distinct('tap-targets')} crowded pairs (${totalOf('tap-targets')} page hits) on ${pagesWith('tap-targets')}/${n} pages: make each ${TAP_TARGETS.size}px, or space them apart`,
+  'target-size': ok('target-size') ? 'every target 24x24px or spaced as WCAG 2.2 asks, on both devices'
+    : `${distinct('target-size')} targets too small and too close (${totalOf('target-size')} page-device hits) on ${pagesWith('target-size')}/${n} pages: make each at least 24x24px (44 where it fits)`,
   'dead-space': places.size
     ? `${places.size} likely cases on ${new Set(warnings.map((w) => w.page)).size}/${n} pages: look at each and judge (a warning, never a failure)`
     : `no column leaves a large empty area beside its neighbour (at ${DEVICES.desktop.width} and ${TABLET.width})`,

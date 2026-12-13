@@ -7,7 +7,7 @@
     "dev": "next dev --port 4400",
     "prebuild": "node scripts/live-check.mjs && node scripts/page-dates.mjs",
     "build": "next build",
-    "postbuild": "node scripts/html-pages.mjs && node scripts/drop-route-data.mjs && node scripts/cloudflare-redirects.mjs && node scripts/cloudflare-headers.mjs && node scripts/share-images.mjs",
+    "postbuild": "node scripts/html-pages.mjs && node scripts/drop-route-data.mjs && node scripts/sized-images.mjs && node scripts/cloudflare-redirects.mjs && node scripts/cloudflare-headers.mjs && node scripts/share-images.mjs",
     "serve": "node scripts/serve.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src",
@@ -44,6 +44,7 @@
     "art": "node scripts/art.mjs",
     "page-dates": "node scripts/page-dates.mjs",
     "share-images": "node scripts/share-images.mjs",
+    "sized-images": "node scripts/sized-images.mjs",
     "test": "node --test \"scripts/**/*.test.mjs\"",
     "check": "node scripts/check-all.mjs"
   },

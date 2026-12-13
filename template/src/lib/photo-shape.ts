@@ -56,3 +56,8 @@ export const ASPECT: Record<'base' | 'sm' | 'md' | 'lg', Record<Shape, string>> 
 export function phoneShape(shape: Shape, strip: CutShape): Shape {
   return shape === 'own' || ratioOf(shape) > 1 ? shape : strip;
 }
+
+/** `sizes` for a picture drawn at a fixed height (a logo, a badge): the width that height gives it, never more than its own. */
+export function drawnWidth(picture: { width: number; height: number }, height: number): string {
+  return `${Math.ceil(Math.min(picture.width, (height * picture.width) / Math.max(1, picture.height)))}px`;
+}
