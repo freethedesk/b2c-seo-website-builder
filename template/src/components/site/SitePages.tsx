@@ -47,7 +47,7 @@ import { Section, SectionHeading, type Band } from '@/components/site/sections';
 import { AccountForm, CartView, WishListView, type Reach } from '@/components/site/ShopLists';
 import { bookingLink } from '@/lib/business';
 import { isLive, isPrivatePage, liveMetadata, siteFavicon } from '@/lib/live';
-import type { BadgeItem, Block, ContentEntry, Site, Detail } from '@/lib/site-content';
+import type { BadgeItem, BadgeSettings, Block, ContentEntry, Site, Detail } from '@/lib/site-content';
 import type { PhotoTile } from '@/lib/site-helpers';
 import { reviewDisplay } from '@/lib/reviews';
 import { pageUpdated, shareMetadata } from '@/lib/page-meta';
@@ -388,7 +388,7 @@ function Body({
 }
 
 function BandBlock({ site, entry, block, band, custom }: { site: Site; entry: ContentEntry; block: Block; band: Band; custom: CustomBlocks }) {
-  const { helpers, business, settings } = site;
+  const { helpers, business } = site;
   switch (block.type) {
     case 'split':
       return (
@@ -490,7 +490,7 @@ function BandBlock({ site, entry, block, band, custom }: { site: Site; entry: Co
       );
     }
     case 'contact': {
-      const badges = settings.enquiry.badges;
+      const badges = enquiryBadges(site, entry);
       const locations = locationCards(site);
       return (
         <Section band={band}>
@@ -504,10 +504,10 @@ function BandBlock({ site, entry, block, band, custom }: { site: Site; entry: Co
               title: block.details.title,
               lines: block.details.lines.map((d) => contactLine(site, d)),
               extra:
-                locations.length || (badges && !hasBadges(entry)) ? (
+                locations.length || badges ? (
                   <>
                     {locations.length > 0 && <LocationList locations={locations} />}
-                    {badges && !hasBadges(entry) && <BadgeRow badges={badgeList(site, badges.items)} label={badges.label} />}
+                    {badges && <BadgeRow badges={badgeList(site, badges.items)} label={badges.label} />}
                   </>
                 ) : undefined,
             }}
@@ -617,6 +617,19 @@ function heroBadge(site: Site, entry: ContentEntry): HeroBadge | undefined {
 
 /** The page has a badges block of its own: the enquiry band's logos are not drawn twice. */
 const hasBadges = (entry: ContentEntry) => entry.data.blocks.some((b) => b.type === 'badges');
+
+/**
+ * Every badge of the business for the enquiry band and the contact block, which have room for all: the enquiry band's
+ * own, then the footer's, each once. The label is the enquiry band's, where its own are all there is.
+ */
+function enquiryBadges(site: Site, entry: ContentEntry): BadgeSettings | undefined {
+  if (hasBadges(entry)) return undefined;
+  const own = site.settings.enquiry.badges;
+  const items = [...(own?.items ?? []), ...(site.settings.footer.badges?.items ?? [])].filter((b, i, all) => all.findIndex((o) => o.file === b.file) === i);
+  if (!items.length) return undefined;
+  const label = own?.label && items.length === own.items.length ? own.label : undefined;
+  return { items, ...(label ? { label } : {}) };
+}
 
 function PageView({ site, entry, custom }: { site: Site; entry: ContentEntry; custom: CustomBlocks }) {
   // An article has a layout of its own (components/guides).
@@ -795,7 +808,7 @@ function PageView({ site, entry, custom }: { site: Site; entry: ContentEntry; cu
   const enquiry = d.enquiry;
   const enquiryTitle =
     enquiry && enquiry.title ? enquiry.title : service ? `Ask us about ${asTopic(entry.data.menuLabel)}` : settings.enquiry.title;
-  const badges = settings.enquiry.badges && !hasBadges(entry) ? settings.enquiry.badges : undefined;
+  const badges = enquiryBadges(site, entry);
 
   return (
     <>

@@ -171,3 +171,13 @@ test('a service page opens with its pictured sections across the page, then the 
   page(['what', 'cost']);
   assert.throws(() => late.entries(), /section 'cost' has a picture but follows a section without one/);
 });
+
+test("the enquiry band shows every badge of the business: its own, then the footer's, each once", async () => {
+  const seal = { file: '/images/badge-award.png', alt: '45 years of service' };
+  const strip = { file: '/images/badge-member.png', alt: 'Our suppliers' };
+  const made = site({ '/kitchens/': {} }, { footer: { ...settings.footer, badges: { items: [strip, seal] } }, enquiry: { ...settings.enquiry, badges: { label: 'Since 1980', items: [seal] } } });
+  const $ = load(renderToStaticMarkup(await contentRoutes(made).Page({ params: Promise.resolve({ path: ['kitchens'] }) })));
+  const band = $('[data-area="enquiry"]');
+  assert.deepEqual(band.find('[data-badges] img').map((_, img) => $(img).attr('alt')).get(), ['45 years of service', 'Our suppliers']);
+  assert.equal(band.text().includes('Since 1980'), false, "no label, as the enquiry band's own are not all");
+});

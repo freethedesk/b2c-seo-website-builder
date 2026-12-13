@@ -162,7 +162,7 @@ Each has a `type`, and may have an `id` and a `band` (`page` or `muted`; not `re
 | `photos` | `photos` (a file, or `{ file, alt?, caption?, href?, focus? }`), `title?`, `lead?`, `shape?` (4/3; `own`: each whole, in columns), `link?` | a photo grid |
 | `area` | `title`, `text`, `lines` | where the business works, beside contact lines: the home page's area sentence (below) where `business.ts` has no `mapEmbed` |
 | `faqs` | `title`, `kicker?`, `items`; or none of them | questions; with no `items`, the page's own `faqs`, here |
-| `contact` | `title`, `text`, `formLabel`, `details` (`{ id, title, lines }`) | the form beside the contact details, every location (`business.locations`) and the enquiry badges |
+| `contact` | `title`, `text`, `formLabel`, `details` (`{ id, title, lines }`) | the form beside the contact details, every location (`business.locations`) and the business's badges (as the enquiry band's) |
 | `map` | `title`, `text` | the business's map beside a line. On the home page, the line is the area sentence: where the business is based and the main area it serves, naming at most ten suburbs (plan.json `serviceArea.named`, from `npm run areas`), never a list |
 | `cart` | `link` (back to the products), `shipping?` (the shipping calculator: below) | a shop's cart: lines, quantities, subtotal, Check out |
 | `wishlist` | `link`, `share?` (the words of a share-by-email link) | the saved products, each with Add to cart and Remove |
@@ -220,8 +220,9 @@ sender. Going live is meant to connect the business's own service (`provider`, `
 
 **Badges** (`footer.badges`, `enquiry.badges`: `{ label?, items: [{ file, alt, href? }] }`, `BadgeRow`): a
 membership, health funds accepted, an award, as the original shows them: small in a row across the footer's whole width,
-centred, and in the enquiry band and the contact block beside the form. A page with a `badges` block of its own leaves out the
-enquiry band's. The home hero shows one, the business's best (a licence or registration, then a trade membership, then
+centred, and in the enquiry band and the contact block beside the form, which show all of the business's: the enquiry
+band's own, then the footer's, each once, wrapping (`label` only where the enquiry band's own are all). A page with a
+`badges` block of its own leaves them out there. The home hero shows one, the business's best (a licence or registration, then a trade membership, then
 an award), alone on a small white card: on a desktop over the photo's bottom edge, on a phone on the
 photo strip's bottom corner, so Call stays where it was; on the left, or the right where the photo's `imageFocus` is
 left of centre; under a `heroVisual`. `heroBadge: { file, caption }` in home.md sets it: `file` one of the site's
