@@ -47,6 +47,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The hero heading is sized to its title: as large as fits two even lines (three for a long title) in its column,
+  never splitting a long word, up to the hero size on the home page and a step smaller on a service page, so a
+  service page's heading no longer runs to three lines at full size.
 - The template's example service pages follow the service-page rules writers model on: facts first, question
   headings, the cost in its own section, a key-facts strip, and a main body of about 270–300 words.
 - The section after the hero (or after its key-facts strip) starts close under it, so on a desktop its first line

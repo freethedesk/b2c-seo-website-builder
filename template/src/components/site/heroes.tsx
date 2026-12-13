@@ -111,15 +111,15 @@ export function HomeHero({
             visual ? 'lg:grid-cols-[minmax(0,1.36fr)_minmax(0,0.87fr)]' : image && 'lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]',
           )}
         >
-          <div className="flex flex-col">
+          <div className="@container flex flex-col">
             {eyebrow && (
               <div className="mb-s lg:mb-m">
                 <Kicker>{eyebrow}</Kicker>
               </div>
             )}
             <h1
-              style={{ fontSize: heroTitleSize(title) }}
-              className="m-0 text-(length:--site-hero-size) leading-[1.1] font-heavy tracking-(--site-heading-tracking) text-text-primary"
+              style={{ fontSize: heroTitleSize(title, { service: !!crumbs }) }}
+              className="m-0 text-(length:--site-hero-size) leading-[1.1] font-heavy tracking-(--site-heading-tracking) text-balance text-text-primary"
             >
               {title}
             </h1>
