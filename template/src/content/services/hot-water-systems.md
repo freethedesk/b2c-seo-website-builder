@@ -14,16 +14,17 @@ summary: "Repairs and replacements for gas and electric hot water systems."
 image: /images/hot-water.png
 imageAlt: "Example photo: a new hot water system on an outside wall"
 sections:
-  - what-we-do
-  - cost
+  - whats-included
+  - repair-or-replace
   - what-to-expect
 photos:
   - file: /images/work-hot-water.png
     alt: "Example photo: a hot water system after fitting"
-    section: what-we-do
+    section: whats-included
 formDefaults:
   job: Hot water
 blocks:
+  - type: reviews
   - type: key-facts
     after: hero
     items:
@@ -54,25 +55,26 @@ faqs:
   - q: Do you give a price first?
     a: "This is an example answer. See [how we work](/services/#how-we-work) for the steps of a job."
 ---
+<h2 id="whats-included">What's included in a hot water repair or replacement?</h2>
 
-Example text for a made-up business: a real page opens with the business's own facts for the service. Example
-Plumbing & Gas repairs and replaces gas and electric hot water systems for homes across Perth and Fremantle. A plumber
-looks at the system and tells you what it will take before any work starts.
+Example text for a made-up business: a real page opens with this headline section, the job in the business's own
+words. Example Plumbing & Gas repairs and replaces gas and electric hot water systems for homes across Perth and
+Fremantle. Each job includes:
 
-<h2 id="what-we-do">Can you repair my hot water system, or does it need replacing?</h2>
+- A check of the system to find the fault.
+- A repair where one will do: a thermostat, element, valve or pilot replaced on its own.
+- Where it can't be repaired, a new system fitted and tested.
+- The old system taken away.
 
-Often it can be repaired. A faulty thermostat, element, valve or pilot can be replaced on its own, and the system
-runs for years more. A tank that leaks from the tank itself, rather than a fitting, usually can't be fixed and is
-replaced. The plumber tells you which yours needs, and what each would cost, before any work is done.
+How the price works: a repair is usually far less than a new system, which is why the plumber checks first. A
+replacement depends on the kind and size of system, and whether it goes where the old one was. You get the price
+before the work starts.
 
-Signs a system needs looking at: water that runs warm instead of hot, takes longer to heat, looks rusty, or water
-pooling under the tank.
+<h2 id="repair-or-replace">Can my hot water system be repaired, or does it need replacing?</h2>
 
-<h2 id="cost">How much does a hot water repair or replacement cost?</h2>
-
-A repair is usually far less than a new system, which is why the plumber checks first. A replacement depends on the
-kind and size of system, and whether it goes where the old one was. Example Plumbing & Gas gives the price before the
-work starts.
+Often it can be repaired, and the system runs for years more. A tank that leaks from the tank itself, rather than a
+fitting, usually can't be fixed and is replaced. Signs a system needs looking at: water that runs warm instead of hot,
+takes longer to heat, looks rusty, or water pooling under the tank.
 
 <h2 id="what-to-expect">What happens on a hot water job?</h2>
 

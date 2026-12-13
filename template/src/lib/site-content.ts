@@ -28,7 +28,8 @@ const band = z.enum(['page', 'muted']);
 /** Half a phone's width holds about this many characters of a button's words, with no icon. */
 const BAR_LABEL = 16;
 /** A photo under the body section (h2 id) it illustrates; `focus`, the part its tile keeps. */
-const sectionPhoto = z.object({ file: z.string(), alt: z.string(), section: z.string(), focus: focusSchema.optional() }).strict();
+/** `caption`: a line under the photo. Two captioned photos in one section are a pair (a before and an after). */
+const sectionPhoto = z.object({ file: z.string(), alt: z.string(), section: z.string(), focus: focusSchema.optional(), caption: z.string().optional() }).strict();
 
 /**
  * A contact line: a written `value` (with `href` to link it: a second number's tel:, a text line's sms:), or a fact of
@@ -598,7 +599,8 @@ export function defineSite({ business, settings, related }: { business: Business
         const pictured = parts.map((p) => Boolean(p.id) && d.photos.some((ph) => ph.section === p.id));
         const late = parts.findIndex((_, i) => pictured[i] && pictured.slice(0, i).includes(false));
         if (late >= 0) throw new Error(`${from}: section '${parts[late].id}' has a picture but follows a section without one: a service page's pictured sections come first`);
-        const shown = new Set(d.photos.map((ph) => ph.file)).size;
+        // A before-and-after pair is one picture: the count is of pictured sections.
+        const shown = new Set(d.photos.map((ph) => ph.section)).size;
         if (shown > SERVICE_PICTURES) throw new Error(`${from}: ${shown} pictures in the body, ${SERVICE_PICTURES} at most`);
       }
       if (d.image) used.push([from, d.image, d.imageAlt]);

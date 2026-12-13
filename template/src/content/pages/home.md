@@ -1,6 +1,7 @@
 ---
-# EXAMPLE CONTENT for a made-up business. Home: HomeHero, then blocks in the order listed (reviews, split, picker,
-# cards, steps, photos, map) and the closing enquiry band. No body.
+# EXAMPLE CONTENT for a made-up business. Home: HomeHero, then blocks in the plan's order (reviews, the services as
+# cards, how a job works, proof, the about split, then the map; a team and a video would sit before the map) and the
+# closing enquiry band. No body.
 title: Home
 path: /
 metaTitle: "Plumber and Gas Fitter in Perth | Example Plumbing & Gas"
@@ -12,34 +13,9 @@ image: /images/hero.png
 imageAlt: "Example photo: a plumber's van parked outside a brick house"
 rating: true
 blocks:
-  # The plan's order is the page's: the reviews come straight under the hero because they are listed first.
+  # The plan's order is the page's: reviews, the services, how a job works, proof, about, then where it works.
   - type: reviews
     id: reviews
-  - type: split
-    id: about
-    title: A small Perth plumbing team that turns up when it says it will
-    paragraphs:
-      - "This is example text. On a real site, this block carries two or three short paragraphs from the business's own About page, beside one of its own photos."
-      - "The words say who the business is, where it works and what it is known for, in its own voice."
-    image: /images/team.png
-    imageAlt: "Example photo: two plumbers standing beside their van"
-    link:
-      label: More about the team
-      href: /about/
-  - type: picker
-    id: help
-    title: What do you need fixed?
-    lead: "Choose the job you have in mind."
-    items:
-      - label: No hot water
-        href: /services/hot-water-systems/
-      - label: A blocked drain or toilet
-        href: /services/blocked-drains/
-      - label: A new gas cooktop or heater
-        href: /services/gas-fitting/
-    closing:
-      label: All plumbing services
-      href: /services/
   - type: cards
     id: services
     title: Hot water, drains and gas fitting in Perth
@@ -79,6 +55,17 @@ blocks:
         href: /services/gas-fitting/
         # The part of the photo its tile keeps.
         focus: right
+  - type: split
+    id: about
+    title: A small Perth plumbing team that turns up when it says it will
+    paragraphs:
+      - "This is example text. On a real site, this block carries two or three short paragraphs from the business's own About page, beside one of its own photos."
+      - "The words say who the business is, where it works and what it is known for, in its own voice."
+    image: /images/team.png
+    imageAlt: "Example photo: two plumbers standing beside their van"
+    link:
+      label: More about the team
+      href: /about/
   # The areas served, in one sentence beside the map: the base, then the nearest suburbs the business itself names,
   # ten at most (npm run areas). Never a list of suburbs.
   - type: map

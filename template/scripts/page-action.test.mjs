@@ -215,3 +215,50 @@ test('the pictures of the bands beside words alternate down the page, the first 
   $ = load(renderToStaticMarkup(await contentRoutes(service).Page({ params: Promise.resolve({ path: ['facials'] }) })));
   assert.deepEqual(sides($, ['what', 'watch', 'about']), ['left', 'right', 'left']);
 });
+
+test("a service page's order is fixed: hero, key facts, headline, reviews, video, pictured sections, then the column", async () => {
+  const loads = { loads: { frames: ['https://www.youtube-nocookie.com'], images: ['https://i.ytimg.com'] } };
+  const made = site({}, { ...loads, services: { kicker: 'Treatments' } });
+  mkdirSync(join(root, 'src/content/services'), { recursive: true });
+  mkdirSync(join(root, 'public/images'), { recursive: true });
+  for (const file of ['hero.png', 'van.png']) cpSync(fileURLToPath(new URL(`../public/images/${file}`, import.meta.url)), join(root, 'public/images', file));
+  // The writer lists the video first and the reviews last, after the wrong sections: the template moves them.
+  const blocks = [
+    { type: 'video', id: 'watch', after: 'more', title: 'A job', youtube: 'AbCdEfGh_12', videoTitle: 'A job', paragraphs: ['Words.'] },
+    { type: 'key-facts', after: 'hero', items: [1, 2, 3].map((n) => ({ title: `Fact ${n}`, text: 'A line.' })) },
+    { type: 'reviews', id: 'reviews' },
+  ];
+  const photo = (file, section, caption) => `  - file: /images/${file}\n    alt: A photo\n    section: ${section}\n${caption ? `    caption: ${caption}\n` : ''}`;
+  writeFileSync(
+    join(root, 'src/content/services/facials.md'),
+    `---\ntitle: Facials\nmenuLabel: facials\norder: 1\nsummary: Facials.\npath: /facials/\nmetaTitle: Facials\nmetaDescription: Facials.\nh1: Facials\nlead: Facials.\nsections: [included, more, cost]\nphotos:\n${photo('hero.png', 'included', 'Before')}${photo('van.png', 'included', 'After')}${photo('van.png', 'more')}blocks: ${JSON.stringify(blocks)}\n---\n<h2 id="included">What does a facial include?</h2>\n\n- A cleanse.\n\n<h2 id="more">More</h2>\n\nWords.\n\n<h2 id="cost">Cost</h2>\n\nWords.\n`,
+  );
+  const $ = load(renderToStaticMarkup(await contentRoutes(made).Page({ params: Promise.resolve({ path: ['facials'] }) })));
+  // The fixture's business has no reviews, so the reviews band is its empty anchor.
+  const order = $('section, div#reviews')
+    .map((_, s) => {
+      const el = $(s);
+      if (el.attr('id') === 'reviews') return 'reviews';
+      if (el.attr('data-area') === 'hero') return 'hero';
+      if (el.text().includes('Fact 1')) return 'key facts';
+      if (el.attr('aria-label') === 'Google reviews') return 'reviews';
+      if (el.find('#watch').length || el.attr('id') === 'watch') return 'video';
+      if (el.find('aside').length) return `column ${el.find('h2[id]').map((_, h) => $(h).attr('id')).get().join(' ')}`;
+      const h = el.find('h2[id]').attr('id');
+      return h ? `split ${h}` : null;
+    })
+    .get()
+    .filter((v, i, all) => v && all.indexOf(v) === i);
+  assert.deepEqual(order.slice(0, 7), ['hero', 'key facts', 'split included', 'reviews', 'video', 'split more', 'column cost']);
+  const pair = $('h2#included').closest('section').find('figure figcaption').map((_, c) => $(c).text()).get();
+  assert.deepEqual(pair, ['Before', 'After'], 'the captioned pair beside the headline');
+});
+
+test("home's video is drawn near the end, by itself, before the closing map; the rest keeps the plan's order", async () => {
+  const { ordered } = await jiti.import(`${src}/components/site/SitePages.tsx`);
+  const ids = (blocks) => blocks.map((b) => b.id);
+  const blocks = ['reviews', 'video', 'cards', 'steps', 'badges', 'split', 'people', 'map'].map((type) => ({ type, id: type }));
+  assert.deepEqual(ids(ordered(blocks, { service: false, home: true })), ['reviews', 'cards', 'steps', 'badges', 'split', 'people', 'video', 'map']);
+  assert.deepEqual(ids(ordered(blocks.slice(0, 7), { service: false, home: true })), ['reviews', 'cards', 'steps', 'badges', 'split', 'people', 'video'], 'with no map, last');
+  assert.deepEqual(ids(ordered(blocks, { service: false, home: false })), ids(blocks), 'another page keeps its order');
+});

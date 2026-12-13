@@ -31,10 +31,10 @@ sections:
   - what-to-do
 ---
 
+<h2 id="water-colour">Rusty or cloudy water</h2>
+
 This is example text, standing in for the original post's own words. A real article keeps the post's facts and its
 author's advice, and reads as the business wrote it.
-
-<h2 id="water-colour">Rusty or cloudy water</h2>
 
 Example text. Water that runs brown or orange from the hot tap, and clear from the cold, points to rust inside the
 tank. A real post says what its author has seen on the job.

@@ -57,9 +57,15 @@ Every page reads as the business's own live site. Nothing on it says how it was 
 5. **Facts first, no filler.** Every sentence is the business's own fact or a plain answer a buyer needs. General
    background about the subject only where it is such an answer, in general terms, never as a promise about this
    business ("we always…"). Another page runs as long as its facts and the buyer's questions need (the plan's
-   `words` is a loose guide). Plain, warm and confident, in paragraphs of two to four sentences. A service page puts
-   the business's facts for the service first; where the buyer has a real choice (two methods), a table compares
-   them; the cost has a section of its own.
+   `words` is a loose guide). Plain, warm and confident, in paragraphs of two to four sentences. Every section has a
+   heading: no words before the first (`check:page`). Where the buyer has a real choice (two methods), a table
+   compares them.
+   **The headline section (service pages).** "A service page only has to make it as easy and attractive as possible
+   for a user to convert. They are already on the right page." So its first section sells the job: a price and what
+   it covers, where the business gives one; otherwise what's included, as a list in the business's words, and how
+   the price works (quote, deposit, terms). Its heading is a question in searchers' words; its picture is the
+   strongest, a real before-and-after pair where there is one (two `photos` with a `caption` each). `check:page`
+   fails a first section with neither a price nor a list.
    **Length (service pages).** The main body (the sections under the headings) runs 200–600 words; aim for under
    600. Start from the business's own facts; if they give less than 200 words, fill to 200 with plain answers a
    customer would ask, in general terms ("a typical repair takes…"), never as a claim about this business. Never cut

@@ -132,17 +132,19 @@ name a case they don't cover in your hand-back. Change none of those folders, no
 - **The privacy page.** Every site has one, its entry marked `privacy`. The original's own policy is `"kept"`, with
   its page in `from`. With none, `"written"`: a new page (`/privacy/`), a plain policy from the business's own facts,
   which the owner checks. `business.ts`'s `privacy` is its path.
-- **The home page** puts what a visitor needs to act near the top; what follows is for keen readers and search. It
-  opens on what the business does and where, with call and book in reach. The hero shows one of the business's real
+- **The home page**'s job, in the owner's words, is "to redirect you to the service page that does the job better,
+  show trust signals, and get you straight to the first step of the booking / purchase journey for the customers that
+  are ready". It opens on what the business does and where, with call and book in reach. The hero shows one of the business's real
   badges, where it has any: the best, a licence or registration, then a trade membership, then an award. Give home's
   writer its `heroBadge` in `.handoff/plan-for-writers.txt`: the badge's `file`, and a `caption` in the business's own
-  words for it, its alt text. Then its `blocks`, drawn in the order you list them: its reviews, where the run collected them;
-  proof (years, licences or registrations, `badges`), beside a photo of the page's `photos` that nothing else on the
-  page shows; the main services as cards, and no `picker`; how a first visit or job works; an about `split` where
-  `photos.txt` has a real photo (kind `photo`) of the team, the premises or the work, beside a short paragraph about
-  the business from its own facts; the team (`people`); last, where it works: a `map` block (`area` where
-  `business.ts` has no map) whose line is one sentence naming the base, the region and `serviceArea.named`. A part
-  the site has no facts for is left out and named in `owner`.
+  words for it, its alt text. Then its `blocks`, in this order: its reviews, where the run collected them; the main
+  services as cards, and no `picker`; how a first visit or job works; the main selling point or proof (years,
+  licences or registrations, `badges`), beside a photo of the page's `photos` that nothing else on the page shows; an
+  about `split` where `photos.txt` has a real photo (kind `photo`) of the team, the premises or the work, beside a
+  short paragraph about the business from its own facts; the team (`people`); a video, where the business has one
+  (the template puts it here, by itself); last, where it works: a `map` block (`area` where `business.ts` has no map)
+  whose line is one sentence naming the base, the region and `serviceArea.named`. A part the site has no facts for is
+  left out and named in `owner`.
 - **No lists of suburbs.** Google's spam policies call a block of text listing the places a page tries to rank for
   keyword stuffing. The home page's area sentence is the one place that names suburbs. A `service-area` block, and
   an areas page, only where the original had an areas page: that page, as `serviceArea.areasPage`. A service page

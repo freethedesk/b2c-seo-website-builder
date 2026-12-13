@@ -18,7 +18,7 @@ const check = (file, raw) => checkPage({ file, raw, schemas, plan, fileExists: (
 
 // A service page's main body has 200 words at least: 100 under each heading here.
 const TEXT = 'Text '.repeat(100).trim();
-const service = (changes = {}, body = `<h2 id="what">What we clear</h2>\n\n${TEXT} See [about us](/about/) and the [price list](/resources/Price%20List.pdf).\n\n<h2 id="prices">Prices</h2>\n\n${TEXT}\n`) => {
+const service = (changes = {}, body = `<h2 id="what">What we clear</h2>\n\n- Drains, toilets and sinks.\n\n${TEXT} See [about us](/about/) and the [price list](/resources/Price%20List.pdf).\n\n<h2 id="prices">Prices</h2>\n\n${TEXT}\n`) => {
   const front = {
     title: 'Blocked drains', menuLabel: 'blocked drains', path: '/drains/', order: 1,
     metaTitle: 'Blocked drains in Perth | Example', metaDescription: 'Blocked drains cleared.', h1: 'Blocked drains in Perth',
@@ -30,6 +30,17 @@ const service = (changes = {}, body = `<h2 id="what">What we clear</h2>\n\n${TEX
 
 test('a page that keeps to the contract and the plan passes', () => {
   assert.deepEqual(check('/x/src/content/services/drains.md', service()), []);
+});
+
+test("every section has a heading, and a service page's first section, its headline, holds a list or a price", () => {
+  const body = (first) => `<h2 id="what">What we clear</h2>\n\n${first} ${TEXT}\n\n<h2 id="prices">Prices</h2>\n\n${TEXT}\n`;
+  const headline = "body: the first section is the page's headline: its price and what it covers, or what's included as a list and how the price works";
+  assert.deepEqual(check('/x/src/content/services/drains.md', service({}, body('A drain is cleared from $180.'))), []);
+  assert.deepEqual(check('/x/src/content/services/drains.md', service({}, body('We clear drains.'))), [headline]);
+  const untitled = 'body: words before the first heading, a section without one: give every section an h2';
+  assert.deepEqual(check('/x/src/content/services/drains.md', service({}, `Opening words.\n\n${body('- A list.\n\n')}`)), [untitled]);
+  const about = `---\ntitle: About\npath: /about/\nmetaTitle: About\nmetaDescription: About us.\nh1: About us\nlead: Who we are.\nsections: [us]\n---\nOpening words.\n\n<h2 id="us">Us</h2>\n\nWords.\n`;
+  assert.deepEqual(check('/x/src/content/pages/about.md', about), [untitled]);
 });
 
 test('a block may sit straight under the hero, and a person or a logo names a file that is there', () => {
@@ -67,6 +78,7 @@ test('each kind of slip is named', () => {
     'body: the heading "What we clear" has no id: write it as <h2 id="...">',
     'link /old-drains/: the plan redirects that address: link to /drains/#prices',
     'link /nowhere/: not a page of the plan',
+    "body: the first section is the page's headline: its price and what it covers, or what's included as a list and how the price works",
     "body: 4 words under the headings; a service page's main body has 200 at least (aim under 600): add plain answers a customer would ask, in general terms",
   ]);
   assert.deepEqual(
@@ -88,7 +100,7 @@ test("a page's own main button is the plan's, to a built page or a link the capt
   const withShop = { ...plan, pages: [...plan.pages, { path: '/shop/', kind: 'page', action: { label: 'Shop online', href: store } }, { path: '/later/', kind: 'page', stub: true }] };
   const shop = (changes = {}) => {
     const front = { title: 'Shop', path: '/shop/', metaTitle: 'Shop | Example', metaDescription: 'Our shop.', h1: 'Shop', lead: 'What we sell.', action: { label: 'Shop online', href: store }, ...changes };
-    return `---\n${Object.entries(front).filter(([, value]) => value !== undefined).map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join('\n')}\n---\nWords.\n`;
+    return `---\n${Object.entries(front).filter(([, value]) => value !== undefined).map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join('\n')}\n---\n`;
   };
   const checkShop = (raw, { pages = withShop, links = new Set(['shop.example.com/store']) } = {}) => checkPage({ file: '/x/src/content/pages/shop.md', raw, schemas, plan: pages, fileExists: () => true, links });
   assert.deepEqual(checkShop(shop()), []);
@@ -156,7 +168,7 @@ test('a key-facts strip holds exactly three facts, each a short title and one li
 
 test('a price, time, fee, warranty or suburb in an FAQ answer is on the page too, as the answers are folded', () => {
   const areaPlan = { ...plan, serviceArea: { base: 'Homeport', claimed: [{ name: 'Eastvale', source: 'x' }] } };
-  const page = (answer, body = `<h2 id="what">What we clear</h2>\n\n${TEXT}\n\n<h2 id="prices">Prices</h2>\n\n${TEXT}\n`, more = {}) =>
+  const page = (answer, body = `<h2 id="what">What we clear</h2>\n\n- Drains, toilets and sinks.\n\n${TEXT}\n\n<h2 id="prices">Prices</h2>\n\n${TEXT}\n`, more = {}) =>
     checkPage({ file: '/x/src/content/services/drains.md', raw: service({ faqs: [{ q: 'How much?', a: answer }], ...more }, body), schemas, plan: areaPlan, fileExists: (name) => have.has(name) });
   assert.deepEqual(page('Call out is $99, and most jobs take one to two hours, with a 12-month warranty, in Eastvale too.'), [
     'faqs: "How much?" says $99, 2 hours, 12 months, warranty, Eastvale, which the page shows nowhere else: say it on the page too, as a folded answer hides it',
@@ -168,7 +180,7 @@ test('a price, time, fee, warranty or suburb in an FAQ answer is on the page too
 
 test("a service page's main body has 200 words at least, its headings and questions not counted; no upper limit", () => {
   const body = (words) => `<h2 id="what">What we clear and how</h2>\n\n${'Text '.repeat(words).trim()}\n\n<h2 id="prices">Prices</h2>\n`;
-  const short = (problems) => problems.filter((line) => line.startsWith('body: '));
+  const short = (problems) => problems.filter((line) => /^body: \d+ words/.test(line));
   assert.deepEqual(short(check('/x/src/content/services/drains.md', service({}, body(200)))), []);
   assert.deepEqual(short(check('/x/src/content/services/drains.md', service({}, body(2000)))), [], 'none on the upper end');
   const faqs = [{ q: 'How long?', a: 'Text '.repeat(300) }];

@@ -406,6 +406,28 @@ function alternator() {
 
 type Side = 'left' | 'right';
 
+/**
+ * The page's blocks in the order the template sets. A service page: its reviews, then its video, straight after its
+ * first (headline) section, whatever the page's own order. Home: its video near the end, by itself, before a closing
+ * map or area band.
+ */
+export function ordered(blocks: Block[], { service, home, first }: { service: boolean; home: boolean; first?: string }): Block[] {
+  if (service && first) {
+    const moved = (b: Block) => b.type === 'reviews' || b.type === 'video';
+    return [...blocks.filter((b) => b.type === 'reviews'), ...blocks.filter((b) => b.type === 'video'), ...blocks.filter((b) => !moved(b))].map((b) => (moved(b) ? { ...b, after: first } : b));
+  }
+  if (home) {
+    const videos = blocks.filter((b) => b.type === 'video' && !b.after);
+    if (!videos.length) return blocks;
+    const rest = blocks.filter((b) => !videos.includes(b));
+    const closing = (b: Block) => !b.after && (b.type === 'map' || b.type === 'area' || b.type === 'service-area');
+    let at = rest.length;
+    while (at > 0 && closing(rest[at - 1])) at--;
+    return [...rest.slice(0, at), ...videos, ...rest.slice(at)];
+  }
+  return blocks;
+}
+
 function BandBlock({ site, entry, block, band, side, custom }: { site: Site; entry: ContentEntry; block: Block; band: Band; side?: Side; custom: CustomBlocks }) {
   const { helpers, business } = site;
   switch (block.type) {
@@ -734,18 +756,19 @@ function PageView({ site, entry, custom }: { site: Site; entry: ContentEntry; cu
   const out: ReactNode[] = [];
   // A key-facts strip under the hero is the hero's foot, on its surface, unless it names a band.
   const ownBand = (b: Block) => ('band' in b && b.band) || (b.type === 'key-facts' && b.after === 'hero' ? 'muted' : undefined);
-  const band = (b: Block) => <BandBlock key={`block-${d.blocks.indexOf(b)}`} site={site} entry={entry} block={b} band={next(ownBand(b))} side={isSplit(b) ? turn() : undefined} custom={custom} />;
   const parts = entry.html.trim() ? helpers.splitH2(entry.html) : [];
   const h2 = new Set(parts.map((p) => p.id).filter(Boolean));
+  const blocks = ordered(d.blocks, { service, home, first: parts.find((p) => p.id)?.id });
+  const band = (b: Block) => <BandBlock key={`block-${blocks.indexOf(b)}`} site={site} entry={entry} block={b} band={next(ownBand(b))} side={isSplit(b) ? turn() : undefined} custom={custom} />;
   const inSection = (b: Block) => Boolean(b.after && h2.has(b.after));
 
-  for (const b of d.blocks.filter((b) => b.after === 'hero' && !h2.has('hero'))) out.push(band(b));
+  for (const b of blocks.filter((b) => b.after === 'hero' && !h2.has('hero'))) out.push(band(b));
 
   if (parts.length) {
     const panel = entry.kind === 'service' || entry.data.panel;
     const gallery = parts.some((p) => p.id === 'photos');
     // A run of sections ends after one with a band-level block placed after it: the band, then the body goes on.
-    const breaks = (id: string) => d.blocks.filter((b) => inSection(b) && b.after === id && !inBody(b));
+    const breaks = (id: string) => blocks.filter((b) => inSection(b) && b.after === id && !inBody(b));
     let run: typeof parts = [];
     let first = true;
     const flush = () => {
@@ -786,17 +809,25 @@ function PageView({ site, entry, custom }: { site: Site; entry: ContentEntry; cu
         );
       } else if (mine.length) {
         flush();
-        const [shown, ...more] = mine;
-        const blocks = d.blocks.filter((b) => b.after === part.id && inBody(b));
+        // A captioned pair (a before and an after) stands together beside the words.
+        const paired = mine.length === 2 && mine.every((ph) => ph.caption);
+        const [shown, ...more] = paired ? [mine[0]] : mine;
+        const inline = blocks.filter((b) => b.after === part.id && inBody(b));
         out.push(
           <Section key={`split-${part.id}`} band={next()}>
-            <ProseSplit html={helpers.prose(part.html)} picture={helpers.smallPic(shown.file, shown.alt)} focus={shown.focus} side={turn()}>
+            <ProseSplit
+              html={helpers.prose(part.html)}
+              picture={helpers.smallPic(shown.file, shown.alt)}
+              focus={shown.focus}
+              side={turn()}
+              pair={paired ? mine.map((ph) => ({ picture: helpers.smallPic(ph.file, ph.alt), caption: ph.caption! })) : undefined}
+            >
               {more.length > 0 && (
                 <div className="mt-l">
                   <PhotoGrid photos={more.map((ph) => helpers.tile(ph.file, ph.alt, { focus: ph.focus }))} narrow />
                 </div>
               )}
-              {blocks.map((b, j) => (
+              {inline.map((b, j) => (
                 <div key={j} className="mt-l">
                   <InlineBlock site={site} entry={entry} block={b} custom={custom} />
                 </div>
@@ -817,7 +848,7 @@ function PageView({ site, entry, custom }: { site: Site; entry: ContentEntry; cu
     flush();
   }
 
-  for (const b of d.blocks.filter((b) => !b.after)) out.push(band(b));
+  for (const b of blocks.filter((b) => !b.after)) out.push(band(b));
 
   const faqs = helpers.faqItems(d.faqs);
   const placed = d.blocks.some((b) => b.type === 'faqs' && !b.items);

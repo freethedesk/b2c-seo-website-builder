@@ -24,10 +24,10 @@ blocks:
       - /services/gas-fitting/
 ---
 
+<h2 id="how-we-work">How we work</h2>
+
 Example Plumbing & Gas looks after the three jobs most Perth homes call a plumber for. Each service has its own page,
 with what the job involves and the questions people ask about it.
-
-<h2 id="how-we-work">How we work</h2>
 
 This is example text. A plumber looks at the job first and tells you what it will take. The work is then done, tested
 and left tidy. See [hot water systems](/services/hot-water-systems/) for a typical job from start to finish.

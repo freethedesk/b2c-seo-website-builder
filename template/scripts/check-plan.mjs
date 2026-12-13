@@ -78,7 +78,7 @@ Checks plan.json against the capture, photos.txt, the references and plan-previe
             "photos"; an art/ name there with no entry; one file on two pages; art on a stub; a page opening on art
             with no "photoWhy"; more than ${ART_MOST} in the plan, besides each service page's one body picture.
   Body      a service page (not a stub) with no picture in "photos" for its body (a photo of its subject, else art),
-            or more than three.
+            or more than three (a before-and-after pair counts as one).
   Privacy   no page marked "privacy", or two; not "kept" or "written"; not of kind page; in a preview, not a stub;
             "kept" with no "from"; a saved address with "privacy" in its path that is not the "from" of a "kept" page.
   Action    on a page not of kind page or a stub; not { "label", "href" }; an href that is not a page of the plan
@@ -347,10 +347,11 @@ export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => t
     if (page.kind === 'service' && !page.stub && !(Array.isArray(page.photos) && page.photos.length)) {
       problems.push(`${label}: a service page shows one picture in its body besides the hero: name it in "photos", or art (art/<name>.svg) where no photo shows its subject`);
     }
-    if (page.kind === 'service' && Array.isArray(page.photos) && page.photos.length > SERVICE_PICTURES) {
-      problems.push(`${label}: a service page shows ${SERVICE_PICTURES} pictures in its body at most, beside its most important sections; "photos" names ${page.photos.length}`);
+    // A before-and-after pair is one picture, so its files are one more than the pictures.
+    if (page.kind === 'service' && Array.isArray(page.photos) && page.photos.length > SERVICE_PICTURES + 1) {
+      problems.push(`${label}: a service page shows ${SERVICE_PICTURES} pictures in its body at most (a before-and-after pair counts as one), beside its most important sections; "photos" names ${page.photos.length}`);
     }
-    if (page.kind === 'service') for (const file of (Array.isArray(page.photos) ? page.photos : []).filter(isArt).slice(0, SERVICE_PICTURES)) bodyArt.add(file);
+    if (page.kind === 'service') for (const file of (Array.isArray(page.photos) ? page.photos : []).filter(isArt).slice(0, SERVICE_PICTURES + 1)) bodyArt.add(file);
   }
   // A service page's body picture is art only where no photo fits; it does not count against the cap.
   const capped = [...drawn.keys()].filter((file) => !bodyArt.has(file));

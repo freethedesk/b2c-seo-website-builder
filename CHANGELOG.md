@@ -50,6 +50,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Service pages are drawn in a fixed order: the hero, the key facts, the headline section, the reviews, the video,
+  the other pictured sections, then the rest beside the call panel. The headline section sells the job: a price and
+  what it covers, or what's included as a list and how the price works, beside the strongest picture, which may be a
+  captioned before-and-after pair. `check:page` fails a headline with neither a price nor a list.
+- Every body section has a heading: `check:page` fails words before the first one, on every kind of page.
+- The home page follows one order: reviews, the services, how a job works, proof, about, the team, a video, then the
+  map. The template puts a home video near the end, before the map.
 - On every page, the bands that set words beside a picture alternate sides down the page, the first with its
   picture on the left, mirroring the hero's on the right. No block sets its own side; the video block's `side` is gone.
 - The enquiry band and the contact block show all of the business's badges: their own, then the footer's, each once.

@@ -2,8 +2,8 @@
  "note": "Written by scripts/page-dates.mjs before each build: the day each page's text last changed. Commit it with the pages.",
  "pages": {
   "/tips/signs-your-hot-water-system-is-failing/": {
-   "digest": "2617d5dee04e8fbc",
-   "updated": "2026-12-12"
+   "digest": "eb8644bdb58869e0",
+   "updated": "2026-12-13"
   },
   "/about/": {
    "digest": "f667157c2a83c7f6",
@@ -14,7 +14,7 @@
    "updated": "2026-12-09"
   },
   "/": {
-   "digest": "3814557e50dbc8c4",
+   "digest": "b6341120a44665e6",
    "updated": "2026-12-13"
   },
   "/privacy/": {
@@ -22,7 +22,7 @@
    "updated": "2026-12-10"
   },
   "/services/": {
-   "digest": "d4026b5480b8f011",
+   "digest": "f042d694164d5517",
    "updated": "2026-12-13"
   },
   "/tips/": {
@@ -30,15 +30,15 @@
    "updated": "2026-12-12"
   },
   "/services/blocked-drains/": {
-   "digest": "b03a6801975c55be",
+   "digest": "2c210c9599bb4a32",
    "updated": "2026-12-13"
   },
   "/services/gas-fitting/": {
-   "digest": "9efd45da60331471",
+   "digest": "dbade382eb2f5c49",
    "updated": "2026-12-13"
   },
   "/services/hot-water-systems/": {
-   "digest": "9cfd2b68d01c3627",
+   "digest": "f272410706d51c5c",
    "updated": "2026-12-13"
   }
  }

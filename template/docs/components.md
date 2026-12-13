@@ -135,10 +135,13 @@ which adds both, or spreads `{...outside(href)}`; one written as HTML writes the
 `services.kicker` unless it sets its own), then Call and the main button (`buttons: false` drops them; a button to the
 page it is on is left off); on home, the site's badges ("Badges", below). On home a long h1 is set smaller, so it
 stays at three or four lines beside the photo: from 41 characters at 60/72 of `--site-hero-size`, from 50 at 52/72
-(`src/lib/hero-title.ts`). The body: on a service page, its opening words in a reading column, then each section with
-a picture (one to three in all) across the page beside it, in a 4:3 frame, sides alternating with the page's other
-splits, then the sections without one beside the call panel; a section with a picture after one without fails the
-build. On a fixed page, beside the call panel unless `panel: false`, each of its `photos` in a grid under its h2. An h2
+(`src/lib/hero-title.ts`). The body: every section has an h2. A service page is drawn in a fixed order: the hero, the
+key facts, its first (headline) section, its `reviews` and `video` blocks (whatever their `after`), its other
+pictured sections, then the sections without a picture beside the call panel. Each pictured section (one to three
+pictures in all) is across the page beside its picture, in a 4:3 frame, sides alternating with the page's other
+splits; two photos of one section with a `caption` each are a pair (a before and an after), one above the other,
+captioned, and count as one picture. A section with a picture after one without fails the build. On home, a `video`
+block is drawn near the end, by itself, before a closing `map`, `area` or `service-area` block. On a fixed page, beside the call panel unless `panel: false`, each of its `photos` in a grid under its h2. An h2
 with the id `photos` gathers them all, on any page. The page's `faqs`: under "Common questions" unless `faqsTitle` says otherwise. The closing
 band (id `enquiry`, unless `data.ts` sets another): on a service page "Ask us about" its `menuLabel`, the first letter
 lowered; on a fixed page `data.ts`'s `enquiry.title`. A `contact` block's id is `enquiry` too unless it sets one, so

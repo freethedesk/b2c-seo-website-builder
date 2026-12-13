@@ -447,7 +447,7 @@ test("a service page shows one to three pictures in its body: a photo of its sub
   art.pages[3].photos = Array.from({ length: 8 }, (_, n) => `art/office-${n}.svg`);
   art.pages[3].art = art.pages[3].photos.map((file) => ({ file, subject: 'the office' }));
   assert.deepEqual(checkPlan({ plan: art, map, inventory, checkIds: ids, fileExists: (file) => !file.startsWith('capture/images/art/') }).problems, []);  const four = good();
-  four.pages[2].photos = ['art/a.svg', 'art/b.svg', 'art/c.svg', 'art/d.svg'];
+  four.pages[2].photos = ['art/a.svg', 'art/b.svg', 'art/c.svg', 'art/d.svg', 'art/e.svg'];
   four.pages[2].art = four.pages[2].photos.map((file) => ({ file, subject: 'a gas flue' }));
   assert.match(checkPlan({ plan: four, map, inventory, checkIds: ids }).problems.join('\n'), /page \/gas-fitting\/: a service page shows 3 pictures in its body at most/);
 });
