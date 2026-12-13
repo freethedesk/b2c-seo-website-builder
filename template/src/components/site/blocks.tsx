@@ -495,6 +495,7 @@ export function SplitText({
   focus,
   children,
   center = false,
+  side = 'right',
 }: {
   heading: ReactNode;
   paragraphs?: string[];
@@ -504,11 +505,13 @@ export function SplitText({
   focus?: Focus;
   children?: ReactNode;
   center?: boolean;
+  /** The photo's side on a desktop; on a phone it follows the words. */
+  side?: 'left' | 'right';
 }) {
   const frame: Shape = shape ?? (isLandscape(image) ? 'own' : '4/5');
   const tall = frame !== 'own' && ratioOf(frame) < 1;
   return (
-    <div className="grid items-center gap-xl md:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] md:gap-2xl">
+    <div className={cn('grid items-center gap-xl md:gap-2xl', side === 'left' ? 'md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]' : 'md:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]')}>
       <div className={cn('max-w-measure-wide', center && 'mx-auto w-full text-center')}>
         {heading}
         {paragraphs.length > 0 && (
@@ -535,7 +538,8 @@ export function SplitText({
         sizes="(min-width: 768px) 35vw, 100vw"
         style={focusStyle(focus)}
         className={cn(
-          'w-full rounded-lg object-cover shadow-m md:justify-self-end',
+          'w-full rounded-lg object-cover shadow-m',
+          side === 'left' ? 'md:order-first md:justify-self-start' : 'md:justify-self-end',
           ASPECT.base[phoneShape(frame, '3/2')],
           ASPECT.md[frame],
           tall && 'md:max-w-[26rem]',
@@ -637,7 +641,20 @@ export interface PersonCard {
 }
 
 /** Cards (`PeopleCards`) unless anyone has a bio; then each photo beside name, role and bio. */
-export function People({ people, shape, name = 'h3', narrow = false }: { people: PersonCard[]; shape?: Shape; name?: 'h2' | 'h3'; narrow?: boolean }) {
+export function People({
+  people,
+  shape,
+  name = 'h3',
+  narrow = false,
+  side = 'left',
+}: {
+  people: PersonCard[];
+  shape?: Shape;
+  name?: 'h2' | 'h3';
+  narrow?: boolean;
+  /** One person's photo side on a desktop, beside their bio. */
+  side?: 'left' | 'right';
+}) {
   if (!people.some((person) => person.bio)) return <PeopleCards people={people} shape={shape} name={name} narrow={narrow} />;
   const Name = name;
   const one = people.length === 1 || narrow;
@@ -650,7 +667,10 @@ export function People({ people, shape, name = 'h3', narrow = false }: { people:
             key={person.name}
             className={cn(
               'grid items-start gap-m',
-              person.image && (people.length === 1 && !narrow ? 'md:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)] md:gap-2xl' : 'sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:gap-l'),
+              person.image &&
+                (people.length === 1 && !narrow
+                  ? cn('md:gap-2xl', side === 'right' ? 'md:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)]' : 'md:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)]')
+                  : 'sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:gap-l'),
             )}
           >
             {person.image && (
@@ -661,7 +681,12 @@ export function People({ people, shape, name = 'h3', narrow = false }: { people:
                 height={person.image.height}
                 sizes={people.length === 1 ? '(min-width: 768px) 30vw, 20rem' : '(min-width: 640px) 20vw, 16rem'}
                 style={focusStyle(person.focus)}
-                className={cn('w-full rounded-lg bg-surface-muted object-cover shadow-s', ASPECT.base[frame], frame === 'own' ? 'max-w-[32rem]' : 'max-w-[20rem]')}
+                className={cn(
+                  'w-full rounded-lg bg-surface-muted object-cover shadow-s',
+                  ASPECT.base[frame],
+                  frame === 'own' ? 'max-w-[32rem]' : 'max-w-[20rem]',
+                  side === 'right' && people.length === 1 && !narrow && 'md:order-last md:justify-self-end',
+                )}
               />
             )}
             <div className="min-w-0">

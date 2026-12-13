@@ -387,7 +387,26 @@ function Body({
   );
 }
 
-function BandBlock({ site, entry, block, band, custom }: { site: Site; entry: ContentEntry; block: Block; band: Band; custom: CustomBlocks }) {
+/**
+ * A band that sets words beside a picture: a split, a video, a badges block with a photo, one person with a photo and
+ * a bio. Their pictures alternate sides down the page, the first on the left, mirroring the hero's on the right.
+ */
+function isSplit(b: Block): boolean {
+  if (b.type === 'split' || b.type === 'video') return true;
+  if (b.type === 'badges') return Boolean(b.image);
+  if (b.type === 'people') return b.people.length === 1 && Boolean(b.people[0].image && b.people[0].bio);
+  return false;
+}
+
+/** The side of each split band's picture in render order: left, then right, and so on. */
+function alternator() {
+  let n = 0;
+  return (): Side => (n++ % 2 ? 'right' : 'left');
+}
+
+type Side = 'left' | 'right';
+
+function BandBlock({ site, entry, block, band, side, custom }: { site: Site; entry: ContentEntry; block: Block; band: Band; side?: Side; custom: CustomBlocks }) {
   const { helpers, business } = site;
   switch (block.type) {
     case 'split':
@@ -400,6 +419,7 @@ function BandBlock({ site, entry, block, band, custom }: { site: Site; entry: Co
             shape={block.shape}
             focus={block.focus}
             link={block.link && { label: block.link.label, href: helpers.href(block.link.href) }}
+            side={side}
           />
         </Section>
       );
@@ -413,7 +433,7 @@ function BandBlock({ site, entry, block, band, custom }: { site: Site; entry: Co
             cite={block.cite}
             button={block.link && { label: block.link.label, href: helpers.href(block.link.href) }}
             video={{ id: block.youtube, title: block.videoTitle, poster: block.image ? helpers.smallPic(block.image, '') : undefined, portrait: block.portrait }}
-            side={block.side}
+            side={side}
           />
         </Section>
       );
@@ -561,7 +581,7 @@ function BandBlock({ site, entry, block, band, custom }: { site: Site; entry: Co
       return (
         <Section id={block.id} band={band}>
           {block.title && <SectionHeading title={block.title} lead={block.lead} />}
-          <People people={personCards(site, block)} shape={block.shape} name={block.title ? 'h3' : 'h2'} />
+          <People people={personCards(site, block)} shape={block.shape} name={block.title ? 'h3' : 'h2'} side={side} />
         </Section>
       );
     case 'badges': {
@@ -572,7 +592,7 @@ function BandBlock({ site, entry, block, band, custom }: { site: Site; entry: Co
       return (
         <Section id={block.id} band={band}>
           {block.image ? (
-            <SplitText heading={heading} image={helpers.smallPic(block.image, block.imageAlt ?? '')} shape={block.shape} focus={block.focus} center>
+            <SplitText heading={heading} image={helpers.smallPic(block.image, block.imageAlt ?? '')} shape={block.shape} focus={block.focus} side={side} center>
               {row}
             </SplitText>
           ) : (
@@ -710,10 +730,11 @@ function PageView({ site, entry, custom }: { site: Site; entry: ContentEntry; cu
   }
 
   const next = bander();
+  const turn = alternator();
   const out: ReactNode[] = [];
   // A key-facts strip under the hero is the hero's foot, on its surface, unless it names a band.
   const ownBand = (b: Block) => ('band' in b && b.band) || (b.type === 'key-facts' && b.after === 'hero' ? 'muted' : undefined);
-  const band = (b: Block) => <BandBlock key={`block-${d.blocks.indexOf(b)}`} site={site} entry={entry} block={b} band={next(ownBand(b))} custom={custom} />;
+  const band = (b: Block) => <BandBlock key={`block-${d.blocks.indexOf(b)}`} site={site} entry={entry} block={b} band={next(ownBand(b))} side={isSplit(b) ? turn() : undefined} custom={custom} />;
   const parts = entry.html.trim() ? helpers.splitH2(entry.html) : [];
   const h2 = new Set(parts.map((p) => p.id).filter(Boolean));
   const inSection = (b: Block) => Boolean(b.after && h2.has(b.after));
@@ -753,7 +774,6 @@ function PageView({ site, entry, custom }: { site: Site; entry: ContentEntry; cu
     // A service page opens with its pictured sections (after its opening words, in a reading column), each beside its
     // picture across the page, sides alternating; its words-only sections follow in a column beside the call panel.
     let top = entry.kind === 'service' && !gallery && d.photos.length > 0;
-    let sides = 0;
     for (const part of parts) {
       const mine = top && part.id ? d.photos.filter((ph) => ph.section === part.id) : [];
       if (top && !part.id) {
@@ -770,7 +790,7 @@ function PageView({ site, entry, custom }: { site: Site; entry: ContentEntry; cu
         const blocks = d.blocks.filter((b) => b.after === part.id && inBody(b));
         out.push(
           <Section key={`split-${part.id}`} band={next()}>
-            <ProseSplit html={helpers.prose(part.html)} picture={helpers.smallPic(shown.file, shown.alt)} focus={shown.focus} side={sides++ % 2 ? 'left' : 'right'}>
+            <ProseSplit html={helpers.prose(part.html)} picture={helpers.smallPic(shown.file, shown.alt)} focus={shown.focus} side={turn()}>
               {more.length > 0 && (
                 <div className="mt-l">
                   <PhotoGrid photos={more.map((ph) => helpers.tile(ph.file, ph.alt, { focus: ph.focus }))} narrow />

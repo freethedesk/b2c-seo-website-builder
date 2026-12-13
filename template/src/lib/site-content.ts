@@ -113,9 +113,9 @@ export const blockSchema = z.discriminatedUnion('type', [
     .strict(),
   /**
    * A YouTube video beside words: an h2, a lead in the business's own words (who speaks, what the job was), a quote
-   * from the video's caption or transcript where the capture has one, a button. The video plays only when tapped;
-   * `side` puts it left or right on a desktop (default right); on a phone the words come first. Use it, not a custom
-   * component, for any video.
+   * from the video's caption or transcript where the capture has one, a button. The video plays only when tapped; its
+   * side on a desktop follows the page's alternation; on a phone the words come first. Use it, not a custom component,
+   * for any video.
    */
   z
     .object({
@@ -132,7 +132,6 @@ export const blockSchema = z.discriminatedUnion('type', [
       cite: z.string().optional(),
       /** The business's photo the play button sits on; none, the video's own still from YouTube. */
       image: z.string().optional(),
-      side: z.enum(['left', 'right']).optional(),
       /** A Short, upright. */
       portrait: z.boolean().optional(),
       link: link.optional(),

@@ -50,6 +50,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- On every page, the bands that set words beside a picture alternate sides down the page, the first with its
+  picture on the left, mirroring the hero's on the right. No block sets its own side; the video block's `side` is gone.
 - The enquiry band and the contact block show all of the business's badges: their own, then the footer's, each once.
 - The key-facts strip under the hero has even padding: 24px above and below.
 - A service page opens its body with its pictured sections, each across the page beside its picture, sides

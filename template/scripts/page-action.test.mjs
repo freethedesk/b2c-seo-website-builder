@@ -135,7 +135,7 @@ test("a service page wears the home hero under its breadcrumbs, with home's badg
 });
 
 test('a video block sets its words beside a video that loads nothing from YouTube until tapped, and needs the frame allowed', async () => {
-  const video = { type: 'video', id: 'watch', after: 'what', title: 'A customer on her new kitchen', youtube: 'AbCdEfGh_12', videoTitle: 'Our customer Mia', paragraphs: ['Mia tells how her kitchen went.'], quote: 'They left it spotless.', cite: 'Mia, Northbank', side: 'left', link: { label: 'Get a quote', href: '/' } };
+  const video = { type: 'video', id: 'watch', after: 'what', title: 'A customer on her new kitchen', youtube: 'AbCdEfGh_12', videoTitle: 'Our customer Mia', paragraphs: ['Mia tells how her kitchen went.'], quote: 'They left it spotless.', cite: 'Mia, Northbank', link: { label: 'Get a quote', href: '/' } };
   const made = site({ '/kitchens/': { blocks: [video] } }, { loads: { frames: ['https://www.youtube-nocookie.com'], images: ['https://i.ytimg.com'] } });
   const page = await contentRoutes(made).Page({ params: Promise.resolve({ path: ['kitchens'] }) });
   const $ = load(renderToStaticMarkup(page));
@@ -145,7 +145,7 @@ test('a video block sets its words beside a video that loads nothing from YouTub
   assert.equal(band.find('button[aria-label="Play video: Our customer Mia"]').length, 1);
   assert.equal(band.find('iframe').length, 0, 'no frame before a tap');
   assert.equal(band.find('button svg path[fill="#f00"]').length, 1, "YouTube's own play button");
-  assert.ok(band.find('.md\\:order-first').length, 'the video on the left on a desktop');
+  assert.ok(band.find('.md\\:order-first').length, 'the first picture of the page on the left on a desktop');
   assert.equal(band.find('a[href="https://www.youtube.com/watch?v=AbCdEfGh_12"]').text(), 'Watch on YouTube');
   assert.equal(band.find('img[src="https://i.ytimg.com/vi/AbCdEfGh_12/hqdefault.jpg"]').length, 1, "the video's own still, where the block has no photo");
   assert.throws(() => site({ '/kitchens/': { blocks: [video] } }, { loads: { frames: ['https://www.youtube-nocookie.com'] } }).entries(), /add it to data\.ts loads\.images, or give the block an image/);
@@ -164,7 +164,7 @@ test('a service page opens with its pictured sections across the page, then the 
   const $ = load(renderToStaticMarkup(await contentRoutes(made).Page({ params: Promise.resolve({ path: ['facials'] }) })));
   const splits = $('section').filter((_, s) => $(s).find('h2').length === 1 && $(s).find('img[alt="A facial"]').length === 1);
   assert.deepEqual(splits.map((_, s) => $(s).find('h2').attr('id')).get(), ['what', 'how']);
-  assert.equal(splits.eq(1).find('.md\\:order-first').length, 1, 'the second picture on the left');
+  assert.deepEqual(splits.map((_, sp) => ($(sp).find('.md\\:order-first').length ? 'left' : 'right')).get(), ['left', 'right'], 'the first picture on the left, the next on the right');
   const panelled = $('aside').closest('section');
   assert.deepEqual(panelled.find('h2[id]').map((_, h) => $(h).attr('id')).get(), ['cost'], 'the words-only section beside the panel');
   const late = site({}, { services: { kicker: 'Treatments' } });
@@ -181,4 +181,37 @@ test("the enquiry band shows every badge of the business: its own, then the foot
   const band = $('[data-area="enquiry"]');
   assert.deepEqual(band.find('[data-badges] img').map((_, img) => $(img).attr('alt')).get(), ['45 years of service', 'Our suppliers']);
   assert.equal(band.text().includes('Since 1980'), false, "no label, as the enquiry band's own are not all");
+});
+
+test('the pictures of the bands beside words alternate down the page, the first on the left, whatever lies between', async () => {
+  const pictures = ['hero.png', 'team.png', 'van.png', 'owner.png', 'badge-member.png'];
+  const sides = ($, ids) => ids.map((id) => ($(`#${id}`).closest('section').find('.md\\:order-first').length ? 'left' : 'right'));
+  const loads = { loads: { frames: ['https://www.youtube-nocookie.com'], images: ['https://i.ytimg.com'] } };
+  const video = { type: 'video', id: 'watch', title: 'A job', youtube: 'AbCdEfGh_12', videoTitle: 'A job', paragraphs: ['Words.'] };
+  const about = { type: 'split', id: 'about', title: 'About us', paragraphs: ['Words.'], image: '/images/team.png', imageAlt: 'The team' };
+
+  // A fixed page: a split, the reviews (no picture: no turn), a video, a badges band with a photo, one person with a bio.
+  const blocks = [
+    about,
+    { type: 'reviews', id: 'reviews' },
+    video,
+    { type: 'badges', id: 'proof', title: 'Members', items: [{ file: '/images/badge-member.png', alt: 'Member' }], image: '/images/van.png', imageAlt: 'The van' },
+    { type: 'people', id: 'owner', title: 'The owner', people: [{ name: 'Sam', image: '/images/owner.png', imageAlt: 'Sam', bio: 'Sam runs the business.' }] },
+  ];
+  const made = site({ '/about/': { blocks } }, loads);
+  mkdirSync(join(root, 'public/images'), { recursive: true });
+  for (const file of pictures) cpSync(fileURLToPath(new URL(`../public/images/${file}`, import.meta.url)), join(root, 'public/images', file));
+  let $ = load(renderToStaticMarkup(await contentRoutes(made).Page({ params: Promise.resolve({ path: ['about'] }) })));
+  const owner = $('#owner img').closest('li').find('img');
+  assert.deepEqual([...sides($, ['about', 'watch', 'proof']), owner.hasClass('md:order-last') ? 'right' : 'left'], ['left', 'right', 'left', 'right']);
+
+  // A service page: its pictured section, then the video, then a split: left, right, left.
+  const service = site({}, { ...loads, services: { kicker: 'Treatments' } });
+  mkdirSync(join(root, 'src/content/services'), { recursive: true });
+  writeFileSync(
+    join(root, 'src/content/services/facials.md'),
+    `---\ntitle: Facials\nmenuLabel: facials\norder: 1\nsummary: Facials.\npath: /facials/\nmetaTitle: Facials\nmetaDescription: Facials.\nh1: Facials\nlead: Facials.\nsections: [what, cost]\nphotos:\n  - file: /images/hero.png\n    alt: A facial\n    section: what\nblocks: ${JSON.stringify([{ ...video, after: 'what' }, about])}\n---\n<h2 id="what">What</h2>\n\nWords.\n\n<h2 id="cost">Cost</h2>\n\nWords.\n`,
+  );
+  $ = load(renderToStaticMarkup(await contentRoutes(service).Page({ params: Promise.resolve({ path: ['facials'] }) })));
+  assert.deepEqual(sides($, ['what', 'watch', 'about']), ['left', 'right', 'left']);
 });
