@@ -26,8 +26,9 @@ A file that is not a page (data.ts) is skipped: npm run typecheck checks it. For
   - its path is a page of the plan;
   - its \`action\` is the plan's: to a page that is not a stub, or a link the capture holds;
   - metaTitle is 60 characters at most, metaDescription 155; the h1 is not empty;
-  - no raw HTML in its text but a section heading's <h2 id="..."> or <h3 id="..."> line: links, bold, line breaks and
-    tables are Markdown.
+  - no dangerous HTML in its text (a script, a frame, code run on a click, hidden content, a meta or form tag): it is
+    most likely from a hacked original site, so remove it and record it in .handoff/site-findings.md. Ordinary
+    formatting passes, but write links, bold, line breaks and tables in Markdown.
 The build checks the whole site afterwards (npm run -s docs -- "What fails the build").`;
 export const WRITE_TO = { metaTitle: 60, metaDescription: 155 };
 const key = (path) => path.split('#')[0].split('?')[0].replace(/(.)\/$/, '$1');
@@ -37,7 +38,7 @@ const FOLDER = { service: 'services', article: 'articles' };
 
 /**
  * `plan` may be null; `links` are the capture's web addresses (capture/links.mjs), null with no capture; `rawHtml`,
- * src/lib/raw-html.ts, finds the tags the build refuses.
+ * src/lib/raw-html.ts, finds the dangerous tags the build refuses.
  */
 export function checkPage({ file, raw, schemas, plan, fileExists, links = null, rawHtml = null }) {
   const problems = [];
@@ -121,8 +122,8 @@ export function checkPage({ file, raw, schemas, plan, fileExists, links = null, 
   if (!d.h1.trim()) problems.push('h1: empty');
   if (rawHtml) {
     const above = raw.slice(0, content ? raw.lastIndexOf(content) : raw.length).split('\n').length - 1;
-    for (const { line, html } of [...rawHtml.rawHtmlInData(data, raw), ...rawHtml.rawHtmlIn(content, above)]) {
-      problems.push(`line ${line}: raw HTML ${html}: write it as Markdown (the build refuses it)`);
+    for (const { line, html, why } of [...rawHtml.rawHtmlInData(data, raw), ...rawHtml.rawHtmlIn(content, above)]) {
+      problems.push(`line ${line}: ${html}, ${why}: most likely from a hacked original site. Remove it (a genuine embed is a block, its site in data.ts loads), and record it: a line in .handoff/site-findings.md, "- <the original page's address>: <what it held>". The build refuses it`);
     }
   }
   return problems;

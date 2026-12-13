@@ -33,6 +33,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Dangerous HTML found in a page's text is now treated as a sign the original site was hacked: the build agent
+  removes it and records the page, and the hand-over tells you, under "Problems the build hit" and in its summary, to
+  have your host or developer check your current site.
 - A full build now ends with a short hand-over: the site's address, a line on what was built, how many things need
   your answer before it goes live, the next steps, and a numbered menu (facts to confirm, wording that may break
   advertising rules, more SEO opportunities, what was left out, the plan's choices, problems, going live). Each item is
@@ -80,10 +83,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   is set, and the live sign-up box's post. Next's inline scripts keep `'unsafe-inline'`: they differ on every page.
   A custom component that loads a video, booking widget or script from another site needs that site's address in
   data.ts `loads`; the build fails a page that loads from an address the policy doesn't allow, and names what to add.
-- The build refuses raw HTML in a page's text (a script, a hidden link, a `<br>` or a `<strong>`), listing each by
-  file and line, so text captured from a hacked site can't carry anything onto the new one. A section heading's
-  `<h2 id="...">` line is still fine; everything else is written in Markdown. `npm run check:page` says the same. A map
-  must now be a Google Maps embed address.
+- The build refuses dangerous HTML in a page's text (a script, a frame or embed, code run on a click, a
+  `javascript:` link, hidden links, a meta or form tag), listing each by file and line, so text captured from a hacked
+  site can't carry anything onto the new one. Ordinary formatting (bold, a line break, a heading, a table, a plain
+  link or image) passes, though writers still use Markdown. `npm run check:page` says the same. A map must now be a
+  Google Maps embed address.
 
 ### Documentation
 

@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { agentProblems, coveredBy, handover, opportunities, pagesNamed } from './handover.mjs';
+import { agentProblems, coveredBy, handover, opportunities, pagesNamed, siteFindings } from './handover.mjs';
 
 const script = fileURLToPath(new URL('./handover.mjs', import.meta.url));
 
@@ -221,6 +221,20 @@ test('pages named in words, a service covered by a page, and the agents\' proble
   assert.ok(coveredBy('Switchboard upgrades', ['/switchboards/ Switchboard upgrades']));
   assert.ok(!coveredBy('Smoke alarms', ['/switchboards/ Switchboard upgrades']));
   assert.deepEqual(agentProblems('# plan\n- one\n  more\n\n## build\n1. two\n'), [{ step: 'plan', text: 'one more' }, { step: 'build', text: 'two' }]);
+});
+
+test('signs the old site was hacked are problems for the owner, first, and the chat says so', () => {
+  const text = '- https://www.saltbush-electrical.example.com/about/: hidden links to another site\n- https://www.saltbush-electrical.example.com/about/: hidden links to another site\n- a script from another site.\n';
+  assert.deepEqual(siteFindings(text), [
+    { page: 'https://www.saltbush-electrical.example.com/about/', what: 'hidden links to another site' },
+    { page: null, what: 'a script from another site.' },
+  ]);
+  const { summary, files, menu } = handover(run({ siteFindingsText: text }));
+  assert.match(summary, /^Your current site may have been hacked: see "Problems the build hit"\.$/m);
+  assert.ok(menu.some((entry) => entry.line === '6. Problems the build hit (4)'));
+  assert.match(files['problems.md'], /^1\. \*\*Your current site's page https:\/\/www\.saltbush-electrical\.example\.com\/about\/ may have been hacked\*\*\n {3}What happened: It holds hidden links to another site\. The new site leaves it out\.\n {3}What to do: Ask your host or web developer to check your current site/m);
+  assert.match(files['problems.md'], /^2\. \*\*Your current site's pages may have been hacked\*\*\n {3}What happened: It holds a script from another site\. /m);
+  assert.doesNotMatch(handover(run()).summary, /hacked/);
 });
 
 test('npm run handover writes handover/ from a project folder and prints the summary; a preview is refused', () => {

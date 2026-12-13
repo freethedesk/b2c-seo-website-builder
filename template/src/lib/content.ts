@@ -18,13 +18,14 @@ export interface Entry<T> {
 
 /**
  * Frontmatter is checked against `schema` at build time, so a missing or misspelled field fails the build instead of
- * rendering blank. Raw HTML in a page's text fails it too, every tag listed (lib/raw-html.ts). The file name is the
+ * rendering blank. Dangerous HTML in a page's text (a script, hidden content) fails it too, every tag listed
+ * (lib/raw-html.ts). The file name is the
  * page's path segment.
  */
 export function loadCollection<S extends z.ZodType>(slug: string, kind: string, schema: S): Entry<z.infer<S>>[] {
   const dir = path.join(CONTENT_ROOT, kind);
   if (!fs.existsSync(dir)) return [];
-  const html: { file: string; line: number; html: string }[] = [];
+  const html: { file: string; line: number; html: string; why: string }[] = [];
   const entries = fs
     .readdirSync(dir)
     .filter((file) => file.endsWith('.md'))

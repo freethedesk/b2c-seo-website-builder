@@ -22,7 +22,8 @@ prints the chat's summary and its numbered menu. Run it again after a change: it
              offer, once the report exists: its concerns are handover/legal.md; never: neither. Unfilled: offer.
   --at       the address the site is served at, for the first line.
 Reads: plan.json, claims.json, fact-check.json, capture/site-map.json, capture/inventory.json, reviews.json,
-src/content/ (the pages and business.ts), LAUNCH.md, legal/report.json, run.json, .handoff/problems.md, and
+src/content/ (the pages and business.ts), LAUNCH.md, legal/report.json, run.json, .handoff/problems.md,
+.handoff/site-findings.md (signs the old site was hacked, a line each: "- <its page>: <what it held>"), and
 .handoff/finish.json: { "factCheck": <the workflow's factCheck>, "reviews": "<why the site has no reviews>" }.
 Writes: handover/README.md, and each of confirm.md, wording.md, seo.md, left-out.md, choices.md, problems.md,
 going-live.md, legal.md that has something; tokens.md, what the run used beside its estimate.`;
@@ -339,8 +340,29 @@ export function agentProblems(text) {
   return out;
 }
 
+/** .handoff/site-findings.md: each line "- <the old site's page>: <what it held>", once. */
+export function siteFindings(text) {
+  const out = [];
+  for (const raw of String(text ?? '').split('\n')) {
+    const entry = /^\s*(?:[-*]|\d+[.)])\s+(.+)$/.exec(raw);
+    if (!entry) continue;
+    const line = clean(entry[1]);
+    const split = line.indexOf(': ');
+    const finding = split > 0 ? { page: line.slice(0, split), what: line.slice(split + 2) } : { page: null, what: line };
+    if (!out.some((seen) => seen.page === finding.page && seen.what === finding.what)) out.push(finding);
+  }
+  return out;
+}
+
 export function problems(run) {
   const out = [];
+  for (const finding of siteFindings(run.siteFindingsText)) {
+    out.push({
+      title: `Your current site's ${finding.page ? `page ${finding.page}` : 'pages'} may have been hacked`,
+      why: `It holds ${finding.what.replace(/\.$/, '')}. The new site leaves it out.`,
+      what: 'Ask your host or web developer to check your current site and clean it: until the new site goes live, it is the one people and Google see.',
+    });
+  }
   const fact = run.finish?.factCheck;
   if (fact && typeof fact === 'object') {
     if (fact.claimsPass === false) out.push({ title: 'The fact check\'s own checks did not pass', why: fact.failing, what: 'Ask me to look into it before the site goes live.' });
@@ -461,10 +483,12 @@ export function handover(run, { legal = 'offer', at = null } = {}) {
   const answers = facts.length + wording.length;
   const parts = [...(facts.length ? [`${plural(facts.length, 'fact')} to confirm`] : []), ...(wording.length ? [`${plural(wording.length, 'piece')} of wording that may break an advertising rule`] : [])];
   const failed = trouble.some((entry) => /did not (all )?pass/.test(entry.title));
+  const hacked = trouble.some((entry) => /may have been hacked$/.test(entry.title));
   const summary = [
     `${run.name}'s new site${at ? `: ${at}` : ' is built'}`,
     siteLine(run),
     answers ? `${plural(answers, 'thing needs', 'things need')} your answer before this goes live: ${list(parts)}.` : 'Nothing needs your answer before this goes live.',
+    ...(hacked ? ['Your current site may have been hacked: see "Problems the build hit".'] : []),
     ...(failed ? ['The last checks did not all pass: see "Problems the build hit".'] : []),
     'Next: look through the site, and ask me for any changes.',
     'When it is right, LAUNCH.md in the project folder takes it live, step by step.',
@@ -528,6 +552,7 @@ export function readRun(project, { business = null, tokens = null } = {}) {
     legalReport: readJson(at('legal/report.json')),
     launch: readText(at('LAUNCH.md')),
     problemsText: readText(at('.handoff/problems.md')),
+    siteFindingsText: readText(at('.handoff/site-findings.md')),
     pages: readPages(at('src/content')),
     regions: legal ? legalSections(legal) : null,
     tokens,

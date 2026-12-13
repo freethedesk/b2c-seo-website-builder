@@ -228,10 +228,14 @@ form does not offer. A related topic or list that names no page. A related block
 the site has four other pages it could link (every other page, where it has fewer; home and stubs aside). A missing
 image file. The `articles` block on two pages, or on a service or an article. An article with a block other than a
 bare `faqs`, a date that is not `YYYY-MM-DD`, after today, or an `updated` before its `published`. In live mode, a
-site not fully set ("Preview or live"). Raw HTML in a page's text, its body or its
-frontmatter, listed by file and line: Markdown would put it on the page as it is, so text from a hacked site could
-carry a script or hidden links. A body section's `<h2 id="...">` or `<h3 id="...">` line, heading text alone, is the
-one tag kept; a link, bold, a line break or a table is Markdown. A map that is not a Google Maps embed address
+site not fully set ("Preview or live"). Dangerous HTML in a page's text, its body or its frontmatter, listed by file
+and line: a script, style sheet, frame, object or embed, inline SVG, a `meta`, `link`, `base` or form tag, an `on...`
+attribute, a link or file address that is not http(s) (a link may also be tel:, mailto: or sms:), or hidden content (a
+`hidden` or `aria-hidden` attribute, a hiding class or inline style, `noscript`). Markdown would put it on the page as
+it is, and it is most likely from a hacked original: remove it (a genuine embed is a block or custom component, its
+site in data.ts `loads`) and record it in `.handoff/site-findings.md`, `- <the original page's address>: <what it
+held>`, which the hand-over tells the owner. Ordinary formatting passes (bold, a line break, a heading, a table, a
+plain link or image, a comment), but write it in Markdown. A map that is not a Google Maps embed address
 (`business.mapEmbed`, a `service-area` block's `map`). A page that loads from another site the security headers
 block (below).
 
@@ -668,7 +672,7 @@ options and rules with `npm run <name> -- --help`: that, and these docs, are the
 | `.built/` | `npm run built-text` | the built site as a visitor reads it, a text file a page. `--parts 25` splits a large site's fact check into parts; `--new` leaves out the carried pages an older preview checked, where their words have not changed (a preview has no fact check: with no check recorded, it leaves out none); `--changed` keeps only the pages whose words changed since the last check; `--checked` records the words as checked, and later `--new` and `--changed` runs compare against that record |
 | A page file | a writer | `npm run check:page -- <file>` checks one page against the contract and the plan, without building |
 | `claims.json`, `fact-check.json` | the fact check | what the owner must settle and what must change, each with the original's words for it, and each fix as `edits`. `npm run check:claims` fails a quote it cannot find; `npm run apply-findings` makes the edits |
-| `handover/` | `npm run -s handover` | a short file for each thing to look at after a full build, for the business owner, each item numbered with its pages and what to do: `confirm.md`, `wording.md`, `seo.md` (opportunities, each tied to a file of the run), `left-out.md`, `choices.md`, `problems.md`, `going-live.md`, `legal.md`; `README.md` lists them with counts; `tokens.md`, what the run used beside its estimate. It reads `.handoff/finish.json`, the fact check's result and why there are no reviews, which the finish writes |
+| `handover/` | `npm run -s handover` | a short file for each thing to look at after a full build, for the business owner, each item numbered with its pages and what to do: `confirm.md`, `wording.md`, `seo.md` (opportunities, each tied to a file of the run), `left-out.md`, `choices.md`, `problems.md`, `going-live.md`, `legal.md`; `README.md` lists them with counts; `tokens.md`, what the run used beside its estimate. It reads `.handoff/finish.json`, the fact check's result and why there are no reviews, which the finish writes, and `.handoff/site-findings.md`, signs the old site was hacked, which go first in `problems.md` |
 | `legal/` | the optional legal pass | `report.md`, numbered concerns for the person to choose from; `report.json`, the same for the check; `sources/`, each law or guidance page quoted, saved as text with its address and the date read (`npm run legal:source`). `npm run check:legal` fails a quote it cannot find in its source |
 | `run.json` | `npm run log` | each run (a preview, a full build): its steps' start times, when it finished, the main session's tokens. `npm run -s log` prints the last run |
 | `run-agents.jsonl` | the plugin's hook | one line for each agent that finished: its token counts and times. Nothing else from its transcript |

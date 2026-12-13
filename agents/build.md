@@ -38,7 +38,9 @@ Every page reads as the business's own live site. Nothing on it says how it was 
 2. `npm run check` (lint, typecheck, build, links and section links, ids used twice, a photo shown twice on a
    page), until clean. Fix what it reports in the content, the theme or a custom component. Never in the library
    (`src/components/`, `src/lib/`, `src/styles/`, `lint/`, `scripts/`), and never by removing content or a check.
-   A library bug you cannot work round goes in your hand-back. Its photo check also lists what never fails but
+   A library bug you cannot work round goes in your hand-back. Dangerous HTML in a page's text is most likely from a
+   hacked original: remove it, never rewrite it in, and record it as the error says, for the owner's hand-over.
+   Its photo check also lists what never fails but
    wants a look (photos alike in a product grid, one alt on different photos, one photo with different alts): fix
    the alt or the photo where one is wrong.
 3. Every page of the plan is built, at its path. Every job in the plan's `jobs` with a `new` place can be done there:
