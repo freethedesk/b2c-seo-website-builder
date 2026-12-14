@@ -7,6 +7,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Documentation
+
+- The plugin's privacy policy has a page of its own,
+  [freethedesk.com.au/legal/b2c-seo-website-builder-privacy](https://www.freethedesk.com.au/legal/b2c-seo-website-builder-privacy),
+  and the manifest links it. It says the plugin sends nothing to us, names each outside service it reaches and what
+  it sends there (Google in your own Chrome, OpenStreetMap's Overpass and Nominatim, the npm registry, Google Fonts,
+  official law sources in the legal pass), and says what it keeps in the project folder and for how long.
+
 ## [0.6.0] - 2026-12-13
 
 Feature release: service pages rebuilt to sell the job (a trust strip, a headline section with the price or what's
