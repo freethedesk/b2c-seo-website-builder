@@ -7,6 +7,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+Documentation release: the plugin's own privacy policy page, linked from its manifest, three working examples and a
+troubleshooting section in the README, and a full list of what the run hook records. Nothing changes in how you run
+the plugin.
+
 ### Documentation
 
 - The plugin's privacy policy has a page of its own,
