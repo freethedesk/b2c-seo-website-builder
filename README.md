@@ -9,7 +9,8 @@ Builds professional sites optimized for SEO and UX.
 [What it believes](#what-does-the-plugin-believe-about-seo-and-ux) ·
 [How it decides](#what-research-backs-each-seo-and-ux-change) ·
 [Questions](#common-questions-about-ai-website-redesigns) ·
-[Reference](#reference-how-the-seo-website-builder-works)
+[Reference](#reference-how-the-seo-website-builder-works) · [Examples](#examples) ·
+[Troubleshooting](#troubleshooting)
 
 [![Claude Code plugin](https://img.shields.io/badge/Claude_Code-plugin-3b5b7a?style=flat)](https://www.freethedesk.com.au/b2c-seo-website-builder)
 [![MIT licence](https://img.shields.io/badge/licence-MIT-3b5b7a?style=flat)](LICENSE)
@@ -357,3 +358,69 @@ contributors, available under the Open Database Licence.
 Built by [FreeTheDesk](https://freethedesk.com.au), a web and SEO studio in Perth, Western Australia. The plugin's page
 is at [freethedesk.com.au/b2c-seo-website-builder](https://www.freethedesk.com.au/b2c-seo-website-builder), and the
 [roadmap](ROADMAP.md) says what comes next.
+
+## Examples
+
+Three prompts to type in Claude Code.
+
+**Redesign a site from its address.**
+
+```
+/b2c-seo-website-builder:build-site https://example.com
+```
+
+Or ask in plain words: *redesign https://example.com*. It asks one question: stop at a preview of the main pages
+first? Yes is recommended. It captures the site, plans the new one, builds up to ten main pages, opens them in your
+browser and estimates the rest. Three before-and-afters made this way:
+[Kentia Pools](https://previews.freethedesk.com.au/kentia-pools/)
+([before](https://previews.freethedesk.com.au/kentia-pools-before/)),
+[Gaffer Locksmiths](https://previews.freethedesk.com.au/gaffer-locksmiths/)
+([before](https://previews.freethedesk.com.au/gaffer-locksmiths-before/)) and
+[Rushwater Trees and Stumps](https://previews.freethedesk.com.au/rushwater-trees-and-stumps/)
+([before](https://previews.freethedesk.com.au/rushwater-trees-and-stumps-before/)).
+
+**Build the rest of a preview.**
+
+```
+/b2c-seo-website-builder:build-site /path/to/example-com
+```
+
+Give it the preview's folder. It builds the pages the preview left, with the changes you asked for, and fact-checks
+every page against the original site. It ends with the hand-over: what needs your answer, and a numbered menu.
+
+**Build a site for a business with no website.**
+
+```
+I don't have a website, build me one
+```
+
+It asks a few questions about the business, then finds three local competitors that rank on Google and shows them for
+you to approve. It asks what the planned pages need, mostly boxes to tick, and builds a preview for you to review.
+
+## Troubleshooting
+
+**No Workflow tool, or the run says a build needs workflows.** The steps run as Claude Code's dynamic workflows, which
+need a paid plan. On Pro, turn workflows on in `/config`, then run the command again.
+
+**A run stopped part way through.** A run that stops at a step says which step and why. Fix the cause, or wait for a
+usage limit to reset, then ask Claude to carry on in the same session: it resumes from that step, and the steps
+already finished don't run again. If the window closed, open Claude Code in the same folder and run the same command
+again. It works in the project folder that is already there and runs its steps again. A finished preview carries on
+from its folder, as in the examples.
+
+**No reviews on the site.** The reviews step reads Google in your own Chrome, so it needs Claude in Chrome connected.
+Without it, the run carries on with no reviews. If Google shows a CAPTCHA or an "unusual traffic" page, the plugin
+never answers it: it leaves Google alone for 90 minutes, longer after repeat blocks, and carries on without reviews.
+`npm run -s chrome -- status` in the project folder shows the pause. Once Chrome is connected or the pause is over,
+start a new run. Building the rest of a preview doesn't read the reviews again. A regulated health business shows no
+reviews by design.
+
+**The capture found little or nothing.** The run says so and stops. Check that the address opens in your browser,
+with the right `https://` and `www`, and run it again. Some sites block automated reads, and then there is nothing to
+build from.
+
+**Something else went wrong.** Each agent notes any problem with its instructions or tools in `.handoff/problems.md`,
+in the project folder. A preview lists them when it stops, and a full build's hand-over puts them in
+`handover/problems.md`. If it looks like
+a bug in the plugin, [open an issue](https://github.com/freethedesk/b2c-seo-website-builder/issues) with what you ran
+and what happened.

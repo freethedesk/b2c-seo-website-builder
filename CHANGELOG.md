@@ -16,6 +16,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   official law sources in the legal pass), and says what it keeps in the project folder and for how long.
 - `SECURITY.md`, the README and the hook's description now list all the hook records in `run-agents.jsonl`: each
   agent's name and id, model, token counts, replies, start and end times and the Claude Code session file's path.
+- The README ends with three working examples (redesign a site from its address, build the rest of a preview, a site
+  for a business with no website) and a troubleshooting section: workflows turned off, a run that stopped, no reviews,
+  a capture that found little, and where problems are written down.
 
 ## [0.6.0] - 2026-12-13
 
