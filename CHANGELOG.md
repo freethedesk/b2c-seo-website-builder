@@ -14,6 +14,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   and the manifest links it. It says the plugin sends nothing to us, names each outside service it reaches and what
   it sends there (Google in your own Chrome, OpenStreetMap's Overpass and Nominatim, the npm registry, Google Fonts,
   official law sources in the legal pass), and says what it keeps in the project folder and for how long.
+- `SECURITY.md`, the README and the hook's description now list all the hook records in `run-agents.jsonl`: each
+  agent's name and id, model, token counts, replies, start and end times and the Claude Code session file's path.
 
 ## [0.6.0] - 2026-12-13
 

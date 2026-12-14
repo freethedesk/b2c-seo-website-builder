@@ -262,9 +262,9 @@ asks you questions, so it runs in the conversation and starts `make` once its pl
 once more; a run that still stops says which step and why, and resumes from that step once the cause is fixed. Agents
 note any problem with their instructions or tools in `.handoff/problems.md`, and the hand-over lists them.
 
-**The estimate.** A hook records each of the plugin's agents' token counts and times in the project folder
-(`run.json`, `run-agents.jsonl`). It reads only those figures from Claude Code's transcripts, and nothing leaves your
-machine.
+**The estimate.** A hook records each of the plugin's agents' name and id, model, token counts, replies, start and
+end times and the path of the Claude Code session file, in the project folder (`run.json`, `run-agents.jsonl`). It
+reads only those from Claude Code's transcripts, and nothing leaves your machine.
 
 ### A new small business website, from a few questions
 

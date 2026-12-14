@@ -44,7 +44,9 @@ Out of scope:
 - Your installed Chrome, headless, for screenshots and checks, with a throwaway profile in the project's `.look/`.
 - A local web server for the built site, on a free port, when a run or you ask for one (`npm run serve`).
 - One hook, `SubagentStop` in `hooks/hooks.json`. When one of the plugin's agents stops, it reads that agent's
-  transcript and records only token counts, times and the model, in the project's `run-agents.jsonl`.
+  transcript and records only its name and id, the model, its token counts and number of replies, its start and end
+  times, and the path of the Claude Code session file, in the project's `run-agents.jsonl`. That file stays in the
+  project folder.
 
 **Fetches**
 

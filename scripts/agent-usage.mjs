@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * SubagentStop hook (hooks/hooks.json): appends the agent's line (spans, replies, tokens, model) to the run's
+ * SubagentStop hook (hooks/hooks.json): appends the agent's line (name, id, spans, replies, tokens, model, session file path) to the run's
  * run-agents.jsonl, read from its transcript. It must never block a run: it prints nothing and exits 0 (exit 2 would
  * keep the agent running).
  */

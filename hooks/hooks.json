@@ -1,5 +1,5 @@
 {
-  "description": "Records the tokens and time each of this plugin's agents used in a run, in the project's run-agents.jsonl, so a preview can estimate the full build. Reads only token counts and times.",
+  "description": "Records each of this plugin's agents' name and id, model, token counts, replies, start and end times and the Claude Code session file's path, in the project's run-agents.jsonl, so a preview can estimate the full build. It stays in the project folder.",
   "hooks": {
     "SubagentStop": [
       {
