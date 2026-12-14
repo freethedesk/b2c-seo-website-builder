@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-14
+
 Documentation release: the plugin's own privacy policy page, linked from its manifest, three working examples and a
 troubleshooting section in the README, and a full list of what the run hook records. Nothing changes in how you run
 the plugin.
