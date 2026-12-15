@@ -163,6 +163,25 @@ test('the command reads the plan and the capture, writes capture/areas.json, and
   rmSync(project, { recursive: true, force: true });
 });
 
+test("the profile audit's run: up to 20, from the profile's pin, in the audit's own folder", async () => {
+  const { ask } = osm({ 'overpass-api.de': OVERPASS, 'nominatim.openstreetmap.org': nominatim });
+  const result = await nearestAreas({ area, region: 'au', at: shop, most: 20, keep: 20, ask, pause: async () => {} });
+  assert.deepEqual(result.named.slice(-3), ['Illustration Bay', 'Outer Reach', 'Farfield'], 'all 12 placed, past the ten');
+  const few = await nearestAreas({ area: { base: 'Homeport', within: 'WA', claimed: claimed.slice(0, 2) }, region: 'au', at: shop, most: 20, keep: 20, ask, pause: async () => {} });
+  assert.equal(few.named.length, 11, 'the nearest others fill towards 20, as many as are known');
+  assert.match(few.notes.at(-1), /fewer than 20/);
+  const dir = mkdtempSync(join(tmpdir(), 'audit-'));
+  mkdirSync(join(dir, 'data'));
+  writeFileSync(join(dir, 'data/area.json'), JSON.stringify({ ...area, region: 'au' }));
+  writeFileSync(join(dir, 'data/profile.json'), JSON.stringify({ place: { pin: [shop.lat, shop.lng], address: '1 Example Street, Homeport WA 6000' } }));
+  writeFileSync(join(dir, 'data/osm-cache.json'), JSON.stringify({ credit: CREDIT, answers: { 'overpass:-31.9000,115.8000,80000': placesIn(OVERPASS), 'nominatim:Outer Reach, WA|au': [], 'nominatim:Nowhere Flats, WA|au': [] } }));
+  const out = execFileSync(process.execPath, [script, '--audit', dir], { encoding: 'utf8' });
+  assert.match(out, /areas: 11, nearest first: Homeport, Northbay, .*Farfield -> data\/areas\.json/);
+  const written = JSON.parse(readFileSync(join(dir, 'data/areas.json'), 'utf8'));
+  assert.equal(written.origin.from, "the Google profile's pin");
+  rmSync(dir, { recursive: true, force: true });
+});
+
 test('an option is read as --name value or --name=value', () => {
   assert.equal(optionOf(['--at=-31.9,115.8'], '--at'), '-31.9,115.8');
   assert.equal(optionOf(['--at', '-31.9,115.8'], '--at'), '-31.9,115.8');

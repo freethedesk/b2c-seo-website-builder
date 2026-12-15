@@ -15,7 +15,7 @@ Builds professional sites optimized for SEO and UX.
 [![Claude Code plugin](https://img.shields.io/badge/Claude_Code-plugin-3b5b7a?style=flat)](https://www.freethedesk.com.au/b2c-seo-website-builder)
 [![MIT licence](https://img.shields.io/badge/licence-MIT-3b5b7a?style=flat)](LICENSE)
 [![Version 0.6.1](https://img.shields.io/badge/version-0.6.1-3b5b7a?style=flat)](.claude-plugin/plugin.json)
-[![104 sourced checks](https://img.shields.io/badge/checks-104_sourced-3b5b7a?style=flat)](references/catalogue.json)
+[![110 sourced checks](https://img.shields.io/badge/checks-110_sourced-3b5b7a?style=flat)](references/catalogue.json)
 [![Tests](https://github.com/freethedesk/b2c-seo-website-builder/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/freethedesk/b2c-seo-website-builder/actions/workflows/tests.yml)
 
 ## What does this SEO website builder do?
@@ -38,7 +38,8 @@ It does what a good web designer and SEO would, on every page:
 - **AI search.** AI crawlers allowed, facts AI tools can read correctly, and an `llms.txt`.
 - **Facts.** Every claim on the new site tied back to the business's own words by the full build's fact check.
 
-And much more. Its 8 specialist agents base their decisions on 104 checks that cite 340 sources.
+And much more. Its 10 specialist agents base their decisions on 110 checks that cite 388 sources. It also audits a
+business's Google Business Profile, with a report for the owner ([the profile audit](#audit-a-google-business-profile)).
 
 ## How do you install the Claude Code plugin?
 
@@ -84,7 +85,7 @@ Run your current site through [PageSpeed Insights](https://pagespeed.web.dev/), 
 
 1. **There are no SEO secrets.** What works is already public. Google's own Search documentation sets the rules, and
    published studies and split tests measure much of the rest: from SearchPilot, Semrush and Ahrefs on search, Nielsen
-   Norman Group and Baymard on usability, and peer-reviewed papers. Each of the 104 checks links to its sources.
+   Norman Group and Baymard on usability, and peer-reviewed papers. Each of the 110 checks links to its sources.
 2. **A website has two jobs.** Get the click from a search, then turn it into a customer. Most small business sites
    manage one at best: a page Google never shows, or traffic that leaves without calling. The plugin uses numerous
    documented strategies so that every page is built for both.
@@ -102,14 +103,14 @@ Run your current site through [PageSpeed Insights](https://pagespeed.web.dev/), 
 
 ## What research backs each SEO and UX change?
 
-Every one of the plugin's 104 checks cites its sources, 340 links in all. Half of the checks cite a page of Google's
+Every one of the plugin's 110 checks cites its sources, 388 links in all. Half of the checks cite a page of Google's
 own, and the other sources include published split tests, local search research and usability studies. Each check is
 graded high, medium or low by the strength of its evidence.
 
 Grades describe the evidence, not your results. The plan names the checks behind each page, so any choice can be traced
 back to its source.
 
-[Read all 104 checks](references/catalogue.json)
+[Read all 110 checks](references/catalogue.json)
 
 ![Animated scene: a page is built block by block, and as each block lands a citation tag from a stack of study cards pins to it: clear labels, a call button up top, real reviews, plain service names, hours and area, and contact on every page. Six blocks, six sources pinned.](docs/readme/10-evidence.svg)
 
@@ -279,7 +280,8 @@ no logo, the name is drawn as a wordmark.
 
 ### How it uses your Chrome browser
 
-The steps that use your own Chrome (Claude in Chrome), the reviews and a new site's competitor searches, take turns:
+The steps that use your own Chrome (Claude in Chrome), the reviews, a new site's competitor searches and the profile
+audit, take turns:
 one lock for the whole computer lets one step at a time use the browser, across runs and projects, and each works in a
 tab of its own. Google searches are paced, at least 45 seconds apart and at most 45 an hour. A CAPTCHA or an "unusual
 traffic" page is never answered: the step stops, Google is left alone for 90 minutes or more, and the run carries on
@@ -295,14 +297,14 @@ from the next session.
 | Setting | Default | What it does |
 |---|---|---|
 | Agents at once | 5 | The most agents a run has going at the same time, such as writers and fact-check parts. Claude Code allows at least 20; `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` raises that |
-| Model per step | none | `step=model` pairs, such as `write=sonnet, fact-check=opus`. Steps: `photos`, `reviews`, `plan`, `components`, `art`, `write`, `build`, `fact-check`, `legal`. A step not listed uses its agent's own model |
+| Model per step | none | `step=model` pairs, such as `write=sonnet, fact-check=opus`. Steps: `photos`, `reviews`, `plan`, `components`, `art`, `write`, `build`, `fact-check`, `legal`, and the profile audit's `profile` and `gbp-audit`. A step not listed uses its agent's own model |
 | Effort per step | none | `step=effort` pairs (`low`, `medium`, `high`, `xhigh`, `max`), such as `plan=high`. A step not listed runs at its usual effort |
 | Preview page cap | 10 | The most pages a preview builds. The others wait for the full build |
 | Legal pass | offer | At the end of a full build: `offer` it (the answer defaults to no), run it `always`, or `never` |
 
 ### Other Claude Code commands in the plugin
 
-There are two. `build-site` asks what you need; asked in plain words ("redesign my website", "rebuild example.com",
+There are three. `build-site` asks what you need; asked in plain words ("redesign my website", "rebuild example.com",
 "I don't have a website, build me one"), Claude starts it too, and first confirms the address and what a preview costs.
 If you already know, skip the questions:
 
@@ -313,21 +315,38 @@ If you already know, skip the questions:
 | A new site, for a business with none | `/b2c-seo-website-builder:build-site`, answered "no" |
 | A new site's preview, with no preview question | `/b2c-seo-website-builder:preview-build-site` |
 | The rest of a preview, from its folder | `/b2c-seo-website-builder:build-site /path/to/example-com` |
+| An audit of a business's Google Business Profile | `/b2c-seo-website-builder:audit-gbp https://example.com` |
 
 Given an address alone, `build-site` asks one question: stop at a preview once the structure and main pages are done?
 Yes is recommended. The full build keeps everything the preview made, and makes the changes you asked for.
+
+### Audit a Google Business Profile
+
+`/b2c-seo-website-builder:audit-gbp`, given the business's website, its Google Maps link, or its name and suburb, or
+asked in plain words ("check my Google profile"). It runs from any folder, with no project and nothing to install,
+and needs Claude in Chrome. It reads the business's site, then reads Google as any customer sees it: every listing of
+the business (duplicates and old addresses split its reviews), the profile and its Search panel, its photos and
+reviews, and the top rivals for each of its three main services. The checks (`"audit": "gbp"` in the catalogue) cover
+the claim, duplicates, the name, address and phone against the site, categories, hours, links, the service area,
+photos, the rating and review count against the rivals, replies to complaints, and how the site asks for reviews.
+
+It writes `gbp-audit/<business>/report.html`, a page for the owner that opens from disk and prints cleanly: each fix,
+most urgent first, with what was seen, why it matters, its source and how to fix it; Google's own steps for merges,
+moves and ownership; what was checked and what couldn't be seen. The data behind it stays in `data/`. In the chat, a
+numbered menu shows any part, and drafts what helps: replies to unanswered bad reviews, the 20 nearest suburbs for the
+service area, a description, categories, merge requests. Nothing on Google is changed: every fix is made by hand.
 
 ### What's in the plugin's repo
 
 | Folder | Holds |
 |---|---|
 | `.claude-plugin/` | The plugin manifest and its settings |
-| `commands/` | The slash commands: `build-site` (start here) and `preview-build-site` |
-| `agents/` | The specialist agents: `photos`, `reviews`, `plan`, `components`, `art`, `write`, `build`, `fact-check`, and the optional `legal` pass |
+| `commands/` | The slash commands: `build-site` (start here), `preview-build-site` and `audit-gbp` |
+| `agents/` | The specialist agents: `photos`, `reviews`, `plan`, `components`, `art`, `write`, `build`, `fact-check`, and the optional `legal` pass; the profile audit's `profile` and `gbp-audit` |
 | `workflows/` | `redesign-front` (the capture to the plan, for a preview or the full build), `carry-on-front` (a preview's full plan) and `make` (the components and art to the fact check, from a finished plan) |
 | `hooks/` | The hook that records each agent's token counts and times, for the estimate |
-| `scripts/` | `new-project.mjs`, which starts a project from the template (`--update <folder>` brings an older project's tools up to date), the hook's script, and the tests (`node --test scripts/`). Every other tool lives in `template/scripts/`, so it shares the site's one install |
-| `references/` | What the agents read during a run: the catalogue of checks, what a business's site may say in its country (`legal/`: Australia, the USA, the UK and the EU), the style rules, the rules every step keeps (`agent-rules.md`), how a step uses Chrome (`chrome.md`), and the snippet the reviews step runs in the browser. Licensed CC BY 4.0, except the snippet, which is MIT |
+| `scripts/` | `new-project.mjs`, which starts a project from the template (`--update <folder>` brings an older project's tools up to date), the hook's script, the profile audit's scripts (`site-nap`, `gbp-urls`, `gbp-checks`, `gbp-report`), and the tests (`node --test scripts/`). Every other tool lives in `template/scripts/`, so it shares the site's one install |
+| `references/` | What the agents read during a run: the catalogue of checks, what a business's site may say in its country (`legal/`: Australia, the USA, the UK and the EU), the style rules, the rules every step keeps (`agent-rules.md`), how a step uses Chrome (`chrome.md`), the snippet the reviews step runs in the browser, and the profile audit's tools, snippets and Google's steps (`gbp/`). Licensed CC BY 4.0, except the snippets, which are MIT |
 | `template/` | The starter project every site is built from: the component library, the capture tool, the checks and the docs (`template/docs/`) |
 | `docs/` | The README's animated scenes and the before-and-after images |
 

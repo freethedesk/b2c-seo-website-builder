@@ -28,13 +28,16 @@ test('the reference every command reads, and every workflow brief, has the data 
   for (const file of readdirSync(join(root, 'commands'))) assert.match(read(`commands/${file}`), /references\/run\.md|commands\/build-site\.md/, `commands/${file} never reads references/run.md`);
 });
 
-test('the reviews agent has only the tools it uses, and works only in its own tab', () => {
-  const head = read('agents/reviews.md').split('\n---\n')[0];
-  const tools = head.match(/^tools: (.+)$/m)?.[1].split(/,\s*/) ?? [];
-  assert.ok(tools.length, 'agents/reviews.md has no tools line');
-  assert.deepEqual(tools.filter((tool) => !/^(Read|Write|Bash|ToolSearch|mcp__claude-in-chrome__[a-z_]+)$/.test(tool)), []);
-  for (const banned of ['form_input', 'file_upload', 'upload_image', 'switch_browser', 'select_browser']) assert.ok(!head.includes(banned), banned);
-  assert.match(read('agents/reviews.md'), /Work only in tabs you opened/);
+test('the agents that use Chrome have only the tools they use, and work only in their own tabs', () => {
+  for (const file of ['reviews.md', 'profile.md']) {
+    const head = read(`agents/${file}`).split('\n---\n')[0];
+    const tools = head.match(/^tools: (.+)$/m)?.[1].split(/,\s*/) ?? [];
+    assert.ok(tools.length, `agents/${file} has no tools line`);
+    assert.deepEqual(tools.filter((tool) => !/^(Read|Write|Bash|ToolSearch|mcp__claude-in-chrome__[a-z_]+)$/.test(tool)), [], file);
+    for (const banned of ['form_input', 'file_upload', 'upload_image', 'switch_browser', 'select_browser']) assert.ok(!head.includes(banned), `${file}: ${banned}`);
+    assert.match(read(`agents/${file}`), /Work only in tabs you opened/, file);
+  }
+  assert.ok(!read('agents/gbp-audit.md').split('\n---\n')[0].includes('mcp__'), 'the profile audit\'s judgement step has no browser');
 });
 
 test('the template lockfile matches package.json and runs no install scripts', () => {

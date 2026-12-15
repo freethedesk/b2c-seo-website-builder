@@ -9,6 +9,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- A Google Business Profile audit: `/b2c-seo-website-builder:audit-gbp`, given a business's website, Maps link, or name
+  and suburb. It runs from any folder, with nothing to install, and reads Google in your Chrome as any customer sees
+  it: every listing of the business, the profile, its photos and reviews, and the top rivals for each of its three
+  main services. It writes `gbp-audit/<business>/report.html`, a page for the owner that prints cleanly: each fix,
+  most urgent first, with what was seen, why, the source and how; Google's own steps for merges and moves; and what
+  was checked and what couldn't be seen. In the chat it offers drafts: replies to unanswered bad reviews, the 20
+  nearest suburbs for the service area, a description, categories and merge requests. It changes nothing on Google.
+  Two new agents, `profile` and `gbp-audit`, take the model and effort settings by those names.
 - Six new checks in the catalogue, from a round of reading on Google Business Profiles: the profile is claimed, its
   description says what and where with no links, prices or offers, its website and booking links are the business's
   own and work, its phone is a local number, its opening date is set, and the website asks for reviews the way Google

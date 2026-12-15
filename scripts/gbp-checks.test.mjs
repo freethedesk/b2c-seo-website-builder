@@ -52,6 +52,13 @@ test('an unclaimed profile, duplicates and an old address fail; a PO Box fails; 
   assert.match(name.judge, /signage/);
 });
 
+test("a second location or a practitioner's own listing waits for judgement, never fails on its own", () => {
+  const rows = run((input) => input.listings.listings.push({ name: 'Dr A. Example at Harbourline Plumbing', relation: 'practitioner', count: 2, ftid: '0xe:0xf' }));
+  const second = row(rows, 'profile-real', 'duplicates');
+  assert.deepEqual(second.map((entry) => entry.state), ['warn']);
+  assert.match(second[0].judge, /public-facing practitioner/);
+});
+
 test('details against the site: another phone fails; a hidden address passes', () => {
   const rows = run((input) => {
     input.profile.place.phone = '(08) 9123 4567';

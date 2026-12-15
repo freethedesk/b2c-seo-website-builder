@@ -92,9 +92,11 @@ export function checks({ site = null, profile = null, listings = null, rivals = 
     none('profile-real', 'duplicates', 'the profile step wrote no listings.json');
     none('profile-real', 'moves', 'the profile step wrote no listings.json');
   } else {
-    const dupes = others(['duplicate', 'second-service', 'practitioner']);
-    if (dupes.length) for (const entry of dupes) add('profile-real', 'duplicates', 'fail', `Another listing of this business (${entry.relation}): ${describe(entry)}.`, { where: [entry.url ?? entry.ftid ?? 'maps'] });
-    else add('profile-real', 'duplicates', 'pass', `${plural((listings.searches ?? []).length, 'search', 'searches')} found no other listing of this business.`, { where: ['maps'] });
+    const dupes = others(['duplicate']);
+    const allowed = others(['second-service', 'practitioner']);
+    for (const entry of dupes) add('profile-real', 'duplicates', 'fail', `Another listing of this business: ${describe(entry)}.`, { where: [entry.url ?? entry.ftid ?? 'maps'] });
+    for (const entry of allowed) add('profile-real', 'duplicates', 'warn', `A second listing (${entry.relation === 'practitioner' ? "a practitioner's own" : 'another location or department'}): ${describe(entry)}.`, { where: [entry.url ?? entry.ftid ?? 'maps'], judge: entry.relation === 'practitioner' ? "Google allows a public-facing practitioner's own listing: pass it unless it takes the practice's place for the practice's own name or main service, or duplicates the practice's details; then fail." : 'Google allows a second listing for a real second location with its own staff and signage, or a separate department: pass it where the notes show that; else fail as a duplicate.' });
+    if (!dupes.length && !allowed.length) add('profile-real', 'duplicates', 'pass', `${plural((listings.searches ?? []).length, 'search', 'searches')} found no other listing of this business.`, { where: ['maps'] });
     const moved = others(['old-address']);
     if (moved.length) for (const entry of moved) add('profile-real', 'moves', 'fail', `A listing still live at an old address: ${describe(entry)}.`, { where: [entry.url ?? entry.ftid ?? 'maps'] });
     else add('profile-real', 'moves', 'pass', 'No listing at an old address was found.', { where: ['maps'] });

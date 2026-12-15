@@ -4,6 +4,10 @@ A step that uses the person's Chrome (Claude in Chrome) holds this machine's one
 call to its hand-back. Run each command from the project folder. `npm run -s chrome -- --help` says
 more.
 
+Outside a project (the profile audit), run `node "<plugin>/template/scripts/chrome-lock.mjs"` in place of
+`npm run -s chrome --`, with the same words after it, `<plugin>` being the plugin's folder your step is given. It is
+the same lock.
+
 `<id>` is your step and the project folder's name, such as `reviews-example-com`.
 
 1. **Take the lock** before your first browser call: `npm run -s chrome -- take --wait --holder <id>`.

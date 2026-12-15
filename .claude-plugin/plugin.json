@@ -1,7 +1,7 @@
 {
   "name": "b2c-seo-website-builder",
   "version": "0.6.1",
-  "description": "Redesign any website for SEO from its URL, or build one for a business with none: ask Claude to redesign your site, or run build-site. Builds it in React, with every SEO and UX change backed by a cited study, and fact-checks every claim against the business's own words.",
+  "description": "Redesign any website for SEO from its URL, or build one for a business with none: ask Claude to redesign your site, or run build-site. Builds it in React, with every SEO and UX change backed by a cited study, and fact-checks every claim against the business's own words. Also audits a Google Business Profile, with a report for the owner.",
   "license": "MIT",
   "author": {
     "name": "FreeTheDesk",
@@ -43,7 +43,7 @@
     "step_models": {
       "type": "string",
       "title": "Model per step",
-      "description": "step=model pairs, comma-separated, such as write=sonnet, fact-check=opus. Steps: photos, reviews, plan, components, art, write, build, fact-check, legal. A step not listed keeps its agent's own model.",
+      "description": "step=model pairs, comma-separated, such as write=sonnet, fact-check=opus. Steps: photos, reviews, plan, components, art, write, build, fact-check, legal, and the profile audit's profile and gbp-audit. A step not listed keeps its agent's own model.",
       "default": ""
     },
     "step_efforts": {
