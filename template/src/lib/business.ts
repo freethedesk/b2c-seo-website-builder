@@ -263,13 +263,15 @@ export function bookingLink(business: Business): { href: string; external: boole
 
 /**
  * The site's main button, as the header draws it: the booking link with its words and icon, else "Contact us", to
- * `/contact-us/`. The phone's floating button is the same, unless the page has an action of its own.
+ * `/contact-us/`. The phone's floating button is the same, unless the page has an action of its own. `form`: the id of
+ * the enquiry form the page draws, where it draws one: the button then jumps to it, a page of the site's link
+ * (`/contact/#enquiry`) becoming `#<form>`. An outside booking system stays as it is.
  */
-export function mainAction(business: Business): { href: string; label: string; external: boolean; icon: GlyphName } {
+export function mainAction(business: Business, form?: string): { href: string; label: string; external: boolean; icon: GlyphName } {
   const link = bookingLink(business);
-  if (!link) return { href: siteHref(business.slug, '/contact-us/'), label: 'Contact us', external: false, icon: 'mail' };
   const { label, icon } = bookingAction(business);
-  return { ...link, label, icon };
+  const main = link ? { ...link, label, icon } : { href: siteHref(business.slug, '/contact-us/'), label: 'Contact us', external: false, icon: 'mail' as const };
+  return form && !main.external ? { ...main, href: `#${form}` } : main;
 }
 
 export function bookingAction(business: Business): { label: string; icon: 'calendar' | 'quote' | 'pin'; callFirst: boolean } {

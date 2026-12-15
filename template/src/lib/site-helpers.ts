@@ -214,6 +214,15 @@ export function siteHelpers(business: Business, options: SiteOptions = {}) {
     return [own, ...pageButtons.filter((b) => b.href !== own.href).map((b): ButtonLink => ({ ...b, kind: 'secondary' }))];
   }
 
+  /**
+   * Buttons on a page that draws its own enquiry form, `form` its id: the booking button jumps to it (`#<form>`), the
+   * form already set to the page. An outside booking system stays as it is; with no form, all stay.
+   */
+  function toForm(buttons: ButtonLink[], form?: string): ButtonLink[] {
+    if (!form || !book || book.external) return buttons;
+    return buttons.map((b) => (b.href === book.href ? { ...b, href: `#${form}` } : b));
+  }
+
   function onDark(buttons: ButtonLink[]): ButtonLink[] {
     return buttons.map((b, i) => ({ ...b, kind: i === 0 ? 'onDarkPrimary' : 'onDark' }));
   }
@@ -269,6 +278,7 @@ export function siteHelpers(business: Business, options: SiteOptions = {}) {
     pageButtons,
     ownAction,
     buttonsFor,
+    toForm,
     onDark,
     keepPhone,
     prose,

@@ -89,7 +89,7 @@ test("the phone's one floating button is the site's main action, Call staying in
   let $ = await page(made, '/contact/');
   const button = $('[data-area="floating-action"]');
   assert.deepEqual(floating($), ['Get a free quote'], 'one button, and no Call beside it');
-  assert.equal(button.attr('href'), '/contact/#enquiry');
+  assert.equal(button.attr('href'), '#enquiry', "the page's own enquiry band");
   assert.equal(button.find('svg use').attr('href').split('#')[1], 'quote');
   assert.equal($('a[href^="tel:"]').filter((_, el) => $(el).closest('[data-area="floating-action"]').length > 0).length, 0);
   // Hidden until its script has looked; the page's hero and enquiry band are what it watches.
@@ -102,7 +102,37 @@ test("the phone's one floating button is the site's main action, Call staying in
   // No booking link: the header's "Contact us".
   $ = await page(defineSite({ business: { ...business, bookingUrl: undefined }, settings, related: { topics: {} } }), '/contact/');
   assert.deepEqual(floating($), ['Contact us']);
-  assert.equal($('[data-area="floating-action"]').attr('href'), '/contact-us/');
+  assert.equal($('[data-area="floating-action"]').attr('href'), '#enquiry');
+});
+
+test("on a page that draws its own enquiry form, the booking button jumps to it; elsewhere, and to an outside system, it goes where it went", async () => {
+  const quote = { ...business, bookingUrl: '/contact/#enquiry', bookingAction: { label: 'Get a quote', icon: 'quote' } };
+  const contact = { type: 'contact', id: 'ask', after: 'hero', title: 'Ask us', text: 'Send it.', formLabel: 'A message', details: { id: 'details', title: 'Details', lines: [{ label: 'Call', key: 'phone' }] } };
+  site({ '/contact/': { blocks: [contact], enquiry: false }, '/about/': {}, '/team/': { enquiry: false }, '/hire/': { enquiry: { id: 'hire-form' } } });
+  mkdirSync(join(root, 'src/content/services'), { recursive: true });
+  writeFileSync(join(root, 'src/content/services/facials.md'), '---\ntitle: Facials\nmenuLabel: facials\norder: 1\nsummary: Facials.\npath: /facials/\nmetaTitle: Facials\nmetaDescription: Facials.\nh1: Facials\nlead: Facials.\nsections: [what]\n---\n<h2 id="what">What</h2>\n\nWords.\n');
+  const hrefs = async (made, path) => {
+    const $ = load(renderToStaticMarkup(await contentRoutes(made).Page({ params: Promise.resolve({ path: path.split('/').filter(Boolean) }) })));
+    const to = (selector) => $(selector).find('a').filter((_, el) => $(el).text().includes('Get a quote') || $(el).text().includes('Book online')).map((_, el) => $(el).attr('href')).get();
+    const floatingHref = $('[data-area="floating-action"]').attr('href');
+    return { hero: to('[data-area="hero"]'), panel: to('aside'), floating: floatingHref, form: floatingHref.startsWith('#') ? $(floatingHref).find('form').length : 0 };
+  };
+  const made = defineSite({ business: quote, settings, related: { topics: {} } });
+  // A service page: its hero, its panel and the floating button jump to the band at its foot, whose form is there.
+  assert.deepEqual(await hrefs(made, '/facials/'), { hero: ['#enquiry'], panel: ['#enquiry'], floating: '#enquiry', form: 1 });
+  assert.deepEqual(await hrefs(made, '/about/'), { hero: ['#enquiry'], panel: ['#enquiry'], floating: '#enquiry', form: 1 });
+  // The band's own id; a contact block's id.
+  assert.equal((await hrefs(made, '/hire/')).floating, '#hire-form');
+  assert.deepEqual((await hrefs(made, '/contact/')).floating, '#ask');
+  // No form on the page: the site-wide link.
+  assert.deepEqual(await hrefs(made, '/team/'), { hero: ['/contact/#enquiry'], panel: ['/contact/#enquiry'], floating: '/contact/#enquiry', form: 0 });
+  // An outside booking system stays as it is, on a page with a form too.
+  const outside = defineSite({ business, settings, related: { topics: {} } });
+  assert.deepEqual(await hrefs(outside, '/facials/'), { hero: ['https://book.example.com/salon'], panel: ['https://book.example.com/salon'], floating: 'https://book.example.com/salon', form: 0 });
+  // The header is the site's, the same on every page: the site-wide link.
+  const { BusinessHeader } = await jiti.import(`${src}/components/site/BusinessHeader.tsx`);
+  const header = load(renderToStaticMarkup(createElement(BusinessHeader, { business: quote, nav: [] })));
+  assert.ok(header('a').filter((_, el) => header(el).text().includes('Get a quote')).map((_, el) => header(el).attr('href')).get().every((href) => href === '/contact/#enquiry'));
 });
 
 test("a site with a chat floats the chat button alone: no main action beside it, the floating button's look and hiding", async () => {

@@ -715,10 +715,16 @@ function PageView({ site, entry, custom }: { site: Site; entry: ContentEntry; cu
   // A page with an action of its own (a shop, gift cards) leads with it, here and in the panels; booking follows.
   const action = entry.kind === 'page' ? entry.data.action : undefined;
   const own = action && helpers.ownAction(action);
-  const pageButtons = helpers.buttonsFor(action);
+  // The page's own enquiry form, where it draws one: a contact block's, else the band's at its foot. Its booking
+  // button, and the floating one, jump to it, already set to the page, rather than leave for the site-wide form.
+  const enquiry = d.enquiry;
+  const enquiryId = (enquiry && enquiry.id) || settings.enquiry.id || 'enquiry';
+  const contact = d.blocks.find((b) => b.type === 'contact');
+  const form = contact ? (contact.id ?? 'enquiry') : enquiry !== false ? enquiryId : undefined;
+  const pageButtons = helpers.toForm(helpers.buttonsFor(action), form);
   // A button to the page it is on goes nowhere: the booking page's hero keeps Call alone.
   const here = helpers.href(d.path).replace(/\/+$/, '');
-  const elsewhere = pageButtons.filter((b) => b.href.replace(/\/+$/, '') !== here);
+  const elsewhere = helpers.toForm(helpers.buttonsFor(action).filter((b) => b.href.replace(/\/+$/, '') !== here), form);
   const buttons = entry.kind === 'page' && !entry.data.buttons ? undefined : elsewhere;
   const image = d.image ? helpers.pic(d.image, d.imageAlt) : undefined;
   const kicker = d.kicker ?? (service ? settings.services.kicker : undefined);
@@ -857,7 +863,6 @@ function PageView({ site, entry, custom }: { site: Site; entry: ContentEntry; cu
   const related = home ? null : site.relatedBlock(d.path);
   if (related) out.push(<RelatedPages key="related" slug={site.slug} block={related} band={next()} heading={false} />);
 
-  const enquiry = d.enquiry;
   const enquiryTitle =
     enquiry && enquiry.title ? enquiry.title : service ? `Ask us about ${asTopic(entry.data.menuLabel)}` : settings.enquiry.title;
   const badges = enquiryBadges(site, entry);
@@ -870,7 +875,7 @@ function PageView({ site, entry, custom }: { site: Site; entry: ContentEntry; cu
       {enquiry !== false && (
         <EnquiryBand
           business={business}
-          id={(enquiry && enquiry.id) || settings.enquiry.id || 'enquiry'}
+          id={enquiryId}
           title={enquiryTitle}
           text={helpers.keepPhone((enquiry && enquiry.text) || settings.enquiry.text)}
           heading={false}
@@ -881,7 +886,7 @@ function PageView({ site, entry, custom }: { site: Site; entry: ContentEntry; cu
         />
       )}
       {/* A site with a chat floats its chat button instead (ChatButton). */}
-      {!business.chat && <FloatingAction {...(own ?? mainAction(business))} />}
+      {!business.chat && <FloatingAction {...(own ?? mainAction(business, form))} />}
     </>
   );
 }

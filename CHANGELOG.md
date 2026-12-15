@@ -33,6 +33,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   step's own yes or no, and twice it said no to a plan that listed art, so the build stopped on missing pictures. Now
   the run counts, from the plan itself, the illustrations not drawn yet (`npm run art -- --left`), and draws them
   whenever any are left.
+- "Get a quote" (or "Book") no longer sends a visitor away from a page that has its own enquiry form. On a service
+  page, for one, the hero's button, the one beside the page's text and the phone's floating button used to go to the
+  contact page's form; now they scroll down to the form at the foot of the same page, already set to that service.
+  Pages without a form keep the link to the contact page, and a booking link to an outside booking system opens it as
+  before. The header's button is the same on every page and still goes to the contact page.
 
 ## [0.6.1] - 2026-12-14
 

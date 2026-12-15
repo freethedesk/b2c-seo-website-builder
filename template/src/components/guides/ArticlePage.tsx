@@ -73,6 +73,7 @@ export function ArticlePage({ site, entry }: { site: Site; entry: ArticleEntry }
   const parts = helpers.splitH2(guide.html);
   const faqs = helpers.faqItems(d.faqs);
   const enquiry = d.enquiry;
+  const enquiryId = (enquiry && enquiry.id) || settings.enquiry.id || 'enquiry';
   const badges = settings.enquiry.badges;
 
   return (
@@ -106,7 +107,7 @@ export function ArticlePage({ site, entry }: { site: Site; entry: ArticleEntry }
       {enquiry !== false && (
         <EnquiryBand
           business={business}
-          id={(enquiry && enquiry.id) || settings.enquiry.id || 'enquiry'}
+          id={enquiryId}
           title={(enquiry && enquiry.title) || settings.enquiry.title}
           text={helpers.keepPhone((enquiry && enquiry.text) || settings.enquiry.text)}
           heading={false}
@@ -115,7 +116,8 @@ export function ArticlePage({ site, entry }: { site: Site; entry: ArticleEntry }
           badges={badges && <BadgeRow badges={badges.items.map((b) => ({ src: helpers.asset(b.file), alt: b.alt, ...helpers.size(b.file), ...(b.href ? { href: b.href } : {}) }))} label={badges.label} onDark />}
         />
       )}
-      {!business.chat && <FloatingAction {...mainAction(business)} />}
+      {/* Where the article closes on its enquiry band, the floating button jumps to it. */}
+      {!business.chat && <FloatingAction {...mainAction(business, enquiry !== false ? enquiryId : undefined)} />}
     </>
   );
 }
