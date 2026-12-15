@@ -7,7 +7,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Six new checks in the catalogue, from a round of reading on Google Business Profiles: the profile is claimed, its
+  description says what and where with no links, prices or offers, its website and booking links are the business's
+  own and work, its phone is a local number, its opening date is set, and the website asks for reviews the way Google
+  allows (no reward, no "happy? review us; not happy? tell us" gate). Each cites Google's own pages. Checks the new
+  profile audit runs say so in a new `audit` field.
+
 ### Changed
+
+- Thirteen Business Profile checks in the catalogue are sharper, with new sources from Google's help pages and recent
+  studies: 4.5 stars is now named as the level most map-pack winners hold; hours fail "Temporarily closed" and
+  Google's "hours might differ" warning; duplicates, moves, PO Boxes and "Pty Ltd" in the name are spelled out;
+  categories are Google's own names, the most specific primary and every relevant secondary; the service area lists
+  up to 20 suburbs, nearest first; review replies are judged by Google's advice, and a clinic's stay short and neutral;
+  photos follow Google's counts; Google's fake-review notice or paused-reviews banner fails.
 
 - A shop's category and listing pages now show their products straight after the hero. The page's text, which used to
   sit as a wall of words between the hero and the products, goes under the products, under a heading of its own
