@@ -23,7 +23,8 @@ test('a preview carried on: the update, the photos, the full plan, then make bui
   assert.equal(result.status, 'done');
   assert.equal(result.art, true);
   assert.equal(of('art').length, 1);
-  assert.deepEqual(calls.slice(0, 3).map((call) => call.step), ['update', 'photos', 'plan']);
+  assert.deepEqual(calls.slice(0, 4).map((call) => call.step), ['update', 'photos', 'plan', 'art left']);
+  assert.match(of('art left')[0].prompt, /npm run -s art -- --left, and change nothing\./);
   assert.deepEqual(phases.slice(0, 4), ['Update', 'Photos', 'Plan', 'Make']);
   assert.equal(result.estimate, 'estimate: 40 pages left, about 6M tokens');
 

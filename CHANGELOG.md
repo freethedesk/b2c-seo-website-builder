@@ -29,6 +29,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   full pictures of their own in the page; now the site's stylesheet draws them once for every card. A test home page
   with twelve reviews went from 309 KB to 175 KB. The stars and the mark look the same, and screen readers still hear
   "5 out of 5 stars".
+- A build no longer skips the illustrations its plan asks for. Whether the art step runs used to rest on the plan
+  step's own yes or no, and twice it said no to a plan that listed art, so the build stopped on missing pictures. Now
+  the run counts, from the plan itself, the illustrations not drawn yet (`npm run art -- --left`), and draws them
+  whenever any are left.
 
 ## [0.6.1] - 2026-12-14
 

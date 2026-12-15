@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -9,7 +10,7 @@ import { createJiti } from 'jiti';
 
 import sharp from 'sharp';
 
-import { problemsOf, render, sheet } from './art.mjs';
+import { artLeft, problemsOf, render, sheet } from './art.mjs';
 
 const DRAWING = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" role="img" aria-label="A switchboard"><defs><pattern id="d" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="3" fill="#d99988"/></pattern></defs><rect width="1200" height="900" fill="#f3e8e5"/><rect width="300" height="300" fill="url(#d)"/><use href="#d"/></svg>';
 
@@ -60,6 +61,33 @@ test("the build sizes an illustration in /images/art/ by its viewBox, and refuse
     assert.throws(() => helpers.size('/images/badge.svg'), /badge\.svg is not a WebP, PNG or JPEG, nor an SVG in \/images\/art\//);
   } finally {
     process.chdir(back);
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('--left counts the art entries of the built pages whose file is not drawn yet', () => {
+  const plan = {
+    pages: [
+      { path: '/', art: [{ file: 'art/van.svg', subject: 'a van' }] },
+      { path: '/switchboards/', art: [{ file: 'art/switchboard.svg', subject: 'a switchboard' }, { file: 'art/van.svg', subject: 'a van' }] },
+      { path: '/later/', stub: true, art: [{ file: 'art/later.svg', subject: 'later' }] },
+      { path: '/about/' },
+    ],
+  };
+  assert.deepEqual(artLeft(plan, () => false), ['art/van.svg', 'art/switchboard.svg']);
+  assert.deepEqual(artLeft(plan, (file) => file === 'art/van.svg'), ['art/switchboard.svg']);
+  assert.deepEqual(artLeft({}, () => false), []);
+
+  const dir = mkdtempSync(join(tmpdir(), 'art-left-'));
+  const script = join(dirname(fileURLToPath(import.meta.url)), 'art.mjs');
+  try {
+    writeFileSync(join(dir, 'plan.json'), JSON.stringify(plan));
+    mkdirSync(join(dir, 'public/images/art'), { recursive: true });
+    writeFileSync(join(dir, 'public/images/art/van.svg'), DRAWING);
+    assert.equal(execFileSync(process.execPath, [script, '--left'], { cwd: dir, encoding: 'utf8' }), 'art left: 1\nart/switchboard.svg\n');
+    writeFileSync(join(dir, 'public/images/art/switchboard.svg'), DRAWING);
+    assert.equal(execFileSync(process.execPath, [script, '--left'], { cwd: dir, encoding: 'utf8' }), 'art left: 0\n');
+  } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 });

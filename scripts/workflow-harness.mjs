@@ -48,7 +48,9 @@ export function answers({ batches = 2, custom = true, art = false, capture = {},
       case 'reviews':
         return { ...base, handoffs: ['.handoff/reviews-for-plan.txt'] };
       case 'plan':
-        return { ...base, writerBatches: batches, customComponents: custom, art, checkPlanPasses: true, handoffs: ['.handoff/plan-for-writers.txt', '.handoff/plan-for-build.txt'], ...plan };
+        return { ...base, writerBatches: batches, customComponents: custom, checkPlanPasses: true, handoffs: ['.handoff/plan-for-writers.txt', '.handoff/plan-for-build.txt'], ...plan };
+      case 'art left':
+        return { ...base, printed: art ? 'art left: 2\nart/van.svg\nart/switchboard.svg' : 'art left: 0' };
       case 'components':
         return { ...base, handoffs: ['.handoff/components-for-build.txt', '.handoff/components-for-fact-check.txt'] };
       case 'art':

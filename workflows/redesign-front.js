@@ -221,7 +221,6 @@ const SCRIPTS = shape({
 const PLAN = shape({
   writerBatches: { type: 'integer', minimum: 0, description: "How many entries plan.json's writerBatches holds" },
   customComponents: { type: 'boolean', description: 'true where plan.json names custom components' },
-  art: { type: 'boolean', description: "true where plan.json marks art: a page's art entries" },
   checkPlanPasses: { type: 'boolean', description: 'true when npm run check:plan passed the last time you ran it' },
 })
 
@@ -287,6 +286,22 @@ const plan = await runStep('plan', 'plan', brief('plan', 'plan', planLines), opt
 if (plan.failed) return stop([plan.failed])
 keep('plan', plan.result)
 
+// Whether make runs the art step: from plan.json itself, never the plan agent's word. The art tool counts the art
+// entries whose file public/images/art/ does not hold yet; a script agent runs it and hands back what it printed, and
+// this code reads the count. Where no count comes back, the art step runs: art left undrawn stops the build.
+const ART_LEFT = /^art left: (\d+)$/m
+const LEFT = shape({ printed: { type: 'string', description: 'What npm run -s art -- --left printed, word for word' } })
+const leftPrompt = scriptBrief('art left', ['npm run -s art -- --left, and change nothing.'], 'Hand back what it printed, word for word, as printed.')
+const counted = await runStep('art left', 'art left', leftPrompt, { schema: LEFT, model: 'sonnet', effort: 'low', phase: 'Plan' }, async (result) =>
+  ART_LEFT.test(result.printed ?? '') ? null : `it did not give what art --left printed: ${clip(result.printed)}`,
+)
+let art = true
+if (counted.failed) log(`the art left could not be counted (${counted.failed.why}): the art step runs`)
+else {
+  keep('art left', counted.result)
+  art = Number(ART_LEFT.exec(counted.result.printed)[1]) > 0
+}
+
 // 4. The make workflow builds what the plan lists, inline: one run, one resume.
 phase('Make')
 const makeArgs = {
@@ -295,7 +310,7 @@ const makeArgs = {
   newSite: false,
   writerBatches: plan.result.writerBatches,
   customComponents: Boolean(plan.result.customComponents),
-  art: Boolean(plan.result.art),
+  art,
   handoffs,
   port,
   agentsAtOnce: atOnce,

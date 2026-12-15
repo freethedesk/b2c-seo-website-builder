@@ -11,13 +11,15 @@ import sharp from 'sharp';
 
 export const MOST_KB = 40;
 
-export const HELP = `usage: npm run art -- [--zoom <name> <x> <y> <width> <height>]
+export const HELP = `usage: npm run art -- [--zoom <name> <x> <y> <width> <height>] | --left
 Checks every SVG in public/images/art/ and renders it into .look/art/ to look at.
   check   fails one with no viewBox, over ${MOST_KB} KB, or holding text, a script, an event handler, a foreign object, an
           embedded or linked image, or anything loaded from elsewhere: a drawing is shapes and fills only.
   render  .look/art/<name>.png at 1200px wide, and .look/art/sheet.png: the set at card size, side by side.
   --zoom  .look/art/<name>-zoom.png: that box of the drawing (in its viewBox's units) at twice the size, to look at a
-          join.`;
+          join.
+  --left  prints "art left: <n>", then each art entry of plan.json's built pages whose file public/images/art/ does
+          not hold yet, a line each. The workflows run the art step from this count.`;
 
 const BANNED = [
   [/<text[\s>]/i, 'text'],
@@ -38,6 +40,19 @@ export function problemsOf(svg, bytes = Buffer.byteLength(svg)) {
   for (const [pattern, what] of BANNED) if (pattern.test(svg)) problems.push(`holds ${what}`);
   if (bytes > MOST_KB * 1024) problems.push(`is ${Math.round(bytes / 1024)} KB, over ${MOST_KB} KB`);
   return problems;
+}
+
+/** The files of plan.json's art entries, on its built pages, that `has(file)` says are not drawn yet. */
+export function artLeft(plan, has) {
+  const left = [];
+  for (const page of Array.isArray(plan?.pages) ? plan.pages : []) {
+    if (page?.stub) continue;
+    for (const entry of Array.isArray(page?.art) ? page.art : []) {
+      const file = entry?.file;
+      if (typeof file === 'string' && file && !left.includes(file) && !has(file)) left.push(file);
+    }
+  }
+  return left;
 }
 
 /** Renders a drawing at `width` px wide, or a box of it at twice its size. */
@@ -67,6 +82,15 @@ export async function sheet(files, out) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (process.argv.includes('--help')) {
     console.log(HELP);
+    process.exit(0);
+  }
+  if (process.argv.includes('--left')) {
+    if (!existsSync('plan.json')) {
+      console.error('art: no plan.json in this folder');
+      process.exit(2);
+    }
+    const left = artLeft(JSON.parse(readFileSync('plan.json', 'utf8')), (file) => existsSync(resolve('public/images', file)));
+    console.log([`art left: ${left.length}`, ...left].join('\n'));
     process.exit(0);
   }
   const folder = resolve('public/images/art');

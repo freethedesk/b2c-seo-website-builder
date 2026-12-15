@@ -24,9 +24,9 @@ const front = (args, answer, more) => run('redesign-front', args, answer, more);
 test('a preview: capture, photos and reviews, plan, then make builds the main pages', async () => {
   const { result, calls, phases, nested, of } = await front(ARGS);
   assert.equal(result.status, 'done');
-  assert.deepEqual(calls.map((call) => call.step), ['capture', 'photos', 'reviews', 'plan', 'components', 'write', 'write', 'build']);
+  assert.deepEqual(calls.map((call) => call.step), ['capture', 'photos', 'reviews', 'plan', 'art left', 'components', 'write', 'write', 'build']);
   assert.deepEqual(phases, ['Capture', 'Photos and reviews', 'Plan', 'Make', 'make: Write', 'make: Build']);
-  assert.deepEqual(result.steps.map((step) => step.step), ['capture', 'photos', 'reviews', 'plan', 'components', 'write 1', 'write 2', 'build']);
+  assert.deepEqual(result.steps.map((step) => step.step), ['capture', 'photos', 'reviews', 'plan', 'art left', 'components', 'write 1', 'write 2', 'build']);
   assert.match(result.factCheck, /^none/);
 
   const [capture] = of('capture');
@@ -93,14 +93,38 @@ test('a step inside make that fails twice stops the front, and a resume of the f
   assert.equal(first.result.step, 'build');
   assert.match(first.result.resume, /start this workflow again with resumeFromRunId/);
   assert.deepEqual(first.result.resumeArgs, { ...ARGS, rerun: { build: 1 } });
-  assert.deepEqual(first.result.finished, ['capture', 'photos', 'reviews', 'plan', 'components', 'write 1', 'write 2']);
+  assert.deepEqual(first.result.finished, ['capture', 'photos', 'reviews', 'plan', 'art left', 'components', 'write 1', 'write 2']);
 
   // Every step before the build briefed as before (so the runtime returns its saved result), the build anew.
   const second = await front(first.result.resumeArgs);
   assert.equal(second.result.status, 'done');
-  for (const step of ['capture', 'photos', 'reviews', 'plan', 'components', 'write']) assert.equal(second.of(step)[0].prompt, first.of(step)[0].prompt, step);
+  for (const step of ['capture', 'photos', 'reviews', 'plan', 'art left', 'components', 'write']) assert.equal(second.of(step)[0].prompt, first.of(step)[0].prompt, step);
   assert.deepEqual(second.nested[0].args.rerun, { build: 1 });
   assert.match(second.of('build')[0].prompt, /time 2/);
+});
+
+test("the art step runs from plan.json's count of art not drawn yet, never the plan agent's word", async () => {
+  const left = (printed, plan = {}) => {
+    const good = answers({ plan });
+    return (prompt, opts, calls) => (stepOf(opts) === 'art left' ? { ok: true, handBack: 'counted', handoffs: [], printed } : good(prompt, opts, calls));
+  };
+  // The plan agent says no art, but plan.json has two entries not drawn: the art step runs.
+  const drawn = await front(ARGS, left('art left: 2\nart/van.svg\nart/switchboard.svg', { art: false }));
+  assert.equal(drawn.result.status, 'done');
+  assert.equal(drawn.nested[0].args.art, true);
+  assert.equal(drawn.of('art').length, 1);
+  const [count] = drawn.of('art left');
+  assert.deepEqual([count.opts.model, count.opts.effort, count.opts.phase], ['sonnet', 'low', 'Plan']);
+  assert.match(count.prompt, /npm run -s art -- --left, and change nothing\./);
+  // The plan agent says art, but every file is there: no art step.
+  const none = await front(ARGS, left('art left: 0', { art: true }));
+  assert.equal(none.nested[0].args.art, false);
+  assert.equal(none.of('art').length, 0);
+  // No count back, twice: the art step runs, and the log says why.
+  const lost = await front(ARGS, left('I could not run it'));
+  assert.equal(lost.of('art left').length, 2);
+  assert.equal(lost.nested[0].args.art, true);
+  assert.ok(lost.logs.some((line) => /the art left could not be counted .*: the art step runs/.test(line)));
 });
 
 test('a front step that fails twice stops before make; the resume names it', async () => {
