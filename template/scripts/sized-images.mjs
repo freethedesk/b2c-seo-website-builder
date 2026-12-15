@@ -6,7 +6,8 @@
  *
  *   - next/image asks for `/images/sized/<width>/<name>.webp` (src/lib/image-loader.ts), at the widths its `sizes`
  *     needs. Each address a built file names is made here from `out/images/<name>`, whatever its format: resized to
- *     that width (never enlarged), WebP at QUALITY.
+ *     that width (never enlarged), WebP at QUALITY. No copy is wider than its picture: the loader names a narrow
+ *     picture at its own width, and an address here that asks for more is pointed there too (capWidths).
  *   - A picture named some other way (a <img> in a page's text or a custom component, a CSS url(), the schema's image)
  *     is pointed at its copy PLAIN_WIDTH wide, where it is not WebP or is wider than that.
  *   - A photo's file no built file names any more (the JPEG behind its WebP, the full-size original) is left out of
@@ -78,6 +79,31 @@ async function sizeOf(file) {
   return { width: turned ? meta.height : meta.width, height: turned ? meta.width : meta.height };
 }
 
+/**
+ * `text` with each sized address wider than its picture (`widthOf(name)`, the width of the picture behind a sized
+ * name) named at the picture's own width, and each srcset listing a copy once: at its first place, labelled no wider
+ * than the copy is. So `828/x 828w, 900/x 1080w, 900/x 1280w` is `828/x 828w, 900/x 900w`.
+ */
+export function capWidths(text, widthOf) {
+  const capped = text.replace(SIZED, (whole, width, name) => {
+    const own = widthOf(name);
+    return own && own < Number(width) ? sizedPath(sourceName(name), own) : whole;
+  });
+  return capped.replace(/(\s(?:image)?srcset\s*=\s*)(["'])([^"']*\/images\/sized\/[^"']*)\2/gi, (whole, attr, quote, value) => {
+    const seen = new Set();
+    const entries = [];
+    for (const entry of value.split(/,\s+/)) {
+      const [url, descriptor = ''] = entry.trim().split(/\s+/);
+      if (seen.has(url)) continue;
+      seen.add(url);
+      const at = /\/images\/sized\/(\d+)\//.exec(url)?.[1];
+      const asked = /^(\d+)w$/.exec(descriptor)?.[1];
+      entries.push(at && asked && Number(at) < Number(asked) ? `${url} ${at}w` : entry.trim());
+    }
+    return `${attr}${quote}${entries.join(', ')}${quote}`;
+  });
+}
+
 const place = (from, to) => {
   mkdirSync(dirname(to), { recursive: true });
   rmSync(to, { force: true });
@@ -114,7 +140,7 @@ export async function sizeImages(root, { cacheDir, quality = QUALITY, plainWidth
     if (!isFile(name)) continue;
     const found = await size(name);
     if (!found) continue;
-    if (!/\.webp$/i.test(name) || found.width > plainWidth) plainTargets.set(name, sizedPath(name, plainWidth));
+    if (!/\.webp$/i.test(name) || found.width > plainWidth) plainTargets.set(name, sizedPath(name, Math.min(plainWidth, found.width)));
   }
   if (plainTargets.size) {
     for (const file of texts) {
@@ -133,6 +159,24 @@ export async function sizeImages(root, { cacheDir, quality = QUALITY, plainWidth
       done.rewritten += changed;
       writeFileSync(file, rewritten.replace(/\u0000(\d+)\u0000/g, (_, i) => kept[Number(i)]));
     }
+  }
+
+  // No copy wider than its picture: an address that asks for more is named at the picture's own width (the loader
+  // already does so, from next.config.ts), and a srcset lists that copy once.
+  const own = new Map();
+  for (const file of texts) {
+    for (const [, , name] of readFileSync(file, 'utf8').matchAll(SIZED)) {
+      const source = sourceName(name);
+      if (!own.has(source)) own.set(source, isFile(source) ? (await size(source))?.width : undefined);
+    }
+  }
+  for (const file of texts) {
+    const text = readFileSync(file, 'utf8');
+    if (!text.includes('/images/sized/')) continue;
+    const kept = [];
+    const guarded = text.replace(KEPT_TAGS, (tag) => `\u0000${kept.push(tag) - 1}\u0000`);
+    const capped = capWidths(guarded, (name) => own.get(sourceName(name)));
+    if (capped !== guarded) writeFileSync(file, capped.replace(/\u0000(\d+)\u0000/g, (_, i) => kept[Number(i)]));
   }
 
   // Every sized address any built file names, made from its picture.

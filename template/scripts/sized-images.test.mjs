@@ -8,7 +8,7 @@ import { createJiti } from 'jiti';
 import sharp from 'sharp';
 
 import { SERVED_MAX, drawnPictures, servedProblems } from './check-photos.mjs';
-import { PLAIN_WIDTH, sizeImages, sizedPath, sourceName } from './sized-images.mjs';
+import { PLAIN_WIDTH, capWidths, sizeImages, sizedPath, sourceName } from './sized-images.mjs';
 
 const jiti = createJiti(import.meta.url);
 const { sizedImage } = await jiti.import('../src/lib/image-loader.ts');
@@ -27,6 +27,31 @@ test("the loader names a WebP copy at the width asked for a picture of the site'
   assert.equal(sourceName('van.webp'), 'van.webp');
   assert.equal(sourceName('van.jpg.webp'), 'van.jpg');
   assert.equal(sizedPath('van.jpg', 1600), '/images/sized/1600/van.jpg.webp');
+});
+
+test('the loader names a picture narrower than the width asked at its own width, so no copy is wider than it', () => {
+  const widths = { 'van.jpg': 900, 'team/my van.png': 500 };
+  assert.equal(sizedImage('/images/van.jpg', 828, widths), '/images/sized/828/van.jpg.webp');
+  assert.equal(sizedImage('/images/van.jpg', 1080, widths), '/images/sized/900/van.jpg.webp');
+  assert.equal(sizedImage('/images/van.jpg', 1920, widths), '/images/sized/900/van.jpg.webp');
+  assert.equal(sizedImage('/images/team/my%20van.png', 640, widths), '/images/sized/500/team/my%20van.png.webp');
+  assert.equal(sizedImage('/images/hero.jpg', 1920, widths), '/images/sized/1920/hero.jpg.webp');
+});
+
+test('a srcset stops at its picture\'s own width, listing that copy once', () => {
+  const widthOf = (name) => ({ 'van.jpg': 900, 'small.webp': 300 })[sourceName(name)];
+  assert.equal(
+    capWidths('<img srcSet="/images/sized/640/van.jpg.webp 640w, /images/sized/1080/van.jpg.webp 1080w, /images/sized/1920/van.jpg.webp 1920w" src="/images/sized/1920/van.jpg.webp"/>', widthOf),
+    '<img srcSet="/images/sized/640/van.jpg.webp 640w, /images/sized/900/van.jpg.webp 900w" src="/images/sized/900/van.jpg.webp"/>',
+  );
+  // As the loader writes it: one copy at its own width, listed once.
+  assert.equal(
+    capWidths('<link rel="preload" imageSrcSet="/images/sized/256/small.webp 256w, /images/sized/300/small.webp 384w, /images/sized/300/small.webp 640w"/>', widthOf),
+    '<link rel="preload" imageSrcSet="/images/sized/256/small.webp 256w, /images/sized/300/small.webp 300w"/>',
+  );
+  assert.equal(capWidths('<img srcset="/images/sized/300/small.webp 1x, /images/sized/300/small.webp 2x"/>', widthOf), '<img srcset="/images/sized/300/small.webp 1x"/>');
+  const wide = '<img srcset="/images/sized/640/hero.webp 640w, /images/sized/1920/hero.webp 1920w"/>';
+  assert.equal(capWidths(wide, () => 2400), wide);
 });
 
 test('the build serves every picture as WebP no wider than asked, points other mentions at theirs, and drops originals no page names', async () => {
@@ -60,21 +85,23 @@ test('the build serves every picture as WebP no wider than asked, points other m
   assert.deepEqual(done.missing, []);
   assert.equal(await widthOf(join(root, 'images/sized/640/hero.webp')), 640);
   assert.equal(await widthOf(join(root, 'images/sized/1920/hero.webp')), 1920);
-  // Never enlarged: asked for 640, a 300px picture is served at 300.
-  assert.equal(await widthOf(join(root, 'images/sized/640/small.webp')), 300);
+  // Never wider than the picture: asked for 640, a 300px picture is named and served at 300.
+  assert.equal(await widthOf(join(root, 'images/sized/300/small.webp')), 300);
+  assert.ok(!existsSync(join(root, 'images/sized/640/small.webp')));
   const html = readFileSync(join(root, 'index.html'), 'utf8');
+  assert.match(html, /<img srcset="\/images\/sized\/300\/small\.webp 300w" src="\/images\/sized\/300\/small\.webp"\/>/);
   // A JPEG in a page's text, and the schema's own-site address, point at the WebP; another site's address, the icon
   // and the share tag stay.
-  assert.match(html, /<img src="\/images\/sized\/1600\/van\.jpg\.webp"\/>/);
-  assert.match(html, /"image":"https:\/\/www\.plumber\.example\/images\/sized\/1600\/van\.jpg\.webp"/);
+  assert.match(html, /<img src="\/images\/sized\/1024\/van\.jpg\.webp"\/>/);
+  assert.match(html, /"image":"https:\/\/www\.plumber\.example\/images\/sized\/1024\/van\.jpg\.webp"/);
   assert.match(html, /"logo":"https:\/\/elsewhere\.example\/images\/van\.jpg"/);
   assert.match(html, /<link rel="icon" href="\/images\/icon\.png"\/>/);
   assert.match(html, /content="https:\/\/www\.plumber\.example\/images\/van\.jpg"/);
   assert.match(html, /<img src="\/images\/small\.webp"\/>/);
   // Next's page data counts its text's length: an address in it is left as it is.
   assert.match(html, /T1c,<img src=\\"\/images\/van\.jpg\\"\/>/);
-  assert.equal(await widthOf(join(root, 'images/sized/1600/van.jpg.webp')), 1024);
-  assert.equal((await sharp(join(root, 'images/sized/1600/van.jpg.webp')).metadata()).format, 'webp');
+  assert.equal(await widthOf(join(root, 'images/sized/1024/van.jpg.webp')), 1024);
+  assert.equal((await sharp(join(root, 'images/sized/1024/van.jpg.webp')).metadata()).format, 'webp');
   assert.equal(readFileSync(join(root, '_next/static/css/site.css'), 'utf8'), '.hero{background:url(/images/sized/1600/wide.png.webp)}');
   assert.equal(await widthOf(join(root, 'images/sized/1600/wide.png.webp')), PLAIN_WIDTH);
   // The originals stay only where something still names them: the share tag's JPEG, the icon.

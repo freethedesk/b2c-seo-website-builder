@@ -7,6 +7,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- A built site no longer uploads the same picture several times over. A photo narrower than a screen size used to get
+  a "copy" at each larger size that was the photo again; now no copy is wider than its photo, and a page's list of
+  sizes stops at the photo's own width. On a typical site this is about half of the picture copies and their size
+  (one test site went from 46 MB to 20 MB of copies). Pages look the same, and every picture a page names is there.
+
 ## [0.6.1] - 2026-12-14
 
 Documentation release: the plugin's own privacy policy page, linked from its manifest, three working examples and a
