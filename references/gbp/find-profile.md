@@ -11,14 +11,16 @@ Google hides all but one listing; a listing that shares an address can hide this
 builds the searches; keep each `browser_batch` to 3 or 4 of them. Give it everything the site and the person gave:
 
 1. **Every phone number**, the profile's and the site's (`data/site.json` `summary.phones`): the script searches each
-   in every form, since one form can land on a listing another misses.
+   in every form (bare digits, spaced, `(08)`, `+61`), and every form stays: only some forms find a listing, and
+   which differs (one audit found it by the spaced form alone, another by the bare digits alone).
 2. **Every name**: the business's name as the site gives it, as the profile gives it, and any old or trading name
    the site or the person mentions.
 3. **The trade at the address** (`--trade` with `--address`), for a business with a street address: the same trade's
    listings at that address, such as a practitioner's own listing at a clinic, or another business in a shared office.
 4. **Each place id** the site's map embeds (`summary.placeIds`, `0x...:0x...`): open each as a place page
    (`--place "<name>=<ftid>"`). A map embed that points at a listing other than the main one is a common duplicate.
-5. **Old addresses**: any the site, its comments or the person mention, searched with the business's name.
+5. **Old addresses**: any the site, its comments, the person, or the reviews and the owner's replies mention ("since
+   we moved from Fremantle"), searched as the business's name with that old suburb.
 
 Centre every search on the business's city (`--city`), or its pin once known (`--centre`): with no centre, Maps uses
 this Chrome's location and can miss a listing elsewhere.

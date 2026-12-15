@@ -213,7 +213,7 @@ export function checks({ site = null, profile = null, listings = null, rivals = 
     const categories = place.categories ?? [];
     const seen = `The profile's categories: ${categories.join(', ') || 'none shown'}. The rivals' categories, by service: ${rivalCategories.join('; ') || 'none read'}.`;
     add('profile-category', 'primary', 'unchecked', seen, { where: ['profile', 'rivals'], judge: 'Fail a primary that is not the most specific Google category for the main line of work; else pass.' });
-    add('profile-category', 'rules', 'unchecked', seen, { where: ['profile'], judge: 'Fail a category that names a feature, is there only as a keyword, or is the parent of one already chosen; else pass.' });
+    add('profile-category', 'rules', 'unchecked', seen, { where: ['profile'], judge: 'Fail a category that names a feature, is there only as a keyword, or is the parent of one already chosen; else pass. A broad one Google adds itself (such as "Service establishment") may not be the owner\'s to remove: advise, never fail, on that alone.' });
     add('profile-category', 'secondaries', categories.length <= 1 ? 'warn' : 'unchecked', seen, { where: ['profile', 'rivals', 'site'], judge: categories.length <= 1 ? 'Keep the warning where the site lists other real services; advise each relevant secondary missing.' : 'Advise each relevant secondary missing, a real line of business the rivals carry and the site offers; else pass. Never a number to reach.' });
   }
 

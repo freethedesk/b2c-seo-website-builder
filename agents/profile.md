@@ -29,7 +29,9 @@ nothing there.
 
 ## Before the browser
 
-Load the browser tools in one ToolSearch call. With none, write nothing and hand back, saying so. Take the lock
+Load the browser tools in one ToolSearch call. With none, write nothing and hand back, saying so. Use the browser
+`chrome.md` says: the one in use, or the one you were told; a named one not connected, the one in use, said in
+`notes`; after any reconnect, check it is still the one you began with. Take the lock
 (`--holder profile-<business>`, the audit folder's last name), hold it to the end, and renew it as `chrome.md` says.
 Open a tab of your own (`tabs_create_mcp`) and use its `tabId` throughout.
 
@@ -42,10 +44,20 @@ Open the profile's link where given. Else search Maps for the phone, then the na
 `--city` and `--batch`), and open the listing whose phone, website or address matches the site. On the first
 `www.google.com` page, paste `place.js`, `feed.js` and `reviews.js` whole, each once. Open the main listing as a place
 page (`--place "<name>=<ftid>"`) and read it with `place.js 'json'`, every line (`'json', <from>` for the rest).
+Any snippet's line that starts `+> ` is the rest of the line before it: join the two, `+> ` taken off, before
+writing it down. "No place record yet": wait 3 s and run it again; the record can come 7 s or more after the page.
 With no listing that matches, write `profile.json` with `"place": null` and why in `notes`, and hand back.
 
 `place.signed_in` says whether this Chrome is signed in to Google. Signed out, the record never carries services:
 record it, and move on.
+
+**Whose view.** Signed in as one of the profile's managers, Google shows the owner's view: "You manage this Business
+Profile", the owner's own panel ("Your business on Google") and "Edit profile" where a customer sees "Suggest an
+edit". `place.js` and `panel.js` give `you_manage` and the signs they saw (`manager_signs`), and look at the page
+yourself as well. Set `viewer` in `profile.json`: `manager` where any sign shows; `customer` where Chrome is signed
+out, or "Own this business?" or "Claim this business" shows (Google shows those to anyone who doesn't manage it);
+else `unknown` (signed in, and neither shows: it may be a manager's view the snippets missed), with what you saw in
+`notes`. A manager's view can differ from a customer's: say so in `notes`. Never use the editor or its controls.
 
 ## 2. Every listing
 
@@ -55,8 +67,9 @@ Hunt as `find-profile.md` says. Write `listings.json`, the main profile included
 
 Pace it first: it is a Google results page (`chrome.md`). Open `gbp-urls.mjs --kg <place.kg>`, paste `panel.js`
 there, and read `'json'`. It shows the service areas, the appointment and social links, the full description and
-"Own this business?", which Maps doesn't. No `kg`, or `pace` says pause and you have waited twice: `"panel": null`,
-and why in `unread`.
+"Own this business?", which Maps doesn't; `fields` holds the address, phone, hours and appointments rows read from
+the panel's text, where a row carries no `data-attrid`. No `kg`, or `pace` says pause and you have waited twice:
+`"panel": null`, and why in `unread`.
 
 ## 4. What a customer sees
 
@@ -71,16 +84,22 @@ and why in `unread`.
 ## 5. The reviews
 
 Open the Reviews tab with a real click, as `reviews.js`'s header says, then `'load', <count>`, `'status'` in later
-calls until it says done, `'more'`, `'read'`, and every page of `'low'`. Then `'newest'`. Write `reviews.json`:
+calls until it says done, `'more'`, `'read'`, and every page of `'low'`. Then `'newest'`, again after each of
+its "run newest again" answers (3 or 4 calls, with the waits it names), until it gives the ages. Write `reviews.json`:
 `complete` is true where every review loaded; else say how many in `note`. No reviews: write that, and move on.
 
 ## 6. The rivals
 
-`services_main`: the business's three main services, as a customer would search them (`plumber`, `hot water
-repairs`, `blocked drains`), from the site's own words and the profile's categories and services. For each, open
-`gbp-urls.mjs --centre <the pin>,13 --service "<service>"`, then `feed.js 'start'`, wait, and `'read'`. Keep the top 3
-to 5 unpaid rows, the business itself left out, each with its position, and open each as a place page for
-`place.js 'rival'` (its categories, count and pin). For the main service's top 3, also open each one's Reviews tab and
+`services_main`: the business's three main services, as this business's own customer would search for them
+(`plumber`, `hot water repairs`, `blocked drains`), from the site's own words and the profile's categories and
+services. A term another trade shares means rivals from that trade: a small business's "business automation" brings
+up industrial automation firms; "workflow automation for small business" or the service the site sells is closer.
+For each, open `gbp-urls.mjs --centre <the pin>,13 --service "<service>"`, then `feed.js 'start'`, wait, and
+`'read'`. Where the results are plainly another trade (their names and categories say so), say so in that service's
+`note` in `rivals.json` and search once with a closer term, keeping the closer one; still another trade, keep it,
+noted. Keep the top 3 to 5 unpaid rows, the business itself left out, each with its position, and open each as a
+place page for `place.js 'rival'` (its categories, count and pin): navigate, wait 3 s, then `'rival'`, and again
+after each "no place record yet". For the main service's top 3, also open each one's Reviews tab and
 run `reviews.js 'newest'`. Write `rivals.json`.
 
 ## Write

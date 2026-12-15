@@ -8,14 +8,16 @@ path each step is given): nothing is copied into the audit's folder, and nothing
 Snippets for the browser's JavaScript tool. Paste a file whole, once a step (comments and line breaks kept); it stores
 itself in the page's `localStorage`, and every later call is the one line its header gives. Each returns lines of
 text with `? = & @ %` written `<63> <61> <38> <64> <37>`: write them into the data files as they come (the scripts put
-them back) or put them back yourself.
+them back) or put them back yourself. The browser tool cuts a line past about 1,000 characters, so a longer line
+comes in pieces of 900: each piece after the first starts with `+> `, to be joined to the line before with nothing
+between, the `+> ` taken off.
 
 | Snippet | Reads |
 |---|---|
-| `place.js` | A Maps place page's own record: name, categories, address, phone, links, rating, count, pin, hours, attributes, services, the claim link and Google's notices (`json`); one line for a rival (`rival`); where a search landed (`where`) |
+| `place.js` | A Maps place page's own record: name, categories, address, phone, links, rating, count, pin, hours, attributes, services, the claim link, a manager's view and Google's notices (`json`); one line for a rival (`rival`); where a search landed (`where`). Straight after navigate the record can be late: "no place record yet" means wait 3 s and run it again |
 | `feed.js` | A Maps results list: scrolls it (`start`), then its rows in order, sponsored rows apart (`read`) |
-| `panel.js` | The Search panel (`google.com/search?kgmid=<kg>&hl=en`): its rows, service areas, links, social profiles, description, "Own this business?" |
-| `reviews.js` | The Reviews tab: loads them (`load`), opens each "More" (`more`), the figures (`read`), each review of 3 stars or fewer (`low`), the newest 10's ages (`newest`) |
+| `panel.js` | The Search panel (`google.com/search?kgmid=<kg>&hl=en`): its rows, and the labelled ones from its text (`fields`), service areas, links, appointment links, social profiles, description, "Own this business?", a manager's view |
+| `reviews.js` | The Reviews tab: loads them (`load`), opens each "More" (`more`), the figures (`read`), each review of 3 stars or fewer (`low`), the newest 10's ages (`newest`, run again until it gives them) |
 
 ## Scripts
 
@@ -23,7 +25,7 @@ Each answers `--help`. `<dir>` is the audit's folder, `gbp-audit/<business>/`.
 
 | Script | Does |
 |---|---|
-| `node "<plugin>/scripts/site-nap.mjs" --dir <dir> <address>` | Reads the business's own site (home, contact, about: 8 pages at most): its phones, addresses, names, hours, areas, socials, map place ids, how it asks for reviews. Writes `data/site.json` |
+| `node "<plugin>/scripts/site-nap.mjs" --dir <dir> <address>` | Reads the business's own site (home, contact, about: 8 pages at most): its phones, addresses, names, hours (as shown, and its JSON-LD's apart, `hours_ld`), areas, socials, map place ids, how it asks for reviews. Writes `data/site.json` |
 | `node "<plugin>/scripts/gbp-urls.mjs" ...` | The Maps searches for the listing hunt and the rivals, centred on the city or the pin; `--batch <tabId>` as a `browser_batch` list |
 | `node "<plugin>/template/scripts/chrome-lock.mjs" ...` | The one lock on Chrome (`references/chrome.md`) |
 | `node "<plugin>/scripts/gbp-checks.mjs" --dir <dir>` | The checks from the data files. Writes `data/checks.json` |
@@ -49,20 +51,23 @@ gbp-audit/<business>/
 All in `data/`. A field not seen is `null`, never guessed; a file not written leaves its checks unchecked.
 
 - `profile.json`: `{ "read_at", "url", "place": <place.js json, every field>, "panel": <panel.js json> or null,
-  "street_view": { "looked", "sign", "home", "note" }, "kind": "storefront" | "service-area" | "hybrid",
-  "clinic": true | false, "appointment_only": true | false, "services_main": [three services, in the business's
-  words], "notes": [...], "unread": [{ "what", "why" }] }`. `kind`: service-area where the profile shows no address,
-  hybrid where it shows one and a service area. `clinic`: a registered health practitioner's practice (GP, dentist,
-  physio, chiropractor, psychologist and the like).
+  "street_view": { "looked", "sign", "home", "note" }, "viewer": "manager" | "customer" | "unknown", "kind":
+  "storefront" | "service-area" | "hybrid", "clinic": true | false, "appointment_only": true | false,
+  "services_main": [three services, in the business's words], "notes": [...], "unread": [{ "what", "why" }] }`.
+  `viewer`: whose view the read was; `manager` where this Chrome is signed in as one of the profile's managers (the
+  owner's view, which the report names). `kind`: service-area where the profile shows no address, hybrid where it
+  shows one and a service area. `clinic`: a registered health practitioner's practice (GP, dentist, physio,
+  chiropractor, psychologist and the like).
 - `listings.json`: `{ "searches": [{ "query", "url", "landed" }], "listings": [{ "name", "ftid", "url", "phone",
   "website", "address", "rating", "count", "categories", "relation", "note" }] }`. `relation`: `main`, `duplicate`
   (the same business again), `second-service` (a real second listing Google allows, such as another location),
   `practitioner` (a practitioner's own listing at the practice), `old-address`, `shares-address`, `shares-phone`,
   `shares-website` (another business), `other`.
-- `rivals.json`: `{ "services": [{ "service", "query", "url", "rows_loaded", "rivals": [{ "name", "ftid", "rating",
-  "count", "categories", "pin", "address", "position" }] }], "newest": [{ "name", "ftid", "newest",
+- `rivals.json`: `{ "services": [{ "service", "query", "url", "rows_loaded", "note", "rivals": [{ "name", "ftid",
+  "rating", "count", "categories", "pin", "address", "position" }] }], "newest": [{ "name", "ftid", "newest",
   "in_90_days_of_10" }] }`. The top 3 to 5 unpaid rows for each main service, the business left out; `newest` for
-  the main service's top 3.
+  the main service's top 3. `note`: where a search's results were plainly another trade, what they were and the
+  closer term searched instead.
 - `reviews.json`: `{ "read": <reviews.js read>, "low": [<reviews.js low lines>], "complete": true | false, "note" }`.
 - `photos.json`: `{ "by_owner", "total", "owner_newest_days", "logo_only", "outside", "inside", "work", "team",
   "ai_or_filtered": [what and why], "note" }`. Counts of the owner's own photos, as far as they were looked at.
