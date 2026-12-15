@@ -71,3 +71,13 @@ export function fixture() {
     links: { website: { ok: true, status: 200, servedAt: 'https://www.harbourline.example/' }, booking: null },
   };
 }
+
+/** The fixture's profile made unclaimed: the claim link shows, and nothing only a manager can add. */
+export function unclaimed(input) {
+  input.profile.place.flags.claim_link = true;
+  input.profile.place.description = null;
+  input.profile.place.services = [];
+  input.profile.place.booking = null;
+  input.reviews.read.replied = 0;
+  return input;
+}

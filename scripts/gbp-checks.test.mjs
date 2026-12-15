@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { fixture } from './gbp-fixture.mjs';
+import { fixture, unclaimed } from './gbp-fixture.mjs';
 import { checks, decode, km } from './gbp-checks.mjs';
 
 const catalogue = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../references/catalogue.json'), 'utf8'));
@@ -36,7 +36,7 @@ test('the snippets\' escapes are put back', () => {
 
 test('an unclaimed profile, duplicates and an old address fail; a PO Box fails; Pty Ltd warns for judgement', () => {
   const rows = run((input) => {
-    input.profile.place.flags.claim_link = true;
+    unclaimed(input);
     input.profile.place.address = 'PO Box 12, Fremantle WA 6959';
     input.profile.place.name = 'Harbourline Plumbing Pty Ltd';
     input.listings.listings.push({ name: 'Harbourline plumbing', relation: 'duplicate', count: 3, phone: '0412 345 679', ftid: '0xa:0xb' });
@@ -50,6 +50,18 @@ test('an unclaimed profile, duplicates and an old address fail; a PO Box fails; 
   const name = row(rows, 'profile-real', 'name')[0];
   assert.equal(name.state, 'warn');
   assert.match(name.judge, /signage/);
+});
+
+test('the claim link alone fails nothing: what only a manager adds passes it; no sign either way is unchecked', () => {
+  const kept = run((input) => (input.profile.panel.own_this_business = true));
+  assert.deepEqual(state(kept, 'profile-claimed'), ['pass']);
+  assert.match(row(kept, 'profile-claimed')[0].saw, /20 owner replies, the owner's description, 2 services; the "Own this business\?" link shows, but Google shows that/);
+  assert.deepEqual(state(run((input) => { unclaimed(input); input.profile.place.booking = 'https://book.harbourline.example/'; }), 'profile-claimed'), ['pass'], 'a booking link alone');
+  assert.deepEqual(state(run((input) => { unclaimed(input); input.profile.panel.rows = ['kc:/local:posts = Harbourline Plumbing on Google ...']; }), 'profile-claimed'), ['pass'], 'a post alone');
+  const unknown = run((input) => { unclaimed(input); input.profile.place.flags.claim_link = false; });
+  assert.deepEqual(state(unknown, 'profile-claimed'), ['unchecked']);
+  assert.ok(row(unknown, 'profile-claimed')[0].why);
+  assert.deepEqual(state(run((input) => { unclaimed(input); input.profile.place.flags.you_manage = true; }), 'profile-claimed'), ['pass']);
 });
 
 test("a second location or a practitioner's own listing waits for judgement, never fails on its own", () => {

@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
 import { checks } from './gbp-checks.mjs';
-import { fixture } from './gbp-fixture.mjs';
+import { fixture, unclaimed } from './gbp-fixture.mjs';
 import { checkedHtml, escape, markdown, offers, ordered, parseSteps, problems, reportHtml, show, summary } from './gbp-report.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -19,9 +19,7 @@ after(() => rmSync(work, { recursive: true, force: true }));
 
 /** A judged run: an unclaimed profile with a duplicate, an unanswered complaint and a missing description. */
 function judged() {
-  const input = fixture();
-  input.profile.place.flags.claim_link = true;
-  input.profile.place.description = null;
+  const input = unclaimed(fixture());
   input.listings.listings.push({ name: 'Harbourline plumbing', relation: 'duplicate', count: 3, ftid: '0xa:0xb' });
   input.reviews.low.push({ i: 50, name: 'K. Example', stars: 1, age: 'a month ago', days: 30, text: 'Leak came back <again>.', reply: null });
   const rows = checks({ ...input, catalogue }).map((row) => {

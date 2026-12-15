@@ -52,9 +52,33 @@ export function km(a, b) {
   const h = Math.sin(((b[0] - a[0]) * p) / 2) ** 2 + Math.cos(a[0] * p) * Math.cos(b[0] * p) * Math.sin(((b[1] - a[1]) * p) / 2) ** 2;
   return 2 * 6371 * Math.asin(Math.sqrt(h));
 }
+/** A social link to compare: no scheme, www. or m., trailing slash or tracking tags; its query kept (profile.php?id=). */
+export function socialKey(url) {
+  try {
+    const u = new URL(/^https?:\/\//i.test(url) ? url : `https://${url}`);
+    const query = [...u.searchParams].filter(([name]) => !/^(utm_|fbclid$|gclid$|igsh|ref$|mibextid$)/i.test(name)).map(([name, value]) => `${name}=${value}`).join('&');
+    return `${u.hostname.replace(/^(www|m)\./, '')}${u.pathname.replace(/\/+$/, '')}${query ? `?${query}` : ''}`.toLowerCase();
+  } catch {
+    return String(url ?? '').toLowerCase();
+  }
+}
 const SOCIAL = /(^|\.)(facebook|instagram|linkedin|youtube|tiktok|twitter|x|pinterest|yelp|truelocal|yellowpages|hipages|oneflare|localsearch|hotfrog|startlocal|wordofmouth|productreview)\.(com|com\.au|au)$/;
 const SHORT_OR_CHAT = /(^|\.)(bit\.ly|tinyurl\.com|t\.co|ow\.ly|goo\.gl|rebrand\.ly|linktr\.ee|wa\.me|whatsapp\.com|m\.me|messenger\.com|t\.me)$/;
 const REWARD_OR_CTA = /\b(call (us )?(now|today)|book (now|today)|ring (us )?(now|today)|\d+\s?% off|discount|special offer|free quote|limited time|sale\b|promo(tion)?s?\b|coupon|voucher)\b/i;
+
+/** What only a profile's manager can add, as seen from outside: each a few words, for the claimed row. */
+export function ownerSigns({ place = null, panel = null, reviews = null }) {
+  const signs = [];
+  const replied = reviews?.read?.replied ?? 0;
+  if (replied) signs.push(plural(replied, 'owner reply', 'owner replies'));
+  if (clean(place?.description ?? panel?.description)) signs.push("the owner's description");
+  const services = (place?.services ?? []).flatMap((group) => group.services ?? []).filter(Boolean);
+  if (services.length) signs.push(plural(services.length, 'service'));
+  if (place?.booking || panel?.appointment_links?.length) signs.push('a booking link');
+  if ((panel?.rows ?? []).some((row) => /local:posts/.test(row))) signs.push('posts');
+  if (panel?.own_ad_links?.length) signs.push('an ad');
+  return signs;
+}
 
 /** The rule a row comes from: its strength and sources, from the catalogue. */
 function catalogueRule(catalogue, id) {
@@ -80,10 +104,19 @@ export function checks({ site = null, profile = null, listings = null, rivals = 
   const shownAddress = clean(place?.address);
   const serviceArea = profile?.kind ? profile.kind === 'service-area' : !shownAddress;
 
-  // Listings.
+  // Listings. Google shows "Own this business?" to anyone who doesn't manage the profile, so the link alone proves
+  // nothing: what only a manager can add (owner replies, a description, services, a booking link, posts, an ad) shows
+  // it is claimed, and it fails only where the link shows and nothing an owner adds does.
+  const claimLink = flags.claim_link ? 'Claim this business' : panel?.own_this_business ? 'Own this business?' : null;
   if (!place) none('profile-claimed', null, noProfile);
-  else if (flags.claim_link || panel?.own_this_business) add('profile-claimed', null, 'fail', `The public profile shows "${flags.claim_link ? 'Claim this business' : 'Own this business?'}".`, { where: ['profile'] });
-  else add('profile-claimed', null, 'pass', flags.you_manage || panel?.you_manage ? 'Chrome is signed in as one of its managers.' : 'No "Own this business?" or "Claim this business" link shows.', { where: ['profile'] });
+  else if (flags.you_manage || panel?.you_manage) add('profile-claimed', null, 'pass', 'Chrome is signed in as one of its managers.', { where: ['profile'] });
+  else {
+    const signs = ownerSigns({ place, panel, reviews });
+    const link = claimLink ? `; the "${claimLink}" link shows, but Google shows that to anyone who doesn't manage the profile` : '';
+    if (signs.length) add('profile-claimed', null, 'pass', `What only a manager can add is there: ${signs.join(', ')}${link}.`, { where: ['profile'] });
+    else if (claimLink) add('profile-claimed', null, 'fail', `The public profile shows "${claimLink}", and nothing only a manager can add: no owner replies, description, services, booking link or posts.`, { where: ['profile'] });
+    else add('profile-claimed', null, 'unchecked', 'No claim link shows, and nothing only a manager can add.', { where: ['profile'], why: 'neither a claim link nor anything an owner adds shows, so it can\'t be told from outside' });
+  }
 
   const found = listings?.listings ?? null;
   const others = (relations) => (found ?? []).filter((entry) => relations.includes(entry.relation));
@@ -158,9 +191,10 @@ export function checks({ site = null, profile = null, listings = null, rivals = 
     if (names.some((name) => key(name) && (key(name).includes(key(place.name)) || key(place.name).includes(key(name))))) add('details-match-everywhere', 'name', 'pass', `The profile's name, "${place.name}", is the name the site goes by.`, { where: ['profile', 'site'] });
     else add('details-match-everywhere', 'name', 'warn', `The profile's name is "${place.name}"; the site goes by ${names.slice(0, 4).map((name) => `"${name}"`).join(', ') || 'no name found'}.`, { where: ['profile', 'site'], judge: 'Pass where they are the same business name written another way.' });
 
-    const siteHours = site.summary.hours ?? [];
-    if (!siteHours.length) add('details-match-everywhere', 'hours', 'pass', 'The site states no hours to set against the profile\'s.', { where: ['site'] });
-    else add('details-match-everywhere', 'hours', 'warn', `The profile: ${(place.hours ?? []).join('; ') || 'no hours'}. The site: ${siteHours.slice(0, 4).join('; ')}.`, { where: ['profile', 'site'], judge: 'Pass where they agree; fail where a day\'s hours differ.' });
+    const shown = site.summary.hours ?? [];
+    const ldHours = site.summary.hours_ld ?? [];
+    if (!shown.length && !ldHours.length) add('details-match-everywhere', 'hours', 'pass', 'The site states no hours to set against the profile\'s.', { where: ['site'] });
+    else add('details-match-everywhere', 'hours', 'warn', `The profile: ${(place.hours ?? []).join('; ') || 'no hours'}. ${[shown.length && `The site's pages: ${shown.slice(0, 8).join('; ')}.`, ldHours.length && `The site's business data (JSON-LD): ${ldHours.slice(0, 8).join('; ')}.`].filter(Boolean).join(' ')}`, { where: ['profile', 'site'], judge: 'Pass where they agree; fail where a day\'s hours differ (on the pages or in the business data).' });
   }
 
   if (!place) none('profile-local-number', null, noProfile);
@@ -221,7 +255,7 @@ export function checks({ site = null, profile = null, listings = null, rivals = 
     const hours = place.hours ?? [];
     add('profile-hours', 'closed', flags.temporarily_closed ? 'fail' : 'pass', flags.temporarily_closed ? 'The profile is marked "Temporarily closed".' : 'Not marked closed.', { where: ['profile'], ...(flags.temporarily_closed ? { judge: 'Fail where the business is trading (its site says so); pass where it really is closed for now.' } : {}) });
     add('profile-hours', 'holiday', flags.hours_might_differ ? 'fail' : 'pass', flags.hours_might_differ ? 'Google shows its "hours might differ" warning.' : 'No "hours might differ" warning shows.', { where: ['profile'] });
-    if (flags.open_24_hours) add('profile-hours', '24-hours', 'warn', `The profile says "Open 24 hours". The site: ${(site?.summary?.hours ?? []).slice(0, 3).join('; ') || 'no hours stated'}.`, { where: ['profile', 'site'], judge: 'Fail where the site or anything else shows it is not open around the clock (an emergency line alone is not opening hours); pass where it is.' });
+    if (flags.open_24_hours) add('profile-hours', '24-hours', 'warn', `The profile says "Open 24 hours". The site: ${[...(site?.summary?.hours ?? []), ...(site?.summary?.hours_ld ?? [])].slice(0, 3).join('; ') || 'no hours stated'}.`, { where: ['profile', 'site'], judge: 'Fail where the site or anything else shows it is not open around the clock (an emergency line alone is not opening hours); pass where it is.' });
     if (!hours.length) add('profile-hours', 'regular', profile?.appointment_only ? 'pass' : 'warn', profile?.appointment_only ? 'No regular hours: an appointment-only business may list none.' : 'The profile shows no regular hours.', { where: ['profile'] });
     else add('profile-hours', 'regular', 'pass', `Hours: ${hours.join('; ')}.`, { where: ['profile'] });
   }
@@ -261,8 +295,8 @@ export function checks({ site = null, profile = null, listings = null, rivals = 
 
   if (!panel) none('socials-match', 'profile', 'the Search panel was not read');
   else {
-    const siteSocials = new Set((site?.summary?.socials ?? []).map((link) => link.toLowerCase().replace(/^https?:\/\/(www\.|m\.)?/, '').replace(/\/$/, '')));
-    const strays = (panel.profiles ?? []).filter((link) => !siteSocials.has(String(link.url).toLowerCase().replace(/^https?:\/\/(www\.|m\.)?/, '').replace(/\/$/, '')));
+    const siteSocials = new Set((site?.summary?.socials ?? []).map(socialKey));
+    const strays = (panel.profiles ?? []).filter((link) => !siteSocials.has(socialKey(link.url)));
     if (!(panel.profiles ?? []).length) add('socials-match', 'profile', 'pass', 'The profile shows no social links.', { where: ['Search panel'] });
     else if (strays.length) add('socials-match', 'profile', 'warn', `Social links on the profile the site doesn't link: ${strays.map((link) => link.url).join(', ')}.`, { where: ['Search panel', 'site'], judge: 'Pass each that is the business\'s own current account; keep the warning for one that is old or not its own.' });
     else add('socials-match', 'profile', 'pass', `The profile's social links are the site's own: ${panel.profiles.map((link) => link.url).join(', ')}.`, { where: ['Search panel', 'site'] });

@@ -14,7 +14,8 @@ export const HELP = `usage: node scripts/site-nap.mjs --dir <audit folder> <the 
 Fetches the home page and up to ${8} of its own pages that hold contact details (contact, about, location, reviews,
 areas, booking: by their address or link text), plus any pages given, and reads each page's raw HTML: tel: and mailto:
 links; phone numbers in the text (Australian forms; +61 and spaced forms folded to one); address-like lines; JSON-LD
-business blocks; Google Maps links and every place id; social profile links; review-count claims; opening-hours lines;
+business blocks; Google Maps links and every place id; social profile links; review-count claims; opening hours (lines
+naming a day and a time, a day with its times on the next line, and JSON-LD openingHours, kept apart as hours_ld);
 a phone or address in an HTML comment or an element classed "hidden"; the names the site goes by (JSON-LD, the site
 name, the title, the copyright line); lines about the areas served; and how the site asks for reviews: a reward or
 prize for one, or a "happy? review us; not happy? tell us" gate.
@@ -33,7 +34,12 @@ const PLACE_IDS = /(0x[0-9a-f]{6,}(?::|%3A)0x[0-9a-f]{6,}|ChIJ[\w-]{10,}|ludocid
 const MAPS = /https?:\/\/(?:www\.)?(?:google\.[a-z.]+\/maps[^"'\s<]*|maps\.google\.[a-z.]+[^"'\s<]*|maps\.app\.goo\.gl\/[^"'\s<]*|g\.page\/[^"'\s<]*|search\.google\.com\/local\/[^"'\s<]*)/g;
 const SOCIAL = /https?:\/\/(?:www\.|m\.)?(?:facebook|instagram|linkedin|youtube|tiktok|twitter|x|pinterest)\.com\/[^"'\s<>]+/g;
 const REVIEWS = /[^\n]{0,60}(?:Based on \d[\d,]* reviews?|\d[\d,]*\+?\s+(?:Google\s+)?(?:5[- ]star\s+)?reviews?|\d\.\d\s*(?:stars?|\/\s*5|out of 5)|Google Reviews?|Trustindex|Elfsight|reviewsonmywebsite)[^\n]{0,60}/gi;
-const HOURS = /[^\n]{0,40}\b(?:Mon(?:day)?|Tue(?:s|sday)?|Wed(?:nesday)?|Thu(?:rs|rsday)?|Fri(?:day)?|Sat(?:urday)?|Sun(?:day)?)\b[^\n]{0,20}\d{1,2}(?::\d\d|\.\d\d)?\s*(?:am|pm)[^\n]{0,40}/gi;
+const DAY = '(?:Mon(?:day)?|Tue(?:s|sday)?|Wed(?:nesday)?|Thu(?:r|rs|rsday)?|Fri(?:day)?|Sat(?:urday)?|Sun(?:day)?)';
+const TIME = '(?:\\d{1,2}(?:[:.]\\d\\d)?\\s*(?:am|pm)|\\d{1,2}:\\d\\d)';
+const HOURS = new RegExp(`[^\\n]{0,40}\\b${DAY}\\b[^\\n]{0,20}(?:\\d{1,2}(?:[:.]\\d\\d)?\\s*(?:am|pm)|\\d{1,2}:\\d\\d\\s*(?:-|–|to)\\s*\\d{1,2}:\\d\\d)[^\\n]{0,40}`, 'gi');
+/** A day or a run of days alone on its line ("Monday", "Mon - Fri:"), its times on the next: a table or list of hours. */
+const DAY_LINE = new RegExp(`^${DAY}\\.?(?:\\s*(?:-|–|to|&|and|,)\\s*${DAY}\\.?)*\\s*:?$`, 'i');
+const TIMES_LINE = new RegExp(`^(?:${TIME}\\s*(?:-|–|—|to)\\s*${TIME}.{0,40}|closed|open 24 hours|24 hours|by appointment(?: only)?)$`, 'i');
 const AREAS = /\b(?:service areas?|areas? (?:we )?(?:serve|service|cover)|suburbs? (?:we )?(?:serve|service|cover)|servicing (?:all|the|areas?)\b|we cover|we service|proudly serving)\b/i;
 const LD_KEYS = ['@type', 'name', 'address', 'telephone', 'geo', 'openingHours', 'openingHoursSpecification', 'sameAs', 'aggregateRating', 'areaServed', 'hasMap', 'priceRange', 'url'];
 const LD_TYPE = /Business|Organi[sz]ation|Store|Service|Professional|Contractor|Clinic|Dentist|Attorney|Legal|Restaurant|Physician|Plumber|Electrician|Place|Person|Dealer|Shop|Repair|Agency|Office|Cent(?:er|re)|Salon/;
@@ -118,6 +124,33 @@ export function reviewAsks(text, raw = '') {
   return { reward: uniq(reward).slice(0, 5), gate: happy && unhappy ? [squash(happy), squash(unhappy)] : [], links: links.slice(0, 5) };
 }
 
+/** A page's opening hours as shown: lines naming a day and a time, and a day on its line with its times on the next. */
+export function hoursOf(text) {
+  const lines = String(text ?? '').split('\n');
+  const pairs = [];
+  lines.forEach((line, at) => {
+    if (DAY_LINE.test(line.trim()) && TIMES_LINE.test((lines[at + 1] ?? '').trim())) pairs.push(`${line.trim().replace(/:$/, '')} ${lines[at + 1].trim()}`);
+  });
+  return uniq([...(String(text ?? '').match(HOURS) ?? []), ...pairs].map(squash));
+}
+
+/** The hours in a page's JSON-LD (openingHours, openingHoursSpecification), a line each: "Monday: 09:00-17:00". */
+export function ldHours(ld) {
+  const out = [];
+  const time = (value) => String(value ?? '').replace(/^(\d{1,2}:\d\d):\d\d$/, '$1');
+  for (const block of ld) {
+    for (const line of [block.openingHours ?? []].flat()) if (typeof line === 'string' && line.trim()) out.push(squash(line));
+    for (const spec of [block.openingHoursSpecification ?? []].flat()) {
+      if (!spec || typeof spec !== 'object') continue;
+      const days = [spec.dayOfWeek ?? []].flat().map((day) => String(day).replace(/^https?:\/\/schema\.org\//i, '')).join(', ');
+      const span = spec.opens || spec.closes ? `${time(spec.opens)}-${time(spec.closes)}` : 'closed';
+      const valid = spec.validFrom || spec.validThrough ? ` (${[spec.validFrom && `from ${spec.validFrom}`, spec.validThrough && `to ${spec.validThrough}`].filter(Boolean).join(' ')})` : '';
+      if (days || valid) out.push(`${days || 'every day'}: ${span}${valid}`);
+    }
+  }
+  return uniq(out);
+}
+
 /** What one page holds. */
 export function readSitePage(url, raw) {
   const text = textOf(raw);
@@ -140,7 +173,8 @@ export function readSitePage(url, raw) {
     placeIds: uniq((html.match(PLACE_IDS) ?? []).map((id) => id.replace('%3A', ':'))).slice(0, 12),
     socials: uniq((html.match(SOCIAL) ?? []).filter((link) => !/sharer|\/share|\/intent\/|\/pin\/create|facebook\.com\/tr(?!\w)|\/plugins\//.test(link)).map((link) => link.replace(/[/\\]+$/, ''))).slice(0, 12),
     reviewClaims: uniq((text.match(REVIEWS) ?? []).map(squash)).slice(0, 6),
-    hours: uniq((text.match(HOURS) ?? []).map(squash)).slice(0, 8),
+    hours: hoursOf(text).slice(0, 16),
+    hoursLd: ldHours(ld).slice(0, 16),
     comments: [...String(raw ?? '').matchAll(/<!--([\s\S]*?)-->/g)].map((match) => match[1]).filter((comment) => comment.length < 600 && (new RegExp(PHONE.source).test(comment) || new RegExp(ADDRESS.source).test(comment))).map(squash).slice(0, 4),
     hidden: hiddenHits(raw).slice(0, 4),
     names: namesOf(raw, text, ld),
@@ -191,7 +225,8 @@ export function summarise(pages) {
     socials: all('socials'),
     placeIds: all('placeIds'),
     maps: all('maps').slice(0, 8),
-    hours: all('hours').slice(0, 10),
+    hours: all('hours').slice(0, 16),
+    hours_ld: all('hoursLd').slice(0, 16),
     areas: all('areas').slice(0, 10),
     reviewClaims: all('reviewClaims').slice(0, 8),
     asks: {

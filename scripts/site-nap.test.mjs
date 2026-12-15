@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { normPhone, pagesToRead, readSite, readSitePage, reviewAsks, textOf } from './site-nap.mjs';
+import { hoursOf, ldBlocks, ldHours, normPhone, pagesToRead, readSite, readSitePage, reviewAsks, textOf } from './site-nap.mjs';
 
 const HOME = `<!doctype html><html><head><title>Harbourline Plumbing | Fremantle Plumber</title>
 <meta property="og:site_name" content="Harbourline Plumbing">
@@ -70,4 +70,15 @@ test('a site read with a stand-in fetcher, and a page that fails', async () => {
   assert.deepEqual(site.fetched.map((entry) => entry.error ?? 'ok'), ['ok', 'ok', 'status 404']);
   assert.deepEqual(site.summary.phones[0], { phone: '0412345678', pages: ['https://www.harbourline.example/', 'https://www.harbourline.example/contact-us/'] });
   assert.equal(site.summary.asks.gate.length, 1);
+});
+
+test('hours: a day and its times in separate cells, 24-hour times, and the JSON-LD hours apart', () => {
+  const raw = `<ul><li><span>Monday</span><span>9:00 AM - 5:00 PM</span></li><li><span>Sat</span><span>Closed</span></li></ul>
+<p>Tue to Thu: 08:00 - 16:30</p><p>We opened on Monday 3 March.</p>
+<script type="application/ld+json">{"@type":"LocalBusiness","name":"Harbourline Plumbing","openingHours":["Fr 07:00-12:00"],
+"openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":["https://schema.org/Monday","Tuesday"],"opens":"07:00:00","closes":"17:00:00"},
+{"dayOfWeek":"Sunday","opens":"","closes":""}]}</script>`;
+  assert.deepEqual(hoursOf(textOf(raw)), ['Tue to Thu: 08:00 - 16:30', 'Monday 9:00 AM - 5:00 PM', 'Sat Closed']);
+  assert.deepEqual(ldHours(ldBlocks(raw)), ['Fr 07:00-12:00', 'Monday, Tuesday: 07:00-17:00', 'Sunday: closed']);
+  assert.deepEqual(readSitePage('https://www.harbourline.example/', raw).hoursLd, ['Fr 07:00-12:00', 'Monday, Tuesday: 07:00-17:00', 'Sunday: closed']);
 });
