@@ -13,6 +13,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   a "copy" at each larger size that was the photo again; now no copy is wider than its photo, and a page's list of
   sizes stops at the photo's own width. On a typical site this is about half of the picture copies and their size
   (one test site went from 46 MB to 20 MB of copies). Pages look the same, and every picture a page names is there.
+- A page with the Google reviews carousel is much lighter. Each review card drew its five stars and the Google mark as
+  full pictures of their own in the page; now the site's stylesheet draws them once for every card. A test home page
+  with twelve reviews went from 309 KB to 175 KB. The stars and the mark look the same, and screen readers still hear
+  "5 out of 5 stars".
 
 ## [0.6.1] - 2026-12-14
 
