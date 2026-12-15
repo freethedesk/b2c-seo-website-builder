@@ -1,0 +1,150 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+import { fixture } from './gbp-fixture.mjs';
+import { checks, decode, km } from './gbp-checks.mjs';
+
+const catalogue = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../references/catalogue.json'), 'utf8'));
+const run = (change = () => {}) => {
+  const input = fixture();
+  change(input);
+  return checks({ ...input, catalogue });
+};
+const row = (rows, id, part = null) => rows.filter((entry) => entry.id === id && (part === null || entry.part === part));
+const state = (rows, id, part = null) => row(rows, id, part).map((entry) => entry.state);
+
+test('a clean profile passes, and every row names a check the catalogue marks for the audit', () => {
+  const rows = run();
+  const audited = new Set(catalogue.checks.filter((check) => check.audit === 'gbp').map((check) => check.id));
+  for (const entry of rows) {
+    assert.ok(audited.has(entry.id), `${entry.id} is not marked "audit": "gbp" in the catalogue`);
+    assert.ok(entry.sources.length && entry.strength, `${entry.id} carries its sources and strength`);
+  }
+  assert.deepEqual([...audited].filter((id) => !rows.some((entry) => entry.id === id)), [], 'every audited check has a row');
+  const bad = rows.filter((entry) => ['fail', 'warn'].includes(entry.state));
+  assert.deepEqual(bad.map((entry) => `${entry.id}/${entry.part}`), ['details-match-everywhere/hours'], 'only the hours wait for judgement');
+  assert.deepEqual(state(rows, 'profile-opening-date'), ['unchecked']);
+  assert.match(row(rows, 'profile-opening-date')[0].why, /shows no opening date/);
+});
+
+test('the snippets\' escapes are put back', () => {
+  assert.deepEqual(decode({ a: ['x<63>y<61>1<38>z<64>w<37>'] }), { a: ['x?y=1&z@w%'] });
+});
+
+test('an unclaimed profile, duplicates and an old address fail; a PO Box fails; Pty Ltd warns for judgement', () => {
+  const rows = run((input) => {
+    input.profile.place.flags.claim_link = true;
+    input.profile.place.address = 'PO Box 12, Fremantle WA 6959';
+    input.profile.place.name = 'Harbourline Plumbing Pty Ltd';
+    input.listings.listings.push({ name: 'Harbourline plumbing', relation: 'duplicate', count: 3, phone: '0412 345 679', ftid: '0xa:0xb' });
+    input.listings.listings.push({ name: 'Harbourline Plumbing', relation: 'old-address', count: 9, address: '4 Old Rd, Spearwood', ftid: '0xc:0xd' });
+  });
+  assert.deepEqual(state(rows, 'profile-claimed'), ['fail']);
+  assert.deepEqual(state(rows, 'profile-real', 'duplicates'), ['fail']);
+  assert.match(row(rows, 'profile-real', 'duplicates')[0].saw, /3 reviews/);
+  assert.deepEqual(state(rows, 'profile-real', 'moves'), ['fail']);
+  assert.deepEqual(state(rows, 'profile-real', 'address'), ['fail']);
+  const name = row(rows, 'profile-real', 'name')[0];
+  assert.equal(name.state, 'warn');
+  assert.match(name.judge, /signage/);
+});
+
+test('details against the site: another phone fails; a hidden address passes', () => {
+  const rows = run((input) => {
+    input.profile.place.phone = '(08) 9123 4567';
+    input.profile.place.address = null;
+    input.profile.kind = 'service-area';
+  });
+  assert.deepEqual(state(rows, 'details-match-everywhere', 'phone'), ['fail']);
+  assert.deepEqual(state(rows, 'details-match-everywhere', 'address'), ['pass']);
+  assert.deepEqual(state(rows, 'profile-local-number'), ['pass']);
+  assert.deepEqual(state(run((input) => (input.profile.place.phone = '1300 123 456')), 'profile-local-number'), ['advise']);
+});
+
+test('the description fails a link, a price or a call to action, and warns when missing', () => {
+  assert.deepEqual(state(run((input) => (input.profile.place.description = 'Leaks fixed from $99. Call now!')), 'profile-description'), ['fail']);
+  assert.deepEqual(state(run((input) => (input.profile.place.description = 'See www.harbourline.example for more.')), 'profile-description'), ['fail']);
+  assert.deepEqual(state(run((input) => (input.profile.place.description = 'x'.repeat(760))), 'profile-description'), ['fail']);
+  assert.deepEqual(state(run((input) => (input.profile.place.description = null)), 'profile-description'), ['warn']);
+});
+
+test('hours: temporarily closed and the holiday warning fail; 24 hours waits for judgement', () => {
+  const rows = run((input) => Object.assign(input.profile.place.flags, { temporarily_closed: true, hours_might_differ: true, open_24_hours: true }));
+  assert.deepEqual(state(rows, 'profile-hours', 'closed'), ['fail']);
+  assert.deepEqual(state(rows, 'profile-hours', 'holiday'), ['fail']);
+  assert.ok(row(rows, 'profile-hours', '24-hours')[0].judge);
+  assert.deepEqual(state(run((input) => (input.profile.place.hours = [])), 'profile-hours', 'regular'), ['warn']);
+  assert.deepEqual(state(run((input) => { input.profile.place.hours = []; input.profile.appointment_only = true; }), 'profile-hours', 'regular'), ['pass']);
+});
+
+test('links: a social page as the website, a shortener as the booking link and an untagged link', () => {
+  const rows = run((input) => {
+    input.profile.place.website = 'https://www.facebook.com/harbourlineplumbing';
+    input.profile.place.booking = 'https://bit.ly/abc';
+  });
+  assert.deepEqual(state(rows, 'profile-links-own', 'website'), ['fail']);
+  assert.deepEqual(state(rows, 'profile-links-own', 'booking'), ['fail']);
+  assert.deepEqual(state(rows, 'profile-link-tagged'), ['warn']);
+  const broken = run((input) => (input.links.website = { ok: false, status: 404, error: 'status 404' }));
+  assert.deepEqual(state(broken, 'profile-links-own', 'website'), ['fail']);
+  assert.deepEqual(state(run((input) => (input.links = null)), 'profile-links-own', 'website'), ['unchecked']);
+});
+
+test('services: unchecked when Chrome was signed out and none showed; prices in a name warn', () => {
+  assert.deepEqual(state(run((input) => (input.profile.place.services = [])), 'profile-services-attributes', 'services'), ['unchecked']);
+  assert.deepEqual(state(run((input) => (input.profile.place.services = [{ type: 'Plumber', services: ['Blocked drain $149'] }])), 'profile-services-attributes', 'services'), ['warn']);
+});
+
+test('reviews: rating bands, the count against each service\'s rivals, and complaints with no reply', () => {
+  assert.deepEqual(state(run((input) => (input.profile.place.rating = 3.9)), 'rating-threshold'), ['fail']);
+  assert.deepEqual(state(run((input) => (input.profile.place.rating = 4.3)), 'rating-threshold'), ['warn']);
+  const few = run((input) => (input.profile.place.count = 30));
+  assert.deepEqual(state(few, 'review-count'), ['warn'], 'under half of the plumber rivals\' median of 80');
+  assert.match(row(few, 'review-count')[0].saw, /"plumber" 80 \(top 3\); "hot water repairs" 30/);
+  const open = run((input) => input.reviews.low.push({ i: 50, name: 'K. Example', stars: 1, age: 'a month ago', days: 30, text: 'Leak came back.', reply: null }));
+  assert.deepEqual(state(open, 'negative-reviews-answered', 'unanswered'), ['fail']);
+  assert.match(row(open, 'negative-reviews-answered', 'unanswered')[0].saw, /^1 complaint from the past year/);
+  assert.ok(row(run(), 'negative-reviews-answered', 'replies')[0].judge, 'a reply to a recent complaint is judged');
+  assert.equal(row(run((input) => (input.profile.clinic = true)), 'negative-reviews-answered', 'clinic-replies').length, 1);
+});
+
+test('reviews: copied replies fail, a reward warns, Google\'s notice fails, and a stale profile warns', () => {
+  const rows = run((input) => {
+    input.reviews.read.identical_replies = [{ text: 'Thanks for your feedback, we value every customer.', count: 4, low: 2 }];
+    input.reviews.read.reward_mentions = [{ i: 3, stars: 5, age: 'a week ago', words: 'got a $20 voucher for this review' }];
+    input.reviews.read.newest_days = 120;
+    input.profile.place.flags.fake_reviews_notice = true;
+  });
+  assert.deepEqual(state(rows, 'negative-reviews-answered', 'identical'), ['fail']);
+  assert.deepEqual(state(rows, 'reviews-clean', 'reward'), ['warn']);
+  assert.deepEqual(state(rows, 'reviews-clean', 'warning'), ['fail']);
+  assert.deepEqual(state(rows, 'reviews-recent'), ['warn']);
+});
+
+test('the site\'s review asks: a reward or a gate fails for judgement', () => {
+  const rows = run((input) => (input.site.summary.asks.gate = [{ page: 'https://www.harbourline.example/reviews/', words: ['Happy? Leave us a Google review', 'Not happy? Call us first'] }]));
+  assert.deepEqual(state(rows, 'reviews-ask-allowed'), ['fail']);
+  assert.ok(row(rows, 'reviews-ask-allowed')[0].judge);
+});
+
+test('a same-category rival within 60 m warns; photos and the service area follow Google\'s counts', () => {
+  const near = run((input) => input.rivals.services[0].rivals.push({ name: 'Next Door Plumbing', categories: ['Plumber'], count: 5, pin: [-32.0503, 115.7502] }));
+  assert.deepEqual(state(near, 'no-listing-filter'), ['warn']);
+  assert.ok(km([-32.05, 115.75], [-32.0503, 115.7502]) < 0.06);
+  assert.deepEqual(state(run((input) => (input.photos.ai_or_filtered = ['the hero photo looks AI-made'])), 'profile-photos-own'), ['fail']);
+  assert.deepEqual(state(run((input) => (input.photos.team = 1)), 'profile-photos-own', 'counts'), ['advise']);
+  const area = run((input) => { input.profile.kind = 'service-area'; input.profile.place.address = null; input.profile.panel.service_areas = ['Fremantle, Spearwood, Coogee'];
+  });
+  assert.deepEqual(state(area, 'service-area-set'), ['advise']);
+  assert.deepEqual(state(run((input) => { input.profile.kind = 'service-area'; input.profile.panel.service_areas = ['Within 25 km of Fremantle']; }), 'service-area-set'), ['fail']);
+});
+
+test('what the profile step did not write is unchecked, never passed', () => {
+  const rows = checks({ site: fixture().site, catalogue });
+  assert.ok(rows.length > 20);
+  for (const entry of rows.filter((item) => item.id !== 'reviews-ask-allowed')) assert.equal(entry.state, 'unchecked', `${entry.id}/${entry.part}`);
+  assert.ok(rows.every((entry) => entry.state !== 'unchecked' || entry.why));
+});
