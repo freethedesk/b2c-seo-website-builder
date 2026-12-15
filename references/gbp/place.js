@@ -15,12 +15,32 @@
 // [10] ftid, [89] kg id, [37][1] photo count including Street View, [75] booking link, [154][0][0] description,
 // [100][1] attributes, [125][0][0][1] services, one group per Google service type, [203][0]/[34] hours (both can be
 // empty while the page shows hours: then the '<Day>, ...' aria-labels are read), [30] timezone.
-// javascript_tool cuts near 9,000 characters and blocks text holding ? = & @ %, so those five come back as
-// <63> <61> <38> <64> <37>: put them back when writing the file. The whole record stays in window.__place.
+// 'json' and 'rival' straight after navigate can find no record yet (it comes 3-7 s late, later in a long run): they
+// say "no place record yet": wait 3 s and run again; past 15 s from the page's start they say it is not there.
+// flags.you_manage and manager_signs: this Chrome is signed in as a manager ("You manage this Business Profile", the
+// owner's panel, "Edit profile"), so the page is the owner's view, not a customer's.
+// javascript_tool cuts near 9,000 characters, cuts a line past about 1,000, and blocks text holding ? = & @ %, so
+// those five come back as <63> <61> <38> <64> <37>: put them back when writing the file. A line over 900 characters
+// comes in pieces, each after the first starting "+> ": join it to the line before, "+> " taken off. The whole
+// record stays in window.__place.
 (function gbpPlace(MODE, FROM) {
   try { localStorage.setItem('gbp_place', gbpPlace.toString()); } catch (e) {}
   MODE = MODE || 'json';
   var enc = function (s) { return String(s).replace(/[?=&@%]/g, function (c) { return '<' + c.charCodeAt(0) + '>'; }); };
+  // javascript_tool cuts a returned line past about 1,000 characters: a longer line goes in 900-character pieces.
+  var pieces = function (lines) {
+    var out = [];
+    lines.forEach(function (l) {
+      l = String(l);
+      for (var at = 0, first = true; first || at < l.length; first = false) {
+        var end = Math.min(l.length, at + 900);
+        if (end < l.length && /[\uDC00-\uDFFF]/.test(l.charAt(end))) end--;
+        out.push((first ? '' : '+> ') + l.slice(at, end));
+        at = end;
+      }
+    });
+    return out;
+  };
   var ftidOf = function (u) { var m = decodeURIComponent(u || '').match(/1s(0x[0-9a-f]+:0x[0-9a-f]+)/); return m ? m[1] : null; };
   var state = window.APP_INITIALIZATION_STATE && window.APP_INITIALIZATION_STATE[3];
   var raw = null;
@@ -45,7 +65,12 @@
       'main: ' + enc((mainText || '(blank: wait, or read the title)').replace(/\s+/g, ' ').slice(0, 300)),
     ];
   }
-  if (!place) return ['no place record on this page: open the place itself, maps/place/<name>/data=!4m2!3m1!1s<ftid>'];
+  if (!place) {
+    // The record can come 3-7 s after navigate, later in a long run: say so until 15 s after the page began loading.
+    var since = Math.round(performance.now() / 1000);
+    if (since < 15 && !document.querySelector('div[role=feed]')) return ['no place record yet, ' + since + ' s after the page began loading: wait 3 s and run it again'];
+    return ['no place record on this page (' + since + ' s after it began loading): open the place itself, maps/place/<name>/data=!4m2!3m1!1s<ftid>'];
+  }
   window.__place = place;
   var at = function (path) { return path.reduce(function (v, i) { return v == null ? v : v[i]; }, place); };
   var groups = (at([125, 0, 0, 1]) || []).map(function (g) {
@@ -64,6 +89,7 @@
     var seenH = {};
     Array.prototype.forEach.call(document.querySelectorAll('[aria-label]'), function (e) {
       var l = e.getAttribute('aria-label');
+      l = l.replace(/[,\s]*Copy open hours\s*$/i, '');
       if (DAYS.test(l) && l.length < 120 && !seenH[l]) { seenH[l] = 1; hours.push(l); }
     });
   }
@@ -75,13 +101,19 @@
   var address = at([39]) || (at([2]) || []).join(', ') || at([18]) || null;
   var pin = at([9]);
   if (MODE === 'rival') {
-    return enc(JSON.stringify({
+    return pieces([enc(JSON.stringify({
       name: at([11]), categories: at([13]) || [], address: address, rating: at([4, 7]), count: at([4, 8]) || 0,
       website: website || null, phone: at([178, 0, 0]) || null, ftid: at([10]), kg: at([89]),
       pin: pin ? [pin[2], pin[3]] : null, description: at([154, 0, 0]) ? 'yes' : 'none',
-    }));
+    }))]);
   }
   var buttons = Array.prototype.map.call((main || document).querySelectorAll('button[aria-label], a[aria-label]'), function (e) { return e.getAttribute('aria-label'); });
+  // Signed in as one of its managers, Maps shows the owner's view: "You manage this Business Profile", its own
+  // panel ("Your business on Google") and "Edit profile" where a customer sees "Suggest an edit".
+  var manager = [];
+  if (/You manage this Business Profile/i.test(mainText)) manager.push('You manage this Business Profile');
+  if (/Your business on Google|Manage your Business Profile/i.test(mainText)) manager.push('the owner\'s panel');
+  if (buttons.some(function (l) { return /^Edit (your )?(business )?profile$/i.test(l || ''); }) || /\bEdit profile\b/.test(mainText)) manager.push('Edit profile');
   var record = {
     name: at([11]),
     categories: at([13]) || [],
@@ -104,7 +136,8 @@
     signed_in: !!document.querySelector('a[aria-label*="Google Account"], a[href*="SignOutOptions"]'),
     flags: {
       claim_link: /Claim this business|Own this business\?/i.test(mainText) || buttons.some(function (l) { return /Claim this business/i.test(l || ''); }),
-      you_manage: /You manage this Business Profile/i.test(mainText),
+      you_manage: manager.length > 0,
+      manager_signs: manager,
       temporarily_closed: /Temporarily closed/i.test(mainText),
       permanently_closed: /Permanently closed/i.test(mainText),
       hours_might_differ: /hours (might|may) differ/i.test(mainText),
@@ -118,5 +151,5 @@
   var out = [], size = 0, i = FROM || 0;
   for (; i < lines.length && (size + lines[i].length < 8500 || !out.length); i++) { out.push(lines[i]); size += lines[i].length; }
   if (i < lines.length) out.push('more: run json again with ' + i);
-  return out;
+  return pieces(out);
 })('where');

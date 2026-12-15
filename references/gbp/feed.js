@@ -22,8 +22,11 @@
   try { localStorage.setItem('gbp_feed', gbpFeed.toString()); } catch (e) {}
   if (!MODE) return 'stored as localStorage.gbp_feed';
   var enc = function (s) { return String(s).replace(/[?=&@%]/g, function (c) { return '<' + c.charCodeAt(0) + '>'; }); };
-  var F = window.__gbpFeed = window.__gbpFeed || {rows: [], seen: {}, ticks: 0, end: false, page: location.pathname};
-  if (F.page !== location.pathname) { F = window.__gbpFeed = {rows: [], seen: {}, ticks: 0, end: false, page: location.pathname}; }
+  // The search itself, not the whole path: Maps adds /@lat,lng,zoom and /data=... to the address as the feed loads,
+  // which must not reset the rows and ticks 'start' gathered.
+  var search = decodeURIComponent(location.pathname).split(/\/@|\/data=/)[0];
+  var F = window.__gbpFeed = window.__gbpFeed || {rows: [], seen: {}, ticks: 0, end: false, page: search};
+  if (F.page !== search) { clearInterval(F.timer); F = window.__gbpFeed = {rows: [], seen: {}, ticks: 0, end: false, page: search}; }
   var collect = function () {
     document.querySelectorAll('div[role=article]').forEach(function (a) {
       var text = a.innerText || '';

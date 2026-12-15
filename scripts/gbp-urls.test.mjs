@@ -6,7 +6,8 @@ import { batch, centreOf, panelUrl, phoneForms, placeUrl, urls } from './gbp-url
 test('every form of a phone number', () => {
   assert.deepEqual(phoneForms('0412 345 678'), ['0412345678', '0412 345 678', '+61 412 345 678']);
   assert.deepEqual(phoneForms('+61 8 9123 4567'), ['0891234567', '08 9123 4567', '(08) 9123 4567', '+61 8 9123 4567']);
-  assert.deepEqual(phoneForms('1300 123 456'), ['1300123456', '1300 123 456']);
+  assert.deepEqual(phoneForms('1300 123 456'), ['1300123456', '1300 123 456', '+61 1300 123 456']);
+  assert.deepEqual(phoneForms('13 12 34'), ['131234', '13 12 34', '+61 13 12 34']);
 });
 
 test('the hunt and the rival searches, centred, each once', () => {

@@ -7,6 +7,11 @@
 //   (0,eval)('(' + localStorage.getItem('gbp_reviews') + ')')('read')      the figures, a "key": value line each
 //   (0,eval)('(' + localStorage.getItem('gbp_reviews') + ')')('low', 0)    the reviews of 3 stars or fewer, a JSON line each
 //   (0,eval)('(' + localStorage.getItem('gbp_reviews') + ')')('newest')    sorts by newest and gives the newest 10's ages
+// 'newest' takes two or three calls: it opens the sort menu, clicks "Newest" (wait 3 s), then returns the ages. Maps
+// never marks the chosen item (aria-checked stays "false"), so the snippet remembers its own click on this page, and
+// also takes the page's "sorted from newest" wording; a list empty after the sort is scrolled once (run it again).
+// A line over 900 characters comes back in pieces: each piece after the first starts with "+> " (three characters);
+// join it to the line before with nothing between, after taking off the "+> ".
 // Open the Reviews tab first with a real click (find, then a left click: a JS .click() on the tab does nothing), and
 // check it is selected. Use a tab of your own, in front: a background Maps tab loads the record but renders no list.
 // 'load' returns at once: wait in separate calls (browser_batch waits are 10 s at most), then 'status'. It scrolls every
@@ -23,6 +28,20 @@
   try { localStorage.setItem('gbp_reviews', gbpReviews.toString()); } catch (e) {}
   if (!MODE) return 'stored as localStorage.gbp_reviews';
   var enc = function (s) { return String(s).replace(/[?=&@%]/g, function (c) { return '<' + c.charCodeAt(0) + '>'; }); };
+  // javascript_tool cuts a returned line past about 1,000 characters: a longer line goes in 900-character pieces.
+  var pieces = function (lines) {
+    var out = [];
+    lines.forEach(function (l) {
+      l = String(l);
+      for (var at = 0, first = true; first || at < l.length; first = false) {
+        var end = Math.min(l.length, at + 900);
+        if (end < l.length && /[\uDC00-\uDFFF]/.test(l.charAt(end))) end--;
+        out.push((first ? '' : '+> ') + l.slice(at, end));
+        at = end;
+      }
+    });
+    return out;
+  };
   var R = window.__gbpReviews = window.__gbpReviews || {ticks: 0, ids: 0, target: null, still: 0, done: false};
   var count = function () {
     var ids = {};
@@ -69,22 +88,38 @@
   }
   if (MODE === 'newest') {
     // Sort by newest, then the newest 10's ages: a rival's pace, without loading all its reviews. Returns at once
-    // when the menu is not open yet: run it again.
+    // while the menu opens or the sort applies: run it again.
+    var page = (decodeURIComponent(location.href).match(/1s(0x[0-9a-f]+:0x[0-9a-f]+)/) || [])[1] || location.pathname;
     var item = Array.prototype.find.call(document.querySelectorAll('[role="menuitemradio"]'), function (x) { return /newest/i.test(x.textContent); });
-    if (!item) {
-      var sort = document.querySelector('button[aria-label*="sort" i], button[data-value="Sort"]');
-      if (!sort) return 'no sort button: open the Reviews tab first';
-      sort.click();
-      return 'sort menu opened: run newest again';
+    var sortBtn = document.querySelector('button[aria-label*="sort" i], button[data-value="Sort"]');
+    var sorted = R.newestOn === page || (item && item.getAttribute('aria-checked') === 'true') ||
+      /sorted (from )?newest/i.test((sortBtn && (sortBtn.getAttribute('aria-label') + ' ' + sortBtn.innerText)) || '');
+    if (!sorted) {
+      if (!item) {
+        if (!sortBtn) return 'no sort button: open the Reviews tab first';
+        sortBtn.click();
+        return 'sort menu opened: run newest again';
+      }
+      item.click();
+      R.newestOn = page; R.emptyTries = 0;
+      return 'sorted by newest: wait 3 s and run newest again';
     }
-    if (item.getAttribute('aria-checked') !== 'true') { item.click(); return 'sorted by newest: wait 3 s and run newest again'; }
     var ages = [];
     document.querySelectorAll('div[data-review-id]').forEach(function (e) {
       var a = e.querySelector('.rsqaWe');
       var id = e.getAttribute('data-review-id');
       if (a && ages.length < 10 && !ages.some(function (x) { return x.id === id; })) ages.push({id: id, age: a.innerText.trim()});
     });
-    return enc(JSON.stringify({newest: ages.map(function (x) { return x.age; }), in_90_days_of_10: ages.filter(function (x) { var d = days(x.age); return d !== null && d <= 90; }).length}));
+    if (!ages.length) {
+      // A long profile's list can stay empty after the sort until the panel scrolls.
+      R.emptyTries = (R.emptyTries || 0) + 1;
+      if (R.emptyTries > 3) return 'sorted, but no reviews listed after 3 scrolls: read the tab on screen';
+      document.querySelectorAll('.m6QErb').forEach(function (e) { if (e.scrollHeight > e.clientHeight + 50) { e.scrollTop += 600; e.dispatchEvent(new Event('scroll')); } });
+      return 'sorted, but the list is empty: scrolled it; wait 2 s and run newest again';
+    }
+    var d = ages.map(function (x) { return days(x.age); }).filter(function (x) { return x !== null; });
+    var inOrder = d.every(function (x, i) { return !i || x >= d[i - 1]; });
+    return pieces([enc(JSON.stringify({newest: ages.map(function (x) { return x.age; }), in_90_days_of_10: d.filter(function (x) { return x <= 90; }).length, in_order: inOrder}))]);
   }
   var seen = {}, rows = [];
   var nodes = document.querySelectorAll('div.jftiEf[data-review-id]');
@@ -128,7 +163,7 @@
       out.push(l); size += l.length;
     }
     if (k < pick.length) out.push('more: low again from ' + ((+ARG || 0) + k));
-    return out.length ? out : ['no reviews of 3 stars or fewer among the ' + rows.length + ' parsed'];
+    return out.length ? pieces(out) : ['no reviews of 3 stars or fewer among the ' + rows.length + ' parsed'];
   }
   var tally = {};
   rows.forEach(function (r) { tally[r.stars] = (tally[r.stars] || 0) + 1; });
@@ -174,5 +209,5 @@
     names_repeated: top(names),
     words_repeated: top(words),
   };
-  return Object.keys(record).map(function (k) { return enc(JSON.stringify(k) + ': ' + JSON.stringify(record[k])); });
+  return pieces(Object.keys(record).map(function (k) { return enc(JSON.stringify(k) + ': ' + JSON.stringify(record[k])); }));
 })();

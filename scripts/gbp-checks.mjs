@@ -109,7 +109,7 @@ export function checks({ site = null, profile = null, listings = null, rivals = 
   // it is claimed, and it fails only where the link shows and nothing an owner adds does.
   const claimLink = flags.claim_link ? 'Claim this business' : panel?.own_this_business ? 'Own this business?' : null;
   if (!place) none('profile-claimed', null, noProfile);
-  else if (flags.you_manage || panel?.you_manage) add('profile-claimed', null, 'pass', 'Chrome is signed in as one of its managers.', { where: ['profile'] });
+  else if (profile.viewer === 'manager' || flags.you_manage || panel?.you_manage) add('profile-claimed', null, 'pass', 'Read in a Chrome signed in as one of its managers.', { where: ['profile'] });
   else {
     const signs = ownerSigns({ place, panel, reviews });
     const link = claimLink ? `; the "${claimLink}" link shows, but Google shows that to anyone who doesn't manage the profile` : '';

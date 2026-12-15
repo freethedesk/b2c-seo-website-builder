@@ -13,9 +13,10 @@ export const HELP = `usage: node scripts/gbp-urls.mjs [--city <city> | --centre 
 Prints one address a line; with --batch, a browser_batch list for one tab instead: navigate, a 10 s wait, and
 place.js's 'where' (stored as gbp_place) to say where each search landed. Keep a batch to 3 or 4 searches: past about
 40 s the whole call times out. Maps pages need no pace; the Search panel (--kg) is one paced Google page.
-  --phone    every form of it, since forms can land on different listings or on "can't find": bare digits, spaced,
-             (08) for a landline, and +61. A bare-digit search can stay blank for 10 s or more: read the tab's title
-             before calling it not found.
+  --phone    every form of it, since forms can land on different listings or on "can't find" (one audit found the
+             listing by the spaced form alone, another by the bare digits alone): bare digits, spaced, (08) for a
+             landline, and +61 (a 1300, 1800 or 13 number too). A bare-digit search can stay blank for 10 s or more:
+             read the tab's title before calling it not found.
   --centre   searches carry /@lat,lng,zoom: with none, Maps centres on this Chrome's own location, so a business
              elsewhere gets the wrong feed and a wrong "can't find". --city knows Australia's capitals and some
              regional centres, and Auckland and Wellington; --centre takes any pin (the business's own, at 13z,
@@ -42,7 +43,8 @@ export function phoneForms(phone) {
   if (d.startsWith('61')) d = d.slice(2).startsWith('0') ? d.slice(2) : `0${d.slice(2)}`;
   if (d.length === 10 && d.startsWith('04')) return [d, `${d.slice(0, 4)} ${d.slice(4, 7)} ${d.slice(7)}`, `+61 ${d.slice(1, 4)} ${d.slice(4, 7)} ${d.slice(7)}`];
   if (d.length === 10 && ['02', '03', '07', '08'].includes(d.slice(0, 2))) return [d, `${d.slice(0, 2)} ${d.slice(2, 6)} ${d.slice(6)}`, `(${d.slice(0, 2)}) ${d.slice(2, 6)} ${d.slice(6)}`, `+61 ${d[1]} ${d.slice(2, 6)} ${d.slice(6)}`];
-  if (d.length === 10 && ['1300', '1800'].includes(d.slice(0, 4))) return [d, `${d.slice(0, 4)} ${d.slice(4, 7)} ${d.slice(7)}`];
+  if (d.length === 10 && ['1300', '1800'].includes(d.slice(0, 4))) return [d, `${d.slice(0, 4)} ${d.slice(4, 7)} ${d.slice(7)}`, `+61 ${d.slice(0, 4)} ${d.slice(4, 7)} ${d.slice(7)}`];
+  if (d.length === 6 && d.startsWith('13')) return [d, `${d.slice(0, 2)} ${d.slice(2, 4)} ${d.slice(4)}`, `+61 ${d.slice(0, 2)} ${d.slice(2, 4)} ${d.slice(4)}`];
   return d && d !== String(phone) ? [d, String(phone)] : [String(phone)];
 }
 

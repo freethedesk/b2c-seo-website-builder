@@ -9,7 +9,7 @@ import { promisify } from 'node:util';
 
 import { checks } from './gbp-checks.mjs';
 import { fixture, unclaimed } from './gbp-fixture.mjs';
-import { checkedHtml, escape, markdown, offers, ordered, parseSteps, problems, reportHtml, show, summary } from './gbp-report.mjs';
+import { asksOf, checkedHtml, escape, MANAGER_NOTE, markdown, offers, ordered, parseSteps, problems, reportHtml, show, summary, viewerOf } from './gbp-report.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const catalogue = JSON.parse(readFileSync(join(root, 'references/catalogue.json'), 'utf8'));
@@ -135,4 +135,29 @@ test('run on a folder: it writes report.html and checked.html and prints the men
   assert.match((await run('--show', 'checked')).stdout, /Left out on purpose:/);
   writeFileSync(join(dir, 'data/checks.json'), JSON.stringify({ business: 'Harbourline Plumbing', rows: [...rows, { id: 'profile-hours', part: 'x', state: 'warn', saw: '', judge: 'decide' }] }));
   await assert.rejects(run(), /still has "judge"/);
+});
+
+test("a fix's \"Ask me to draft\" brings its draft to the menu, and one the menu can't draft is refused", () => {
+  const { rows, fixes } = judged();
+  const address = { id: 'profile-real', part: 'address', state: 'advise', saw: 'x' };
+  const fix = { id: 'profile-real', part: 'address', title: 'Show your street or your suburbs', saw: 'x', why: 'x', how: 'Remove the address and set the suburbs you serve. Ask me to draft the service area.' };
+  assert.deepEqual(asksOf(fix), ['the service area']);
+  assert.ok(offers([...rows, address], [], [...fixes, fix]).some((offer) => offer.key === 'service-area'), 'an address issue offers the service area');
+  assert.ok(offers(rows, [], [...fixes, { ...fix, id: 'profile-hours', part: 'closed' }]).some((offer) => offer.key === 'service-area'), 'any fix asking for it does');
+  assert.deepEqual(problems([...rows, address], [...fixes, fix], steps), []);
+  const odd = { ...fix, how: 'Ask me to draft a press release.' };
+  assert.ok(problems([...rows, address], [...fixes, odd], steps).some((line) => /a press release", which no draft on the menu is/.test(line)));
+  assert.deepEqual(problems(rows, fixes, steps), [], '"Ask me to draft it" under a complaint is the replies draft');
+});
+
+test('a read made signed in as a manager says so in the report, on the passed page and in the summary', () => {
+  const { input, rows, fixes } = judged();
+  assert.equal(viewerOf({ place: { flags: { you_manage: true } } }), 'manager');
+  assert.equal(viewerOf({ viewer: 'customer', panel: { you_manage: false } }), 'customer');
+  const html = reportHtml({ business: 'Harbourline Plumbing', date: '15 December 2026', rows, fixes, steps, viewer: 'manager' });
+  assert.ok(html.includes(escape(MANAGER_NOTE)));
+  assert.match(checkedHtml({ business: 'Harbourline Plumbing', date: '15 December 2026', rows, catalogue, viewer: 'manager' }), /signed in as one of the profile&#39;s managers|signed in as one of the profile's managers/);
+  assert.ok(summary({ business: 'Harbourline Plumbing', rows, fixes, viewer: 'manager' }).includes(MANAGER_NOTE));
+  assert.ok(!reportHtml({ business: 'Harbourline Plumbing', date: '15 December 2026', rows, fixes, steps }).includes(escape(MANAGER_NOTE)));
+  assert.ok(input);
 });

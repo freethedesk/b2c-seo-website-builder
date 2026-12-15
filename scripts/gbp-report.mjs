@@ -51,13 +51,24 @@ export const NOT_CHECKED = [
   ['A perfect 5.0 rating', 'A mix reads as more trustworthy, and a 4.9 makes the top 3 more often than a 5.0.'],
   ['Reporting fair bad reviews', 'Google does not remove a review because the owner dislikes it; a reply does more.'],
 ];
+/**
+ * The drafts the menu can offer. `rows`: the rows (id, and part where it matters) whose issue brings the offer;
+ * `words`: what a fix's "Ask me to draft ..." names for it. An offer shows where one of its rows is an issue or a fix
+ * asks for it, so a fix never points to a draft the menu lacks.
+ */
 const OFFERS = [
-  { key: 'review-replies', label: 'Draft a reply to each unanswered bad review', when: (rows) => rows.filter((row) => row.id === 'negative-reviews-answered' && row.part === 'unanswered' && row.state === 'fail'), count: (rows) => /^(\d+) complaint/.exec(rows[0]?.saw ?? '')?.[1] ?? null },
-  { key: 'service-area', label: 'Write your 20 service-area suburbs, nearest first', when: (rows) => rows.filter((row) => row.id === 'service-area-set' && ['fail', 'warn', 'advise'].includes(row.state)) },
-  { key: 'description', label: 'Write a description for the profile', when: (rows) => rows.filter((row) => row.id === 'profile-description' && ['fail', 'warn', 'advise'].includes(row.state)) },
-  { key: 'categories', label: 'List the categories to set', when: (rows) => rows.filter((row) => row.id === 'profile-category' && ['fail', 'warn', 'advise'].includes(row.state)) },
-  { key: 'merges', label: 'Draft the merge and ownership requests', when: (rows) => rows.filter((row) => row.id === 'profile-real' && ['duplicates', 'moves'].includes(row.part) && row.state === 'fail') },
+  { key: 'review-replies', label: 'Draft a reply to each unanswered bad review', rows: [['negative-reviews-answered', 'unanswered']], states: ['fail'], words: /\brepl(y|ies)\b|\breviews?\b|complaints?/i, count: (rows) => /^(\d+) complaint/.exec(rows.find((row) => row.part === 'unanswered')?.saw ?? '')?.[1] ?? null },
+  { key: 'service-area', label: 'Write your 20 service-area suburbs, nearest first', rows: [['service-area-set'], ['profile-real', 'address'], ['details-match-everywhere', 'address']], words: /service.?areas?|suburbs?/i },
+  { key: 'description', label: 'Write a description for the profile', rows: [['profile-description']], words: /description/i },
+  { key: 'categories', label: 'List the categories to set', rows: [['profile-category']], words: /categor/i },
+  { key: 'merges', label: 'Draft the merge and ownership requests', rows: [['profile-real', 'duplicates'], ['profile-real', 'moves']], states: ['fail'], words: /merge|ownership|request|message|Google.s support/i },
 ];
+const ISSUE = ['fail', 'warn', 'advise'];
+const offerHas = (offer, entry) => offer.rows.some(([id, part]) => entry.id === id && (part === undefined || entry.part === part));
+/** What a fix asks to have drafted: the words after each "Ask me to draft". */
+export const asksOf = (fix) => [...[fix.title, fix.saw, fix.why, fix.how].join('\n').matchAll(/\bAsk me to draft ([^.\n]*)/gi)].map((match) => clean(match[1]));
+/** The offer a fix's ask points to: by its words, else, where it names nothing ("draft it"), by the fix's own check. */
+const offerFor = (fix, ask) => OFFERS.find((offer) => offer.words.test(ask)) ?? (/^((it|them|this|that|these|those|one)\b.{0,20})?$/i.test(ask) ? OFFERS.find((offer) => offerHas(offer, fix)) : null) ?? null;
 
 const clean = (text) => String(text ?? '').replace(/\s+/g, ' ').trim();
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -102,6 +113,7 @@ export function problems(rows, fixes, steps) {
     for (const field of ['title', 'saw', 'why', 'how']) if (!clean(fix[field])) out.push(`fix for ${key(fix)} has no ${field}`);
   }
   for (const row of open) if (!fixes.some((fix) => key(fix) === key(row))) out.push(`${key(row)} is ${row.state} but no fix covers it`);
+  for (const fix of fixes) for (const ask of asksOf(fix)) if (!offerFor(fix, ask)) out.push(`fix "${clean(fix.title)}" says "Ask me to draft ${ask}", which no draft on the menu is: the menu drafts replies to bad reviews, the service area, a description, categories or merge requests`);
   return [...new Set(out)];
 }
 
@@ -116,10 +128,11 @@ export function ordered(rows, fixes) {
     .map((fix, index) => ({ ...fix, n: index + 1 }));
 }
 
-export function offers(rows, drafts = []) {
+export function offers(rows, drafts = [], fixes = []) {
+  const asked = new Set(fixes.flatMap((fix) => asksOf(fix).map((ask) => offerFor(fix, ask)?.key)).filter(Boolean));
   return OFFERS.map((offer) => {
-    const hit = offer.when(rows);
-    if (!hit.length) return null;
+    const hit = rows.filter((row) => (offer.states ?? ISSUE).includes(row.state) && offerHas(offer, row));
+    if (!hit.length && !asked.has(offer.key)) return null;
     const n = offer.count ? offer.count(hit) : null;
     return { key: offer.key, label: `${offer.label}${n ? ` (${n})` : ''}`, drafted: drafts.includes(`${offer.key}.md`) };
   }).filter(Boolean);
@@ -233,10 +246,14 @@ function howHtml(how) {
   return `<p class="fix"><b>Fix:</b> ${escape(before)}</p><ol>${numbered.map((line) => `<li>${escape(line.replace(/^\d+[.)]\s+/, ''))}</li>`).join('')}</ol>${after ? `<p>${escape(after)}</p>` : ''}`;
 }
 
+/** Said wherever the read was made signed in as one of the profile's managers: the owner's view is not a customer's. */
+export const MANAGER_NOTE = "Read in a Chrome signed in as one of the profile's managers: Google shows its managers more than a customer sees, so a customer's view may differ a little.";
+const readAs = (viewer) => (viewer === 'manager' ? "signed in as one of the profile's managers" : 'as any customer sees it');
+
 const headerHtml = ({ business, site, profileUrl, date }, eyebrow) => `<header><p class="eyebrow">${escape(eyebrow)}</p><h1>${escape(business)}</h1><p class="meta">Read ${escape(date)}${site ? ` · ${link(site, site.replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/$/, ''))}` : ''}${safeUrl(profileUrl) ? ` · ${link(profileUrl, 'the profile on Google Maps')}` : ''}</p></header>`;
 
 /** report.html: the issues only, most urgent first. What passed is in checked.html. */
-export function reportHtml({ business, site = null, profileUrl = null, date, rows, fixes, steps, drafts = {} }) {
+export function reportHtml({ business, site = null, profileUrl = null, date, rows, fixes, steps, drafts = {}, viewer = null }) {
   const list = ordered(rows, fixes);
   const n = counts(list);
   const passed = rows.filter((row) => row.state === 'pass').length;
@@ -245,7 +262,7 @@ export function reportHtml({ business, site = null, profileUrl = null, date, row
   parts.push(list.length
     ? `<p class="tally">${plural(list.length, 'issue')}: ${['fail', 'warn', 'advise'].filter((state) => n[state]).map((state) => `<span><i class="dot ${state}"></i>${escape(tallyText({ [state]: n[state] }))}</span>`).join(', ')}.</p>`
     : '<p class="tally">No issues: everything that could be checked passed.</p>');
-  parts.push('<p class="note">Nothing was changed on Google: each fix is yours to make. No one can promise a place in Google\'s results.</p>');
+  parts.push(`<p class="note">Nothing was changed on Google: each fix is yours to make. No one can promise a place in Google's results.${viewer === 'manager' ? ` ${escape(MANAGER_NOTE)}` : ''}</p>`);
   const headings = { fail: 'Fix first', warn: 'Worth fixing', advise: 'Suggestions' };
   let last = null;
   for (const fix of list) {
@@ -262,12 +279,12 @@ export function reportHtml({ business, site = null, profileUrl = null, date, row
     parts.push('<h2>Drafts you asked for</h2>');
     for (const [name, text] of Object.entries(drafts)) parts.push(`<div class="draft">${markdown(text)}<p class="src">drafts/${escape(name)}: nothing has been posted</p></div>`);
   }
-  parts.push(`<footer>Read from Google Search and Maps on ${escape(date)}, as any customer sees it. ${plural(passed, 'check')} passed${unseen ? ` and ${unseen} couldn't be checked` : ''}: <a href="checked.html">see them</a>.</footer>`);
+  parts.push(`<footer>Read from Google Search and Maps on ${escape(date)}, ${readAs(viewer)}. ${plural(passed, 'check')} passed${unseen ? ` and ${unseen} couldn't be checked` : ''}: <a href="checked.html">see them</a>.</footer>`);
   return page(`${business}: Google Business Profile audit`, parts);
 }
 
 /** checked.html: what passed, what couldn't be seen, and what the audit leaves alone. */
-export function checkedHtml({ business, site = null, profileUrl = null, date, rows, catalogue = null }) {
+export function checkedHtml({ business, site = null, profileUrl = null, date, rows, catalogue = null, viewer = null }) {
   const names = Object.fromEntries((catalogue?.checks ?? []).map((check) => [check.id, check.name]));
   const name = (row) => `${escape(names[row.id] ?? row.id)}${row.part ? `<span class="part">${escape(partName(row.part))}</span>` : ''}`;
   const passed = rows.filter((row) => row.state === 'pass');
@@ -290,23 +307,24 @@ export function checkedHtml({ business, site = null, profileUrl = null, date, ro
   }
   if (unseen.length) parts.push(`<h2>Couldn't be checked (${unseen.length})</h2><table><tbody>${unseen.map((row) => `<tr><td>${name(row)}</td><td>${escape(clean(row.why) || clean(row.saw))}${row.why && row.saw ? `<span class="part">${escape(clean(row.saw))}</span>` : ''}</td></tr>`).join('')}</tbody></table>`);
   parts.push(`<h2>Left out on purpose</h2><ul class="plain">${NOT_CHECKED.map(([what, why]) => `<li>${escape(what)}: <span class="why">${escape(why)}</span></li>`).join('')}</ul>`);
-  parts.push(`<footer>Read from Google Search and Maps on ${escape(date)}, signed out. Every check and its sources are in the plugin's catalogue.</footer>`);
+  parts.push(`<footer>Read from Google Search and Maps on ${escape(date)}, ${readAs(viewer)}. Every check and its sources are in the plugin's catalogue.</footer>`);
   return page(`${business}: what passed`, parts);
 }
 
 /** The chat's summary and menu. */
-export function summary({ business, rows, fixes, drafts = [] }) {
+export function summary({ business, rows, fixes, drafts = [], viewer = null }) {
   const list = ordered(rows, fixes);
   const passed = rows.filter((row) => row.state === 'pass').length;
   const unseen = rows.filter((row) => row.state === 'unchecked').length;
   const menu = [
-    ...offers(rows, drafts).map((offer) => `${offer.label}${offer.drafted ? ' (drafted)' : ''}`),
+    ...offers(rows, drafts, fixes).map((offer) => `${offer.label}${offer.drafted ? ' (drafted)' : ''}`),
     ...(list.some((fix) => (fix.steps ?? []).length) ? ['Show Google\'s steps for your merges and moves'] : []),
     `See everything that passed (${plural(passed, 'check')})${unseen ? `, and the ${unseen} that couldn't be checked` : ''}`,
   ];
   return [
     `${business}'s Google profile: ${list.length ? `${plural(list.length, 'issue')} (${tallyText(counts(list))})` : 'no issues'}. Nothing was changed on Google.`,
     ...list.map((fix) => `- ${clean(fix.title)} [${LABEL[fix.state]}]`),
+    ...(viewer === 'manager' ? [MANAGER_NOTE] : []),
     'The report: report.html in this audit\'s folder (open it in your browser; it prints cleanly).',
     'What next?',
     ...menu.map((line, index) => `${index + 1}. ${line}`),
@@ -329,6 +347,8 @@ export function show(part, { rows, fixes, steps, drafts = {}, catalogue = null }
 }
 
 const readJson = (file) => (existsSync(file) ? decode(JSON.parse(readFileSync(file, 'utf8'))) : null);
+/** "manager" where the profile step read the owner's view, by its own word or the snippets' signs. */
+export const viewerOf = (profile) => profile?.viewer ?? (profile?.place?.flags?.you_manage || profile?.panel?.you_manage ? 'manager' : null);
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
@@ -349,7 +369,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const drafts = existsSync(draftDir) ? Object.fromEntries(readdirSync(draftDir).filter((name) => name.endsWith('.md')).sort().map((name) => [name, readFileSync(join(draftDir, name), 'utf8')])) : {};
   const profile = readJson(join(dir, 'data/profile.json'));
   const site = readJson(join(dir, 'data/site.json'));
-  const input = { business: checked.business ?? 'The business', rows: checked.rows ?? [], fixes, steps, drafts, catalogue, site: site?.servedAt ?? site?.site ?? null, profileUrl: profile?.url ?? null, date: new Date(checked.checked_at ?? Date.now()).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' }) };
+  const input = { business: checked.business ?? 'The business', rows: checked.rows ?? [], fixes, steps, drafts, catalogue, site: site?.servedAt ?? site?.site ?? null, profileUrl: profile?.url ?? null, viewer: viewerOf(profile), date: new Date(checked.checked_at ?? Date.now()).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' }) };
   const at = args.indexOf('--show');
   if (at !== -1) {
     try {
