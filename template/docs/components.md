@@ -216,11 +216,13 @@ wrapper. No event carries anything a visitor typed. With no ID nothing is loaded
 build.
 
 **Chat** (`business.chat`, `ChatButton`): where the original has a chat (the inventory's `addons`, kind `chat`), the
-new site keeps it: a button in the bottom corner with the original's words (`label`, default "Chat with us"), above
-the call bar on a phone, that opens a chat window with the original's opening message (`greeting`, word for word).
+new site keeps it: a button in the bottom corner with the original's words (`label`, default "Chat with us"), that
+opens a chat window with the original's opening message (`greeting`, word for word).
 A visitor can write and send, but nothing is sent: the message is marked "Not sent", with the phone and email. That
 stays so in live mode: a chat message has no address to answer, so it does not go through the enquiry form's
-sender. Going live is meant to connect the business's own service (`provider`, `script`): not built yet. Shopify Inbox is made for Shopify's own storefront, so test it on the new host before promising it.
+sender. It is the site's one floating button: the pages draw no `FloatingAction`, and on a phone it looks and hides as
+that does (over the hero, the enquiry band and the contact block), never while its window is open; on a desktop it
+stays. Going live is meant to connect the business's own service (`provider`, `script`): not built yet. Shopify Inbox is made for Shopify's own storefront, so test it on the new host before promising it.
 
 **Badges** (`footer.badges`, `enquiry.badges`: `{ label?, items: [{ file, alt, href? }] }`, `BadgeRow`): a
 membership, health funds accepted, an award, as the original shows them: small in a row across the footer's whole width,
@@ -282,7 +284,7 @@ block (below).
 | `LocationList` | `blocks.tsx` | `locations` (`{ name, address, note?, phone?, hours, mapLink? }`) |
 | `CallMenu` | `CallMenu.tsx` | `lines`: the nav bar's Call, with a list of the header's numbers |
 | `EnquiryBand`, `EnquiryCard` | `EnquiryBand.tsx` | `id` ('enquiry'), `heading` (true), `note?`, `defaultValues?`, `badges?`; the band's `pageAction?` |
-| `FloatingAction` | `FloatingAction.tsx` | `href`, `label`, `external?`, `icon?`: `mainAction(business)` or the page's action; drawn by each page; `SiteLayout` keeps its room |
+| `FloatingAction` | `FloatingAction.tsx` | `href`, `label`, `external?`, `icon?`: `mainAction(business)` or the page's action; drawn by each page, but none on a site with a chat (`ChatButton` floats instead); `SiteLayout` keeps its room |
 | `FaqBand` | `FaqBand.tsx` | `title`, `kicker`, `items`, `band` |
 | `RelatedPages` | `RelatedPages.tsx` | `block`, `band`, `heading` (true) |
 | `ReviewCarousel` | `ReviewCarousel.tsx` | `business`, `heading` (true), `path?`, `title?`, `kicker?` |

@@ -18,7 +18,7 @@ export default function NotFound() {
         lead="This address has no page on this site."
         buttons={[{ label: 'Back to the home page', href: helpers.href('/') }]}
       />
-      <FloatingAction {...mainAction(site.business)} />
+      {!site.business.chat && <FloatingAction {...mainAction(site.business)} />}
     </>
   );
 }

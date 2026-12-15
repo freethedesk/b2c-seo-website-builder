@@ -13,7 +13,8 @@ export const FLOATING_HIDES = '[data-area="hero"], [data-area="enquiry"], [data-
  * The page's main action, one button in the bottom-right corner of a phone, below `lg`: the site's main button
  * (`mainAction`), or the page's own action. It hides while the hero, the enquiry form or the contact block is on
  * screen, where the same button is already in view; a page with none of them shows it once the script runs.
- * `SiteLayout` keeps room under the footer so the footer's last line scrolls clear of it.
+ * `SiteLayout` keeps room under the footer so the footer's last line scrolls clear of it. A site with a chat draws
+ * none: its chat button (`ChatButton`) is the floating button, in the same place, with the same look and hiding.
  */
 export function FloatingAction({ href, label, external, icon }: { href: string; label: string; external?: boolean; icon?: GlyphName }) {
   const button = useRef<HTMLAnchorElement>(null);
@@ -62,10 +63,13 @@ export function hideOver(el: HTMLElement): (() => void) | undefined {
 
 /**
  * The primary button's look, written out rather than `buttonVariants`: its hover lift would fight the hiding slide, and
- * its `whitespace-nowrap` would push a long label off a narrow screen.
+ * its `whitespace-nowrap` would push a long label off a narrow screen. Hidden by `data-hidden` below `lg` only, and
+ * never while it holds something open (`aria-expanded`): the chat's button wears it too, on every screen.
  */
-const floatingClassName = `fixed right-m bottom-m z-40 inline-flex min-h-[var(--tap-min)] max-w-[calc(100vw-2*var(--spacing-m))]
-  items-center justify-center gap-xs rounded-pill bg-action-primary px-l py-xs text-center text-body font-strong
-  text-text-on-brand shadow-l transition-[opacity,transform,visibility] duration-200 hover:brightness-105
-  data-hidden:invisible data-hidden:translate-y-s data-hidden:opacity-0 motion-reduce:transition-none lg:hidden
-  ${focusRingClassName}`;
+export const floatingLook = `inline-flex min-h-[var(--tap-min)] max-w-[calc(100vw-2*var(--spacing-m))] items-center
+  justify-center gap-xs rounded-pill bg-action-primary px-l py-xs text-center text-body font-strong text-text-on-brand
+  shadow-l transition-[opacity,transform,visibility] duration-200 hover:brightness-105
+  max-lg:data-hidden:not-aria-expanded:invisible max-lg:data-hidden:not-aria-expanded:translate-y-s
+  max-lg:data-hidden:not-aria-expanded:opacity-0 motion-reduce:transition-none ${focusRingClassName}`;
+
+const floatingClassName = `fixed right-m bottom-m z-40 lg:hidden ${floatingLook}`;

@@ -880,7 +880,8 @@ function PageView({ site, entry, custom }: { site: Site; entry: ContentEntry; cu
           badges={badges && <BadgeRow badges={badgeList(site, badges.items)} label={badges.label} onDark />}
         />
       )}
-      <FloatingAction {...(own ?? mainAction(business))} />
+      {/* A site with a chat floats its chat button instead (ChatButton). */}
+      {!business.chat && <FloatingAction {...(own ?? mainAction(business))} />}
     </>
   );
 }

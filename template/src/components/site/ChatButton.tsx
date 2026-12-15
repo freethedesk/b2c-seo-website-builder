@@ -4,6 +4,7 @@ import { SendHorizontal, X } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 import { Button } from '@/components/common/button';
+import { floatingLook, hideOver } from '@/components/site/FloatingAction';
 import { Icon } from '@/components/site/icons';
 import type { Business } from '@/lib/business';
 import { sendEvent } from '@/lib/measure';
@@ -11,6 +12,8 @@ import { sendEvent } from '@/lib/measure';
 /**
  * The original's chat, kept: until live a message is marked "Not sent", with the phone and email. Going live means the
  * business's own chat service (not built yet), never the enquiry worker: a chat message carries no address to answer.
+ * Its button is the site's one floating button: the pages draw no `FloatingAction` beside it. On a phone it hides as
+ * that one does (`hideOver`), never while the window is open; on a desktop it stays.
  */
 /** Only what the chat window shows: the whole business would be copied into every page's data. */
 export type ChatBusiness = Pick<Business, 'chat' | 'name' | 'phone' | 'phoneHref' | 'email'>;
@@ -24,19 +27,28 @@ export function ChatButton({ business }: { business: ChatBusiness }) {
   const box = useRef<HTMLTextAreaElement>(null);
   const end = useRef<HTMLDivElement>(null);
 
+  useEffect(() => (button.current ? hideOver(button.current) : undefined), []);
+
   useEffect(() => {
     if (!open) return;
     box.current?.focus();
     const close = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
-      setOpen(false);
-      button.current?.focus();
+      shut();
     };
     document.addEventListener('keydown', close);
     return () => document.removeEventListener('keydown', close);
   }, [open]);
 
   useEffect(() => end.current?.scrollIntoView({ block: 'end' }), [sent]);
+
+  // Shown again as it closes, over the hero or a form too, so focus has somewhere to go; it hides at the next scroll
+  // past one of them.
+  function shut() {
+    setOpen(false);
+    button.current?.removeAttribute('data-hidden');
+    button.current?.focus();
+  }
 
   if (!chat) return null;
   const label = chat.label ?? 'Chat with us';
@@ -50,7 +62,8 @@ export function ChatButton({ business }: { business: ChatBusiness }) {
   };
 
   return (
-    <div data-area="chat" className="fixed right-m bottom-24 z-40 grid justify-items-end gap-s lg:bottom-m">
+    // Taps go through the box around a hidden button, to the page under it.
+    <div data-area="chat" className="pointer-events-none fixed right-m bottom-m z-40 grid justify-items-end gap-s *:pointer-events-auto">
       {open && (
         <div
           id="chat-window"
@@ -63,10 +76,7 @@ export function ChatButton({ business }: { business: ChatBusiness }) {
             <button
               type="button"
               aria-label="Close chat"
-              onClick={() => {
-                setOpen(false);
-                button.current?.focus();
-              }}
+              onClick={shut}
               className="rounded-full p-xs hover:brightness-110"
             >
               <X className="size-5" aria-hidden="true" />
@@ -119,20 +129,23 @@ export function ChatButton({ business }: { business: ChatBusiness }) {
           </form>
         </div>
       )}
-      <Button
+      {/* Hidden until the observer has looked, as FloatingAction is. */}
+      <button
         ref={button}
         type="button"
+        data-hidden=""
         aria-expanded={open}
         aria-controls={open ? 'chat-window' : undefined}
         onClick={() => {
-          if (!open) sendEvent('chat_open', { area: 'chat' });
-          setOpen(!open);
+          if (open) return shut();
+          sendEvent('chat_open', { area: 'chat' });
+          setOpen(true);
         }}
-        className="shadow-l"
+        className={floatingLook}
       >
         <Icon.chat className="size-4 shrink-0" aria-hidden="true" />
         {label}
-      </Button>
+      </button>
     </div>
   );
 }

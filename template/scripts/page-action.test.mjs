@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 import { load } from 'cheerio';
 import { createJiti } from 'jiti';
+import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 const src = fileURLToPath(new URL('../src', import.meta.url));
@@ -93,7 +94,7 @@ test("the phone's one floating button is the site's main action, Call staying in
   assert.equal($('a[href^="tel:"]').filter((_, el) => $(el).closest('[data-area="floating-action"]').length > 0).length, 0);
   // Hidden until its script has looked; the page's hero and enquiry band are what it watches.
   assert.equal(button.attr('data-hidden'), '');
-  assert.match(button.attr('class'), /data-hidden:invisible/);
+  assert.match(button.attr('class'), /max-lg:data-hidden:not-aria-expanded:invisible/);
   assert.match(button.attr('class'), /min-h-\[var\(--tap-min\)\]/);
   assert.match(button.attr('class'), /motion-reduce:transition-none/);
   assert.match(button.attr('class'), /lg:hidden/);
@@ -102,6 +103,22 @@ test("the phone's one floating button is the site's main action, Call staying in
   $ = await page(defineSite({ business: { ...business, bookingUrl: undefined }, settings, related: { topics: {} } }), '/contact/');
   assert.deepEqual(floating($), ['Contact us']);
   assert.equal($('[data-area="floating-action"]').attr('href'), '/contact-us/');
+});
+
+test("a site with a chat floats the chat button alone: no main action beside it, the floating button's look and hiding", async () => {
+  const { ChatButton } = await jiti.import(`${src}/components/site/ChatButton.tsx`);
+  const chat = { provider: 'Chat button', label: 'Chat' };
+  site({ '/contact/': {} });
+  const made = defineSite({ business: { ...business, chat }, settings, related: { topics: {} } });
+  const $ = load(renderToStaticMarkup(await contentRoutes(made).Page({ params: Promise.resolve({ path: ['contact'] }) })));
+  assert.deepEqual(floating($), [], 'no FloatingAction on a chat site');
+  const button = load(renderToStaticMarkup(createElement(ChatButton, { business: { ...business, chat } })))('[data-area="chat"] button');
+  assert.equal(button.text(), 'Chat');
+  assert.equal(button.attr('aria-expanded'), 'false');
+  // Hidden until hideOver has looked, as FloatingAction is; never hidden while open, nor on a desktop.
+  assert.equal(button.attr('data-hidden'), '');
+  assert.match(button.attr('class'), /max-lg:data-hidden:not-aria-expanded:invisible/);
+  assert.doesNotMatch(button.attr('class'), /lg:hidden/);
 });
 
 test("a page's formDefaults fill the contact block's form as they fill the enquiry band's", async () => {

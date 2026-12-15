@@ -13,6 +13,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   sit as a wall of words between the hero and the products, goes under the products, under a heading of its own
   ("About <category>"); the hero's short lead still says what's listed. The plan and the writers do this for every
   listing page, and the page check fails one that puts its text first.
+- A site that keeps the original's chat now has one floating button on a phone, not two stacked: the chat button,
+  with its own words ("Chat"), where the "Get a quote" or "Book" button used to float. It looks like that button and,
+  like it, steps out of the way over the hero, the enquiry form and the contact block, but never while the chat window
+  is open. The main action stays in the header and the hero. Sites without a chat are unchanged, and on a desktop the
+  chat button stays in the corner as before.
 
 ### Fixed
 

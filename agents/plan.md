@@ -54,7 +54,7 @@ their columns: where a table matters (a timetable, a price list), read the page 
   the footer's sign-up box, on every page. An add-on with no component in the library is a `custom` component. Each
   works as on the original; only sending waits for the site to go live.
 - **The main button** (`bookingUrl` and `bookingAction` in `business.ts`): the header's button and the phone's
-  floating button. Can a customer walk in during the published hours without arranging anything (a shop, a showroom,
+  floating button (a site with a chat floats the chat instead). Can a customer walk in during the published hours without arranging anything (a shop, a showroom,
   a café)? Does the business take bookings (a system in `inventory.json`'s `booking`, or a site that leads with
   "Book")?
   - **Bookings, no walk-in:** the booking system, or the page its booking form is on.

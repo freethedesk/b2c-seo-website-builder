@@ -115,7 +115,7 @@ export function ArticlePage({ site, entry }: { site: Site; entry: ArticleEntry }
           badges={badges && <BadgeRow badges={badges.items.map((b) => ({ src: helpers.asset(b.file), alt: b.alt, ...helpers.size(b.file), ...(b.href ? { href: b.href } : {}) }))} label={badges.label} onDark />}
         />
       )}
-      <FloatingAction {...mainAction(business)} />
+      {!business.chat && <FloatingAction {...mainAction(business)} />}
     </>
   );
 }
