@@ -33,12 +33,14 @@ yours; the rest are a build's.
    - Replies to complaints: by `replies.md`, each recent complaint's reply on its own.
    - Never fail a row on a guess: where you can't tell, `unchecked`, with why.
 2. **The fixes.** `data/fixes.json`: `{ "fixes": [...] }`, one fix for each check and part (`id`, `part`) that is a
-   fail, warning or advice; one fix covers every row of its `id` and `part`. Each fix:
+   fail, warning or advice; one fix covers every row of its `id` and `part`. The report shows only these, and the
+   owner reads each in seconds: keep them short. Each fix:
    - `title`: the fix in a few plain words, as an instruction ("Ask Google to merge your second listing").
-   - `saw`: what we saw, with the figures and names (the listing, the review's first words and age).
-   - `why`: why it matters to customers or to Google, in a sentence or two, from the check's `why`.
-   - `how`: what to do, step by step where needed, in the owner's words; where drafting would help, end with
-     "Ask me to draft ...".
+   - `saw`: one short sentence: what we saw, with the one or two figures or names that show it.
+   - `why`: one short sentence: why it matters to customers or to Google, from the check's `why`.
+   - `how`: one line, or up to 4 numbered steps of a line each (`"1. ...\n2. ..."`), in the owner's words; where
+     drafting would help, end with "Ask me to draft ...". No background, no repeating `saw` or `why`.
+     The full detail stays in `checks.json`.
    - `source`: `{ "title", "url", "strength" }`, one of the row's sources (Google's own page first, where it has one).
      `strength`, in a few words, what kind of source it is: "Google policy", "Google's advice", "a controlled test",
      "counted across 16,000 profiles".
@@ -47,7 +49,7 @@ yours; the rest are a build's.
    Write for the business's owner: plain words, no check ids, no jargon, no promise of rank. Order the fixes within
    each state by what matters most to customers first. Nothing found is dropped, and a pass gets no fix.
 3. **Check it.** `node "<plugin>/scripts/gbp-report.mjs" --dir <dir>`. Where it refuses, fix what it names and run it
-   again. It writes `report.html` when all is well.
+   again. It writes `report.html` (the issues) and `checked.html` (what passed) when all is well.
 
 ## Draft
 

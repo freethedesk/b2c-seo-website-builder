@@ -28,13 +28,14 @@ Each answers `--help`. `<dir>` is the audit's folder, `gbp-audit/<business>/`.
 | `node "<plugin>/template/scripts/chrome-lock.mjs" ...` | The one lock on Chrome (`references/chrome.md`) |
 | `node "<plugin>/scripts/gbp-checks.mjs" --dir <dir>` | The checks from the data files. Writes `data/checks.json` |
 | `node "<plugin>/template/scripts/nearest-areas.mjs" --audit <dir>` | Ranks the suburbs in `data/area.json` by distance from the profile's pin, 20 at most. Writes `data/areas.json` |
-| `node "<plugin>/scripts/gbp-report.mjs" --dir <dir>` | Writes `report.html` and prints the chat's menu; `--show fixes`, `steps`, `checked` or `drafts` prints a part |
+| `node "<plugin>/scripts/gbp-report.mjs" --dir <dir>` | Writes `report.html` (the issues only) and `checked.html` (what passed, what couldn't be checked) and prints the chat's menu; `--show fixes`, `steps`, `checked` or `drafts` prints a part |
 
 ## The audit's folder
 
 ```
 gbp-audit/<business>/
-  report.html         the report, for the business's owner
+  report.html         the report, for the business's owner: the issues only, most urgent first
+  checked.html        what passed, what couldn't be checked, and what the audit leaves out
   data/               what each step read and decided: site.json, profile.json, listings.json, rivals.json,
                       reviews.json, photos.json, checks.json, fixes.json; area.json and areas.json once asked
   data/pages/         the site's pages as read

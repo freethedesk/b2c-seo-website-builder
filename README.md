@@ -330,11 +330,12 @@ reviews, and the top rivals for each of its three main services. The checks (`"a
 the claim, duplicates, the name, address and phone against the site, categories, hours, links, the service area,
 photos, the rating and review count against the rivals, replies to complaints, and how the site asks for reviews.
 
-It writes `gbp-audit/<business>/report.html`, a page for the owner that opens from disk and prints cleanly: each fix,
-most urgent first, with what was seen, why it matters, its source and how to fix it; Google's own steps for merges,
-moves and ownership; what was checked and what couldn't be seen. The data behind it stays in `data/`. In the chat, a
-numbered menu shows any part, and drafts what helps: replies to unanswered bad reviews, the 20 nearest suburbs for the
-service area, a description, categories, merge requests. Nothing on Google is changed: every fix is made by hand.
+It writes `gbp-audit/<business>/report.html`, a short page for the owner that opens from disk and prints cleanly:
+the issues only, most urgent first, each with what was seen and why in a sentence or two, how to fix it, and a link to
+its source. What passed, and what couldn't be checked, is in `checked.html` beside it. The data behind both stays in
+`data/`. In the chat, a numbered menu drafts what helps (replies to unanswered bad reviews, the 20 nearest suburbs for
+the service area, a description, categories, merge requests) and shows everything that passed. Nothing on Google is
+changed: every fix is made by hand.
 
 ### What's in the plugin's repo
 

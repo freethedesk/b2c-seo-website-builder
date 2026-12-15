@@ -9,7 +9,7 @@ import { promisify } from 'node:util';
 
 import { checks } from './gbp-checks.mjs';
 import { fixture } from './gbp-fixture.mjs';
-import { escape, markdown, offers, ordered, parseSteps, problems, reportHtml, show, summary } from './gbp-report.mjs';
+import { checkedHtml, escape, markdown, offers, ordered, parseSteps, problems, reportHtml, show, summary } from './gbp-report.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const catalogue = JSON.parse(readFileSync(join(root, 'references/catalogue.json'), 'utf8'));
@@ -32,7 +32,7 @@ function judged() {
   const fixes = [
     { id: 'profile-description', part: null, title: 'Add a description', saw: 'None.', why: 'Most top profiles have one.', how: 'Write one under 750 characters.', source: { title: 'Google: profile guidelines', url: 'https://support.google.com/business/answer/3038177', strength: 'Google policy' } },
     { id: 'profile-real', part: 'duplicates', title: 'Ask Google to merge your second listing', saw: 'A second listing with 3 reviews.', why: 'Google hides duplicates.', how: 'Ask for a merge.', source: { title: 'Duplicate profiles', url: 'https://support.google.com/business/answer/12756178', strength: 'Google policy' }, steps: ['merge', 'ownership'] },
-    { id: 'negative-reviews-answered', part: 'unanswered', title: 'Reply to the complaint from a month ago', saw: '1 star: "Leak came back <again>."', why: 'Readers trust a business that answers.', how: 'Reply calmly; take it offline.', source: { title: 'Google: tips for replying', url: 'https://support.google.com/business/answer/3474122', strength: 'Google advice' } },
+    { id: 'negative-reviews-answered', part: 'unanswered', title: 'Reply to the complaint from a month ago', saw: '1 star: "Leak came back <again>."', why: 'Readers trust a business that answers.', how: 'Reply calmly:\n1. Thank them.\n2. Take it offline.\nAsk me to draft it.', source: { title: 'Google: tips for replying', url: 'https://support.google.com/business/answer/3474122', strength: 'Google advice' } },
     { id: 'profile-claimed', part: null, title: 'Claim your profile', saw: 'The profile shows "Claim this business".', why: 'Only a claimed profile shows your replies and photos.', how: 'Claim and verify it.', source: { title: 'Google: verify', url: 'javascript:alert(1)', strength: 'Google statement' } },
   ];
   return { input, rows, fixes };
@@ -66,34 +66,52 @@ test('the claim comes first, then fails, warnings and advice', () => {
   assert.deepEqual(list.map((fix) => fix.state), ['fail', 'fail', 'fail', 'warn']);
 });
 
-test('the page is self-contained, escapes what it quotes, links only http(s) sources, and prints', () => {
+test('the report is the issues only, self-contained, escaped, links only http(s) sources, and prints', () => {
   const { input, rows, fixes } = judged();
-  const html = reportHtml({ business: 'Harbourline <Plumbing>', site: input.site.servedAt, profileUrl: input.profile.url, date: '15 December 2026', rows, fixes, steps, listings: input.listings, place: input.profile.place, catalogue, drafts: { 'review-replies.md': '# Replies\n\n## K. Example, 1 star\n\nHi, **sorry** the leak came back.\n\n- one\n- two' } });
+  const html = reportHtml({ business: 'Harbourline <Plumbing>', site: input.site.servedAt, profileUrl: input.profile.url, date: '15 December 2026', rows, fixes, steps, drafts: { 'review-replies.md': '# Replies\n\n## K. Example, 1 star\n\nHi, **sorry** the leak came back.\n\n- one\n- two' } });
   assert.match(html, /^<!doctype html>/);
   assert.ok(!/<script|<link|@import|src=/i.test(html), 'no script, stylesheet or image fetched');
   assert.match(html, /Harbourline &lt;Plumbing&gt;/);
   assert.match(html, /Leak came back &lt;again&gt;/);
   assert.ok(!html.includes('javascript:'), 'a source that is not http(s) is shown as text, never linked');
-  assert.match(html, /id="step-merge"/);
-  assert.match(html, /id="step-ownership"/);
-  assert.ok(!html.includes('id="step-moved"'), 'only the steps the fixes name');
+  const tally = html.slice(html.indexOf('class="tally"'), html.indexOf('</p>', html.indexOf('class="tally"')));
+  assert.match(tally, /4 issues: .*3 to fix first.*1 worth fixing<\/span>\.$/, 'one line: the issues by urgency');
+  assert.ok(!/suggestion/i.test(tally), 'a state with no issues is not named');
+  assert.match(html, /<b>Fix:<\/b> Reply calmly:<\/p><ol><li>Thank them\.<\/li><li>Take it offline\.<\/li><\/ol><p>Ask me to draft it\.<\/p>/, 'numbered steps become a list');
+  assert.match(html, /Google's steps: <a href="https:\/\/support\.google\.com\/business\/answer\/12756178">Ask Google to merge two listings/, "Google's steps are linked");
+  assert.ok(!html.includes('First make the two listings'), "Google's steps are not copied in");
+  assert.ok(!/dot pass|What was checked|Left out on purpose/.test(html), 'no passed checks in the report');
+  assert.match(html, /\d+ checks passed.*<a href="checked\.html">see them<\/a>/);
+  assert.match(html, /No one can promise a place in Google's results/);
   assert.match(html, /@media print/);
-  assert.match(html, /What this audit doesn't check/);
   assert.match(html, /<strong>sorry<\/strong>/);
-  assert.match(html, /Draft a reply to each unanswered bad review \(1\)/);
   assert.ok(html.indexOf('Claim your profile') < html.indexOf('Ask Google to merge'));
 });
 
-test('the menu offers only what failed or warned, and says what is drafted', () => {
-  const { rows, input, fixes } = judged();
+test('checked.html has what passed, what could not be checked and what is left out, and no issues', () => {
+  const { input, rows } = judged();
+  const all = [...rows.filter((row) => row.id !== 'profile-opening-date'), { id: 'profile-opening-date', part: null, state: 'unchecked', saw: '', why: 'the public profile shows no opening date' }];
+  const html = checkedHtml({ business: 'Harbourline Plumbing', site: input.site.servedAt, date: '15 December 2026', rows: all, catalogue });
+  assert.ok(!/<script|<link|@import|src=/i.test(html));
+  assert.match(html, new RegExp(`Passed \\(${all.filter((row) => row.state === 'pass').length}\\)`));
+  assert.match(html, /Couldn't be checked \(\d+\)/);
+  assert.match(html, /the public profile shows no opening date/);
+  assert.match(html, /Left out on purpose/);
+  assert.match(html, /<a href="report\.html">the report<\/a>/);
+  assert.ok(!html.includes('Claim your profile'), 'no issues on the passed page');
+});
+
+test('the summary lists the issues, and the menu offers drafts, then what passed', () => {
+  const { rows, fixes } = judged();
   assert.deepEqual(offers(rows).map((offer) => offer.key), ['review-replies', 'description', 'merges']);
   assert.ok(offers(rows, ['description.md']).find((offer) => offer.key === 'description').drafted);
-  const text = summary({ business: 'Harbourline Plumbing', rows, fixes, listings: input.listings, place: input.profile.place });
-  assert.match(text, /^Harbourline Plumbing's Google profile: 2 listings found; the main one has 60 reviews\./);
-  assert.match(text, /4 fixes: 3 to do first, 1 worth doing, 0 suggestions\. Nothing was changed on Google\./);
-  assert.match(text, /\n1\. Fixes \(4\)\n2\. Google's steps for your merges and moves\n3\. What was checked \(\d+\), and what couldn't be seen\n4\. Draft a reply to each unanswered bad review \(1\): ask for it/);
+  const text = summary({ business: 'Harbourline Plumbing', rows, fixes, drafts: ['description.md'] });
+  assert.match(text, /^Harbourline Plumbing's Google profile: 4 issues \(3 to fix first, 1 worth fixing\)\. Nothing was changed on Google\.\n- Claim your profile \[Fix first\]\n/);
+  assert.match(text, /\nWhat next\?\n1\. Draft a reply to each unanswered bad review \(1\)\n2\. Write a description for the profile \(drafted\)\n3\. Draft the merge and ownership requests\n4\. Show Google's steps for your merges and moves\n5\. See everything that passed \(\d+ checks\)/);
   assert.match(show('fixes', { rows, fixes, steps }), /^1\. Claim your profile \[Fix first\]/);
   assert.match(show('steps', { rows, fixes, steps }), /Ask Google to merge two listings/);
+  assert.match(show('checked', { rows, fixes, steps }), /^Passed \(\d+\):\n- /);
+  assert.ok(!show('checked', { rows, fixes, steps }).includes('Claim your profile'));
   assert.throws(() => show('everything', { rows, fixes, steps }), /--show takes/);
 });
 
@@ -102,7 +120,7 @@ test('a little Markdown, and nothing else, for the drafts', () => {
   assert.equal(escape(`"a" & 'b'`), '&quot;a&quot; &amp; &#39;b&#39;');
 });
 
-test('run on a folder: it writes report.html and prints the menu, and refuses rows still to judge', async () => {
+test('run on a folder: it writes report.html and checked.html and prints the menu, and refuses rows still to judge', async () => {
   const { input, rows, fixes } = judged();
   const dir = join(work, 'harbourline');
   mkdirSync(join(dir, 'data'), { recursive: true });
@@ -112,9 +130,11 @@ test('run on a folder: it writes report.html and prints the menu, and refuses ro
   writeFileSync(join(dir, 'data/listings.json'), JSON.stringify(input.listings));
   const run = (...args) => promisify(execFile)('node', [join(root, 'scripts/gbp-report.mjs'), '--dir', dir, ...args]);
   const { stdout } = await run();
-  assert.match(stdout, /1\. Fixes \(4\)/);
+  assert.match(stdout, /4 issues/);
+  assert.match(stdout, /\d\. See everything that passed/);
   assert.match(readFileSync(join(dir, 'report.html'), 'utf8'), /Harbourline Plumbing: Google Business Profile audit/);
-  assert.match((await run('--show', 'checked')).stdout, /Not checked:/);
+  assert.match(readFileSync(join(dir, 'checked.html'), 'utf8'), /Harbourline Plumbing: what passed/);
+  assert.match((await run('--show', 'checked')).stdout, /Left out on purpose:/);
   writeFileSync(join(dir, 'data/checks.json'), JSON.stringify({ business: 'Harbourline Plumbing', rows: [...rows, { id: 'profile-hours', part: 'x', state: 'warn', saw: '', judge: 'decide' }] }));
   await assert.rejects(run(), /still has "judge"/);
 });

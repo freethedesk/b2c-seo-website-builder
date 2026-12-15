@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * The profile audit's report (commands/audit-gbp.md, step 6): one self-contained HTML page for the business's owner,
- * gbp-audit/<business>/report.html, that opens from disk and prints cleanly, and the chat's summary and numbered menu.
+ * The profile audit's report (commands/audit-gbp.md, step 7): gbp-audit/<business>/report.html for the business's
+ * owner, the issues only, most urgent first; checked.html beside it, what passed and what couldn't be checked; and the
+ * chat's summary and numbered menu. Both pages are self-contained, open from disk and print cleanly.
  * Everything in it comes from the run's own files: data/checks.json, data/fixes.json, the profile step's data, the
  * drafts, the catalogue and references/gbp/google-steps.md. Node's own modules only. `--help` gives the rules.
  */
@@ -12,12 +13,13 @@ import { fileURLToPath } from 'node:url';
 import { decode } from './gbp-checks.mjs';
 
 export const HELP = `usage: node scripts/gbp-report.mjs --dir <audit folder> [--show fixes|steps|checked|drafts]
-Writes <dir>/report.html from data/checks.json and data/fixes.json, and prints the chat's summary and menu. With
---show, prints that part as plain text for the chat instead, and writes nothing.
+Writes <dir>/report.html (the issues only) and <dir>/checked.html (what passed, what couldn't be checked) from
+data/checks.json and data/fixes.json, and prints the chat's summary and menu. With --show, prints that part as plain
+text for the chat instead, and writes nothing.
 It refuses (exit 1) while a row still carries "judge", a fix names a check that passed or a step Google's steps lack,
 or a row that is not a pass or unchecked has no fix: nothing found is ever dropped.
 fixes.json: { "fixes": [{ "id", "part", "title", "saw", "why", "how", "source": { "title", "url", "strength" },
-"steps": ["merge", ...] }] }. A fix covers every row with its id and part. The order: the claim first where it fails,
+"steps": ["merge", ...] }] }: saw and why a sentence each, how one line or numbered steps a line each. A fix covers every row with its id and part. The order: the claim first where it fails,
 then fails, warnings and advice, each in the order fixes.json gives.`;
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -170,173 +172,159 @@ export function markdown(text) {
 }
 
 const CSS = `
-:root{--ink:#1c2430;--muted:#5b6573;--line:#dde2e8;--soft:#f5f7f9;--brand:#3b5b7a;--fail:#a8231b;--fail-bg:#fbeceb;--warn:#8a5300;--warn-bg:#fdf3e3;--advise:#2c5d85;--advise-bg:#eaf2f9;--pass:#2d6a35;--pass-bg:#eaf4ec;--un:#5b6573;--un-bg:#eef0f3}
+:root{--ink:#1c2430;--muted:#5b6573;--line:#dde2e8;--soft:#f5f7f9;--brand:#3b5b7a;--fail:#b3261e;--warn:#9a5b00;--advise:#2c5d85;--pass:#2d6a35}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:#fff;color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
-.page{max-width:880px;margin:0 auto;padding:48px 28px 72px}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+.page{max-width:760px;margin:0 auto;padding:44px 24px 64px}
 a{color:var(--brand)}
-h1,h2,h3,h4{line-height:1.25;margin:0}
-h1{font-size:2.1rem;letter-spacing:-.01em}
-h2{font-size:1.45rem;margin:56px 0 6px;padding-top:4px}
-h2+.lead{margin-top:0}
-h3{font-size:1.05rem}
-.eyebrow{text-transform:uppercase;letter-spacing:.09em;font-size:.75rem;font-weight:650;color:var(--brand);margin:0 0 10px}
-.meta{color:var(--muted);margin:10px 0 0;font-size:.95rem}
+h1,h2,h3{line-height:1.25;margin:0}
+h1{font-size:1.9rem;letter-spacing:-.01em}
+h2{font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:650;margin:34px 0 12px}
+h3{font-size:1.06rem}
+.eyebrow{text-transform:uppercase;letter-spacing:.09em;font-size:.74rem;font-weight:650;color:var(--brand);margin:0 0 8px}
+.meta{color:var(--muted);margin:8px 0 0;font-size:.9rem}
 .meta a{color:inherit}
-.note{margin:22px 0 0;padding:14px 18px;background:var(--soft);border-radius:8px;color:var(--muted);font-size:.93rem}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:28px 0 0}
-.tile{border:1px solid var(--line);border-radius:10px;padding:14px 16px}
-.tile b{display:block;font-size:1.7rem;line-height:1.1;font-variant-numeric:tabular-nums}
-.tile span{color:var(--muted);font-size:.88rem}
-.tile.fail b{color:var(--fail)}.tile.warn b{color:var(--warn)}.tile.advise b{color:var(--advise)}
-nav{margin:28px 0 0;font-size:.93rem;color:var(--muted)}
-nav a{margin-right:18px;white-space:nowrap}
-.lead{color:var(--muted);margin:4px 0 20px}
-.group{margin:30px 0 12px;font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:650}
-.fix{border:1px solid var(--line);border-left:5px solid var(--line);border-radius:10px;padding:18px 20px 16px;margin:0 0 14px;break-inside:avoid}
-.fix.fail{border-left-color:var(--fail)}.fix.warn{border-left-color:var(--warn)}.fix.advise{border-left-color:var(--advise)}
-.fix header{display:flex;gap:14px;align-items:baseline}
-.num{flex:none;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;min-width:1.6em}
-.fix h3{flex:1}
-.pill{display:inline-block;flex:none;font-size:.72rem;font-weight:650;letter-spacing:.02em;padding:2px 9px;border-radius:99px;white-space:nowrap}
-.pill.fail{color:var(--fail);background:var(--fail-bg)}.pill.warn{color:var(--warn);background:var(--warn-bg)}.pill.advise{color:var(--advise);background:var(--advise-bg)}.pill.pass{color:var(--pass);background:var(--pass-bg)}.pill.unchecked{color:var(--un);background:var(--un-bg)}
-.fix dl{display:grid;grid-template-columns:9.5em 1fr;gap:6px 16px;margin:12px 0 0 calc(1.6em + 14px);font-size:.95rem}
-.fix dt{color:var(--muted)}
-.fix dd{margin:0}
-.step{border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin:0 0 14px;break-inside:avoid}
-.step p{margin:4px 0 10px;color:var(--muted);font-size:.9rem}
-.step ol{margin:0;padding-left:1.3em}
-.step li{margin:4px 0}
+.tally{margin:22px 0 0;font-size:1.15rem;font-weight:600}
+.tally span{white-space:nowrap}
+.dot{display:inline-block;width:.62em;height:.62em;border-radius:50%;margin:0 .3em 0 .5em;vertical-align:.05em}
+.dot.fail,.issue.fail{--c:var(--fail)}.dot.warn,.issue.warn{--c:var(--warn)}.dot.advise,.issue.advise{--c:var(--advise)}.dot.pass{--c:var(--pass)}
+.dot{background:var(--c)}
+h2 .dot{margin-left:0}
+.note{margin:8px 0 0;color:var(--muted);font-size:.9rem}
+.issue{border:1px solid var(--line);border-left:4px solid var(--c);border-radius:8px;padding:14px 18px;margin:0 0 12px;break-inside:avoid}
+.issue h3{display:flex;gap:10px}
+.num{flex:none;color:var(--muted);font-variant-numeric:tabular-nums;min-width:20px}
+.issue p,.issue ol{margin:6px 0 0 30px}
+.issue ol{padding-left:1.2em}
+.issue li{margin:2px 0}
+.issue .fix b{font-weight:650}
+.src{color:var(--muted);font-size:.8rem}
+.src a{color:inherit}
+.draft{border:1px solid var(--line);border-radius:8px;padding:4px 18px 12px;margin:0 0 12px}
+.draft h4,.draft h5,.draft h6{margin:16px 0 4px}
 table{width:100%;border-collapse:collapse;font-size:.92rem}
-th{text-align:left;font-weight:650;color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--line);padding:8px 10px 8px 0}
-td{border-bottom:1px solid var(--line);padding:9px 10px 9px 0;vertical-align:top}
-td:first-child{width:30%}
-td:nth-child(2){width:8.5em}
+td{border-bottom:1px solid var(--line);padding:8px 10px 8px 0;vertical-align:top}
+td:first-child{width:34%}
+td.group{padding-top:20px;font-size:.76rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:650}
 tr{break-inside:avoid}
 .part{display:block;color:var(--muted);font-size:.85rem}
 ul.plain{padding-left:1.1em}
-ul.plain li{margin:6px 0}
+ul.plain li{margin:5px 0}
 .why{color:var(--muted)}
-.draft{border:1px solid var(--line);border-radius:10px;padding:6px 22px 14px;margin:0 0 14px}
-.draft h4,.draft h5,.draft h6{margin:18px 0 6px}
-.offer{margin:8px 0}
-footer{margin:56px 0 0;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:.85rem}
-@media (max-width:640px){.page{padding:28px 18px 48px}h1{font-size:1.7rem}.fix dl{grid-template-columns:1fr;margin-left:0}.fix dt{margin-top:6px}td:first-child{width:auto}}
-@media print{@page{margin:16mm 14mm}body{font-size:10.5pt}.page{max-width:none;padding:0}nav{display:none}h2{margin-top:28px;break-after:avoid}.fix,.step,.draft,.tile{break-inside:avoid}.fix dd a[href]::after{content:" (" attr(href) ")";color:var(--muted);font-size:.85em;word-break:break-all}a{color:inherit}}
+footer{margin:40px 0 0;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:.85rem}
+@media (max-width:640px){.page{padding:28px 16px 44px}h1{font-size:1.55rem}.issue p,.issue ol{margin-left:0}td:first-child{width:auto}}
+@media print{@page{margin:16mm 14mm}body{font-size:10.5pt}.page{max-width:none;padding:0}.issue,.draft{break-inside:avoid}h2{break-after:avoid}.src a[href]::after{content:" (" attr(href) ")";word-break:break-all}a{color:inherit}}
 `;
 
-const pill = (state) => `<span class="pill ${escape(state)}">${escape(LABEL[state] ?? state)}</span>`;
+const page = (title, body) => `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${escape(title)}</title>\n<style>${CSS.trim()}</style>\n</head>\n<body>\n<main class="page">\n${body.join('\n')}\n</main>\n</body>\n</html>\n`;
+const link = (url, text) => (safeUrl(url) ? `<a href="${escape(url)}">${escape(text)}</a>` : escape(text));
+const counts = (list) => Object.fromEntries(Object.keys(RANK).map((state) => [state, list.filter((fix) => fix.state === state).length]));
+/** "1 to fix first, 2 worth fixing, 4 suggestions", the states with none left out. */
+const tallyText = (n) => [n.fail && `${n.fail} to fix first`, n.warn && `${n.warn} worth fixing`, n.advise && plural(n.advise, 'suggestion')].filter(Boolean).join(', ');
 
-/** The page, from everything read. */
-export function reportHtml({ business, site = null, profileUrl = null, date, rows, fixes, steps, listings = null, place = null, drafts = {}, catalogue = null }) {
+/** How to fix it: numbered lines become a list, anything else a line after "Fix:". */
+function howHtml(how) {
+  const lines = String(how ?? '').split('\n').map((line) => line.trim()).filter(Boolean);
+  const numbered = lines.filter((line) => /^\d+[.)]\s/.test(line));
+  if (numbered.length < 2) return `<p class="fix"><b>Fix:</b> ${escape(clean(how))}</p>`;
+  const before = lines.slice(0, lines.indexOf(numbered[0])).join(' ');
+  const after = lines.slice(lines.indexOf(numbered.at(-1)) + 1).join(' ');
+  return `<p class="fix"><b>Fix:</b> ${escape(before)}</p><ol>${numbered.map((line) => `<li>${escape(line.replace(/^\d+[.)]\s+/, ''))}</li>`).join('')}</ol>${after ? `<p>${escape(after)}</p>` : ''}`;
+}
+
+const headerHtml = ({ business, site, profileUrl, date }, eyebrow) => `<header><p class="eyebrow">${escape(eyebrow)}</p><h1>${escape(business)}</h1><p class="meta">Read ${escape(date)}${site ? ` · ${link(site, site.replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/$/, ''))}` : ''}${safeUrl(profileUrl) ? ` · ${link(profileUrl, 'the profile on Google Maps')}` : ''}</p></header>`;
+
+/** report.html: the issues only, most urgent first. What passed is in checked.html. */
+export function reportHtml({ business, site = null, profileUrl = null, date, rows, fixes, steps, drafts = {} }) {
   const list = ordered(rows, fixes);
-  const count = (state) => list.filter((fix) => fix.state === state).length;
-  const names = Object.fromEntries((catalogue?.checks ?? []).map((check) => [check.id, check.name]));
-  const wanted = [...new Set(list.flatMap((fix) => fix.steps ?? []))].filter((step) => steps[step]);
-  const found = listings?.listings?.length ?? null;
-  const reviewCount = place?.count ?? null;
-  const offerList = offers(rows, Object.keys(drafts));
-  const parts = [];
-
-  parts.push(`<header><p class="eyebrow">Google Business Profile audit</p><h1>${escape(business)}</h1>`);
-  parts.push(`<p class="meta">Read on ${escape(date)}, as any customer sees it on Google Search and Maps${site ? ` · <a href="${escape(safeUrl(site) ?? '#')}">${escape(site.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</a>` : ''}${safeUrl(profileUrl) ? ` · <a href="${escape(profileUrl)}">the profile on Google Maps</a>` : ''}</p>`);
-  parts.push('<p class="note">Nothing here was changed on Google: every fix is yours to make, by hand. No one can promise a place in Google\'s results. Distance from the person searching is about half of how the map results are ordered; these fixes are the part that is in your hands.</p>');
-  parts.push('<div class="tiles">');
-  parts.push(`<div class="tile fail"><b>${count('fail')}</b><span>to fix first</span></div>`);
-  parts.push(`<div class="tile warn"><b>${count('warn')}</b><span>worth fixing</span></div>`);
-  parts.push(`<div class="tile advise"><b>${count('advise')}</b><span>suggestions</span></div>`);
-  if (found !== null) parts.push(`<div class="tile"><b>${found}</b><span>${found === 1 ? 'listing' : 'listings'} found on Google</span></div>`);
-  if (reviewCount !== null) parts.push(`<div class="tile"><b>${reviewCount}</b><span>reviews${place?.rating ? `, rated ${escape(place.rating)}` : ''}</span></div>`);
-  parts.push('</div></header>');
-  parts.push(`<nav><a href="#fixes">The fixes</a>${wanted.length ? '<a href="#steps">Google\'s steps</a>' : ''}<a href="#checked">What was checked</a>${Object.keys(drafts).length ? '<a href="#drafts">Drafts</a>' : ''}${offerList.length ? '<a href="#next">What I can do next</a>' : ''}</nav>`);
-
-  parts.push(`<section id="fixes"><h2>The fixes</h2><p class="lead">${list.length ? `${plural(list.length, 'fix', 'fixes')}, most important first. Each says what we saw, why it matters, where that comes from, and how to fix it.` : 'Nothing to fix: every check that could be seen passed.'}</p>`);
-  const headings = { fail: 'Do these first: they break Google\'s rules or hide your profile', warn: 'Worth fixing', advise: 'Suggestions' };
+  const n = counts(list);
+  const passed = rows.filter((row) => row.state === 'pass').length;
+  const unseen = rows.filter((row) => row.state === 'unchecked').length;
+  const parts = [headerHtml({ business, site, profileUrl, date }, 'Google Business Profile audit')];
+  parts.push(list.length
+    ? `<p class="tally">${plural(list.length, 'issue')}: ${['fail', 'warn', 'advise'].filter((state) => n[state]).map((state) => `<span><i class="dot ${state}"></i>${escape(tallyText({ [state]: n[state] }))}</span>`).join(', ')}.</p>`
+    : '<p class="tally">No issues: everything that could be checked passed.</p>');
+  parts.push('<p class="note">Nothing was changed on Google: each fix is yours to make. No one can promise a place in Google\'s results.</p>');
+  const headings = { fail: 'Fix first', warn: 'Worth fixing', advise: 'Suggestions' };
   let last = null;
   for (const fix of list) {
-    if (fix.state !== last) parts.push(`<p class="group">${escape(headings[fix.state])}</p>`);
+    if (fix.state !== last) parts.push(`<h2>${headings[fix.state]}</h2>`);
     last = fix.state;
     const source = fix.source ?? {};
-    const sourceUrl = safeUrl(source.url);
-    const stepLinks = (fix.steps ?? []).filter((step) => steps[step]).map((step) => `<a href="#step-${escape(step)}">${escape(steps[step].title)}</a>`);
-    parts.push(`<article class="fix ${escape(fix.state)}"><header><span class="num">${fix.n}.</span><h3>${escape(clean(fix.title))}</h3>${pill(fix.state)}</header><dl>`);
-    parts.push(`<dt>What we saw</dt><dd>${escape(clean(fix.saw))}</dd>`);
-    parts.push(`<dt>Why it matters</dt><dd>${escape(clean(fix.why))}</dd>`);
-    parts.push(`<dt>How to fix it</dt><dd>${escape(clean(fix.how))}${stepLinks.length ? ` Google's steps: ${stepLinks.join(', ')}.` : ''}</dd>`);
-    if (source.title || sourceUrl) parts.push(`<dt>Source</dt><dd>${sourceUrl ? `<a href="${escape(sourceUrl)}">${escape(source.title || sourceUrl)}</a>` : escape(source.title)}${source.strength ? `. ${escape(clean(source.strength))}.` : ''}</dd>`);
-    parts.push('</dl></article>');
+    const sources = [];
+    if (source.title || source.url) sources.push(`Source: ${link(source.url, clean(source.title) || source.url)}${source.strength ? ` (${escape(clean(source.strength))})` : ''}`);
+    const named = (fix.steps ?? []).filter((step) => steps[step]);
+    if (named.length) sources.push(`Google's steps: ${named.map((step) => link(steps[step].pages[0]?.url, steps[step].title)).join(', ')}`);
+    parts.push(`<article class="issue ${escape(fix.state)}"><h3><span class="num">${fix.n}</span>${escape(clean(fix.title))}</h3><p>${escape(clean(`${clean(fix.saw)} ${clean(fix.why)}`))}</p>${howHtml(fix.how)}${sources.length ? `<p class="src">${sources.join(' · ')}</p>` : ''}</article>`);
   }
-  parts.push('</section>');
-
-  if (wanted.length) {
-    parts.push('<section id="steps"><h2>Google\'s steps</h2><p class="lead">Only the steps your fixes need, from Google\'s own help pages.</p>');
-    for (const step of wanted) {
-      const entry = steps[step];
-      parts.push(`<div class="step" id="step-${escape(step)}"><h3>${escape(entry.title)}</h3><p>From ${entry.pages.map((page) => `<a href="${escape(page.url)}">${escape(page.title)}</a>`).join(' and ')}${entry.read ? `, read ${escape(entry.read)}` : ''}.</p><ol>${entry.steps.map((line) => `<li>${escape(line)}</li>`).join('')}</ol></div>`);
-    }
-    parts.push('</section>');
-  }
-
-  parts.push(`<section id="checked"><h2>What was checked</h2><p class="lead">${plural(rows.length, 'check')} on the profile, its rivals, its reviews and your website.</p>`);
-  parts.push('<table><thead><tr><th>Check</th><th>Result</th><th>What we saw</th></tr></thead><tbody>');
-  const placed = new Set();
-  for (const [title, ids] of GROUPS) {
-    const mine = rows.filter((row) => ids.includes(row.id));
-    if (!mine.length) continue;
-    parts.push(`<tr><td colspan="3" class="group">${escape(title)}</td></tr>`);
-    for (const row of mine) {
-      placed.add(row);
-      parts.push(`<tr><td>${escape(names[row.id] ?? row.id)}${row.part ? `<span class="part">${escape(partName(row.part))}</span>` : ''}</td><td>${pill(row.state)}</td><td>${escape(clean(row.saw) || clean(row.why))}</td></tr>`);
-    }
-  }
-  for (const row of rows.filter((entry) => !placed.has(entry))) parts.push(`<tr><td>${escape(names[row.id] ?? row.id)}</td><td>${pill(row.state)}</td><td>${escape(clean(row.saw) || clean(row.why))}</td></tr>`);
-  parts.push('</tbody></table>');
-  const unseen = rows.filter((row) => row.state === 'unchecked' && row.why);
-  if (unseen.length) parts.push(`<h3 style="margin-top:32px">What couldn't be seen</h3><ul class="plain">${unseen.map((row) => `<li>${escape(names[row.id] ?? row.id)}${row.part ? ` (${escape(partName(row.part).toLowerCase())})` : ''}: <span class="why">${escape(clean(row.why))}.</span></li>`).join('')}</ul>`);
-  parts.push(`<h3 style="margin-top:32px">What this audit doesn't check, and why</h3><ul class="plain">${NOT_CHECKED.map(([what, why]) => `<li>${escape(what)}: <span class="why">${escape(why)}</span></li>`).join('')}</ul></section>`);
-
   if (Object.keys(drafts).length) {
-    parts.push('<section id="drafts"><h2>Drafts</h2><p class="lead">Written for you to read, change and paste by hand. Nothing has been posted.</p>');
-    for (const [name, text] of Object.entries(drafts)) parts.push(`<div class="draft">${markdown(text)}<p class="why">From drafts/${escape(name)}</p></div>`);
-    parts.push('</section>');
+    parts.push('<h2>Drafts you asked for</h2>');
+    for (const [name, text] of Object.entries(drafts)) parts.push(`<div class="draft">${markdown(text)}<p class="src">drafts/${escape(name)}: nothing has been posted</p></div>`);
   }
-  if (offerList.length) {
-    parts.push('<section id="next"><h2>What I can do next</h2><p class="lead">Ask in the same chat, by number or in your own words.</p><ul class="plain">');
-    for (const offer of offerList) parts.push(`<li class="offer">${escape(offer.label)}${offer.drafted ? ' <span class="why">(drafted: see Drafts)</span>' : ''}</li>`);
-    parts.push('</ul></section>');
+  parts.push(`<footer>Read from Google Search and Maps on ${escape(date)}, as any customer sees it. ${plural(passed, 'check')} passed${unseen ? ` and ${unseen} couldn't be checked` : ''}: <a href="checked.html">see them</a>.</footer>`);
+  return page(`${business}: Google Business Profile audit`, parts);
+}
+
+/** checked.html: what passed, what couldn't be seen, and what the audit leaves alone. */
+export function checkedHtml({ business, site = null, profileUrl = null, date, rows, catalogue = null }) {
+  const names = Object.fromEntries((catalogue?.checks ?? []).map((check) => [check.id, check.name]));
+  const name = (row) => `${escape(names[row.id] ?? row.id)}${row.part ? `<span class="part">${escape(partName(row.part))}</span>` : ''}`;
+  const passed = rows.filter((row) => row.state === 'pass');
+  const unseen = rows.filter((row) => row.state === 'unchecked');
+  const parts = [headerHtml({ business, site, profileUrl, date }, 'Google Business Profile audit: what passed')];
+  parts.push(`<p class="note">The issues are in <a href="report.html">the report</a>. ${plural(passed.length, 'check')} passed${unseen.length ? `; ${unseen.length} couldn't be checked` : ''}. Distance from the person searching is about half of how Google orders the map results: no fix changes that part.</p>`);
+  if (passed.length) {
+    parts.push(`<h2><i class="dot pass"></i>Passed (${passed.length})</h2><table><tbody>`);
+    const placed = new Set();
+    for (const [title, ids] of [...GROUPS, ['Other', null]]) {
+      const mine = passed.filter((row) => (ids ? ids.includes(row.id) : !placed.has(row)));
+      if (!mine.length) continue;
+      parts.push(`<tr><td colspan="2" class="group">${escape(title)}</td></tr>`);
+      for (const row of mine) {
+        placed.add(row);
+        parts.push(`<tr><td>${name(row)}</td><td>${escape(clean(row.saw) || clean(row.why))}</td></tr>`);
+      }
+    }
+    parts.push('</tbody></table>');
   }
-  parts.push(`<footer>Read from Google Search and Google Maps on ${escape(date)}, signed out unless it says otherwise. Each fix's source is Google's own page or a published study; the full list of checks and their sources is in the plugin's catalogue.</footer>`);
-  return `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${escape(business)}: Google Business Profile audit</title>\n<style>${CSS.trim()}</style>\n</head>\n<body>\n<main class="page">\n${parts.join('\n')}\n</main>\n</body>\n</html>\n`;
+  if (unseen.length) parts.push(`<h2>Couldn't be checked (${unseen.length})</h2><table><tbody>${unseen.map((row) => `<tr><td>${name(row)}</td><td>${escape(clean(row.why) || clean(row.saw))}${row.why && row.saw ? `<span class="part">${escape(clean(row.saw))}</span>` : ''}</td></tr>`).join('')}</tbody></table>`);
+  parts.push(`<h2>Left out on purpose</h2><ul class="plain">${NOT_CHECKED.map(([what, why]) => `<li>${escape(what)}: <span class="why">${escape(why)}</span></li>`).join('')}</ul>`);
+  parts.push(`<footer>Read from Google Search and Maps on ${escape(date)}, signed out. Every check and its sources are in the plugin's catalogue.</footer>`);
+  return page(`${business}: what passed`, parts);
 }
 
 /** The chat's summary and menu. */
-export function summary({ business, rows, fixes, listings = null, place = null, drafts = [] }) {
+export function summary({ business, rows, fixes, drafts = [] }) {
   const list = ordered(rows, fixes);
-  const count = (state) => list.filter((fix) => fix.state === state).length;
-  const found = listings?.listings?.length;
+  const passed = rows.filter((row) => row.state === 'pass').length;
+  const unseen = rows.filter((row) => row.state === 'unchecked').length;
   const menu = [
-    `Fixes (${list.length})`,
-    ...(list.some((fix) => (fix.steps ?? []).length) ? ['Google\'s steps for your merges and moves'] : []),
-    `What was checked (${rows.length}), and what couldn't be seen`,
-    ...offers(rows, drafts).map((offer) => `${offer.label}: ${offer.drafted ? 'drafted' : 'ask for it'}`),
+    ...offers(rows, drafts).map((offer) => `${offer.label}${offer.drafted ? ' (drafted)' : ''}`),
+    ...(list.some((fix) => (fix.steps ?? []).length) ? ['Show Google\'s steps for your merges and moves'] : []),
+    `See everything that passed (${plural(passed, 'check')})${unseen ? `, and the ${unseen} that couldn't be checked` : ''}`,
   ];
   return [
-    `${business}'s Google profile: ${found ? `${plural(found, 'listing')} found; the main one has ` : ''}${plural(place?.count ?? 0, 'review')}.`,
-    `${plural(list.length, 'fix', 'fixes')}: ${count('fail')} to do first, ${count('warn')} worth doing, ${plural(count('advise'), 'suggestion')}. Nothing was changed on Google.`,
-    'The report: report.html in this audit\'s folder (open it in your browser; it prints cleanly too).',
-    'Want to look at any of these here?',
+    `${business}'s Google profile: ${list.length ? `${plural(list.length, 'issue')} (${tallyText(counts(list))})` : 'no issues'}. Nothing was changed on Google.`,
+    ...list.map((fix) => `- ${clean(fix.title)} [${LABEL[fix.state]}]`),
+    'The report: report.html in this audit\'s folder (open it in your browser; it prints cleanly).',
+    'What next?',
     ...menu.map((line, index) => `${index + 1}. ${line}`),
   ].join('\n');
 }
 
-/** One part of the report as plain text, for the chat. */
+/** One part as plain text, for the chat. */
 export function show(part, { rows, fixes, steps, drafts = {}, catalogue = null }) {
   const names = Object.fromEntries((catalogue?.checks ?? []).map((check) => [check.id, check.name]));
-  if (part === 'fixes') return ordered(rows, fixes).map((fix) => [`${fix.n}. ${clean(fix.title)} [${LABEL[fix.state]}]`, `   What we saw: ${clean(fix.saw)}`, `   Why: ${clean(fix.why)}`, `   How: ${clean(fix.how)}${(fix.steps ?? []).length ? ` (Google's steps: ${fix.steps.map((step) => steps[step]?.title ?? step).join(', ')})` : ''}`, `   Source: ${clean(fix.source?.title)}${fix.source?.url ? ` ${fix.source.url}` : ''}${fix.source?.strength ? `. ${clean(fix.source.strength)}` : ''}`].join('\n')).join('\n\n') || 'No fixes.';
-  if (part === 'steps') return [...new Set(ordered(rows, fixes).flatMap((fix) => fix.steps ?? []))].filter((step) => steps[step]).map((step) => [`${steps[step].title} (${steps[step].pages.map((page) => page.url).join(', ')})`, ...steps[step].steps.map((line, index) => `  ${index + 1}. ${line}`)].join('\n')).join('\n\n') || 'No fix needs Google\'s steps.';
-  if (part === 'checked') return [...rows.map((row) => `- ${names[row.id] ?? row.id}${row.part ? ` (${partName(row.part).toLowerCase()})` : ''}: ${LABEL[row.state]}. ${clean(row.saw) || clean(row.why)}`), '', 'Not checked:', ...NOT_CHECKED.map(([what, why]) => `- ${what}: ${why}`)].join('\n');
-  if (part === 'drafts') return Object.entries(drafts).map(([name, text]) => `drafts/${name}\n\n${text.trim()}`).join('\n\n') || 'No drafts yet.';
+  const name = (row) => `${names[row.id] ?? row.id}${row.part ? ` (${partName(row.part).toLowerCase()})` : ''}`;
+  if (part === 'fixes') return ordered(rows, fixes).map((fix) => [`${fix.n}. ${clean(fix.title)} [${LABEL[fix.state]}]`, `   ${clean(fix.saw)} ${clean(fix.why)}`, `   Fix: ${String(fix.how ?? '').trim().split('\n').map((line) => line.trim()).filter(Boolean).join('\n        ')}`, `   Source: ${clean(fix.source?.title)}${safeUrl(fix.source?.url) ? ` ${fix.source.url}` : ''}`].join('\n')).join('\n\n') || 'No issues.';
+  if (part === 'steps') return [...new Set(ordered(rows, fixes).flatMap((fix) => fix.steps ?? []))].filter((step) => steps[step]).map((step) => [`${steps[step].title} (${steps[step].pages.map((entry) => entry.url).join(', ')})`, ...steps[step].steps.map((line, index) => `  ${index + 1}. ${line}`)].join('\n')).join('\n\n') || 'No fix needs Google\'s steps.';
+  if (part === 'checked') {
+    const passed = rows.filter((row) => row.state === 'pass');
+    const unseen = rows.filter((row) => row.state === 'unchecked');
+    return [`Passed (${passed.length}):`, ...passed.map((row) => `- ${name(row)}: ${clean(row.saw) || clean(row.why)}`), ...(unseen.length ? ['', `Couldn't be checked (${unseen.length}):`, ...unseen.map((row) => `- ${name(row)}: ${clean(row.why) || clean(row.saw)}`)] : []), '', 'Left out on purpose:', ...NOT_CHECKED.map(([what, why]) => `- ${what}: ${why}`)].join('\n');
+  }
+  if (part === 'drafts') return Object.entries(drafts).map(([file, text]) => `drafts/${file}\n\n${text.trim()}`).join('\n\n') || 'No drafts yet.';
   throw new Error(`gbp-report: --show takes fixes, steps, checked or drafts, not "${part}"`);
 }
 
@@ -360,9 +348,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const draftDir = join(dir, 'drafts');
   const drafts = existsSync(draftDir) ? Object.fromEntries(readdirSync(draftDir).filter((name) => name.endsWith('.md')).sort().map((name) => [name, readFileSync(join(draftDir, name), 'utf8')])) : {};
   const profile = readJson(join(dir, 'data/profile.json'));
-  const listings = readJson(join(dir, 'data/listings.json'));
   const site = readJson(join(dir, 'data/site.json'));
-  const input = { business: checked.business ?? 'The business', rows: checked.rows ?? [], fixes, steps, drafts, catalogue, listings, place: profile?.place ?? null, site: site?.servedAt ?? site?.site ?? null, profileUrl: profile?.url ?? null, date: new Date(checked.checked_at ?? Date.now()).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' }) };
+  const input = { business: checked.business ?? 'The business', rows: checked.rows ?? [], fixes, steps, drafts, catalogue, site: site?.servedAt ?? site?.site ?? null, profileUrl: profile?.url ?? null, date: new Date(checked.checked_at ?? Date.now()).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' }) };
   const at = args.indexOf('--show');
   if (at !== -1) {
     try {
@@ -379,5 +366,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     process.exit(1);
   }
   writeFileSync(join(dir, 'report.html'), reportHtml(input));
+  writeFileSync(join(dir, 'checked.html'), checkedHtml(input));
   console.log(summary({ ...input, drafts: Object.keys(drafts) }));
 }

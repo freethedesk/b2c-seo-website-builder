@@ -49,15 +49,17 @@ The business: `$ARGUMENTS`.
 7. **The report.** `node "${CLAUDE_PLUGIN_ROOT}/scripts/gbp-report.mjs" --dir gbp-audit/<business>`. Where it
    refuses, send what it printed back to the same agent to fix (twice at most), then run it again. Still refused: tell
    the person which checks couldn't be settled, and stop.
-8. **The summary.** Show what `gbp-report` printed, as it is: the summary, the report's path and the numbered menu.
-   Give the report's full path, to open in a browser.
+8. **The summary.** Show what `gbp-report` printed, as it is: the issues by urgency, the report's path and the
+   numbered menu. Give the report's full path, to open in a browser. The report holds only the issues; what passed is
+   on the menu.
 
 ## The menu
 
 The person answers by number or in their own words.
 
-- **Fixes, Google's steps, What was checked**: `node "${CLAUDE_PLUGIN_ROOT}/scripts/gbp-report.mjs" --dir
-  gbp-audit/<business> --show fixes` (or `steps`, `checked`), and show it.
+- **See everything that passed**: `node "${CLAUDE_PLUGIN_ROOT}/scripts/gbp-report.mjs" --dir gbp-audit/<business>
+  --show checked`, and show it; and give the full path of `checked.html` beside the report, the same as a page.
+- **Google's steps**: the same with `--show steps`. Asked to go through the issues in the chat: `--show fixes`.
 - **A draft** (replies to bad reviews, the service area's suburbs, a description, categories, merge requests): start
   the `gbp-audit` agent in **draft** mode, with `review-replies`, `service-area`, `description`, `categories` or
   `merges`. It writes the draft in `drafts/` and adds it to the report. Show the draft, and say: nothing has been
@@ -66,5 +68,5 @@ The person answers by number or in their own words.
 
 ## Finish
 
-In a few lines: the report's path; the fixes by how urgent; what couldn't be checked; and that nothing on Google was
-changed. Where a step met problems (`.handoff/problems.md`), name them in a line each.
+In a few lines: the report's path; the issues by how urgent; how many checks couldn't be checked; and that nothing on
+Google was changed. Where a step met problems (`.handoff/problems.md`), name them in a line each.
