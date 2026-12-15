@@ -78,7 +78,10 @@ Open another file only for what the brief doesn't settle:
    brief) is written as `<h2 id="that-id">`, or is a block with that `id`.
 9. **Blocks:** the plan's `blocks` for the page, in its order. A block is a band of its own under the body, or
     sits under a body section (`after: <h2 id>`) or straight under the hero (`after: hero`): choose what reads in
-    order. A `key-facts` block goes `after: hero`: three of the business's own selling points for this service. A
+    order. A `key-facts` block goes `after: hero`: three of the business's own selling points for this service. On a
+    listing page (its checks list `listing-intro-above-grid`), the custom block that lists the products is the first
+    `after: hero`, so the products come straight after the hero: the `lead` is the intro, and the body goes under the
+    products, its first heading naming what's listed ("About work boots"). A
     `custom` block is placed as the plan's
     `custom` entry for your page names it (`name`, `id`, `title`, `settings`); don't write its content. A
     `people` block comes from the capture: each name, role and `line` the business's own. On the home page the

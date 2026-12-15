@@ -7,6 +7,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- A shop's category and listing pages now show their products straight after the hero. The page's text, which used to
+  sit as a wall of words between the hero and the products, goes under the products, under a heading of its own
+  ("About <category>"); the hero's short lead still says what's listed. The plan and the writers do this for every
+  listing page, and the page check fails one that puts its text first.
+
 ### Fixed
 
 - A built site no longer uploads the same picture several times over. A photo narrower than a screen size used to get

@@ -107,7 +107,9 @@ dates only those it has, and the trail as a BreadcrumbList. The page that lists 
 **A page is drawn in the plan's order, and nothing else moves a block.** Its hero; the blocks with `after: hero`;
 its Markdown body, with each block placed `after: <h2 id>` under that section; its other `blocks` in the order
 listed; its `faqs` (at `#faqs`); its related block; then the closing enquiry band. To put a block first (the
-reviews, a form), list it first with no body, or give it `after: hero`. The page's `faqs` come after the last block,
+reviews, a form), list it first with no body, or give it `after: hero`. A shop's listing page shows its products
+straight under the hero: the custom block that lists them is its first `after: hero`, and its text goes under them
+(`check:page`). The page's `faqs` come after the last block,
 unless a `faqs` block with no `items` stands in the list: they are drawn there. The bands under the hero alternate
 between the page and muted surfaces, from page. A block's `band` sets its own, and the bands after it alternate
 from there. A body beside the call panel is on the page surface. A body heading is written as `<h2 id="...">` so

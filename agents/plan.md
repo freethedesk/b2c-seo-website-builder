@@ -140,6 +140,9 @@ their columns: where a table matters (a timetable, a price list), read the page 
   and so does one you are unsure of.
 - **Service pages** lead with the business's facts: a `key-facts` block under the hero, three of its own selling
   points for the service, where the capture states three. FAQs hold secondary questions only.
+- **A shop's listing pages** (a category, a collection) list the check `listing-intro-above-grid`, and plan the
+  custom block that lists their products first in `blocks`: the products come straight after the hero, and the
+  page's text goes under them.
 - **Library first.** Plan each page from the page kinds and blocks in `docs/components.md`. A custom component
   (`custom`) only where the content has no block that fits, or a distinctive part of the original would be lost. A
   YouTube video is a `video` block, never a custom component.

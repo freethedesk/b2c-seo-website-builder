@@ -16,6 +16,8 @@ import { capturedLinks, linkKey } from './capture/links.mjs';
 export const MOST_AREAS = 10;
 /** A service page's main body: at least this many words (write.md, "Length"); no upper limit is checked. */
 export const SERVICE_FLOOR = 200;
+/** The check a plan gives a shop's listing pages: the products straight under the hero, the text under them. */
+export const LISTING = 'listing-intro-above-grid';
 export const HELP = `usage: npm run check:page -- <file.md> [<file.md> ...]
 Checks page files without building, so a writer can check a page while others write theirs. Several files at once.
 A file that is not a page (data.ts) is skipped: npm run typecheck checks it. For each page:
@@ -24,6 +26,8 @@ A file that is not a page (data.ts) is skipped: npm run typecheck checks it. For
   - its frontmatter passes the content contract (npm run -s docs -- "The content contract"): a key it does not list fails;
   - every body h2 has an id, and \`sections\` lists them in the body's order; each photo's \`section\` and each block's
     \`after\` names a body h2 (or \`after: hero\`);
+  - a listing page (its plan checks list ${LISTING}) shows its products straight under the hero: its first block
+    \`after: hero\` is the custom block that lists them, and its text goes under them;
   - every photo, badge and person's image has an alt; each file is named /images/<file> or /resources/<file>, and is in
     public/ or the capture;
   - every link to a page goes to a page of the plan, not to an address the plan redirects;
@@ -92,6 +96,10 @@ export function checkPage({ file, raw, schemas, plan, fileExists, links = null, 
   for (const photo of d.photos) if (!h2.has(photo.section)) problems.push(`photos: ${photo.file} names no body section "${photo.section}"`);
   // `after: hero` is the place straight under the hero, before the body.
   for (const block of d.blocks) if (block.after && block.after !== 'hero' && !h2.has(block.after)) problems.push(`blocks: no body section "${block.after}" to put the ${block.type} block after`);
+  // A listing page shows its products first: the text under them, never a wall of it above (catalogue.json).
+  if (planned?.checks?.includes(LISTING) && d.blocks.some((block) => block.type === 'custom') && d.blocks.find((block) => block.after === 'hero')?.type !== 'custom') {
+    problems.push("blocks: a listing page shows its products straight under the hero: give the custom block that lists them `after: hero`, first, and put the page's text under it");
+  }
 
   const photos = [];
   if (d.image) photos.push([d.image, d.imageAlt]);

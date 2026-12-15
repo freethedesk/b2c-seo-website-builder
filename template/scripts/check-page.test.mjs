@@ -52,6 +52,19 @@ test('a block may sit straight under the hero, and a person or a logo names a fi
   assert.deepEqual(check('/x/src/content/services/drains.md', service({ blocks })), ['/images/alex.webp: no such file in public/ or the capture', '/images/badge.png: no such file in public/ or the capture']);
 });
 
+test("a listing page shows its products straight under the hero, and its text under them", () => {
+  const listing = { ...plan, pages: plan.pages.map((page) => (page.path === '/drains/' ? { ...page, checks: ['listing-intro-above-grid'] } : page)) };
+  const at = (blocks) => checkPage({ file: '/x/src/content/services/drains.md', raw: service({ blocks }), schemas, plan: listing, fileExists: (name) => have.has(name) });
+  const grid = { type: 'custom', name: 'ProductList' };
+  const facts = { type: 'key-facts', after: 'hero', items: ['Fast', 'Warranty', 'Local'].map((title) => ({ title, text: 'A 12-month warranty on every job.' })) };
+  const first = "blocks: a listing page shows its products straight under the hero: give the custom block that lists them `after: hero`, first, and put the page's text under it";
+  assert.deepEqual(at([{ ...grid, after: 'hero' }, facts]), []);
+  assert.deepEqual(at([grid]), [first]);
+  assert.deepEqual(at([facts, { ...grid, after: 'hero' }]), [first]);
+  assert.deepEqual(at([facts]), [], 'a listing page with no custom block has no list to put first');
+  assert.deepEqual(check('/x/src/content/services/drains.md', service({ blocks: [grid] })), [], 'another page places its blocks as it reads');
+});
+
 test('a person on a card has a name, maybe a role, a photo and one short line; a person with no photo needs no alt', () => {
   const people = (list) => check('/x/src/content/services/drains.md', service({ blocks: [{ type: 'people', people: list }] }));
   assert.deepEqual(people([{ name: 'Sam', role: 'Owner', image: '/images/drain.webp', imageAlt: 'Sam at work', line: 'On the tools since 2004.' }, { name: 'Jo', role: 'Office', line: 'Books the jobs.' }, { name: 'Kim' }]), []);

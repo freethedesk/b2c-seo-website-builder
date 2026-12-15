@@ -74,8 +74,8 @@
   },
   {
    "id": "listing-intro-above-grid",
-   "name": "Listing pages open with a short intro, shown on mobile",
-   "should": "Category and listing pages open with a few sentences saying what's listed, above the grid and not hidden on mobile, and short enough that the first row of products still shows on a phone's first screen.",
+   "name": "Listing pages open with a short intro and the products; the text goes under them",
+   "should": "Category and listing pages open with a sentence or two saying what's listed (the hero's lead), shown on mobile, and the products come straight after the hero, so the first row still shows on a phone's first screen. The page's other text goes under the products, under a heading of its own (\"About <category>\"), never as a wall of text above them (check:page).",
    "why": "Text at the top tells Google what the page is about; a grid of product cards alone says little.",
    "measure": "Search Console clicks to the listing pages; +5–7% in split tests",
    "strength": "medium",
