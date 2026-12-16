@@ -15,8 +15,8 @@ export const HELP = `usage: node scripts/gbp-checks.mjs --dir <audit folder> [--
 Reads <dir>/data/: site.json (site-nap), profile.json, listings.json, rivals.json, reviews.json and photos.json (the
 profile step). Fetches the profile's website and booking links to see they load (--no-fetch skips that: those rows are
 unchecked). Writes <dir>/data/checks.json: { checked_at, business, rows }, a row a check or part:
-{ id, part, state, saw, where, why?, judge?, strength, sources }. state: pass, fail, warn, advise or unchecked (why
-says why). judge: what the gbp-audit agent must decide before the report; it sets the state and saw, and removes judge.
+{ id, part, state, saw, where, why?, judge?, gap?, strength, sources }. state: pass, fail, warn, advise or unchecked
+(why says why; gap: true where the reason is the run's own, which the report doesn't print). judge: what the gbp-audit agent must decide before the report; it sets the state and saw, and removes judge.
 A file the profile step did not write leaves its checks unchecked, never passed. Prints a line a row that is not a pass.
 Thresholds: rating under 4.0 fails, under 4.5 warns; a review count under half the median of any one service's
 rivals warns; a recent complaint is 3 stars or fewer in the past 365 days; the newest review over 30 days old warns;
@@ -96,8 +96,10 @@ function catalogueRule(catalogue, id) {
  */
 export function checks({ site = null, profile = null, listings = null, rivals = null, reviews = null, photos = null, links = null, catalogue = null }) {
   const rows = [];
-  const add = (id, part, state, saw, extra = {}) => rows.push({ id, part, state, saw: clean(saw), where: extra.where ?? [], ...(extra.why ? { why: extra.why } : {}), ...(extra.judge ? { judge: extra.judge } : {}), ...catalogueRule(catalogue, id) });
+  const add = (id, part, state, saw, extra = {}) => rows.push({ id, part, state, saw: clean(saw), where: extra.where ?? [], ...(extra.why ? { why: extra.why } : {}), ...(extra.judge ? { judge: extra.judge } : {}), ...(extra.gap ? { gap: true } : {}), ...catalogueRule(catalogue, id) });
   const none = (id, part, why) => add(id, part, 'unchecked', '', { why });
+  /** Unchecked for the run's own reason (a file not written, a page not read): the report shows no reason for it. */
+  const gap = (id, part, why) => add(id, part, 'unchecked', '', { why, gap: true });
   const place = profile?.place ?? null;
   const panel = profile?.panel ?? null;
   const flags = place?.flags ?? {};
@@ -111,7 +113,7 @@ export function checks({ site = null, profile = null, listings = null, rivals = 
   // nothing: what only a manager can add (owner replies, a description, services, a booking link, posts, an ad) shows
   // it is claimed, and it fails only where the link shows and nothing an owner adds does.
   const claimLink = flags.claim_link ? 'Claim this business' : panel?.own_this_business ? 'Own this business?' : null;
-  if (!place) none('profile-claimed', null, noProfile);
+  if (!place) gap('profile-claimed', null, noProfile);
   else if (profile.viewer === 'manager' || flags.you_manage || panel?.you_manage) add('profile-claimed', null, 'pass', 'Read in a Chrome signed in as one of its managers.', { where: ['profile'] });
   else {
     const signs = ownerSigns({ place, panel, reviews });
@@ -125,8 +127,8 @@ export function checks({ site = null, profile = null, listings = null, rivals = 
   const others = (relations) => (found ?? []).filter((entry) => relations.includes(entry.relation));
   const describe = (entry) => `${entry.name}${entry.address ? `, ${entry.address}` : ', no address shown'}${entry.phone ? `, ${entry.phone}` : ''}: ${plural(entry.count ?? 0, 'review')}${entry.note ? ` (${clean(entry.note)})` : ''}`;
   if (!found) {
-    none('profile-real', 'duplicates', 'the profile step wrote no listings.json');
-    none('profile-real', 'moves', 'the profile step wrote no listings.json');
+    gap('profile-real', 'duplicates', 'the profile step wrote no listings.json');
+    gap('profile-real', 'moves', 'the profile step wrote no listings.json');
   } else {
     const dupes = others(['duplicate']);
     const allowed = others(['second-service', 'practitioner']);
@@ -138,12 +140,12 @@ export function checks({ site = null, profile = null, listings = null, rivals = 
     else add('profile-real', 'moves', 'pass', 'No listing at an old address was found.', { where: ['maps'] });
   }
   if (!place) {
-    none('profile-real', 'address', noProfile);
-    none('profile-real', 'name', noProfile);
+    gap('profile-real', 'address', noProfile);
+    gap('profile-real', 'name', noProfile);
   } else {
     if (/\b(P\.?\s?O\.?\s?Box|Locked Bag|GPO Box)\b/i.test(shownAddress)) add('profile-real', 'address', 'fail', `The address shown is a mailbox: "${shownAddress}".`, { where: ['profile'] });
     else if (!shownAddress) add('profile-real', 'address', 'pass', 'No address is shown: a service-area profile.', { where: ['profile'] });
-    else if (!profile?.street_view?.looked) add('profile-real', 'address', 'unchecked', `The address shown: "${shownAddress}".`, { why: 'Street View at the address was not looked at', where: ['profile'] });
+    else if (!profile?.street_view?.looked) add('profile-real', 'address', 'unchecked', `The address shown: "${shownAddress}".`, { why: 'Street View at the address was not looked at', gap: true, where: ['profile'] });
     else if (profile.street_view.sign === false || profile.street_view.home) add('profile-real', 'address', 'advise', `The address shown is "${shownAddress}"; Street View shows ${profile.street_view.home ? 'what looks like a home' : 'no sign'}${profile.street_view.note ? ` (${clean(profile.street_view.note)})` : ''}. Worth confirming with the owner.`, { where: ['profile', 'Street View'] });
     else add('profile-real', 'address', 'pass', `The address shown, "${shownAddress}", has a sign in Street View.`, { where: ['profile', 'Street View'] });
 
@@ -154,7 +156,7 @@ export function checks({ site = null, profile = null, listings = null, rivals = 
   }
 
   // Filtered listings.
-  if (!found && !rivals) none('no-listing-filter', null, 'the profile step wrote no listings.json or rivals.json');
+  if (!found && !rivals) gap('no-listing-filter', null, 'the profile step wrote no listings.json or rivals.json');
   else {
     const sharing = others(['shares-address', 'shares-phone', 'shares-website']);
     for (const entry of sharing) add('no-listing-filter', null, 'warn', `Another business's listing shares this one's ${entry.relation.replace('shares-', '')}: ${describe(entry)}.`, { where: [entry.url ?? entry.ftid ?? 'maps'] });
@@ -172,7 +174,7 @@ export function checks({ site = null, profile = null, listings = null, rivals = 
 
   // Details against the site.
   if (!place || !site?.summary) {
-    for (const part of ['phone', 'address', 'name', 'hours']) none('details-match-everywhere', part, !place ? noProfile : 'the site could not be read (no site.json)');
+    for (const part of ['phone', 'address', 'name', 'hours']) gap('details-match-everywhere', part, !place ? noProfile : 'the site could not be read (no site.json)');
   } else {
     const phone = normPhone(place.phone);
     if (!phone) add('details-match-everywhere', 'phone', 'fail', 'The profile shows no phone number.', { where: ['profile'] });
@@ -200,7 +202,7 @@ export function checks({ site = null, profile = null, listings = null, rivals = 
     else add('details-match-everywhere', 'hours', 'warn', `The profile: ${(place.hours ?? []).join('; ') || 'no hours'}. ${[shown.length && `The site's pages: ${shown.slice(0, 8).join('; ')}.`, ldHours.length && `The site's business data (JSON-LD): ${ldHours.slice(0, 8).join('; ')}.`].filter(Boolean).join(' ')}`, { where: ['profile', 'site'], judge: 'Pass where they agree; fail where a day\'s hours differ (on the pages or in the business data).' });
   }
 
-  if (!place) none('profile-local-number', null, noProfile);
+  if (!place) gap('profile-local-number', null, noProfile);
   else if (!normPhone(place.phone)) none('profile-local-number', null, 'the profile shows no phone');
   else if (/^1[38]/.test(normPhone(place.phone))) add('profile-local-number', null, 'advise', `The profile's phone is ${place.phone}, a national number.`, { where: ['profile'] });
   else add('profile-local-number', null, 'pass', `The profile's phone is ${place.phone}.`, { where: ['profile'] });
@@ -211,7 +213,7 @@ export function checks({ site = null, profile = null, listings = null, rivals = 
     for (const rival of set.rivals ?? []) for (const category of rival.categories ?? []) tally[category] = (tally[category] ?? 0) + 1;
     return `"${set.service}": ${Object.entries(tally).sort((a, b) => b[1] - a[1]).map(([category, n]) => `${category} ${n}`).join(', ') || 'no categories read'}`;
   });
-  if (!place) for (const part of ['primary', 'rules', 'secondaries']) none('profile-category', part, noProfile);
+  if (!place) for (const part of ['primary', 'rules', 'secondaries']) gap('profile-category', part, noProfile);
   else {
     const categories = place.categories ?? [];
     const free = Math.max(0, CATEGORY_LIMIT - categories.length);
@@ -227,11 +229,11 @@ export function checks({ site = null, profile = null, listings = null, rivals = 
 
   // Services and description.
   if (!place) {
-    none('profile-services-attributes', 'services', noProfile);
-    none('profile-services-attributes', 'attributes', noProfile);
+    gap('profile-services-attributes', 'services', noProfile);
+    gap('profile-services-attributes', 'attributes', noProfile);
   } else {
     const services = (place.services ?? []).flatMap((group) => group.services ?? []).filter(Boolean);
-    if (!services.length && !place.signed_in) none('profile-services-attributes', 'services', 'Google shows a profile\'s services only to a signed-in Chrome, and this one was signed out');
+    if (!services.length && !place.signed_in) none('profile-services-attributes', 'services', 'Google shows a profile\'s services only to a signed-in visitor');
     else if (!services.length) add('profile-services-attributes', 'services', 'warn', 'The profile lists no services.', { where: ['profile'] });
     else {
       const priced = services.filter((service) => /[$£€]\s?\d|\b\d{4}\s?\d{3}\s?\d{3}\b|\b0\d[\s\d]{8,}/.test(service));
@@ -243,7 +245,7 @@ export function checks({ site = null, profile = null, listings = null, rivals = 
     else add('profile-services-attributes', 'attributes', 'pass', `Attributes shown: ${attributes.slice(0, 10).join(', ')}.`, { where: ['profile'] });
   }
 
-  if (!place) none('profile-description', null, noProfile);
+  if (!place) gap('profile-description', null, noProfile);
   else {
     const description = clean(place.description ?? panel?.description);
     const problems = [];
@@ -258,7 +260,7 @@ export function checks({ site = null, profile = null, listings = null, rivals = 
   }
 
   // Hours.
-  if (!place) for (const part of ['closed', 'holiday', '24-hours', 'regular']) none('profile-hours', part, noProfile);
+  if (!place) for (const part of ['closed', 'holiday', '24-hours', 'regular']) gap('profile-hours', part, noProfile);
   else {
     const hours = place.hours ?? [];
     add('profile-hours', 'closed', flags.temporarily_closed ? 'fail' : 'pass', flags.temporarily_closed ? 'The profile is marked "Temporarily closed".' : 'Not marked closed.', { where: ['profile'], ...(flags.temporarily_closed ? { judge: 'Fail where the business is trading (its site says so); pass where it really is closed for now.' } : {}) });
@@ -268,14 +270,14 @@ export function checks({ site = null, profile = null, listings = null, rivals = 
     else add('profile-hours', 'regular', 'pass', `Hours: ${hours.join('; ')}.`, { where: ['profile'] });
   }
 
-  if (!place) none('profile-opening-date', null, noProfile);
+  if (!place) gap('profile-opening-date', null, noProfile);
   else if (flags.opened) add('profile-opening-date', null, 'pass', `The profile shows "${flags.opened}".`, { where: ['profile'] });
   else none('profile-opening-date', null, 'the public profile shows no opening date; it may be set and not shown');
 
   // Links.
   if (!place) {
-    for (const part of ['website', 'booking']) none('profile-links-own', part, noProfile);
-    none('profile-link-tagged', null, noProfile);
+    for (const part of ['website', 'booking']) gap('profile-links-own', part, noProfile);
+    gap('profile-link-tagged', null, noProfile);
   } else {
     const website = place.website;
     const webHost = website ? host(website) : null;
@@ -283,7 +285,7 @@ export function checks({ site = null, profile = null, listings = null, rivals = 
     if (!website) add('profile-links-own', 'website', site?.summary ? 'fail' : 'warn', `The profile has no website${siteHost ? `, while the business's site is ${siteHost}` : ''}.`, { where: ['profile'] });
     else if (SOCIAL.test(webHost)) add('profile-links-own', 'website', 'fail', `The website button opens ${webHost}, a social or directory page, not the business's own site.`, { where: ['profile'] });
     else if (siteHost && webHost !== siteHost && host(fetched?.servedAt) !== siteHost) add('profile-links-own', 'website', 'fail', `The website button opens ${webHost}${fetched?.servedAt ? ` (it lands on ${host(fetched.servedAt)})` : ''}; the business's site is ${siteHost}.`, { where: ['profile'], judge: 'Pass where that address is the business\'s own site under another name.' });
-    else if (!fetched) none('profile-links-own', 'website', 'its website link was not fetched');
+    else if (!fetched) gap('profile-links-own', 'website', 'its website link was not fetched');
     else if (!fetched.ok) add('profile-links-own', 'website', 'fail', `The website button's page does not load: ${fetched.error ?? `status ${fetched.status}`}.`, { where: ['profile'] });
     else add('profile-links-own', 'website', 'pass', `The website button opens ${webHost}, which loads.`, { where: ['profile'] });
 
@@ -292,7 +294,7 @@ export function checks({ site = null, profile = null, listings = null, rivals = 
     if (!booking) add('profile-links-own', 'booking', 'pass', 'No booking link is shown.', { where: ['profile'] });
     else if (SHORT_OR_CHAT.test(bookHost) || SOCIAL.test(bookHost)) add('profile-links-own', 'booking', 'fail', `The booking link opens ${bookHost}, a ${SHORT_OR_CHAT.test(bookHost) ? 'link shortener or messaging link' : 'social page'}.`, { where: ['profile'] });
     else if (/contact/i.test(booking)) add('profile-links-own', 'booking', 'fail', `The booking link is a contact page: ${booking}.`, { where: ['profile'] });
-    else if (!links?.booking) none('profile-links-own', 'booking', 'its booking link was not fetched');
+    else if (!links?.booking) gap('profile-links-own', 'booking', 'its booking link was not fetched');
     else if (!links.booking.ok) add('profile-links-own', 'booking', 'fail', `The booking link's page does not load: ${links.booking.error ?? `status ${links.booking.status}`}.`, { where: ['profile'] });
     else add('profile-links-own', 'booking', 'pass', `The booking link opens ${booking}, which loads.`, { where: ['profile'], judge: 'Fail where the page cannot book this location (a general enquiry form, a page about booking); else pass.' });
 
@@ -301,7 +303,7 @@ export function checks({ site = null, profile = null, listings = null, rivals = 
     else add('profile-link-tagged', null, 'warn', `The website link has no UTM tags: ${website}.`, { where: ['profile'] });
   }
 
-  if (!panel) none('socials-match', 'profile', 'the Search panel was not read');
+  if (!panel) gap('socials-match', 'profile', 'the Search panel was not read');
   else {
     const siteSocials = new Set((site?.summary?.socials ?? []).map(socialKey));
     const strays = (panel.profiles ?? []).filter((link) => !siteSocials.has(socialKey(link.url)));
@@ -311,7 +313,7 @@ export function checks({ site = null, profile = null, listings = null, rivals = 
   }
 
   // Service area.
-  if (!place) none('service-area-set', null, noProfile);
+  if (!place) gap('service-area-set', null, noProfile);
   else {
     const areas = panel?.service_areas ?? null;
     const radius = (areas ?? []).find((area) => /\b\d+\s?(km|kilomet|mi|mile)/i.test(area) || /radius/i.test(area));
@@ -320,12 +322,12 @@ export function checks({ site = null, profile = null, listings = null, rivals = 
       const count = areas.join(', ').split(/,|\band\b/).filter((part) => part.trim()).length;
       add('service-area-set', null, count >= 20 ? 'pass' : 'advise', `The service area: ${areas.join('; ')} (about ${plural(count, 'area')}).`, { where: ['Search panel'] });
     } else if (!serviceArea) add('service-area-set', null, 'pass', 'A shop-front profile: a service area is optional.', { where: ['profile'] });
-    else if (!panel) none('service-area-set', null, 'the Search panel, which shows the service area, was not read');
+    else if (!panel) gap('service-area-set', null, 'the Search panel, which shows the service area, was not read');
     else none('service-area-set', null, 'Google shows no service area for this profile publicly');
   }
 
   // Photos.
-  if (!photos) none('profile-photos-own', null, 'the profile step wrote no photos.json');
+  if (!photos) gap('profile-photos-own', null, 'the profile step wrote no photos.json');
   else {
     const notes = [];
     if ((photos.ai_or_filtered ?? []).length) add('profile-photos-own', null, 'fail', `AI-made or heavily filtered: ${photos.ai_or_filtered.join('; ')}.`, { where: ['profile photos'] });
@@ -342,13 +344,13 @@ export function checks({ site = null, profile = null, listings = null, rivals = 
 
   // Reviews.
   const count = place?.count ?? 0;
-  if (!place) none('rating-threshold', null, noProfile);
+  if (!place) gap('rating-threshold', null, noProfile);
   else if (!count) none('rating-threshold', null, 'the profile has no reviews yet');
   else add('rating-threshold', null, place.rating < 4 ? 'fail' : place.rating < 4.5 ? 'warn' : 'pass', `Rated ${place.rating} from ${plural(count, 'review')}.`, { where: ['profile'] });
 
   const sets = (rivals?.services ?? []).filter((set) => (set.rivals ?? []).length);
-  if (!place) none('review-count', null, noProfile);
-  else if (!sets.length) none('review-count', null, 'no rivals were read');
+  if (!place) gap('review-count', null, noProfile);
+  else if (!sets.length) gap('review-count', null, 'no rivals were read');
   else {
     const lines = sets.map((set) => ({ service: set.service, median: median(set.rivals.map((rival) => rival.count ?? 0)), n: set.rivals.length }));
     const behind = lines.filter((line) => line.median !== null && count < line.median / 2);
@@ -356,11 +358,11 @@ export function checks({ site = null, profile = null, listings = null, rivals = 
   }
 
   const read = reviews?.read ?? null;
-  if (!place) none('reviews-clean', 'warning', noProfile);
+  if (!place) gap('reviews-clean', 'warning', noProfile);
   else add('reviews-clean', 'warning', flags.fake_reviews_notice || flags.reviews_paused ? 'fail' : 'pass', flags.fake_reviews_notice ? 'Google shows its notice that fake reviews were removed.' : flags.reviews_paused ? 'Google shows its banner that new reviews are paused.' : 'No Google notice or banner about the reviews.', { where: ['profile'] });
   if (!read) {
-    none('reviews-clean', 'reward', 'the reviews were not read (no reviews.json)');
-    none('reviews-clean', 'repeated', 'the reviews were not read (no reviews.json)');
+    gap('reviews-clean', 'reward', 'the reviews were not read (no reviews.json)');
+    gap('reviews-clean', 'repeated', 'the reviews were not read (no reviews.json)');
   } else {
     const rewards = read.reward_mentions ?? [];
     if (rewards.length) add('reviews-clean', 'reward', 'warn', `${plural(rewards.length, 'review mentions', 'reviews mention')} what may be a reward: ${rewards.slice(0, 3).map((entry) => `"${clean(entry.words)}" (${entry.age})`).join('; ')}.`, { where: ['reviews'], judge: 'Keep the warning only where a review says it was asked for in return for something; else pass.' });
@@ -374,7 +376,7 @@ export function checks({ site = null, profile = null, listings = null, rivals = 
   }
 
   if (!read) {
-    for (const part of ['unanswered', 'replies', 'identical']) none('negative-reviews-answered', part, 'the reviews were not read (no reviews.json)');
+    for (const part of ['unanswered', 'replies', 'identical']) gap('negative-reviews-answered', part, 'the reviews were not read (no reviews.json)');
   } else {
     const low = reviews.low ?? [];
     const recent = (entry) => entry.days !== null && entry.days !== undefined && entry.days <= 365;
@@ -390,7 +392,7 @@ export function checks({ site = null, profile = null, listings = null, rivals = 
     else add('negative-reviews-answered', 'identical', 'pass', `No two of ${plural(read.replied ?? 0, 'reply', 'replies')} are the same word for word.`, { where: ['reviews'] });
   }
 
-  if (!site?.summary) none('reviews-ask-allowed', null, 'the site could not be read (no site.json)');
+  if (!site?.summary) gap('reviews-ask-allowed', null, 'the site could not be read (no site.json)');
   else {
     const asks = site.summary.asks ?? {};
     const found = [...(asks.reward ?? []).map((entry) => `a reward: "${clean(entry.words).slice(0, 120)}" (${entry.page})`), ...(asks.gate ?? []).map((entry) => `a gate: "${entry.words.map(clean).join(' ... ')}" (${entry.page})`)];
@@ -398,7 +400,7 @@ export function checks({ site = null, profile = null, listings = null, rivals = 
     else add('reviews-ask-allowed', null, 'pass', `No reward or gate on the ${plural(site.pages?.length ?? 0, 'page')} read${(asks.links ?? []).length ? `; it links to Google's review form` : ''}.`, { where: ['site'] });
   }
 
-  if (!read) none('reviews-recent', null, 'the reviews were not read (no reviews.json)');
+  if (!read) gap('reviews-recent', null, 'the reviews were not read (no reviews.json)');
   else {
     const newest = read.newest_days;
     const pace = (rivals?.newest ?? []).map((entry) => entry.in_90_days_of_10).filter(Number.isFinite);

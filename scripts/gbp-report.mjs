@@ -6,7 +6,7 @@
  * checked; and the chat's summary and numbered menu. Both pages are one file each (fonts and pictures inlined), open
  * from disk, work on a phone and print. Everything in them comes from the run's own files: data/checks.json,
  * data/fixes.json, data/shots.json and shots/, the profile step's data, the catalogue and
- * references/gbp/google-steps.md. Node's own modules only. `--help` gives the rules.
+ * references/gbp/google-steps.md, and data/rivals.json for the hero's scorecard. Node's own modules only. `--help` gives the rules.
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -21,7 +21,11 @@ that part as plain text for the chat instead, and writes nothing.
 It refuses (exit 1) while a row still carries "judge", a fix names a check that passed, a step Google's steps lack or a
 picture shots.json lacks, a row that is not a pass or unchecked has no fix (nothing found is ever dropped), a fix
 whose fix is words typed into Google has neither "paste" nor "no_paste", a ready text breaks Google's limits, or a
-note talks about the run (a service that didn't answer, a picture taken later): notes describe the business.
+note, or a passed or unchecked row's saw or why, talks about the run (a service that didn't answer, a picture taken
+later): they describe the business; a row unchecked for the run's own reason carries "gap": true, and only the chat
+says why. report.html's hero: the title, the scorecard against the top 5 unpaid rivals of each search (rivals.json's
+medians; categories only where a categories fix names them) and the maps-panel picture with each issue's row outlined
+from its "region" and "rows" (shots.md); any part with no data is left out.
 fixes.json: { "fixes": [{ "id", "part", "title", "saw", "why", "how", "source": { "title", "url", "strength" },
 "steps": ["merge", ...], "shots": ["hours", ...], "paste": [...], "no_paste": "why none" }] }: saw and why a sentence
 each, how one line or numbered steps a line each. A fix covers every row with its id and part. A paste entry is
@@ -90,10 +94,8 @@ export const SHOT_FOR = [
   [/^listing-/, ['profile-real/duplicates', 'profile-real/moves', 'no-listing-filter']],
   [/^claim$/, ['profile-claimed']],
 ];
-/**
- * The cover's pictures: the whole Maps page as a customer sees it, with the Search panel laid over its corner (the
- * companion report's desktop-and-phone cover); without the whole page, the Maps panel and the Search panel side by side.
- */
+/** The hero's picture, the Maps panel with each issue's row marked; it and the whole page are never a card's own pick. */
+export const HERO = 'maps-panel';
 export const COVER = ['maps-page', 'maps-panel', 'search-panel'];
 /**
  * The drafts the menu can still offer, for a fix that came without its words. `rows`: the rows (id, and part where it
@@ -155,11 +157,12 @@ export function parseSteps(text) {
  * A note that talks about the run, not the business: a service that didn't answer, a gap, a picture taken another day.
  * Those go in the agent's hand-back; the report only ever describes the business and what is on Google.
  */
-export const RUN_TALK = /\b(?:OpenStreetMap|the (?:read|run|audit)\b|timed out|unreachable|(?:did not|didn't|could not|couldn't|would not|wouldn't) (?:be )?(?:answer|load|fill|reach|read|take|open)|(?:taken|read) (?:a day|\d+ days?|later|earlier)\b|a day (?:after|before)\b)/i;
+export const RUN_TALK = /\b(?:OpenStreetMap|the (?:read|run|audit)\b|timed out|unreachable|(?:did not|didn't|could not|couldn't|would not|wouldn't) (?:be )?(?:answer|load|fill|reach|read|take|open)|(?:taken|read) (?:a day|\d+ days?|later|earlier)\b|a day (?:after|before)\b|the profile step|\bno [\w-]+\.json\b|\b(?:was|were)(?:n't| not) (?:read|fetched|looked at))/i;
 
-/** The notes the report shows, from fixes.json and shots.json, each with where it is. */
-export function notesOf(fixes = [], shots = null) {
+/** The text the two pages show that an agent or a script wrote: notes, and the passed and unchecked rows' words. */
+export function notesOf(fixes = [], shots = null, rows = []) {
   const out = [];
+  for (const row of rows.filter((entry) => (entry.state === 'pass' || entry.state === 'unchecked') && !entry.gap)) for (const field of ['saw', 'why']) out.push([`${key(row)} in data/checks.json, its ${field}`, row[field]]);
   for (const fix of fixes) {
     for (const entry of Array.isArray(fix.paste) ? fix.paste : []) {
       out.push([`fix "${clean(fix.title)}", paste "${clean(entry?.label)}"`, entry?.note]);
@@ -217,7 +220,7 @@ export function problems(rows, fixes, steps, shots = null) {
     if (hasPaste && asksOf(fix).length) out.push(`fix "${clean(fix.title)}" has its words in "paste": take out "Ask me to draft"`);
   }
   for (const row of open) if (!fixes.some((fix) => key(fix) === key(row))) out.push(`${key(row)} is ${row.state} but no fix covers it`);
-  for (const [where, note] of notesOf(fixes, shots)) if (RUN_TALK.test(note)) out.push(`${where}: its note "${clean(note)}" is about the run, not the business: take it out, and say it in the hand-back`);
+  for (const [where, note] of notesOf(fixes, shots, rows)) if (RUN_TALK.test(note)) out.push(`${where}: "${clean(note)}" is about the run, not the business: say it about the business and Google, or take it out (a row unchecked for the run's own reason: "gap": true) and say it in the hand-back`);
   for (const fix of fixes) for (const ask of asksOf(fix)) if (!offerFor(fix, ask)) out.push(`fix "${clean(fix.title)}" says "Ask me to draft ${ask}", which no draft on the menu is: the menu drafts replies to bad reviews, the service area, a description, categories or merge requests`);
   return [...new Set(out)];
 }
@@ -346,7 +349,7 @@ function cardHtml(fix, steps, shots) {
   const paste = (fix.paste ?? []).map((entry) => pasteHtml(entry, fix));
   let words = paste.length ? 'Ready to paste' : null;
   if (!paste.length && clean(fix.no_paste)) {
-    words = 'Not written for you';
+    words = 'What to enter';
     paste.push(`<div class="paste"><p class="paste__none">${escape(clean(fix.no_paste))}</p></div>`);
   }
   return [
@@ -362,17 +365,147 @@ function cardHtml(fix, steps, shots) {
   ].filter(Boolean).join('\n');
 }
 
-/** The cover's picture: the whole Maps page with the Search panel over its corner, else the two panels side by side. */
-export function coverPictures(shown) {
-  const find = (name) => shown.find((shot) => shot.name === name);
-  const [page, mapsPanel, search] = COVER.map(find);
-  if (page) {
-    const over = search ?? mapsPanel;
-    const overHtml = over ? `<figure class="cover-shot__over"><img src="${over.data}" alt="${escape(clean(over.shows) || 'The profile on Google Search')}"><figcaption>${over === search ? 'On Google Search' : 'On Google Maps'}</figcaption></figure>` : '';
-    return `<div class="cover-shot"><p class="cover-shot__label">Your profile on Google now</p><div class="cover-shot__stage">${frameHtml(page, { caption: false })}${overHtml}</div></div>`;
+/** The middle figure of a list of numbers, or null for none. */
+export function median(values) {
+  const list = values.filter((value) => typeof value === 'number' && Number.isFinite(value)).sort((a, b) => a - b);
+  if (!list.length) return null;
+  const mid = Math.floor(list.length / 2);
+  return list.length % 2 ? list[mid] : (list[mid - 1] + list[mid]) / 2;
+}
+const spread = (values) => {
+  const list = values.filter((value) => typeof value === 'number' && Number.isFinite(value));
+  return list.length ? { median: median(list), min: Math.min(...list), max: Math.max(...list), n: list.length } : null;
+};
+const same = (a, b) => String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
+const number = (value) => (typeof value === 'number' && Number.isFinite(value) ? value : null);
+
+/**
+ * The hero's scorecard: the business against the top 5 unpaid rows of each main search (rivals.json), from the
+ * profile's own figures (profile.json). Each figure is the top 5's median; one a search lacks stays null, never made
+ * up. The category rows: the categories the top 5 hold that the business lacks and a categories fix recommends (in
+ * its paste items or its title). Null where rivals.json has no rival at all.
+ */
+export function scorecard(rivals, profile, fixes = []) {
+  const searches = (rivals?.services ?? []).map((service) => {
+    const top = (service.rivals ?? []).filter((rival) => !rival.paid).sort((a, b) => (a.position ?? Infinity) - (b.position ?? Infinity)).slice(0, 5);
+    const withCats = top.filter((rival) => Array.isArray(rival.categories));
+    return {
+      service: clean(service.service ?? service.query),
+      position: number(service.business_position),
+      loaded: number(service.rows_loaded),
+      top,
+      rating: spread(top.map((rival) => rival.rating)),
+      count: spread(top.map((rival) => rival.count)),
+      categories: spread(withCats.map((rival) => rival.categories.length)),
+      withCats: withCats.length,
+    };
+  });
+  if (!searches.some((search) => search.top.length)) return null;
+  const place = profile?.place ?? {};
+  const mine = Array.isArray(place.categories) ? place.categories : null;
+  const held = new Set(searches.flatMap((search) => search.top.flatMap((rival) => rival.categories ?? [])));
+  const named = fixes.filter((fix) => fix.id === 'profile-category').flatMap((fix) => [...(fix.paste ?? []).flatMap((entry) => (entry.items ?? []).map((item) => clean(item.text))), ...[...held].filter((name) => clean(fix.title).toLowerCase().includes(name.toLowerCase()))]);
+  const lacking = [...new Set(named.map((name) => [...held].find((one) => same(one, name))).filter(Boolean))].filter((name) => !mine?.some((one) => same(one, name)));
+  return {
+    searches: searches.map(({ top, ...search }) => ({ ...search, n: top.length, holds: Object.fromEntries(lacking.map((name) => [name, top.filter((rival) => rival.categories?.some((one) => same(one, name))).length])) })),
+    me: { rating: number(place.rating), count: number(place.count), categories: mine ? mine.length : null },
+    lacking,
+  };
+}
+
+const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : { 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] ?? 'th'}`;
+const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six'];
+const figure = (value, decimals) => (decimals ? value.toFixed(decimals) : String(Math.round(value * 10) / 10));
+
+/** The scorecard as the hero sets it: a column a search, your figures in the row labels. */
+export function scorecardHtml(card) {
+  if (!card) return '';
+  const { searches, me, lacking } = card;
+  const most = Math.max(...searches.map((search) => search.n));
+  const sizes = new Set(searches.map((search) => search.n));
+  const who = sizes.size === 1 ? (most === 1 ? 'the top business' : `the ${most} top businesses`) : 'the top businesses';
+  const cells = [`<div class="sc__cell sc__head sc__side" style="--o:0"><span class="sc__kicker">Your place</span><span class="sc__sub">on Maps, searched from your pin</span></div>`];
+  searches.forEach((search, at) => {
+    const shown = search.position !== null;
+    const tone = shown ? (search.position <= 3 ? 'good' : 'warn') : 'fail';
+    const sub = search.loaded ? `<span class="sc__sub">${shown ? 'of' : 'in'} the first ${search.loaded}</span>` : '';
+    const head = shown ? `<span class="sc__rank">${ordinal(search.position)}</span>${sub}` : `<span class="sc__rank sc__rank--none">Not shown</span>${sub}`;
+    cells.push(`<div class="sc__cell sc__head sc--${tone}" style="--o:${(at + 1) * 10}"><span class="sc__kicker">${escape(search.service)}</span>${head}</div>`);
+  });
+  let r = 0;
+  const row = (label, you, each, bad = false) => {
+    r += 1;
+    const youHtml = you ? `<span class="sc__you${bad ? ' sc__you--bad' : ''}">${escape(you)}</span>` : '';
+    cells.push(`<div class="sc__cell sc__side" style="--o:${r}"><span class="sc__label">${escape(label)}</span>${youHtml}</div>`);
+    searches.forEach((search, at) => cells.push(`<div class="sc__cell" style="--o:${(at + 1) * 10 + r}"><span class="sc__label sc__label--narrow">${escape(label)} ${youHtml}</span>${each(search)}</div>`));
+  };
+  const chip = (mine, theirs) => (mine === null || theirs === null ? '' : `<span class="tag chip--${mine === theirs ? 'level' : mine > theirs ? 'ahead' : 'behind'}">You&#39;re ${mine === theirs ? 'level' : mine > theirs ? 'ahead' : 'behind'}</span>`);
+  const stat = (field, decimals = 0) => (search) => {
+    const value = search[field];
+    if (!value) return '';
+    const range = `top ${value.n}: ${figure(value.min, decimals)} to ${figure(value.max, decimals)}`;
+    return `<span class="sc__line" title="${escape(range)}"><span class="sc__val">${figure(value.median, decimals)}</span>${chip(me[field], value.median)}</span>`;
+  };
+  const youOf = (field, decimals = 0) => (me[field] === null ? '' : `you ${figure(me[field], decimals)}`);
+  if (searches.some((search) => search.rating)) row('Rating', youOf('rating', 1), stat('rating', 1));
+  if (searches.some((search) => search.count)) row('Reviews', youOf('count'), stat('count'));
+  if (searches.some((search) => search.categories)) row('Categories', youOf('categories'), stat('categories'));
+  for (const name of lacking) {
+    row(name, 'not on yours', (search) => {
+      if (!search.withCats) return '';
+      const k = search.holds[name] ?? 0;
+      return `<span class="sc__line"><span class="dots" aria-hidden="true">${Array.from({ length: search.withCats }, (_, i) => `<i${i < k ? ' class="on"' : ''}></i>`).join('')}</span><span class="sc__frac">${k} of ${search.withCats}</span></span>`;
+    }, true);
   }
-  const pair = [mapsPanel, search].filter(Boolean).map((shot) => `<div><p class="label">${shot === search ? 'On Google Search' : 'On Google Maps'}</p>${frameHtml(shot)}</div>`);
-  return pair.length ? `<div class="cover-shots">${pair.join('')}</div>` : '';
+  const many = searches.length === 1 ? 'your main search' : `your ${WORDS[searches.length] ?? searches.length} main searches`;
+  return `<div class="hero__card"><p class="hero__label">You against ${who}<span>, their middle figure, for ${many}</span></p><div class="sc" style="--searches:${searches.length}">${cells.join('')}</div></div>`;
+}
+
+/**
+ * The panel rows a check's issue sits on, for the hero's markers: `id` any part, `id/part` that part. The profile step
+ * records each row's box on the maps-panel picture (shots.md); an issue whose row it lacks gets no marker.
+ */
+export const ROW_FOR = [
+  ['photo', ['profile-photos-own']],
+  ['name', ['profile-real/name', 'details-match-everywhere/name']],
+  ['rating', ['rating-threshold', 'review-count', 'reviews-recent', 'reviews-clean', 'negative-reviews-answered']],
+  ['category', ['profile-category']],
+  ['address', ['profile-real/address', 'details-match-everywhere/address', 'service-area-set']],
+  ['hours', ['profile-hours', 'details-match-everywhere/hours', 'profile-opening-date']],
+  ['website', ['profile-links-own', 'profile-link-tagged']],
+  ['phone', ['profile-local-number', 'details-match-everywhere/phone']],
+];
+export const rowFor = (fix) => ROW_FOR.find(([, list]) => list.some((entry) => entry === fix.id || entry === `${fix.id}/${fix.part ?? ''}`))?.[0] ?? null;
+
+/** The markers on the panel: each issue's row outlined once, its number beside it (inside, where it would overhang). */
+export function markers(shot, list) {
+  const [x0, y0, x1, y1] = Array.isArray(shot?.region) && shot.region.length === 4 ? shot.region : [];
+  const width = x1 - x0;
+  const height = y1 - y0;
+  if (!(width > 0 && height > 0) || !shot.rows) return [];
+  const pct = (value, of) => `${((100 * value) / of).toFixed(2)}%`;
+  const out = [];
+  const seen = {};
+  for (const fix of list) {
+    const row = rowFor(fix);
+    const box = shot.rows[row];
+    if (!Array.isArray(box) || box.length !== 4) continue;
+    const [l, t, rr, b] = [box[0] - x0, box[1] - y0, box[2] - x0, box[3] - y0];
+    const again = seen[row] ?? 0;
+    seen[row] = again + 1;
+    if (!again) out.push(`<span class="hero__box" style="left:${pct(l, width)};top:${pct(t, height)};width:${pct(rr - l, width)};height:${pct(b - t, height)}"></span>`);
+    const inside = rr + 22 + 16 > width;
+    const [x, y] = inside ? [rr - 34 - again * 30, t + 34] : [rr + 22 + again * 30, (t + b) / 2];
+    out.push(`<a class="hero__pin" href="#issue-${fix.n}" style="left:${pct(x, width)};top:${pct(y, height)}" aria-label="Issue ${fix.n}">${fix.n}</a>`);
+  }
+  return out;
+}
+
+/** The hero's picture: the Maps panel as a customer sees it, each issue's row outlined and numbered. */
+export function heroShot(shot, list) {
+  if (!shot?.data) return '';
+  const bar = host(shot.url) || 'google.com/maps';
+  return `<figure class="frame hero__shot"><div class="frame__box"><div class="frame__bar"><i></i><i></i><i></i><span>${escape(bar)}</span></div><div class="hero__stage"><img src="${shot.data}" alt="${escape(clean(shot.shows) || 'The profile on Google Maps, as a customer sees it')}">${markers(shot, list).join('')}</div></div><figcaption><b>${escape(clean(shot.where) || 'Google Maps')}</b>, as any customer sees it</figcaption></figure>`;
 }
 
 /** freethedesk's mark, inlined, read once. */
@@ -381,15 +514,18 @@ const mark = () => (MARK ??= existsSync(join(ASSETS, 'freethedesk.png')) ? image
 /** The row under the hero, as the companion report's credits: the software's maker, never a person. */
 export const bylineHtml = () => `<footer class="credits"><span class="credit">${mark() ? `<img class="credit__mark" src="${mark()}" alt="freethedesk">` : ''}<span class="credit__text"><span class="credit__role">Software by</span><span class="credit__name credit__name--freethedesk">free<span class="wordmark__the">the</span>desk<span class="wordmark__dot">.</span></span></span></span></footer>`;
 
-function coverHtml({ business, site, profileUrl, eyebrow, second, meta, pictures = '' }) {
+/** The hero: the title, and on report.html the scorecard under it and the marked Maps panel beside it; the byline under. */
+function coverHtml({ business, site, profileUrl, eyebrow, second, meta, card = '', shot = '' }) {
   const siteLink = site ? `<a class="masthead__host" href="${escape(site)}" target="_blank" rel="noopener">${escape(host(site))}</a>` : '';
-  return `<div class="cover-page"><div class="cover"><header class="masthead"><div class="masthead__top"><span class="masthead__eyebrow"><i class="masthead__dot"></i>${escape(eyebrow)}</span>${siteLink}</div><h1>${escape(business)}<span class="masthead__second">${escape(second)}</span></h1><p class="masthead__meta">${meta}${safeUrl(profileUrl) ? ` <a href="${escape(profileUrl)}" target="_blank" rel="noopener">Open the profile on Google Maps</a>.` : ''}</p></header>${pictures}</div>${bylineHtml()}</div>`;
+  const masthead = `<header class="masthead"><div class="masthead__top"><span class="masthead__eyebrow"><i class="masthead__dot"></i>${escape(eyebrow)}</span>${siteLink}</div><h1>${escape(business)}<span class="masthead__second">${escape(second)}</span></h1><p class="masthead__meta">${meta}${safeUrl(profileUrl) ? ` <a href="${escape(profileUrl)}" target="_blank" rel="noopener">Open the profile on Google Maps</a>.` : ''}</p></header>`;
+  const inner = card || shot ? `<div class="cover hero${shot ? ' hero--shot' : ''}"><div class="hero__text">${masthead}${card}</div>${shot}</div>` : `<div class="cover">${masthead}</div>`;
+  return `<div class="cover-page">${inner}${bylineHtml()}</div>`;
 }
 
 const section = (n, kicker, heading, html, id = `section-${n}`) => `<section class="section" id="${id}"><header class="section__open"><span class="section__num">${String(n).padStart(2, '0')}</span><span class="section__kicker">${escape(kicker)}</span></header><h2>${escape(heading)}</h2>${html}</section>`;
 
 /** report.html: the issues only, most urgent first. What passed is in checked.html. */
-export function reportHtml({ business, site = null, profileUrl = null, date, rows, fixes, steps, viewer = null, shots = null }) {
+export function reportHtml({ business, site = null, profileUrl = null, date, rows, fixes, steps, viewer = null, shots = null, rivals = null, profile = null }) {
   ids = 0;
   const list = ordered(rows, fixes);
   const passed = rows.filter((row) => row.state === 'pass').length;
@@ -399,7 +535,7 @@ export function reportHtml({ business, site = null, profileUrl = null, date, row
     ? `What to change on your Business Profile, the most urgent first, as ${who} saw it on <strong>${escape(date)}</strong>.`
     : `Everything that could be checked passed, as ${who} saw it on <strong>${escape(date)}</strong>.`;
   const second = list.length ? `${plural(list.length, 'fix', 'fixes')} for your Google profile` : 'Nothing to fix on your Google profile';
-  const parts = [coverHtml({ business, site, profileUrl, eyebrow: 'Google Business Profile audit', second, meta, pictures: coverPictures(shown) })];
+  const parts = [coverHtml({ business, site, profileUrl, eyebrow: 'Google Business Profile audit', second, meta, card: scorecardHtml(scorecard(rivals, profile, fixes)), shot: heroShot(shown.find((shot) => shot.name === HERO), list) })];
   const toc = list.map((fix) => `<li><a href="#issue-${fix.n}"><span class="contents__n">${fix.n}</span><span>${escape(clean(fix.title))}</span></a></li>`).join('');
   parts.push(`<div class="contents-page"><nav class="contents" aria-label="Contents"><h2 class="contents__title">The issues</h2><ol>${toc || '<li>None</li>'}</ol><ol class="contents__more"><li><a href="checked.html"><span class="contents__n">+</span><span>What passed (${passed})</span></a></li></ol></nav></div>`);
   const notes = [
@@ -435,7 +571,8 @@ export function checkedHtml({ business, site = null, profileUrl = null, date, ro
     table.push('</tbody></table>');
     sections.push(['Passed', `${passed.length} checks passed`, `<p class="intro">Distance from the person searching is about half of how Google orders the map results: no fix changes that part.</p>${table.join('')}`]);
   }
-  if (unseen.length) sections.push(["Couldn't check", `${unseen.length} couldn't be checked`, `<table class="rows"><tbody>${unseen.map((row) => `<tr><td>${name(row)}</td><td>${escape(clean(row.why) || clean(row.saw))}${row.why && row.saw ? `<span class="part">${escape(clean(row.saw))}</span>` : ''}</td></tr>`).join('')}</tbody></table>`]);
+  const reason = (row) => (row.gap ? '' : clean(row.why));
+  if (unseen.length) sections.push(["Couldn't check", `${unseen.length} couldn't be checked`, `<table class="rows"><tbody>${unseen.map((row) => `<tr><td>${name(row)}</td><td>${escape(reason(row) || clean(row.saw))}${reason(row) && row.saw ? `<span class="part">${escape(clean(row.saw))}</span>` : ''}</td></tr>`).join('')}</tbody></table>`]);
   sections.push(['Left out', 'Left out on purpose', `<ul class="plain">${NOT_CHECKED.map(([what, why]) => `<li>${escape(what)}: <span class="why">${escape(why)}</span></li>`).join('')}</ul>`]);
   parts.push(`<div class="contents-page"><nav class="contents" aria-label="Contents"><h2 class="contents__title">What passed</h2><ol>${sections.map(([, heading], at) => `<li><a href="#section-${at + 1}"><span class="contents__n">${String(at + 1).padStart(2, '0')}</span><span>${escape(heading)}</span></a></li>`).join('')}</ol><ol class="contents__more"><li><a href="report.html"><span class="contents__n">&larr;</span><span>The issues</span></a></li></ol></nav></div>`);
   parts.push(`<article class="report">${sections.map(([kicker, heading, html], at) => section(at + 1, kicker, heading, html)).join('\n')}<p class="closing">Read from Google Search and Maps on ${escape(date)}, ${readAs(viewer)}. Every check and its sources are in the plugin's catalogue.</p></article>`);
@@ -448,6 +585,7 @@ export function summary({ business, rows, fixes, viewer = null }) {
   const passed = rows.filter((row) => row.state === 'pass').length;
   const unseen = rows.filter((row) => row.state === 'unchecked').length;
   const ready = list.filter((fix) => (fix.paste ?? []).length).length;
+  const gaps = rows.filter((row) => row.state === 'unchecked' && row.gap);
   const menu = [
     ...offers(rows, fixes).map((offer) => offer.label),
     ...(ready ? ['Rewrite one of the ready-to-paste texts (say which, and how)'] : []),
@@ -458,6 +596,7 @@ export function summary({ business, rows, fixes, viewer = null }) {
     `${business}'s Google profile: ${list.length ? `${plural(list.length, 'issue')} (${tallyText(counts(list))})` : 'no issues'}. Nothing was changed on Google.`,
     ...list.map((fix) => `- ${clean(fix.title)} [${LABEL[fix.state]}]${(fix.paste ?? []).length ? ' (text ready to paste)' : ''}`),
     ...(viewer === 'manager' ? [MANAGER_NOTE] : []),
+    ...(gaps.length ? [`Not settled by this run, and not said in the report: ${gaps.map((row) => `${key(row).replace(/\/$/, '')} (${clean(row.why)})`).join('; ')}.`] : []),
     'The report: report.html in this audit\'s folder (open it in your browser; it prints cleanly).',
     'What next?',
     ...menu.map((line, index) => `${index + 1}. ${line}`),
@@ -533,6 +672,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const catalogue = JSON.parse(readFileSync(join(here, '../references/catalogue.json'), 'utf8'));
   const profile = readJson(join(dir, 'data/profile.json'));
   const site = readJson(join(dir, 'data/site.json'));
+  const rivals = readJson(join(dir, 'data/rivals.json'));
   const input = { business: checked.business ?? 'The business', rows: checked.rows ?? [], fixes, steps, catalogue, site: site?.servedAt ?? site?.site ?? null, profileUrl: profile?.url ?? null, viewer: viewerOf(profile), date: longDate(checked.checked_at ?? Date.now()) };
   const at = args.indexOf('--show');
   if (at !== -1) {
@@ -550,7 +690,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     for (const line of wrong) console.error(`gbp-report: ${line}`);
     process.exit(1);
   }
-  writeFileSync(join(dir, 'report.html'), reportHtml({ ...input, shots }));
+  writeFileSync(join(dir, 'report.html'), reportHtml({ ...input, shots, rivals, profile }));
   writeFileSync(join(dir, 'checked.html'), checkedHtml(input));
   console.log(summary(input));
 }

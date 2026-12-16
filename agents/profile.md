@@ -101,10 +101,11 @@ up industrial automation firms; "workflow automation for small business" or the 
 For each, open `gbp-urls.mjs --centre <the pin>,13 --service "<service>"`, then `feed.js 'start'`, wait, and
 `'read'`. Where the results are plainly another trade (their names and categories say so), say so in that service's
 `note` in `rivals.json` and search once with a closer term, keeping the closer one; still another trade, keep it,
-noted. Keep the top 3 to 5 unpaid rows, the business itself left out, each with its position, and open each as a
-place page for `place.js 'rival'` (its categories, count and pin): navigate, wait 3 s, then `'rival'`, and again
-after each "no place record yet". For the main service's top 3, also open each one's Reviews tab and
-run `reviews.js 'newest'`. Write `rivals.json`.
+noted. Note the business's own place among the unpaid rows (`business_position`, `null` where it isn't there), and
+how many rows loaded (`rows_loaded`). Keep the top 3 to 5 unpaid rows, the business itself left out, each with its
+position, and open each as a place page for `place.js 'rival'` (its categories, count and pin): navigate, wait 3 s,
+then `'rival'`, and again after each "no place record yet". For the main service's top 3, also open each one's
+Reviews tab and run `reviews.js 'newest'`. Write `rivals.json`.
 
 ## Write
 

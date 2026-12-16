@@ -9,7 +9,7 @@ import { promisify } from 'node:util';
 
 import { checks } from './gbp-checks.mjs';
 import { fixture, unclaimed } from './gbp-fixture.mjs';
-import { asksOf, checkedHtml, escape, imageData, loadShots, MANAGER_NOTE, offers, ordered, parseSteps, pasteHtml, problems, reportHtml, RUN_TALK, shotsFor, show, summary, viewerOf } from './gbp-report.mjs';
+import { asksOf, checkedHtml, escape, imageData, loadShots, MANAGER_NOTE, markers, median, offers, ordered, parseSteps, pasteHtml, problems, reportHtml, rowFor, RUN_TALK, scorecard, scorecardHtml, shotsFor, show, summary, viewerOf } from './gbp-report.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const catalogue = JSON.parse(readFileSync(join(root, 'references/catalogue.json'), 'utf8'));
@@ -125,7 +125,7 @@ test('a fix that is words typed into Google has them, or says why not, and a des
   assert.ok(problems(rows, fixes.map((fix) => (fix.id === 'profile-description' ? { ...fix, how: 'Paste it. Ask me to draft a description.' } : fix)), steps).some((line) => /take out "Ask me to draft"/.test(line)));
 });
 
-test('pictures: the cover shows the profile on Maps and Search, a card the pictures of its check, and none from a manager\'s view', () => {
+test('pictures: the hero shows the Maps panel, a card the pictures of its check, and none from a manager\'s view', () => {
   const { rows, fixes } = judged();
   const shots = pictures(['maps-panel', 'search-panel', 'maps-details', 'hours', 'listing-1', 'photos']);
   assert.deepEqual(shotsFor({ id: 'profile-real', part: 'duplicates' }, shots.shots).map((shot) => shot.name), ['listing-1']);
@@ -134,11 +134,10 @@ test('pictures: the cover shows the profile on Maps and Search, a card the pictu
   assert.deepEqual(shotsFor({ id: 'profile-real', part: 'address', shots: ['photos', 'hours'] }, shots.shots).map((shot) => shot.name), ['photos', 'hours'], 'a fix may name its own');
   assert.deepEqual(shotsFor({ id: 'review-count', part: null }, shots.shots), [], 'the cover\'s pictures are not repeated on a card');
   const html = reportHtml({ business: 'Harbourline Plumbing', date: '15 December 2026', rows, fixes, steps, shots });
-  assert.equal((html.match(/<figure class="frame">/g) ?? []).length, 3, 'two on the cover, one on the merge card');
-  const whole = reportHtml({ business: 'Harbourline Plumbing', date: '15 December 2026', rows, fixes, steps, shots: pictures(['maps-page', 'search-panel', 'maps-panel']) });
-  assert.match(whole, /<div class="cover-shot"><p class="cover-shot__label">Your profile on Google now<\/p><div class="cover-shot__stage"><figure class="frame">.*<figure class="cover-shot__over"><img [^>]+><figcaption>On Google Search<\/figcaption>/s, 'the whole Maps page, the Search panel over its corner');
-  assert.equal((whole.match(/<figure class="frame">/g) ?? []).length, 1, 'with the whole page, the Maps panel is not shown again');
-  assert.match(html, /<figcaption><b>On Google Search<\/b><\/figcaption>/);
+  assert.equal((html.match(/<figure class="frame">/g) ?? []).length, 1, 'one on the merge card');
+  assert.match(html, /<div class="cover hero hero--shot"><div class="hero__text"><header class="masthead">.*<\/header><\/div><figure class="frame hero__shot">.*<figcaption><b>Google Maps<\/b>, as any customer sees it<\/figcaption><\/figure><\/div><footer class="credits">/s, 'the Maps panel beside the title, the byline under');
+  assert.ok(!html.includes('class="hero__pin"'), 'no row boxes recorded, no markers');
+  assert.match(html, /<figcaption><b>Google Maps<\/b><\/figcaption>/);
   assert.ok(!html.includes('16 December 2026'), "one date, the read's: none for the pictures");
   assert.match(html, /<li class="card has-shots" id="issue-2">\n<h3 [^\n]+\n<div class="card__shots"><p class="label">On Google now<\/p><figure class="frame">.*\n<div class="card__words">/, 'the picture comes before the words, to float beside them');
   const pasted = html.split('id="issue-').find((card) => card.includes('Reply to K. Example'));
@@ -245,9 +244,105 @@ test("a note about the run, not the business, is refused, in fixes.json and shot
   for (const note of ["the rest of the 20 couldn't be filled, as OpenStreetMap didn't answer", "Taken a day after the read: the order differs", 'The page timed out']) assert.match(note, RUN_TALK, note);
   for (const note of ['Named on your home page, 1.4 km', "Held by all 5 top businesses for \"IT support\". If your editor doesn't list it, search its first word.", 'Where you are based, 0.8 km from your pin']) assert.doesNotMatch(note, RUN_TALK, note);
   const noted = fixes.map((fix) => (fix.id === 'profile-description' ? { ...fix, paste: [{ ...fix.paste[0], note: "The site couldn't be read in full." }] } : fix));
-  assert.ok(problems(rows, noted, steps).some((line) => /paste "Description": its note .* is about the run/.test(line)));
+  assert.ok(problems(rows, noted, steps).some((line) => /paste "Description": .* is about the run/.test(line)));
   const shots = pictures(['hours']);
   shots.shots[0].note = 'Taken a day after the read';
-  assert.ok(problems(rows, fixes, steps, shots).some((line) => /picture "hours" in data\/shots\.json: its note/.test(line)));
+  assert.ok(problems(rows, fixes, steps, shots).some((line) => /picture "hours" in data\/shots\.json: .* is about the run/.test(line)));
   assert.deepEqual(problems(rows, fixes, steps, pictures(['hours'])), []);
+});
+
+/** Rivals for two searches, and the business's own figures, as the profile step writes them. */
+const rival = (position, rating, count, categories) => ({ name: `Rival ${position}`, position, rating, count, categories });
+const field = () => ({
+  services: [
+    { service: 'plumber', rows_loaded: 60, business_position: 4, rivals: [rival(1, 4.9, 120, ['Plumber', 'Drainage service']), rival(2, 4.7, 40, ['Plumber']), rival(3, 5, 12, ['Plumber', 'Drainage service', 'Gas fitter']), rival(5, 4.8, 300, ['Plumber', 'Drainage service']), rival(6, 4.6, 80, ['Plumber']), rival(7, 4.2, 9, ['Plumber'])] },
+    { service: 'blocked drains', rows_loaded: 40, business_position: null, rivals: [rival(1, 5, 20, ['Drainage service']), rival(2, 4.5, 60, ['Plumber', 'Drainage service'])] },
+  ],
+});
+const owner = { place: { rating: 4.8, count: 50, categories: ['Plumber'] } };
+const categoriesFix = { id: 'profile-category', part: 'secondaries', title: 'Add Drainage service as a category', paste: [{ label: 'Categories', items: [{ text: 'drainage service' }, { text: 'Water heater installation service' }] }] };
+
+test('the scorecard: the top 5 of each search, their middle figures, and the categories a fix recommends', () => {
+  assert.equal(median([3, 1, 2]), 2);
+  assert.equal(median([4, 1, 3, 2]), 2.5);
+  assert.equal(median([null, 'x']), null);
+  const card = scorecard(field(), owner, [categoriesFix]);
+  const [plumber, drains] = card.searches;
+  assert.equal(plumber.n, 5, 'the top 5 only, by position');
+  assert.deepEqual(plumber.rating, { median: 4.8, min: 4.6, max: 5, n: 5 });
+  assert.deepEqual(plumber.count, { median: 80, min: 12, max: 300, n: 5 });
+  assert.deepEqual(plumber.categories, { median: 2, min: 1, max: 3, n: 5 });
+  assert.equal(plumber.position, 4);
+  assert.deepEqual(drains.rating, { median: 4.75, min: 4.5, max: 5, n: 2 }, 'fewer than 5: what there is');
+  assert.equal(drains.position, null);
+  assert.deepEqual(card.me, { rating: 4.8, count: 50, categories: 1 });
+  assert.deepEqual(card.lacking, ['Drainage service'], 'held by the top 5, lacking, and recommended; one no rival holds is left out');
+  assert.deepEqual([plumber.holds['Drainage service'], drains.holds['Drainage service']], [3, 2]);
+  assert.deepEqual(scorecard(field(), owner, []).lacking, [], 'no categories fix, no category rows');
+  const html = scorecardHtml(card);
+  assert.match(html, /You against the top businesses<span>, their middle figure, for your two main searches/, 'the searches differ in size: no count named');
+  assert.match(html, /<span class="sc__rank">4th<\/span><span class="sc__sub">of the first 60<\/span>/);
+  assert.match(html, /<span class="sc__rank sc__rank--none">Not shown<\/span><span class="sc__sub">in the first 40<\/span>/);
+  assert.match(html, /title="top 5: 4\.6 to 5\.0"><span class="sc__val">4\.8<\/span><span class="tag chip--level">You&#39;re level<\/span>/);
+  assert.match(html, /<span class="sc__val">80<\/span><span class="tag chip--behind">/);
+  assert.match(html, /<span class="sc__val">4\.8<\/span><span class="tag chip--ahead">/, 'a middle figure of 4.75 shows as 4.8, the comparison on the figure itself');
+  assert.match(html, /<span class="sc__frac">3 of 5<\/span>/);
+});
+
+test('the scorecard never makes up a figure: a missing one is left blank, and no rivals at all leaves it out', () => {
+  const thin = field();
+  thin.services[1].rivals.forEach((entry) => delete entry.rating);
+  delete thin.services[1].rows_loaded;
+  const card = scorecard(thin, { place: { rating: null, categories: ['Plumber'] } }, [categoriesFix]);
+  assert.equal(card.searches[1].rating, null);
+  assert.equal(card.me.rating, null);
+  assert.equal(card.me.count, null);
+  const html = scorecardHtml(card);
+  assert.ok(!/sc__sub">in the first/.test(html), 'no rows loaded, no "in the first"');
+  assert.ok(!/<span class="sc__you">you /.test(html.split('Rating')[1].split('Reviews')[0]), 'no rating of your own, none shown');
+  assert.ok(!/chip--/.test(html.split('>Reviews<')[1].split('>Categories<')[0]), 'no count of your own, no comparison');
+  assert.equal(scorecard({ services: [{ service: 'plumber', rivals: [] }] }, owner, []), null);
+  assert.equal(scorecard(null, owner, []), null);
+  assert.equal(scorecardHtml(null), '');
+  const { rows, fixes } = judged();
+  const html2 = reportHtml({ business: 'Harbourline Plumbing', date: '15 December 2026', rows, fixes, steps });
+  assert.match(html2, /<div class="cover"><header class="masthead">/, 'no scorecard and no picture: the title alone');
+  assert.match(reportHtml({ business: 'Harbourline Plumbing', date: '15 December 2026', rows, fixes, steps, rivals: field(), profile: owner }), /<div class="cover hero"><div class="hero__text">.*class="sc"/s);
+});
+
+test("the markers: each issue's row on the Maps panel outlined and numbered, from the boxes the profile step recorded", () => {
+  assert.equal(rowFor({ id: 'profile-hours', part: '24-hours' }), 'hours');
+  assert.equal(rowFor({ id: 'profile-real', part: 'address' }), 'address');
+  assert.equal(rowFor({ id: 'profile-real', part: 'duplicates' }), null);
+  const shot = { region: [100, 50, 500, 850], rows: { hours: [120, 450, 300, 490], photo: [100, 50, 500, 250] } };
+  const list = [{ id: 'profile-hours', part: '24-hours', n: 1 }, { id: 'profile-photos-own', part: 'counts', n: 2 }, { id: 'profile-description', part: null, n: 3 }, { id: 'profile-hours', part: 'regular', n: 4 }];
+  const out = markers(shot, list);
+  assert.equal(out.filter((line) => line.includes('hero__box')).length, 2, 'a row outlined once');
+  assert.match(out[0], /left:5\.00%;top:50\.00%;width:45\.00%;height:5\.00%/);
+  assert.match(out[1], /href="#issue-1" style="left:55\.50%;top:52\.50%"/, 'beside the row');
+  assert.match(out.find((line) => line.includes('#issue-2')), /left:91\.50%;top:4\.25%/, 'inside the top corner where it would overhang');
+  assert.ok(!out.some((line) => line.includes('#issue-3')), 'an issue with no row on the panel gets no marker');
+  assert.match(out.find((line) => line.includes('#issue-4')), /left:63\.00%/, 'a second issue on a row sits beside the first');
+  assert.deepEqual(markers({ rows: shot.rows }, list), [], 'no region, no markers');
+});
+
+test("checked.html says nothing about the run: a row unchecked for the run's reason shows none, and the chat names it", () => {
+  const { rows } = judged();
+  const all = [...rows.filter((row) => row.id !== 'socials-match'), { id: 'socials-match', part: 'profile', state: 'unchecked', saw: '', why: 'the Search panel was not read', gap: true }];
+  const html = checkedHtml({ business: 'Harbourline Plumbing', date: '15 December 2026', rows: all, catalogue });
+  assert.ok(!html.includes('was not read'));
+  assert.match(summary({ business: 'Harbourline Plumbing', rows: all, fixes: [] }), /Not settled by this run, and not said in the report: socials-match\/profile \(the Search panel was not read\)\./);
+  const said = all.map((row) => (row.id === 'socials-match' ? { ...row, gap: undefined, why: 'the read kept the Facebook link without its page id' } : row));
+  assert.ok(problems(said, [], steps).some((line) => /socials-match\/profile in data\/checks\.json, its why: .* is about the run/.test(line)));
+  for (const input of [fixture(), { ...fixture(), reviews: null, photos: null, site: null }, { ...fixture(), profile: null }]) {
+    for (const row of checks({ ...input, catalogue }).filter((entry) => !entry.gap && !entry.judge)) {
+      for (const text of [row.saw, row.why]) if (text) assert.doesNotMatch(text, RUN_TALK, `${row.id}/${row.part}`);
+    }
+  }
+});
+
+test('a fix whose words the data can\'t give says what to enter', () => {
+  const { rows, fixes } = judged();
+  const html = reportHtml({ business: 'Harbourline Plumbing', date: '15 December 2026', rows, fixes: fixes.map((fix) => (fix.id === 'profile-description' ? { ...fix, paste: undefined, no_paste: 'Say what you do and where.' } : fix)), steps });
+  assert.match(html, /<p class="label">What to enter<\/p><div class="paste"><p class="paste__none">Say what you do and where\.<\/p>/);
 });

@@ -66,7 +66,9 @@ All in `data/`. A field not seen is `null`, never guessed; a file not written le
   `shares-website` (another business), `other`.
 - `rivals.json`: `{ "services": [{ "service", "query", "url", "rows_loaded", "note", "rivals": [{ "name", "ftid",
   "rating", "count", "categories", "pin", "address", "position" }] }], "newest": [{ "name", "ftid", "newest",
-  "in_90_days_of_10" }] }`. The top 3 to 5 unpaid rows for each main service, the business left out; `newest` for
+  "in_90_days_of_10" }] }`, each service also with `business_position`, the business's own place among the unpaid
+  rows, or `null` where it isn't in the `rows_loaded`. The top 3 to 5 unpaid rows for each main service, the business
+  left out; `newest` for
   the main service's top 3. `note`: where a search's results were plainly another trade, what they were and the
   closer term searched instead.
 - `reviews.json`: `{ "read": <reviews.js read>, "low": [<reviews.js low lines>], "complete": true | false, "note" }`.

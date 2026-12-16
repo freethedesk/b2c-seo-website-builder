@@ -31,11 +31,9 @@ checks each shows.
 
 | Name | When | The part |
 |---|---|---|
-| `maps-page` | Step 1, the place page | The whole tab, the panel beside the map: `screenshot` with `save_to_disk` (a JPEG), not `zoom`. The report's cover |
-| `maps-panel` | Step 1 | The whole left panel: cover photo, name, rating, category and the rows down to the phone. The cover, where `maps-page` is missing |
+| `maps-panel` | Step 1 | The whole left panel: cover photo, name, rating, category and the rows down to the phone. The report's hero, its rows marked |
 | `maps-details` | Step 1 | The rows only: address, hours, links, phone |
 | `hours` | Step 1 | The hours row opened (a click on it shows every day), the list alone; back after |
-| `search-panel` | Step 3, the panel | The panel's photos, links and rows down to "Suggest an edit" or "Own this business?". Laid over the cover's corner |
 | `description` | Step 3 | The panel's description, where it shows |
 | `street-view` | Step 4 | Street View at the address, with its place and date label |
 | `photos` | Step 4 | The photos list: its tabs and the first rows of photos |
@@ -50,6 +48,10 @@ checks each shows.
 `data/shots.json`: `{ "taken_at": "<YYYY-MM-DD>", "viewer": "customer", "shots": [{ "name", "file":
 "shots/<name>.png", "where" (as the report captions it: "Google Maps", "Google Maps, Street View", "Google Search",
 "Google Maps, \"<service>\" near your pin"), "url", "shows" (what it shows, a line), "note" }] }`.
+
+For `maps-panel`, also `"region"`, the `zoom` region, and `"rows"`, each row's box in the same screen pixels, as
+`[x0, y0, x1, y1]`: `photo` (the cover photo), `name`, `rating`, `category`, `address`, `hours`, `website`, `phone`.
+Leave out a row the panel doesn't show. The report outlines the row each issue sits on.
 
 `note`, rarely: what the caption needs about the business or the page. Never the run's own failures, gaps or timing
 (a picture taken later than the read, a list in another order): those go in `profile.json` `notes`, and the report

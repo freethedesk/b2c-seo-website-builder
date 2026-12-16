@@ -69,25 +69,55 @@ a { color: var(--accent); }
 .masthead__meta { max-width: 40rem; margin: 20px 0 0; font: 1.05rem/1.5 var(--display); color: var(--slate-600); }
 .masthead__meta strong { color: var(--ink); font-weight: 600; }
 
-/* The profile as a customer sees it: Maps and Search side by side, each in its browser frame. */
-.cover-shots { display: grid; grid-template-columns: repeat(2, minmax(0, 360px)); gap: 40px; align-items: start; margin: 34px 0 0; }
-.cover-shots .frame img { max-height: 760px; }
+/* report.html's hero: the title and the scorecard on the left, the Maps panel on the right with each issue's row
+ * outlined and numbered as its card. Without the panel, the left side alone. */
+.hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 64px; align-items: start; padding-top: 48px; padding-bottom: 48px; }
+.hero--shot { grid-template-columns: minmax(0, 1fr) minmax(0, 380px); }
+.hero .masthead h1 { margin-top: 40px; }
+.hero__card { max-width: 760px; margin: 34px 0 0; }
+.hero__label { margin: 0 0 10px; font: 600 11px/1.2 var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--slate-600); }
+.hero__label span { letter-spacing: 0.02em; text-transform: none; font-weight: 400; }
+.hero__shot .frame__box { box-shadow: 20px 20px 0 var(--slate-100); }
+.hero__shot .hero__stage img { max-height: none; }
+.hero__shot figcaption { margin-top: 12px; }
+.hero__shot figcaption b { font-weight: 600; }
+.hero__stage { position: relative; }
+.hero__box { position: absolute; border: 2px solid var(--accent); border-radius: 7px; background: rgba(36, 115, 198, 0.07); pointer-events: none; }
+.hero__pin { position: absolute; display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: var(--accent); color: #fff; font: 800 0.85rem/1 var(--display); text-decoration: none; box-shadow: 0 0 0 3px #fff, 0 2px 8px rgba(9, 18, 27, 0.3); font-variant-numeric: tabular-nums; }
 
-/* The cover's picture, as the companion report's cover: the whole page in its browser frame, the Search panel laid
- * over its bottom corner, room left under the frame for the part that hangs past it. */
-.cover-shot { max-width: 1000px; margin: 38px 0 0; }
-.cover-shot__label { margin: 0; font: 600 11px/1.2 var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--slate-600); }
-.cover-shot__label span { letter-spacing: 0.04em; text-transform: none; font-weight: 400; }
-.cover-shot__stage { position: relative; margin: 10px 0 64px; }
-.cover-shot .frame__box { box-shadow: 22px 22px 0 var(--slate-100); }
-.cover-shot .frame img { max-height: none; }
-.cover-shot__over { position: absolute; right: 26px; bottom: -48px; width: 27%; margin: 0; padding: 6px 6px 0; border: 1px solid var(--rule); border-radius: 12px; background: var(--paper); box-shadow: 12px 12px 0 var(--slate-100), 0 8px 28px rgba(9, 18, 27, 0.16); }
-.cover-shot__over img { display: block; width: 100%; height: auto; border-radius: 7px; }
-.cover-shot__over figcaption { padding: 6px 2px 7px; font: 600 10px/1.2 var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--slate-600); text-align: center; }
+/* The scorecard: a column a search, headed by the business's place in it; the rows the top 5's middle figures, the
+ * business's own in the row's label; the ranges on hover. */
+.sc { display: grid; grid-template-columns: minmax(0, 1.3fr) repeat(var(--searches, 3), minmax(0, 1fr)); background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; box-shadow: 16px 16px 0 var(--slate-100); font-family: var(--display); }
+.sc__cell { min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 9px 14px; border-top: 1px solid var(--rule-2); border-left: 1px solid var(--rule); }
+.sc__side { border-left: 0; background: var(--surface-2); }
+.sc__head { --sc-tone: var(--accent); justify-content: flex-start; padding-top: 11px; padding-bottom: 11px; border-top: 5px solid var(--sc-tone); }
+.sc--warn { --sc-tone: var(--warn); }
+.sc--good { --sc-tone: var(--good-fill); }
+.sc--fail { --sc-tone: var(--fail); }
+.sc__kicker { font: 700 0.6rem/1.25 var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--sc-tone); }
+.sc__side .sc__kicker { color: var(--accent); }
+.sc__rank { margin-top: 3px; font-size: 2.2rem; font-weight: 900; line-height: 1; letter-spacing: -0.05em; color: #000; font-variant-numeric: tabular-nums; }
+.sc__rank--none { padding: 5px 0 3px; font-size: 1.32rem; line-height: 1.1; letter-spacing: -0.03em; color: var(--fail); }
+.sc__sub { font-size: 0.72rem; line-height: 1.3; color: var(--ink-3); }
+.sc__label { font-size: 0.82rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.005em; color: var(--ink); }
+.sc__label--narrow { display: none; }
+.sc__you { font-size: 0.74rem; font-weight: 600; line-height: 1.25; color: var(--slate-600); font-variant-numeric: tabular-nums; }
+.sc__you--bad { color: var(--fail); }
+.sc__line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.sc__val { font-size: 1.1rem; font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; color: #000; font-variant-numeric: tabular-nums; }
+.sc__frac { font-size: 0.82rem; font-weight: 800; color: #000; }
+.sc .tag { margin-left: 0; padding: 2px 8px; font-size: 0.58rem; vertical-align: 0; }
+.chip--ahead { --tone: var(--advise); }
+.chip--level { --tone: var(--slate-500); }
+.chip--behind { --tone: var(--fail); }
+.dots { display: inline-flex; gap: 3px; }
+.dots i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--slate-400); }
+.dots i.on { background: var(--blue-950); border-color: var(--blue-950); }
 
-/* The row under the hero, as the companion report's credits: freethedesk's mark and its wordmark, as the site's header
- * sets it (Arial at its heaviest, tracked tight, "the" in blue-800, the full stop in blue-600). */
-.credits { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 28px; max-width: var(--shell); margin: 0 auto; padding: 18px var(--gutter); border-top: 1px solid var(--rule); }
+/* The row under the hero, as the companion report's credits, inside the content's edges with freethedesk at the right:
+ * its mark and its wordmark, as the site's header sets it (Arial at its heaviest, tracked tight, "the" in blue-800,
+ * the full stop in blue-600). */
+.credits { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px 28px; width: calc(100% - 2 * var(--gutter)); max-width: calc(var(--shell) - 2 * var(--gutter)); margin: 0 auto; padding: 18px 0; border-top: 1px solid var(--rule); }
 .credit { display: inline-flex; align-items: center; gap: 11px; }
 .credit__mark { width: 34px; height: 34px; border-radius: 7px; }
 .credit__text { display: flex; flex-direction: column; gap: 3px; font-family: var(--display); }
@@ -163,6 +193,9 @@ a { color: var(--accent); }
  * The text to paste goes under both, across the card. */
 .card__shots { float: right; width: 48%; margin: 4px 0 18px 26px; }
 .card__shots .frame + .frame { margin-top: 22px; }
+/* A tall picture (a results list, the photos) is cut from the top, about its first three rows, so it doesn't run far
+ * past the words beside it. */
+.card__shots .frame img { max-height: 460px; }
 .card__paste { clear: both; margin: 8px 0 18px; }
 
 .paste { border: 1px solid var(--rule); border-radius: 8px; background: var(--surface-2); overflow: hidden; font-family: var(--display); }
@@ -205,18 +238,25 @@ ul.plain li { margin: 6px 0; }
 
 /* -- a phone ------------------------------------------------------------- */
 
+/* A narrow screen: the panel under the title and scorecard, and each search its own block of rows. */
+@media screen and (max-width: 700px) {
+  .hero, .hero--shot { grid-template-columns: minmax(0, 1fr); gap: 40px; padding-top: 28px; padding-bottom: 32px; }
+  .hero__shot { max-width: 380px; }
+  .sc { grid-template-columns: minmax(0, 1fr); box-shadow: 8px 8px 0 var(--slate-100); }
+  .sc__cell { order: var(--o); border-left: 0; }
+  .sc__side { display: none; }
+  .sc__cell:not(.sc__head) { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
+  .sc .sc__label--narrow { display: block; }
+  .sc__label--narrow .sc__you { display: block; }
+}
+
 @media screen and (max-width: 640px) {
   :root { --gutter: 18px; }
   body { font-size: 16px; overflow-wrap: break-word; }
   .cover { padding-top: 28px; padding-bottom: 32px; }
   .masthead h1 { margin-top: 30px; }
   .masthead__meta { font-size: 0.98rem; }
-  .cover-shots { grid-template-columns: minmax(0, 1fr); gap: 26px; }
-  .credits { padding: 12px var(--gutter); }
-  .cover-shot .frame__box { box-shadow: 10px 10px 0 var(--slate-100); }
-  .cover-shot__stage { margin-bottom: 40px; }
-  .cover-shot__over { right: 10px; bottom: -32px; width: 40%; padding: 4px 4px 0; }
-  .cover-shot__over figcaption { font-size: 8px; padding: 4px 0 5px; }
+  .credits { padding: 12px 0; }
   .cards { margin-left: calc(-1 * var(--gutter)); margin-right: calc(-1 * var(--gutter)); }
   .card { padding: 16px var(--gutter) 14px; border-width: 0 0 1px; border-radius: 0; }
   .card::before { content: none; }
@@ -238,7 +278,18 @@ ul.plain li { margin: 6px 0; }
   .contents-page, .copy { display: none; }
   .cover-page { break-after: page; }
   .card { break-inside: avoid; }
-  .frame img { max-height: 90mm; }
-  .cover-page, .section__num, .tag { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .frame img, .card__shots .frame img { max-height: 90mm; }
+  .cover-page, .section__num, .tag, .sc, .dots i, .hero__pin, .hero__box { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  /* The hero on its sheet: the title across, the scorecard under it, the panel narrow beside the scorecard. */
+  .hero, .hero--shot { grid-template-columns: minmax(0, 1fr) 50mm; gap: 0 7mm; padding-top: 0; padding-bottom: 8mm; }
+  .hero:not(.hero--shot) { grid-template-columns: minmax(0, 1fr); }
+  .hero__text { display: contents; }
+  .hero .masthead { grid-column: 1 / -1; }
+  .hero__card { grid-column: 1; grid-row: 2; margin-top: 8mm; }
+  .hero__shot { grid-column: 2; grid-row: 2; margin-top: 8mm; }
+  .hero__shot .frame__box, .sc { box-shadow: none; }
+  .sc__cell { padding: 6px 9px; }
+  .sc__rank { font-size: 1.7rem; }
+  .hero__pin { width: 18px; height: 18px; margin: -9px 0 0 -9px; font-size: 0.66rem; box-shadow: 0 0 0 2px #fff; }
   a { text-decoration: none; }
 }

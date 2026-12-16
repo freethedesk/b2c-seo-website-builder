@@ -13,13 +13,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   and suburb. It runs from any folder, with nothing to install, and reads Google in your Chrome as any customer sees
   it: every listing of the business, the profile, its photos and reviews, and the top rivals for each of its three
   main services. It writes `gbp-audit/<business>/report.html`, one page for the owner that works on a phone and
-  prints: the issues only, most urgent first, each a card with what was seen and why, how to fix it, a link to its
+  prints: at the top, the business against the 5 top businesses for each of its main searches (its place, and the
+  rating, reviews and categories against theirs) beside its Maps profile with each issue's row marked and numbered;
+  then the issues only, most urgent first, each a card with what was seen and why, how to fix it, a link to its
   source, a picture of that part of Google's page as a customer sees it, and, where the fix is words typed into
   Google (a description, categories, services, hours, service-area suburbs, replies to bad reviews), those words
   written from the business's own site and profile, ready to copy. What passed and what couldn't be checked go in
   `checked.html` beside it. Both carry a "Software by freethedesk" line under the title, and neither says anything
-  about the run itself: one date, the day Google was read. In the chat it rewrites any ready text, drafts what the
-  run left out (such as merge requests) and shows everything that passed. It changes nothing on Google.
+  about the run itself: one date, the day Google was read, and what the run couldn't settle is said in the chat. In
+  the chat it rewrites any ready text, drafts what the run left out (such as merge requests) and shows everything that
+  passed. It changes nothing on Google.
   Two new agents, `profile` and `gbp-audit`, take the model and effort settings by those names.
 - Six new checks in the catalogue, from a round of reading on Google Business Profiles: the profile is claimed, its
   description says what and where with no links, prices or offers, its website and booking links are the business's
