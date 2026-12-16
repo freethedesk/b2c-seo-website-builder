@@ -39,6 +39,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   Pages without a form keep the link to the contact page, and a booking link to an outside booking system opens it as
   before. The header's button is the same on every page and still goes to the contact page.
 
+### Documentation
+
+- The README's scene of the six agents filling in a page is headed "Six agents, one site", no longer "Each agent at its
+  own station".
+
 ## [0.6.1] - 2026-12-14
 
 Documentation release: the plugin's own privacy policy page, linked from its manifest, three working examples and a
