@@ -19,9 +19,12 @@ unchecked). Writes <dir>/data/checks.json: { checked_at, business, rows }, a row
 says why). judge: what the gbp-audit agent must decide before the report; it sets the state and saw, and removes judge.
 A file the profile step did not write leaves its checks unchecked, never passed. Prints a line a row that is not a pass.
 Thresholds: rating under 4.0 fails, under 4.5 warns; a review count under half the median of any one service's
-rivals warns; a recent complaint is 3 stars or fewer in the past 365 days; the newest review over 30 days old warns.`;
+rivals warns; a recent complaint is 3 stars or fewer in the past 365 days; the newest review over 30 days old warns;
+a profile holds 10 categories at most, so a full one is advised no addition.`;
 
 export const STATES = ['pass', 'fail', 'warn', 'advise', 'unchecked'];
+/** The most categories a profile holds: 1 primary and 9 more (PlePer, Whitespark, Sterling Sky). */
+export const CATEGORY_LIMIT = 10;
 const here = dirname(fileURLToPath(import.meta.url));
 
 /** The five characters javascript_tool blocks, as the snippets write them: <63> <61> <38> <64> <37>. */
@@ -211,10 +214,15 @@ export function checks({ site = null, profile = null, listings = null, rivals = 
   if (!place) for (const part of ['primary', 'rules', 'secondaries']) none('profile-category', part, noProfile);
   else {
     const categories = place.categories ?? [];
-    const seen = `The profile's categories: ${categories.join(', ') || 'none shown'}. The rivals' categories, by service: ${rivalCategories.join('; ') || 'none read'}.`;
-    add('profile-category', 'primary', 'unchecked', seen, { where: ['profile', 'rivals'], judge: 'Fail a primary that is not the most specific Google category for the main line of work; else pass.' });
+    const free = Math.max(0, CATEGORY_LIMIT - categories.length);
+    const slots = free ? `${categories.length} of Google's ${CATEGORY_LIMIT}, room for ${free} more` : `all ${CATEGORY_LIMIT} Google allows: full`;
+    const room = free
+      ? `Name no more categories to add than the ${plural(free, 'free slot')}; past that, say adding one means dropping one first, without choosing which.`
+      : `The profile is full: advise no addition. Where one is missing, the fix says it holds Google's ${CATEGORY_LIMIT} and adding it means dropping one first, without choosing which.`;
+    const seen = `The profile's categories (${slots}): ${categories.join(', ') || 'none shown'}. The rivals' categories, by service: ${rivalCategories.join('; ') || 'none read'}.`;
+    add('profile-category', 'primary', 'unchecked', seen, { where: ['profile', 'rivals'], judge: `Fail a primary that is not the most specific Google category for the main line of work; else pass. A new primary not among the categories takes a slot. ${room}` });
     add('profile-category', 'rules', 'unchecked', seen, { where: ['profile'], judge: 'Fail a category that names a feature, is there only as a keyword, or is the parent of one already chosen; else pass. A broad one Google adds itself (such as "Service establishment") may not be the owner\'s to remove: advise, never fail, on that alone.' });
-    add('profile-category', 'secondaries', categories.length <= 1 ? 'warn' : 'unchecked', seen, { where: ['profile', 'rivals', 'site'], judge: categories.length <= 1 ? 'Keep the warning where the site lists other real services; advise each relevant secondary missing.' : 'Advise each relevant secondary missing, a real line of business the rivals carry and the site offers; else pass. Never a number to reach.' });
+    add('profile-category', 'secondaries', categories.length <= 1 ? 'warn' : 'unchecked', seen, { where: ['profile', 'rivals', 'site'], judge: `${categories.length <= 1 ? 'Keep the warning where the site lists other real services; advise each relevant secondary missing.' : 'Advise each relevant secondary missing, a real line of business the rivals carry and the site offers; else pass. Never a number to reach.'} ${room}` });
   }
 
   // Services and description.

@@ -167,3 +167,24 @@ test('what the profile step did not write is unchecked, never passed', () => {
   for (const entry of rows.filter((item) => item.id !== 'reviews-ask-allowed')) assert.equal(entry.state, 'unchecked', `${entry.id}/${entry.part}`);
   assert.ok(rows.every((entry) => entry.state !== 'unchecked' || entry.why));
 });
+
+test('the category rows count Google\'s 10 slots: room left names how many, a full profile advises no addition', () => {
+  const some = row(run(), 'profile-category');
+  assert.equal(some.length, 3);
+  for (const entry of some) assert.match(entry.saw, /2 of Google's 10, room for 8 more/);
+  assert.match(row(run(), 'profile-category', 'secondaries')[0].judge, /no more categories to add than the 8 free slots/);
+
+  const nine = Array.from({ length: 9 }, (_, i) => `Made-up category ${i + 1}`);
+  const oneLeft = row(run((input) => { input.profile.place.categories = nine; }), 'profile-category', 'secondaries')[0];
+  assert.match(oneLeft.saw, /9 of Google's 10, room for 1 more/);
+  assert.match(oneLeft.judge, /than the 1 free slot;/);
+
+  const full = row(run((input) => { input.profile.place.categories = [...nine, 'Made-up category 10']; }), 'profile-category');
+  for (const entry of full) assert.match(entry.saw, /all 10 Google allows: full/);
+  for (const part of ['primary', 'secondaries']) {
+    const judge = full.find((entry) => entry.part === part).judge;
+    assert.match(judge, /full: advise no addition/);
+    assert.match(judge, /adding it means dropping one first, without choosing which/);
+  }
+  assert.doesNotMatch(full.find((entry) => entry.part === 'rules').judge, /slot|full/);
+});

@@ -32,6 +32,9 @@ yours; the rest are a build's.
      it describes this business; secondaries name its other main services in Google's own words. Name the ones to set.
      A rival set `rivals.json` notes as another trade (`note`) says little about this business's categories: lean on
      the others.
+   - Category slots: a profile holds 10 categories at most, 1 primary and 9 more; the row's `saw` says how many are
+     free. Advise adding no more than are free. On a full profile, advise no addition: where one is missing, the fix
+     says the profile holds Google's 10 and adding it means dropping one first. Never choose which one to drop.
    - Category names: the public profile can name a category differently from the category picker in the owner's
      editor ("Website designer" in public is "Web Designer" there), and can show one Google added that the owner can't
      set or remove ("Service establishment"). In a fix or draft, give each category as the picker names it where you
@@ -85,11 +88,13 @@ nothing. End each with one line: nothing has been posted or changed on Google; p
   apart. No links, prices, offers, calls to action, all-caps or lists of keywords, by Google's rules
   (https://support.google.com/business/answer/3038177). Two versions, each with its character count, in
   `drafts/description.md`.
-- **`categories`**: the primary category to set and up to 4 secondaries, each in Google's own words as the rivals
-  show them, why (how many of the rivals hold it), and any to remove, in `drafts/categories.md`. Name each as the
-  editor's category picker does where you know it (the public name can differ: "Website designer" in public is "Web
-  Designer" there), else the public name and "or the nearest in the list"; for one Google may have added itself
-  ("Service establishment"), "if it shows in your editor, remove it", never a flat remove.
+- **`categories`**: the primary category to set and the secondaries to add, no more than the profile has free of
+  Google's 10, each in Google's own words as the rivals show them, why (how many of the rivals hold it), and any to
+  remove, in `drafts/categories.md`. On a full profile, list what is missing and say adding one means dropping one
+  first, without choosing which. Name each as the editor's category picker does where you know it (the public name can
+  differ: "Website designer" in public is "Web Designer" there), else the public name and "or the nearest in the list";
+  for one Google may have added itself ("Service establishment"), "if it shows in your editor, remove it", never a flat
+  remove.
 - **`merges`**: for each duplicate or old-address listing, what to ask for and in which order (Google's steps by
   title, copied in plain words), and, where Google's support is the way, the message to send, naming both listings,
   in `drafts/merges.md`.

@@ -442,7 +442,7 @@
   {
    "id": "profile-category",
    "name": "The primary Business Profile category is the most specific one for the main service",
-   "should": "The categories are Google's own names, as the category picker in the profile's editor gives them: the public profile can show a category under another name (\"Website designer\" for the editor's \"Web Designer\") or one Google added that the owner can't set or remove (\"Service establishment\"). The primary is the most specific one for the main line of work, and every relevant secondary is a real line of business the site offers too, checked against the categories the business's rivals carry. No category names a feature or is there only as a keyword, and none is the parent of one already chosen. Never a number of categories to reach.",
+   "should": "The categories are Google's own names, as the category picker in the profile's editor gives them: the public profile can show a category under another name (\"Website designer\" for the editor's \"Web Designer\") or one Google added that the owner can't set or remove (\"Service establishment\"). The primary is the most specific one for the main line of work, and every relevant secondary is a real line of business the site offers too, checked against the categories the business's rivals carry. No category names a feature or is there only as a keyword, and none is the parent of one already chosen. Never a number of categories to reach. A profile holds 10 at most, 1 primary and 9 more: an addition is advised only where one is free; on a full profile, the fix says adding one means dropping one first, without choosing which.",
    "why": "The primary category decides which searches the listing can show for, more than anything else on the profile.",
    "measure": "Map-pack rank for the category's searches on a grid check, and discovery views in Business Profile Performance; no tested size",
    "strength": "medium",
@@ -456,6 +456,7 @@
     "https://support.google.com/business/answer/7249669",
     "https://whitespark.ca/research/study-precision-google-business-profile-category-optimization-from-analyzing-1-8m-listings/",
     "https://localo.com/blog/whitespark-localo-data",
+    "https://pleper.com/index.php?do=tools&sdo=gmb_categories&go=1&lang=en&country=13",
     "https://services.google.com/fh/files/helpcenter/services_gbp_best_practices_playbook_2026.pdf"
    ]
   },
