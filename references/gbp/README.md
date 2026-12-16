@@ -30,19 +30,20 @@ Each answers `--help`. `<dir>` is the audit's folder, `gbp-audit/<business>/`.
 | `node "<plugin>/template/scripts/chrome-lock.mjs" ...` | The one lock on Chrome (`references/chrome.md`) |
 | `node "<plugin>/scripts/gbp-checks.mjs" --dir <dir>` | The checks from the data files. Writes `data/checks.json` |
 | `node "<plugin>/template/scripts/nearest-areas.mjs" --audit <dir>` | Ranks the suburbs in `data/area.json` by distance from the profile's pin, 20 at most. Writes `data/areas.json` |
-| `node "<plugin>/scripts/gbp-report.mjs" --dir <dir>` | Writes `report.html` (the issues only) and `checked.html` (what passed, what couldn't be checked) and prints the chat's menu; `--show fixes`, `steps`, `checked` or `drafts` prints a part |
+| `node "<plugin>/scripts/gbp-report.mjs" --dir <dir>` | Writes `report.html` (the issues only, each with its pictures and the text to paste) and `checked.html` (what passed, what couldn't be checked) and prints the chat's menu; `--show fixes`, `paste`, `steps` or `checked` prints a part. Its stylesheet and fonts are in `report/` (the fonts under the SIL Open Font License, `report/OFL.txt`) |
 
 ## The audit's folder
 
 ```
 gbp-audit/<business>/
-  report.html         the report, for the business's owner: the issues only, most urgent first
+  report.html         the report, for the business's owner: the issues only, most urgent first, each with
+                      Google's page as a customer sees it and the text to paste; one file, pictures inlined
   checked.html        what passed, what couldn't be checked, and what the audit leaves out
   data/               what each step read and decided: site.json, profile.json, listings.json, rivals.json,
-                      reviews.json, photos.json, checks.json, fixes.json; area.json and areas.json once asked
+                      reviews.json, photos.json, shots.json, checks.json, fixes.json; area.json and areas.json
+                      for a service area
   data/pages/         the site's pages as read
-  drafts/             what the owner asked to be drafted: review-replies.md, service-area.md, description.md,
-                      categories.md, merges.md
+  shots/              the pictures the profile step took (shots.md)
   .handoff/           problems.md: the problems each step met with its instructions or tools
 ```
 
@@ -69,6 +70,7 @@ All in `data/`. A field not seen is `null`, never guessed; a file not written le
   the main service's top 3. `note`: where a search's results were plainly another trade, what they were and the
   closer term searched instead.
 - `reviews.json`: `{ "read": <reviews.js read>, "low": [<reviews.js low lines>], "complete": true | false, "note" }`.
+- `shots.json`: the pictures, as `shots.md` gives it.
 - `photos.json`: `{ "by_owner", "total", "owner_newest_days", "logo_only", "outside", "inside", "work", "team",
   "ai_or_filtered": [what and why], "note" }`. Counts of the owner's own photos, as far as they were looked at.
 
@@ -76,4 +78,5 @@ All in `data/`. A field not seen is `null`, never guessed; a file not written le
 
 The snippets and scripts are this plugin's ports of the research tools the checks were tested with. Every check, its
 strength and its sources are in `references/catalogue.json` (`"audit": "gbp"`). Google's steps for merges, moves and
-ownership: `google-steps.md`. Judging and drafting replies: `replies.md`. Finding every listing: `find-profile.md`.
+ownership: `google-steps.md`. Judging and drafting replies: `replies.md`. The text a fix gives to paste:
+`paste.md`. The pictures: `shots.md`. Finding every listing: `find-profile.md`.

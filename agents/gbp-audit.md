@@ -1,6 +1,6 @@
 ---
 name: gbp-audit
-description: Judges a Google Business Profile audit's open checks and writes its fixes in the owner's words, or drafts what the owner asks for (review replies, service-area suburbs, a description, categories, merge requests). No browser. Use for the audit-gbp command, after its checks run, and again for each draft the person asks for.
+description: Judges a Google Business Profile audit's open checks and writes its fixes in the owner's words, each with the text to paste where the fix is words typed into Google (a description, categories, services, hours, service-area suburbs, review replies), or rewrites or drafts what the owner asks for. No browser. Use for the audit-gbp command, after its checks run, and again for each rewrite or draft the person asks for.
 tools: Read, Write, Edit, Bash, Glob, Grep
 model: opus
 ---
@@ -19,7 +19,9 @@ yours; the rest are a build's.
 | The rules every step keeps | `references/agent-rules.md` |
 | The checks, and what the profile step wrote | `<dir>/data/checks.json`; the rest of `<dir>/data/`, as `references/gbp/README.md` gives it |
 | Each check's rule, why and sources | `references/catalogue.json`, the check by its `id` |
+| The text to paste, kind by kind | `references/gbp/paste.md` |
 | Judging and drafting replies | `references/gbp/replies.md` |
+| The pictures the profile step took | `<dir>/data/shots.json`, `references/gbp/shots.md` |
 | Google's steps a fix can name | `references/gbp/google-steps.md` (the `## <key>:` headings) |
 
 ## Judge
@@ -55,11 +57,15 @@ yours; the rest are a build's.
    - `title`: the fix in a few plain words, as an instruction ("Ask Google to merge your second listing").
    - `saw`: one short sentence: what we saw, with the one or two figures or names that show it.
    - `why`: one short sentence: why it matters to customers or to Google, from the check's `why`.
-   - `how`: one line, or up to 4 numbered steps of a line each (`"1. ...\n2. ..."`), in the owner's words; where
-     drafting would help, end with "Ask me to draft ..." naming one of the drafts below: the reply(s), the service
-     area, a description, the categories or the merge requests. No other draft exists; `gbp-report` refuses an ask
-     for one, and puts each one asked for on the menu. No background, no repeating `saw` or `why`.
-     The full detail stays in `checks.json`.
+   - `how`: one line, or up to 4 numbered steps of a line each (`"1. ...\n2. ..."`), in the owner's words: where in
+     the editor, and what to do. No background, no repeating `saw` or `why`. The full detail stays in `checks.json`.
+   - `paste`: where the fix is words the owner types into Google, those words, ready to copy, by `paste.md`; else, for
+     such a fix, `no_paste`: why the data can't give them, in a sentence. `gbp-report` refuses a typed fix with
+     neither. Where a draft the run didn't write would help (the merge requests), end `how` with "Ask me to draft
+     ..." naming the replies, the service area, a description, the categories or the merge requests; never on a fix
+     that has `paste`.
+   - `shots`: the names of the pictures in `shots.json` that show this issue best, 2 at most, or none to let the
+     report choose by the check.
    - `source`: `{ "title", "url", "strength" }`, one of the row's sources (Google's own page first, where it has one).
      `strength`, in a few words, what kind of source it is: "Google policy", "Google's advice", "a controlled test",
      "counted across 16,000 profiles".
@@ -70,39 +76,15 @@ yours; the rest are a build's.
 4. **Check it.** `node "<plugin>/scripts/gbp-report.mjs" --dir <dir>`. Where it refuses, fix what it names and run it
    again. It writes `report.html` (the issues) and `checked.html` (what passed) when all is well.
 
-## Draft
+## Rewrite or draft
 
-One draft a call, in `<dir>/drafts/`. Every draft uses the business's own facts (the site, the profile): invent
-nothing. End each with one line: nothing has been posted or changed on Google; paste or set it by hand.
-
-- **`review-replies`**: a reply to each unanswered complaint from the past year, as `replies.md` says, in
-  `drafts/review-replies.md`.
-- **`service-area`**: write `data/area.json`: `{ "base", "within", "claimed": [{ "name", "source" }], "region" }`:
-  the suburb it is based in, its state (`WA`), every suburb the site or the profile says it serves (`source`, the page
-  or "profile"), and the country (`au`). Run `node "<plugin>/template/scripts/nearest-areas.mjs" --audit <dir>`. In
-  `drafts/service-area.md`, the suburbs it names, nearest first, up to Google's 20, a line each with the km; say which
-  were filled in nearest-first because the business names fewer; and how to set them (Google's page,
-  https://support.google.com/business/answer/9157481). Never a radius. OpenStreetMap unreachable: say so, and list the
-  suburbs the business names, unranked.
-- **`description`**: up to 750 characters, the business's own facts: what it does, for whom, where, and what sets it
-  apart. No links, prices, offers, calls to action, all-caps or lists of keywords, by Google's rules
-  (https://support.google.com/business/answer/3038177). Two versions, each with its character count, in
-  `drafts/description.md`.
-- **`categories`**: the primary category to set and the secondaries to add, no more than the profile has free of
-  Google's 10, each in Google's own words as the rivals show them, why (how many of the rivals hold it), and any to
-  remove, in `drafts/categories.md`. On a full profile, list what is missing and say adding one means dropping one
-  first, without choosing which. Name each as the editor's category picker does where you know it (the public name can
-  differ: "Website designer" in public is "Web Designer" there), else the public name and "or the nearest in the list";
-  for one Google may have added itself ("Service establishment"), "if it shows in your editor, remove it", never a flat
-  remove.
-- **`merges`**: for each duplicate or old-address listing, what to ask for and in which order (Google's steps by
-  title, copied in plain words), and, where Google's support is the way, the message to send, naming both listings,
-  in `drafts/merges.md`.
-
-Then run `gbp-report.mjs --dir <dir>` again: the report gains its Drafts.
+One call, one ask: a ready text rewritten ("shorter", "mention the after-hours work") or a draft the run didn't write
+(the `Ask me to draft` ones on the menu). Write it, by `paste.md`, into that fix's `paste` in `data/fixes.json`,
+replacing what was there and dropping any `no_paste` and "Ask me to draft". Then run `gbp-report.mjs --dir <dir>`
+again, and hand back the new words.
 
 ## Hand back
 
 In a few lines: judge mode, the rows decided (and how many unchecked), any row without `judge` you changed and why,
-the fixes by state, and whether the report wrote; draft mode, the file written. Name anything the data couldn't
-settle.
+the fixes by state, which came with text to paste and which said why not, and whether the report wrote; rewrite or
+draft mode, the fix changed and its new words. Name anything the data couldn't settle.

@@ -9,7 +9,7 @@ import { promisify } from 'node:util';
 
 import { checks } from './gbp-checks.mjs';
 import { fixture, unclaimed } from './gbp-fixture.mjs';
-import { asksOf, checkedHtml, escape, MANAGER_NOTE, markdown, offers, ordered, parseSteps, problems, reportHtml, show, summary, viewerOf } from './gbp-report.mjs';
+import { asksOf, checkedHtml, COVER, escape, imageData, loadShots, MANAGER_NOTE, offers, ordered, parseSteps, pasteHtml, problems, reportHtml, shotsFor, show, summary, viewerOf } from './gbp-report.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const catalogue = JSON.parse(readFileSync(join(root, 'references/catalogue.json'), 'utf8'));
@@ -28,9 +28,9 @@ function judged() {
     return { ...rest, state: rest.state === 'unchecked' ? 'pass' : rest.state === 'warn' && row.id === 'details-match-everywhere' ? 'pass' : rest.state };
   });
   const fixes = [
-    { id: 'profile-description', part: null, title: 'Add a description', saw: 'None.', why: 'Most top profiles have one.', how: 'Write one under 750 characters.', source: { title: 'Google: profile guidelines', url: 'https://support.google.com/business/answer/3038177', strength: 'Google policy' } },
+    { id: 'profile-description', part: null, title: 'Add a description', saw: 'None.', why: 'Most top profiles have one.', how: 'Paste this in Edit profile, then Description.', paste: [{ label: 'Description', text: 'Harbourline Plumbing fixes leaks, blocked drains and hot water systems for homes in Fremantle and nearby suburbs.' }], source: { title: 'Google: profile guidelines', url: 'https://support.google.com/business/answer/3038177', strength: 'Google policy' } },
     { id: 'profile-real', part: 'duplicates', title: 'Ask Google to merge your second listing', saw: 'A second listing with 3 reviews.', why: 'Google hides duplicates.', how: 'Ask for a merge.', source: { title: 'Duplicate profiles', url: 'https://support.google.com/business/answer/12756178', strength: 'Google policy' }, steps: ['merge', 'ownership'] },
-    { id: 'negative-reviews-answered', part: 'unanswered', title: 'Reply to the complaint from a month ago', saw: '1 star: "Leak came back <again>."', why: 'Readers trust a business that answers.', how: 'Reply calmly:\n1. Thank them.\n2. Take it offline.\nAsk me to draft it.', source: { title: 'Google: tips for replying', url: 'https://support.google.com/business/answer/3474122', strength: 'Google advice' } },
+    { id: 'negative-reviews-answered', part: 'unanswered', title: 'Reply to the complaint from a month ago', saw: '1 star: "Leak came back <again>."', why: 'Readers trust a business that answers.', how: 'Reply calmly:\n1. Thank them.\n2. Take it offline.', paste: [{ label: 'Reply to K. Example', quote: '1 star, a month ago: "Leak came back <again>."', text: 'Sorry the leak came back. Please call us on 0412 345 678 so we can look at it again.' }], source: { title: 'Google: tips for replying', url: 'https://support.google.com/business/answer/3474122', strength: 'Google advice' } },
     { id: 'profile-claimed', part: null, title: 'Claim your profile', saw: 'The profile shows "Claim this business".', why: 'Only a claimed profile shows your replies and photos.', how: 'Claim and verify it.', source: { title: 'Google: verify', url: 'javascript:alert(1)', strength: 'Google statement' } },
   ];
   return { input, rows, fixes };
@@ -64,57 +64,125 @@ test('the claim comes first, then fails, warnings and advice', () => {
   assert.deepEqual(list.map((fix) => fix.state), ['fail', 'fail', 'fail', 'warn']);
 });
 
-test('the report is the issues only, self-contained, escaped, links only http(s) sources, and prints', () => {
+/** A tiny PNG: the picture's bytes don't matter to the report, only that it is one. */
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+const pictures = (names) => ({ taken_at: '2026-12-16', viewer: 'customer', shots: names.map((name) => ({ name, file: `shots/${name}.png`, where: name === 'search-panel' ? 'On Google Search' : 'Google Maps', data: imageData(PNG) })) });
+
+test('the report is the issues only, one file, escaped, links only http(s) sources, and prints', () => {
   const { input, rows, fixes } = judged();
-  const html = reportHtml({ business: 'Harbourline <Plumbing>', site: input.site.servedAt, profileUrl: input.profile.url, date: '15 December 2026', rows, fixes, steps, drafts: { 'review-replies.md': '# Replies\n\n## K. Example, 1 star\n\nHi, **sorry** the leak came back.\n\n- one\n- two' } });
+  const html = reportHtml({ business: 'Harbourline <Plumbing>', site: input.site.servedAt, profileUrl: input.profile.url, date: '15 December 2026', rows, fixes, steps });
   assert.match(html, /^<!doctype html>/);
-  assert.ok(!/<script|<link|@import|src=/i.test(html), 'no script, stylesheet or image fetched');
+  assert.ok(!/<link|@import|<script[^>]*\ssrc=|<img[^>]*src="(?!data:)/i.test(html), 'no stylesheet, script or picture fetched');
+  assert.ok(!/url\((?!data:)/.test(html), 'fonts inlined');
+  assert.match(html, /@font-face\{font-family:"Archivo"/);
   assert.match(html, /Harbourline &lt;Plumbing&gt;/);
   assert.match(html, /Leak came back &lt;again&gt;/);
   assert.ok(!html.includes('javascript:'), 'a source that is not http(s) is shown as text, never linked');
-  const tally = html.slice(html.indexOf('class="tally"'), html.indexOf('</p>', html.indexOf('class="tally"')));
-  assert.match(tally, /4 issues: .*3 to fix first.*1 worth fixing<\/span>\.$/, 'one line: the issues by urgency');
-  assert.ok(!/suggestion/i.test(tally), 'a state with no issues is not named');
-  assert.match(html, /<b>Fix:<\/b> Reply calmly:<\/p><ol><li>Thank them\.<\/li><li>Take it offline\.<\/li><\/ol><p>Ask me to draft it\.<\/p>/, 'numbered steps become a list');
-  assert.match(html, /Google's steps: <a href="https:\/\/support\.google\.com\/business\/answer\/12756178">Ask Google to merge two listings/, "Google's steps are linked");
+  assert.match(html, /<span class="stat__value">3<\/span><span class="stat__label">Fix first<\/span>.*<span class="stat__value">1<\/span><span class="stat__label">Worth fixing<\/span>/s, 'the issues by urgency on the cover');
+  assert.match(html, /<strong class="card__label">The fix:<\/strong> Reply calmly:<\/p><ol class="steps"><li>Thank them\.<\/li><li>Take it offline\.<\/li><\/ol>/, 'numbered steps become a list');
+  assert.match(html, /Google's steps\.<\/strong> <a href="https:\/\/support\.google\.com\/business\/answer\/12756178"[^>]*>Ask Google to merge two listings/, "Google's steps are linked");
   assert.ok(!html.includes('First make the two listings'), "Google's steps are not copied in");
-  assert.ok(!/dot pass|What was checked|Left out on purpose/.test(html), 'no passed checks in the report');
+  assert.ok(!/What was checked|Left out on purpose/.test(html), 'no passed checks in the report');
   assert.match(html, /\d+ checks passed.*<a href="checked\.html">see them<\/a>/);
-  assert.match(html, /No one can promise a place in Google's results/);
+  assert.match(html, /No one can promise a place in Google(&#39;|')s results/);
   assert.match(html, /@media print/);
-  assert.match(html, /<strong>sorry<\/strong>/);
+  assert.match(html, /<span class="tag tone-fail">Fix first<\/span>/);
   assert.ok(html.indexOf('Claim your profile') < html.indexOf('Ask Google to merge'));
+  assert.match(html, /<a href="#issue-1"><span class="contents__n">1<\/span><span>Claim your profile<\/span><\/a>/, 'the contents list every issue');
+});
+
+test('ready-to-paste text: a copy button for each part, the count against Google\'s limit, and the quote it answers', () => {
+  const { rows, fixes } = judged();
+  const html = reportHtml({ business: 'Harbourline Plumbing', date: '15 December 2026', rows, fixes, steps });
+  assert.match(html, /<p class="label">Ready to paste<\/p>/);
+  assert.match(html, /<span class="paste__count">\d+ of 750 characters<\/span><button type="button" class="copy" data-copy="paste-\d+">Copy<\/button>/, 'a description shows its count');
+  assert.match(html, /class="paste__quote">1 star, a month ago: &quot;Leak came back &lt;again&gt;\.&quot;<\/p>/);
+  assert.match(html, /<script>\ndocument\.addEventListener\('click'/, 'one inline script, for the copy buttons');
+  const ids = [...html.matchAll(/data-copy="([^"]+)"/g)].map((match) => match[1]);
+  assert.ok(ids.length >= 2 && ids.every((id) => html.includes(`id="${id}"`)), 'every copy button has its text');
+  const items = pasteHtml({ label: 'Additional categories', items: [{ text: 'Drainage service', note: "If your editor doesn't list it, search its first word" }, { text: 'Gas fitter', detail: 'Gas appliances <installed>' }] });
+  assert.equal((items.match(/class="copy"/g) ?? []).length, 3, 'each category, and each service description, copies on its own');
+  assert.match(items, /Gas appliances &lt;installed&gt;/);
+  assert.match(items, /If your editor doesn&#39;t list it, search its first word/);
+  const hours = pasteHtml({ label: 'Hours', hours: [{ day: 'Monday', opens: '7:00 AM', closes: '5:00 PM' }, { day: 'Sunday', closed: true }] });
+  assert.match(hours, /<tr><th>Monday<\/th><td>7:00 AM to 5:00 PM<\/td><\/tr><tr><th>Sunday<\/th><td>Closed<\/td><\/tr>/);
+  assert.ok(!/class="copy"/.test(hours), 'hours are set in the editor, not pasted');
+});
+
+test('a fix that is words typed into Google has them, or says why not, and a description keeps to Google\'s rules', () => {
+  const { rows, fixes } = judged();
+  const bare = fixes.map((fix) => (fix.id === 'profile-description' ? { ...fix, paste: undefined } : fix));
+  assert.ok(problems(rows, bare, steps).some((line) => /"Add a description" is words to type into Google/.test(line)));
+  assert.deepEqual(problems(rows, bare.map((fix) => (fix.id === 'profile-description' ? { ...fix, no_paste: 'The site says too little to write one from.' } : fix)), steps), []);
+  const swap = (text) => fixes.map((fix) => (fix.id === 'profile-description' ? { ...fix, paste: [{ label: 'Description', text }] } : fix));
+  assert.ok(problems(rows, swap('x'.repeat(751)), steps).some((line) => /750 characters at most, and this is 751/.test(line)));
+  assert.ok(problems(rows, swap('Plumbing in Fremantle. See www.harbourline.example for more.'), steps).some((line) => /ban links/.test(line)));
+  assert.ok(problems(rows, swap('Plumbing in Fremantle from $99 a visit.'), steps).some((line) => /ban prices/.test(line)));
+  assert.ok(problems(rows, fixes.map((fix) => (fix.id === 'profile-description' ? { ...fix, paste: [{ label: 'Description', text: 'x', items: [{ text: 'y' }] }] } : fix)), steps).some((line) => /one of text, items or hours/.test(line)));
+  assert.ok(problems(rows, fixes.map((fix) => (fix.id === 'profile-description' ? { ...fix, how: 'Paste it. Ask me to draft a description.' } : fix)), steps).some((line) => /take out "Ask me to draft"/.test(line)));
+});
+
+test('pictures: the cover shows the profile on Maps and Search, a card the pictures of its check, and none from a manager\'s view', () => {
+  const { rows, fixes } = judged();
+  const shots = pictures([...COVER, 'maps-details', 'hours', 'listing-1', 'photos']);
+  assert.deepEqual(shotsFor({ id: 'profile-real', part: 'duplicates' }, shots.shots).map((shot) => shot.name), ['listing-1']);
+  assert.deepEqual(shotsFor({ id: 'profile-hours', part: '24-hours' }, shots.shots).map((shot) => shot.name), ['hours']);
+  assert.deepEqual(shotsFor({ id: 'profile-real', part: 'address' }, shots.shots).map((shot) => shot.name), ['maps-details']);
+  assert.deepEqual(shotsFor({ id: 'profile-real', part: 'address', shots: ['photos', 'hours'] }, shots.shots).map((shot) => shot.name), ['photos', 'hours'], 'a fix may name its own');
+  assert.deepEqual(shotsFor({ id: 'review-count', part: null }, shots.shots), [], 'the cover\'s pictures are not repeated on a card');
+  const html = reportHtml({ business: 'Harbourline Plumbing', date: '15 December 2026', rows, fixes, steps, shots });
+  assert.equal((html.match(/<figure class="frame">/g) ?? []).length, 3, 'two on the cover, one on the merge card');
+  assert.match(html, /<b>On Google Search<\/b>, 16 December 2026/);
+  assert.match(html, /The pictures were taken on 16 December 2026/, 'a later picture says so');
+  assert.ok(problems(rows, fixes.map((fix) => (fix.id === 'profile-claimed' ? { ...fix, shots: ['nowhere'] } : fix)), steps, shots).some((line) => /picture "nowhere", which data\/shots\.json lacks/.test(line)));
+  const owner = reportHtml({ business: 'Harbourline Plumbing', date: '15 December 2026', rows, fixes, steps, shots: { ...shots, viewer: 'manager' } });
+  assert.ok(!owner.includes('<figure'), "a manager's view is never shown as a customer's");
+  assert.match(owner, /No pictures: this Chrome manages the profile/);
+});
+
+test('a picture file is read as PNG, JPEG or WebP, and one missing or outside the folder is left out', () => {
+  assert.match(imageData(PNG), /^data:image\/png;base64,/);
+  assert.match(imageData(Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0, 0, 0, 0, 0])), /^data:image\/jpeg;base64,/);
+  assert.equal(imageData(Buffer.from('<svg onload="x">')), null);
+  const dir = join(work, 'pictures');
+  mkdirSync(join(dir, 'data'), { recursive: true });
+  mkdirSync(join(dir, 'shots'), { recursive: true });
+  writeFileSync(join(dir, 'shots/hours.png'), PNG);
+  writeFileSync(join(dir, 'data/shots.json'), JSON.stringify({ taken_at: '2026-12-15', viewer: 'customer', shots: [{ name: 'hours', file: 'shots/hours.png' }, { name: 'photos', file: 'shots/photos.png' }, { name: 'away', file: '../../away.png' }] }));
+  const said = [];
+  const shots = loadShots(dir, (line) => said.push(line));
+  assert.ok(shots.shots[0].data.startsWith('data:image/png'));
+  assert.ok(!shots.shots[1].data && !shots.shots[2].data);
+  assert.equal(said.length, 2);
 });
 
 test('checked.html has what passed, what could not be checked and what is left out, and no issues', () => {
   const { input, rows } = judged();
   const all = [...rows.filter((row) => row.id !== 'profile-opening-date'), { id: 'profile-opening-date', part: null, state: 'unchecked', saw: '', why: 'the public profile shows no opening date' }];
   const html = checkedHtml({ business: 'Harbourline Plumbing', site: input.site.servedAt, date: '15 December 2026', rows: all, catalogue });
-  assert.ok(!/<script|<link|@import|src=/i.test(html));
-  assert.match(html, new RegExp(`Passed \\(${all.filter((row) => row.state === 'pass').length}\\)`));
-  assert.match(html, /Couldn't be checked \(\d+\)/);
+  assert.ok(!/<script|<link|@import/i.test(html));
+  assert.match(html, new RegExp(`${all.filter((row) => row.state === 'pass').length} checks passed`));
+  assert.match(html, /\d+ couldn(&#39;|')t be checked/);
   assert.match(html, /the public profile shows no opening date/);
   assert.match(html, /Left out on purpose/);
   assert.match(html, /<a href="report\.html">the report<\/a>/);
   assert.ok(!html.includes('Claim your profile'), 'no issues on the passed page');
 });
 
-test('the summary lists the issues, and the menu offers drafts, then what passed', () => {
+test('the summary lists the issues, and the menu offers what has no ready text, then what passed', () => {
   const { rows, fixes } = judged();
+  assert.deepEqual(offers(rows, fixes).map((offer) => offer.key), ['merges'], 'the replies and the description are ready in the report');
   assert.deepEqual(offers(rows).map((offer) => offer.key), ['review-replies', 'description', 'merges']);
-  assert.ok(offers(rows, ['description.md']).find((offer) => offer.key === 'description').drafted);
-  const text = summary({ business: 'Harbourline Plumbing', rows, fixes, drafts: ['description.md'] });
+  const text = summary({ business: 'Harbourline Plumbing', rows, fixes });
   assert.match(text, /^Harbourline Plumbing's Google profile: 4 issues \(3 to fix first, 1 worth fixing\)\. Nothing was changed on Google\.\n- Claim your profile \[Fix first\]\n/);
-  assert.match(text, /\nWhat next\?\n1\. Draft a reply to each unanswered bad review \(1\)\n2\. Write a description for the profile \(drafted\)\n3\. Draft the merge and ownership requests\n4\. Show Google's steps for your merges and moves\n5\. See everything that passed \(\d+ checks\)/);
+  assert.match(text, /- Add a description \[Worth fixing\] \(text ready to paste\)/);
+  assert.match(text, /\nWhat next\?\n1\. Draft the merge and ownership requests\n2\. Rewrite one of the ready-to-paste texts \(say which, and how\)\n3\. Show Google's steps for your merges and moves\n4\. See everything that passed \(\d+ checks\)/);
   assert.match(show('fixes', { rows, fixes, steps }), /^1\. Claim your profile \[Fix first\]/);
+  assert.match(show('paste', { rows, fixes, steps }), /Description:\n  Harbourline Plumbing fixes leaks/);
   assert.match(show('steps', { rows, fixes, steps }), /Ask Google to merge two listings/);
   assert.match(show('checked', { rows, fixes, steps }), /^Passed \(\d+\):\n- /);
   assert.ok(!show('checked', { rows, fixes, steps }).includes('Claim your profile'));
   assert.throws(() => show('everything', { rows, fixes, steps }), /--show takes/);
-});
-
-test('a little Markdown, and nothing else, for the drafts', () => {
-  assert.equal(markdown('# Title\n\ntext <b>\n1. one\n2. two'), '<h4>Title</h4>\n<p>text &lt;b&gt;</p>\n<ol>\n<li>one</li>\n<li>two</li>\n</ol>');
   assert.equal(escape(`"a" & 'b'`), '&quot;a&quot; &amp; &#39;b&#39;');
 });
 
@@ -142,12 +210,13 @@ test("a fix's \"Ask me to draft\" brings its draft to the menu, and one the menu
   const address = { id: 'profile-real', part: 'address', state: 'advise', saw: 'x' };
   const fix = { id: 'profile-real', part: 'address', title: 'Show your street or your suburbs', saw: 'x', why: 'x', how: 'Remove the address and set the suburbs you serve. Ask me to draft the service area.' };
   assert.deepEqual(asksOf(fix), ['the service area']);
-  assert.ok(offers([...rows, address], [], [...fixes, fix]).some((offer) => offer.key === 'service-area'), 'an address issue offers the service area');
-  assert.ok(offers(rows, [], [...fixes, { ...fix, id: 'profile-hours', part: 'closed' }]).some((offer) => offer.key === 'service-area'), 'any fix asking for it does');
+  assert.ok(offers([...rows, address], [...fixes, fix]).some((offer) => offer.key === 'service-area'), 'an address issue offers the service area');
+  assert.ok(offers(rows, [...fixes, { ...fix, id: 'profile-hours', part: 'closed' }]).some((offer) => offer.key === 'service-area'), 'any fix asking for it does');
   assert.deepEqual(problems([...rows, address], [...fixes, fix], steps), []);
   const odd = { ...fix, how: 'Ask me to draft a press release.' };
   assert.ok(problems([...rows, address], [...fixes, odd], steps).some((line) => /a press release", which no draft on the menu is/.test(line)));
-  assert.deepEqual(problems(rows, fixes, steps), [], '"Ask me to draft it" under a complaint is the replies draft');
+  const ask = fixes.map((fix) => (fix.id === 'negative-reviews-answered' ? { ...fix, paste: undefined, no_paste: 'Asked for on the menu.', how: 'Reply calmly. Ask me to draft it.' } : fix));
+  assert.deepEqual(problems(rows, ask, steps), [], '"Ask me to draft it" under a complaint is the replies draft');
 });
 
 test('a read made signed in as a manager says so in the report, on the passed page and in the summary', () => {

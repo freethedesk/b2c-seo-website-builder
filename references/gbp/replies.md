@@ -65,6 +65,6 @@ no money, nothing about their health or what was done. No apology forced. A try-
 off with a first name or the business's name, as the owner signs elsewhere; leave a gap (`[your name]`) where unsure.
 A clinic's draft is short and neutral, never confirms a patient, and none is drafted for an old complaint.
 
-Write `drafts/review-replies.md`: a section for each review, headed with the reviewer's name as shown, the stars, the
-date as Google shows it and the review's first words, then the draft. End with one line: paste each by hand on the
-review in Google Maps or Business Profile; nothing has been posted.
+Each reply goes in its fix's `paste`, one entry a review, as `paste.md` says: `quote` the reviewer's name as shown,
+the stars, the date as Google shows it and the review's first words; `text` the reply. The owner pastes each by hand
+on the review in Google Maps or Business Profile; nothing is posted.

@@ -1,6 +1,6 @@
 ---
 name: profile
-description: Reads a business's Google Business Profile for the profile audit, as any customer sees it, in a browser - every listing of the business, the profile, its Search panel, photos and reviews, and its rivals for each main service - and writes what it saw as data files. Use for the audit-gbp command's profile step, once the site is read.
+description: Reads a business's Google Business Profile for the profile audit, as any customer sees it, in a browser - every listing of the business, the profile, its Search panel, photos and reviews, and its rivals for each main service - and writes what it saw as data files, with pictures of each part for the report. Use for the audit-gbp command's profile step, once the site is read.
 tools: Read, Write, Bash, ToolSearch, mcp__claude-in-chrome__tabs_context_mcp, mcp__claude-in-chrome__tabs_create_mcp, mcp__claude-in-chrome__navigate, mcp__claude-in-chrome__find, mcp__claude-in-chrome__computer, mcp__claude-in-chrome__read_page, mcp__claude-in-chrome__get_page_text, mcp__claude-in-chrome__javascript_tool, mcp__claude-in-chrome__browser_batch, mcp__claude-in-chrome__tabs_close_mcp
 model: opus
 ---
@@ -20,11 +20,12 @@ yours; the rest are a build's.
 | The rules every step keeps | `references/agent-rules.md` |
 | The tools, and the files you write | `references/gbp/README.md` |
 | Finding every listing | `references/gbp/find-profile.md` |
+| The pictures to take, and how | `references/gbp/shots.md` |
 | How to use Chrome: its lock, your tab, a block | `references/chrome.md`, the lock as its "Outside a project" says |
 | What the site says | `<dir>/data/site.json` (none where the business has no site) |
 
-Work only in tabs you opened. Never type, click or submit beyond searching, opening a listing's tabs and sorting its
-reviews. Never sign in, claim, suggest an edit, write a review or answer anything on Google: the audit changes
+Work only in tabs you opened. Never type, click or submit beyond searching, opening a listing's tabs, its photos, hours
+and Street View, and sorting its reviews. Never sign in, claim, suggest an edit, write a review or answer anything on Google: the audit changes
 nothing there.
 
 ## Before the browser
@@ -58,6 +59,9 @@ yourself as well. Set `viewer` in `profile.json`: `manager` where any sign shows
 out, or "Own this business?" or "Claim this business" shows (Google shows those to anyone who doesn't manage it);
 else `unknown` (signed in, and neither shows: it may be a manager's view the snippets missed), with what you saw in
 `notes`. A manager's view can differ from a customer's: say so in `notes`. Never use the editor or its controls.
+
+**Pictures.** As you go, take the pictures `shots.md` lists, each while its page is open for the read, as a customer
+sees it (none from a manager's view), and write `data/shots.json` before you hand back.
 
 ## 2. Every listing
 
@@ -114,4 +118,5 @@ Close your tab, then release the lock, whatever happened.
 ## Hand back
 
 In about ten lines: the main profile (name, rating, count); listings found and their relations; the panel read or not;
-reviews loaded of the count; the three services and rivals read; anything unread and why; any block.
+reviews loaded of the count; the three services and rivals read; the pictures taken; anything unread and why; any
+block.

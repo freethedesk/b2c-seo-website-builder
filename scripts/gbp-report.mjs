@@ -1,28 +1,37 @@
 #!/usr/bin/env node
 /**
  * The profile audit's report (commands/audit-gbp.md, step 7): gbp-audit/<business>/report.html for the business's
- * owner, the issues only, most urgent first; checked.html beside it, what passed and what couldn't be checked; and the
- * chat's summary and numbered menu. Both pages are self-contained, open from disk and print cleanly.
- * Everything in it comes from the run's own files: data/checks.json, data/fixes.json, the profile step's data, the
- * drafts, the catalogue and references/gbp/google-steps.md. Node's own modules only. `--help` gives the rules.
+ * owner, the issues only, most urgent first, each a card with Google's page as a customer saw it and, where the fix is
+ * words typed into Google, those words ready to copy; checked.html beside it, what passed and what couldn't be
+ * checked; and the chat's summary and numbered menu. Both pages are one file each (fonts and pictures inlined), open
+ * from disk, work on a phone and print. Everything in them comes from the run's own files: data/checks.json,
+ * data/fixes.json, data/shots.json and shots/, the profile step's data, the catalogue and
+ * references/gbp/google-steps.md. Node's own modules only. `--help` gives the rules.
  */
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { decode } from './gbp-checks.mjs';
 
-export const HELP = `usage: node scripts/gbp-report.mjs --dir <audit folder> [--show fixes|steps|checked|drafts]
+export const HELP = `usage: node scripts/gbp-report.mjs --dir <audit folder> [--show fixes|paste|steps|checked]
 Writes <dir>/report.html (the issues only) and <dir>/checked.html (what passed, what couldn't be checked) from
-data/checks.json and data/fixes.json, and prints the chat's summary and menu. With --show, prints that part as plain
-text for the chat instead, and writes nothing.
-It refuses (exit 1) while a row still carries "judge", a fix names a check that passed or a step Google's steps lack,
-or a row that is not a pass or unchecked has no fix: nothing found is ever dropped.
+data/checks.json, data/fixes.json and data/shots.json, and prints the chat's summary and menu. With --show, prints
+that part as plain text for the chat instead, and writes nothing.
+It refuses (exit 1) while a row still carries "judge", a fix names a check that passed, a step Google's steps lack or a
+picture shots.json lacks, a row that is not a pass or unchecked has no fix (nothing found is ever dropped), a fix
+whose fix is words typed into Google has neither "paste" nor "no_paste", or a ready text breaks Google's limits.
 fixes.json: { "fixes": [{ "id", "part", "title", "saw", "why", "how", "source": { "title", "url", "strength" },
-"steps": ["merge", ...] }] }: saw and why a sentence each, how one line or numbered steps a line each. A fix covers every row with its id and part. The order: the claim first where it fails,
-then fails, warnings and advice, each in the order fixes.json gives.`;
+"steps": ["merge", ...], "shots": ["hours", ...], "paste": [...], "no_paste": "why none" }] }: saw and why a sentence
+each, how one line or numbered steps a line each. A fix covers every row with its id and part. A paste entry is
+{ "label", "text", "limit", "note", "quote" } (one block with a copy button), { "label", "items": [{ "text", "detail",
+"note" }] } (a copy button each: categories, services), or { "label", "hours": [{ "day", "opens", "closes" } or
+{ "day", "closed": true }] } (hours as the editor asks for them). The order: the claim first where it fails, then
+fails, warnings and advice, each in the order fixes.json gives. shots.json: { "taken_at", "viewer", "shots": [{ "name",
+"file", "where", "url", "note" }] }: a card shows the pictures its fix names, else those its check is shown by.`;
 
 const here = dirname(fileURLToPath(import.meta.url));
+const ASSETS = join(here, '../references/gbp/report');
 export const RANK = { fail: 0, warn: 1, advise: 2 };
 export const LABEL = { fail: 'Fix first', warn: 'Worth fixing', advise: 'Suggestion', pass: 'Fine', unchecked: "Couldn't check" };
 export const GROUPS = [
@@ -52,12 +61,42 @@ export const NOT_CHECKED = [
   ['Reporting fair bad reviews', 'Google does not remove a review because the owner dislikes it; a reply does more.'],
 ];
 /**
- * The drafts the menu can offer. `rows`: the rows (id, and part where it matters) whose issue brings the offer;
- * `words`: what a fix's "Ask me to draft ..." names for it. An offer shows where one of its rows is an issue or a fix
- * asks for it, so a fix never points to a draft the menu lacks.
+ * The fixes that are words the owner types into Google: each carries the words ready to paste ("paste"), or says why
+ * the data can't give them ("no_paste"). [id, part]: part undefined is any part of the check.
+ */
+export const TYPED = [
+  ['profile-description'], ['profile-category', 'primary'], ['profile-category', 'secondaries'],
+  ['profile-services-attributes', 'services'], ['profile-hours', 'regular'], ['profile-hours', '24-hours'],
+  ['profile-hours', 'holiday'], ['details-match-everywhere', 'hours'], ['negative-reviews-answered', 'unanswered'],
+  ['negative-reviews-answered', 'replies'], ['service-area-set'],
+];
+/** Google's limit on a description, and what its rules ban in one. */
+export const DESCRIPTION_MOST = 750;
+/**
+ * The pictures the profile step takes (references/gbp/shots.md), by name, and the checks each shows (`id` any part,
+ * `id/part` that part). A card shows the pictures its fix names, else up to 2 of these, in shots.json's order.
+ */
+export const SHOT_FOR = [
+  [/^maps-details$/, ['details-match-everywhere', 'profile-real/address', 'profile-local-number', 'profile-links-own', 'profile-link-tagged']],
+  [/^hours$/, ['profile-hours', 'details-match-everywhere/hours', 'profile-opening-date']],
+  [/^street-view$/, ['profile-real/address']],
+  [/^photos$/, ['profile-photos-own']],
+  [/^results-/, ['profile-category', 'rating-threshold', 'review-count', 'reviews-recent']],
+  [/^reviews$/, ['rating-threshold', 'review-count', 'reviews-recent', 'reviews-clean']],
+  [/^complaint-/, ['negative-reviews-answered']],
+  [/^description$/, ['profile-description']],
+  [/^services$/, ['profile-services-attributes']],
+  [/^listing-/, ['profile-real/duplicates', 'profile-real/moves', 'no-listing-filter']],
+  [/^claim$/, ['profile-claimed']],
+];
+/** The cover's pictures: the profile on Maps and on Search. */
+export const COVER = ['maps-panel', 'search-panel'];
+/**
+ * The drafts the menu can still offer, for a fix that came without its words. `rows`: the rows (id, and part where it
+ * matters) whose issue brings the offer; `words`: what a fix's "Ask me to draft ..." names for it.
  */
 const OFFERS = [
-  { key: 'review-replies', label: 'Draft a reply to each unanswered bad review', rows: [['negative-reviews-answered', 'unanswered']], states: ['fail'], words: /\brepl(y|ies)\b|\breviews?\b|complaints?/i, count: (rows) => /^(\d+) complaint/.exec(rows.find((row) => row.part === 'unanswered')?.saw ?? '')?.[1] ?? null },
+  { key: 'review-replies', label: 'Draft a reply to each unanswered bad review', rows: [['negative-reviews-answered', 'unanswered']], states: ['fail'], words: /\brepl(y|ies)\b|\breviews?\b|complaints?/i },
   { key: 'service-area', label: 'Write your 20 service-area suburbs, nearest first', rows: [['service-area-set'], ['profile-real', 'address'], ['details-match-everywhere', 'address']], words: /service.?areas?|suburbs?/i },
   { key: 'description', label: 'Write a description for the profile', rows: [['profile-description']], words: /description/i },
   { key: 'categories', label: 'List the categories to set', rows: [['profile-category']], words: /categor/i },
@@ -76,6 +115,12 @@ export const escape = (text) => String(text ?? '').replace(/[&<>"']/g, (c) => ({
 const safeUrl = (url) => (/^https?:\/\//i.test(String(url ?? '')) ? String(url) : null);
 const key = (row) => `${row.id}/${row.part ?? ''}`;
 const partName = (part) => (part ? `${part[0].toUpperCase()}${part.slice(1).replace(/-/g, ' ')}` : '');
+const longDate = (value) => {
+  const at = new Date(value);
+  return Number.isNaN(at.getTime()) ? String(value ?? '') : at.toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+};
+/** Is this fix's check and part in a [id, part] list? */
+const listed = (list, fix) => list.some(([id, part]) => fix.id === id && (part === undefined || (fix.part ?? null) === part));
 
 /** google-steps.md: { key: { title, page: [{ title, url }], read, steps: [...] } }. */
 export function parseSteps(text) {
@@ -102,15 +147,51 @@ export function parseSteps(text) {
   return out;
 }
 
-/** Problems that stop the report: rows to judge, fixes that don't tie to a row, rows with no fix. */
-export function problems(rows, fixes, steps) {
+/** What is wrong with a fix's ready texts: their shape, and Google's rules for a description. */
+export function pasteProblems(fix) {
+  const out = [];
+  const where = `fix for ${key(fix)}`;
+  const paste = fix.paste ?? [];
+  if (!Array.isArray(paste)) return [`${where}: paste is a list of entries`];
+  for (const [at, entry] of paste.entries()) {
+    const name = `${where}, paste ${at + 1}`;
+    const kinds = ['text', 'items', 'hours'].filter((field) => entry?.[field] !== undefined && entry?.[field] !== null);
+    if (!clean(entry?.label)) out.push(`${name} has no label`);
+    if (kinds.length !== 1) {
+      out.push(`${name} needs one of text, items or hours`);
+      continue;
+    }
+    if (kinds[0] === 'text') {
+      const text = String(entry.text).trim();
+      if (!text) out.push(`${name} has an empty text`);
+      if (entry.limit && text.length > entry.limit) out.push(`${name} is ${text.length} characters, over its limit of ${entry.limit}`);
+      if (fix.id === 'profile-description') {
+        if (text.length > DESCRIPTION_MOST) out.push(`${name}: a description is ${DESCRIPTION_MOST} characters at most, and this is ${text.length}`);
+        if (/https?:\/\/|www\.|\b[\w-]+\.(com|au|net|org|io|co)\b/i.test(text)) out.push(`${name}: Google's rules ban links in a description`);
+        if (/[$€£]\s?\d|\b\d+\s?(dollars|per cent|%)\s+off\b/i.test(text)) out.push(`${name}: Google's rules ban prices and offers in a description`);
+      }
+    }
+    if (kinds[0] === 'items' && (!Array.isArray(entry.items) || !entry.items.length || entry.items.some((item) => !clean(item?.text)))) out.push(`${name}: items is a list, each with its text`);
+    if (kinds[0] === 'hours' && (!Array.isArray(entry.hours) || !entry.hours.length || entry.hours.some((day) => !clean(day?.day) || !(day.closed || clean(day.text) || (clean(day.opens) && clean(day.closes)))))) out.push(`${name}: hours is a list of days, each with opens and closes, closed, or its text ("Open 24 hours")`);
+  }
+  return out;
+}
+
+/** Problems that stop the report: rows to judge, fixes that don't tie to a row, rows with no fix, missing words. */
+export function problems(rows, fixes, steps, shots = null) {
   const out = [];
   for (const row of rows.filter((entry) => entry.judge)) out.push(`${key(row)} still has "judge": decide it, set its state and saw, and remove judge`);
   const open = rows.filter((row) => row.state in RANK);
+  const names = new Set((shots?.shots ?? []).map((shot) => shot.name));
   for (const fix of fixes) {
     if (!open.some((row) => key(row) === key(fix))) out.push(`fix "${clean(fix.title)}" names ${key(fix)}, which has no fail, warning or advice`);
     for (const step of fix.steps ?? []) if (!steps[step]) out.push(`fix "${clean(fix.title)}" names step "${step}", which google-steps.md lacks`);
     for (const field of ['title', 'saw', 'why', 'how']) if (!clean(fix[field])) out.push(`fix for ${key(fix)} has no ${field}`);
+    for (const name of fix.shots ?? []) if (!names.has(name)) out.push(`fix "${clean(fix.title)}" shows picture "${name}", which data/shots.json lacks`);
+    out.push(...pasteProblems(fix));
+    const hasPaste = (fix.paste ?? []).length > 0;
+    if (listed(TYPED, fix) && open.some((row) => key(row) === key(fix)) && !hasPaste && !clean(fix.no_paste)) out.push(`fix "${clean(fix.title)}" is words to type into Google: give them in "paste", or say in "no_paste" why the data can't`);
+    if (hasPaste && asksOf(fix).length) out.push(`fix "${clean(fix.title)}" has its words in "paste": take out "Ask me to draft"`);
   }
   for (const row of open) if (!fixes.some((fix) => key(fix) === key(row))) out.push(`${key(row)} is ${row.state} but no fix covers it`);
   for (const fix of fixes) for (const ask of asksOf(fix)) if (!offerFor(fix, ask)) out.push(`fix "${clean(fix.title)}" says "Ask me to draft ${ask}", which no draft on the menu is: the menu drafts replies to bad reviews, the service area, a description, categories or merge requests`);
@@ -128,159 +209,164 @@ export function ordered(rows, fixes) {
     .map((fix, index) => ({ ...fix, n: index + 1 }));
 }
 
-export function offers(rows, drafts = [], fixes = []) {
+/** The drafts the menu offers: for an issue whose fix came without its words, or a fix that asks for one. */
+export function offers(rows, fixes = []) {
   const asked = new Set(fixes.flatMap((fix) => asksOf(fix).map((ask) => offerFor(fix, ask)?.key)).filter(Boolean));
   return OFFERS.map((offer) => {
     const hit = rows.filter((row) => (offer.states ?? ISSUE).includes(row.state) && offerHas(offer, row));
-    if (!hit.length && !asked.has(offer.key)) return null;
-    const n = offer.count ? offer.count(hit) : null;
-    return { key: offer.key, label: `${offer.label}${n ? ` (${n})` : ''}`, drafted: drafts.includes(`${offer.key}.md`) };
+    const ready = fixes.some((fix) => offerHas(offer, fix) && (fix.paste ?? []).length);
+    if ((!hit.length || ready) && !asked.has(offer.key)) return null;
+    return { key: offer.key, label: offer.label };
   }).filter(Boolean);
 }
 
-/** A little Markdown, for the drafts: headings, lists, bold, paragraphs. Everything else is text. */
-export function markdown(text) {
-  const out = [];
-  let list = null;
-  let para = [];
-  const inline = (line) => escape(line).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-  const flush = () => {
-    if (para.length) out.push(`<p>${para.map(inline).join('<br>')}</p>`);
-    para = [];
-    if (list) out.push(`</${list}>`);
-    list = null;
-  };
-  for (const raw of String(text ?? '').split('\n')) {
-    const line = raw.trimEnd();
-    const heading = /^(#{1,4})\s+(.+)$/.exec(line);
-    const bullet = /^\s*[-*]\s+(.+)$/.exec(line);
-    const number = /^\s*\d+[.)]\s+(.+)$/.exec(line);
-    if (!line.trim()) flush();
-    else if (heading) {
-      flush();
-      const level = Math.min(6, heading[1].length + 3);
-      out.push(`<h${level}>${inline(heading[2])}</h${level}>`);
-    } else if (bullet || number) {
-      if (para.length) {
-        out.push(`<p>${para.map(inline).join('<br>')}</p>`);
-        para = [];
-      }
-      const kind = bullet ? 'ul' : 'ol';
-      if (list !== kind) {
-        if (list) out.push(`</${list}>`);
-        out.push(`<${kind}>`);
-        list = kind;
-      }
-      out.push(`<li>${inline((bullet ?? number)[1])}</li>`);
-    } else {
-      if (list) {
-        out.push(`</${list}>`);
-        list = null;
-      }
-      para.push(line.trim());
-    }
-  }
-  flush();
-  return out.join('\n');
+/** The pictures a fix's card shows: those it names, else up to 2 whose check it is, in shots.json's order. */
+export function shotsFor(fix, shots = []) {
+  if (fix.shots?.length) return fix.shots.map((name) => shots.find((shot) => shot.name === name)).filter(Boolean);
+  const shows = (shot) => SHOT_FOR.find(([pattern]) => pattern.test(shot.name))?.[1] ?? shot.checks ?? [];
+  return shots.filter((shot) => !COVER.includes(shot.name) && shows(shot).some((entry) => entry === fix.id || entry === key(fix).replace(/\/$/, ''))).slice(0, 2);
 }
 
-const CSS = `
-:root{--ink:#1c2430;--muted:#5b6573;--line:#dde2e8;--soft:#f5f7f9;--brand:#3b5b7a;--fail:#b3261e;--warn:#9a5b00;--advise:#2c5d85;--pass:#2d6a35}
-*{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:#fff;color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
-.page{max-width:760px;margin:0 auto;padding:44px 24px 64px}
-a{color:var(--brand)}
-h1,h2,h3{line-height:1.25;margin:0}
-h1{font-size:1.9rem;letter-spacing:-.01em}
-h2{font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:650;margin:34px 0 12px}
-h3{font-size:1.06rem}
-.eyebrow{text-transform:uppercase;letter-spacing:.09em;font-size:.74rem;font-weight:650;color:var(--brand);margin:0 0 8px}
-.meta{color:var(--muted);margin:8px 0 0;font-size:.9rem}
-.meta a{color:inherit}
-.tally{margin:22px 0 0;font-size:1.15rem;font-weight:600}
-.tally span{white-space:nowrap}
-.dot{display:inline-block;width:.62em;height:.62em;border-radius:50%;margin:0 .3em 0 .5em;vertical-align:.05em}
-.dot.fail,.issue.fail{--c:var(--fail)}.dot.warn,.issue.warn{--c:var(--warn)}.dot.advise,.issue.advise{--c:var(--advise)}.dot.pass{--c:var(--pass)}
-.dot{background:var(--c)}
-h2 .dot{margin-left:0}
-.note{margin:8px 0 0;color:var(--muted);font-size:.9rem}
-.issue{border:1px solid var(--line);border-left:4px solid var(--c);border-radius:8px;padding:14px 18px;margin:0 0 12px;break-inside:avoid}
-.issue h3{display:flex;gap:10px}
-.num{flex:none;color:var(--muted);font-variant-numeric:tabular-nums;min-width:20px}
-.issue p,.issue ol{margin:6px 0 0 30px}
-.issue ol{padding-left:1.2em}
-.issue li{margin:2px 0}
-.issue .fix b{font-weight:650}
-.src{color:var(--muted);font-size:.8rem}
-.src a{color:inherit}
-.draft{border:1px solid var(--line);border-radius:8px;padding:4px 18px 12px;margin:0 0 12px}
-.draft h4,.draft h5,.draft h6{margin:16px 0 4px}
-table{width:100%;border-collapse:collapse;font-size:.92rem}
-td{border-bottom:1px solid var(--line);padding:8px 10px 8px 0;vertical-align:top}
-td:first-child{width:34%}
-td.group{padding-top:20px;font-size:.76rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:650}
-tr{break-inside:avoid}
-.part{display:block;color:var(--muted);font-size:.85rem}
-ul.plain{padding-left:1.1em}
-ul.plain li{margin:5px 0}
-.why{color:var(--muted)}
-footer{margin:40px 0 0;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:.85rem}
-@media (max-width:640px){.page{padding:28px 16px 44px}h1{font-size:1.55rem}.issue p,.issue ol{margin-left:0}td:first-child{width:auto}}
-@media print{@page{margin:16mm 14mm}body{font-size:10.5pt}.page{max-width:none;padding:0}.issue,.draft{break-inside:avoid}h2{break-after:avoid}.src a[href]::after{content:" (" attr(href) ")";word-break:break-all}a{color:inherit}}
-`;
+const fontFace = (file, family) => (existsSync(join(ASSETS, file)) ? `@font-face{font-family:"${family}";font-style:normal;font-weight:200 900;font-display:block;src:url(data:font/woff2;base64,${readFileSync(join(ASSETS, file)).toString('base64')}) format("woff2")}` : '');
+let STYLE = null;
+/** The stylesheet, with its two faces inlined, read once. */
+export function style() {
+  STYLE ??= [fontFace('archivo-latin.woff2', 'Archivo'), fontFace('source-serif-4-latin.woff2', 'Source Serif 4'), readFileSync(join(ASSETS, 'report.css'), 'utf8')].join('\n');
+  return STYLE;
+}
 
-const page = (title, body) => `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${escape(title)}</title>\n<style>${CSS.trim()}</style>\n</head>\n<body>\n<main class="page">\n${body.join('\n')}\n</main>\n</body>\n</html>\n`;
-const link = (url, text) => (safeUrl(url) ? `<a href="${escape(url)}">${escape(text)}</a>` : escape(text));
+/** The copy buttons: the clipboard where the browser allows it, else the text selected, to copy by hand. */
+const SCRIPT = `document.addEventListener('click', function (event) {
+  var button = event.target.closest('.copy');
+  if (!button) return;
+  var source = document.getElementById(button.getAttribute('data-copy'));
+  if (!source) return;
+  var text = source.textContent;
+  var done = function () { button.textContent = 'Copied'; button.classList.add('is-done'); setTimeout(function () { button.textContent = 'Copy'; button.classList.remove('is-done'); }, 1800); };
+  var select = function () { var range = document.createRange(); range.selectNodeContents(source); var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range); try { if (document.execCommand('copy')) done(); } catch (e) {} };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, select); else select();
+});`;
+
+const page = (title, body, script = false) => `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<meta name="robots" content="noindex">\n<title>${escape(title)}</title>\n<style>\n${style()}\n</style>\n</head>\n<body>\n<div class="report-grid">\n${body.join('\n')}\n</div>\n${script ? `<script>\n${SCRIPT}\n</script>\n` : ''}</body>\n</html>\n`;
+const link = (url, text) => (safeUrl(url) ? `<a href="${escape(url)}" target="_blank" rel="noopener">${escape(text)}</a>` : escape(text));
 const counts = (list) => Object.fromEntries(Object.keys(RANK).map((state) => [state, list.filter((fix) => fix.state === state).length]));
 /** "1 to fix first, 2 worth fixing, 4 suggestions", the states with none left out. */
 const tallyText = (n) => [n.fail && `${n.fail} to fix first`, n.warn && `${n.warn} worth fixing`, n.advise && plural(n.advise, 'suggestion')].filter(Boolean).join(', ');
+const host = (url) => String(url ?? '').replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/[?#].*$/, '').replace(/\/$/, '');
 
-/** How to fix it: numbered lines become a list, anything else a line after "Fix:". */
+/** How to fix it: numbered lines become lettered steps, anything else a line. */
 function howHtml(how) {
   const lines = String(how ?? '').split('\n').map((line) => line.trim()).filter(Boolean);
   const numbered = lines.filter((line) => /^\d+[.)]\s/.test(line));
-  if (numbered.length < 2) return `<p class="fix"><b>Fix:</b> ${escape(clean(how))}</p>`;
+  if (numbered.length < 2) return `<p><strong class="card__label">The fix:</strong> ${escape(clean(how))}</p>`;
   const before = lines.slice(0, lines.indexOf(numbered[0])).join(' ');
   const after = lines.slice(lines.indexOf(numbered.at(-1)) + 1).join(' ');
-  return `<p class="fix"><b>Fix:</b> ${escape(before)}</p><ol>${numbered.map((line) => `<li>${escape(line.replace(/^\d+[.)]\s+/, ''))}</li>`).join('')}</ol>${after ? `<p>${escape(after)}</p>` : ''}`;
+  return `<p><strong class="card__label">The fix:</strong>${before ? ` ${escape(before)}` : ''}</p><ol class="steps">${numbered.map((line) => `<li>${escape(line.replace(/^\d+[.)]\s+/, ''))}</li>`).join('')}</ol>${after ? `<p>${escape(after)}</p>` : ''}`;
 }
 
 /** Said wherever the read was made signed in as one of the profile's managers: the owner's view is not a customer's. */
 export const MANAGER_NOTE = "Read in a Chrome signed in as one of the profile's managers: Google shows its managers more than a customer sees, so a customer's view may differ a little.";
 const readAs = (viewer) => (viewer === 'manager' ? "signed in as one of the profile's managers" : 'as any customer sees it');
 
-const headerHtml = ({ business, site, profileUrl, date }, eyebrow) => `<header><p class="eyebrow">${escape(eyebrow)}</p><h1>${escape(business)}</h1><p class="meta">Read ${escape(date)}${site ? ` · ${link(site, site.replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/$/, ''))}` : ''}${safeUrl(profileUrl) ? ` · ${link(profileUrl, 'the profile on Google Maps')}` : ''}</p></header>`;
+/** A picture in its browser frame, captioned with where and when it was taken, and what differs from the read. */
+export function frameHtml(shot, takenAt = null) {
+  if (!shot?.data) return '';
+  const where = clean(shot.where) || (/search/i.test(shot.name) ? 'Google Search' : 'Google Maps');
+  const bar = host(shot.url) || (/search/i.test(where) ? 'google.com/search' : 'google.com/maps');
+  const when = shot.taken_at ?? takenAt;
+  return `<figure class="frame"><div class="frame__box"><div class="frame__bar"><i></i><i></i><i></i><span>${escape(bar)}</span></div><img src="${shot.data}" alt="${escape(clean(shot.shows) || `${where}, as a customer sees it`)}"></div><figcaption><b>${escape(where)}</b>${when ? `, ${escape(longDate(when))}` : ''}${clean(shot.note) ? `. ${escape(clean(shot.note))}` : ''}</figcaption></figure>`;
+}
+
+let ids = 0;
+/** One ready text: its label, the words, and a copy button for each part a person pastes. */
+export function pasteHtml(entry, fix = {}) {
+  const id = () => `paste-${++ids}`;
+  const copy = (target) => `<button type="button" class="copy" data-copy="${target}">Copy</button>`;
+  const note = clean(entry.note) ? `<p class="paste__note">${escape(clean(entry.note))}</p>` : '';
+  if (entry.items) {
+    const rowsHtml = entry.items.map((item) => {
+      const textId = id();
+      const detailId = clean(item.detail) ? id() : null;
+      return `<li><span class="item" id="${textId}">${escape(clean(item.text))}</span>${copy(textId)}${detailId ? `<span class="detail" id="${detailId}">${escape(clean(item.detail))}</span>${copy(detailId)}` : ''}${clean(item.note) ? `<span class="note">${escape(clean(item.note))}</span>` : ''}</li>`;
+    }).join('');
+    return `<div class="paste"><div class="paste__head"><p class="label">${escape(clean(entry.label))}</p></div><ul class="paste__items">${rowsHtml}</ul>${note}</div>`;
+  }
+  if (entry.hours) {
+    const rowsHtml = entry.hours.map((day) => `<tr><th>${escape(clean(day.day))}</th><td>${escape(day.closed ? 'Closed' : clean(day.text) || `${clean(day.opens)} to ${clean(day.closes)}`)}</td></tr>`).join('');
+    return `<div class="paste"><div class="paste__head"><p class="label">${escape(clean(entry.label))}</p></div><table>${rowsHtml}</table>${note}</div>`;
+  }
+  const textId = id();
+  const text = String(entry.text ?? '').trim();
+  const limit = entry.limit ?? (fix.id === 'profile-description' ? DESCRIPTION_MOST : null);
+  const count = limit ? `<span class="paste__count">${text.length} of ${limit} characters</span>` : '';
+  return `<div class="paste"><div class="paste__head"><p class="label">${escape(clean(entry.label))}</p>${count}${copy(textId)}</div>${clean(entry.quote) ? `<p class="paste__quote">${escape(clean(entry.quote))}</p>` : ''}<p class="paste__text" id="${textId}">${escape(text)}</p>${note}</div>`;
+}
+
+function cardHtml(fix, steps, shots, takenAt) {
+  const sources = [];
+  const source = fix.source ?? {};
+  if (source.title || source.url) sources.push(`<strong>Source.</strong> ${link(source.url, clean(source.title) || source.url)}${source.strength ? ` (${escape(clean(source.strength))})` : ''}`);
+  const named = (fix.steps ?? []).filter((step) => steps[step]);
+  if (named.length) sources.push(`<strong>Google's steps.</strong> ${named.map((step) => link(steps[step].pages[0]?.url, steps[step].title)).join(', ')}`);
+  const pictures = shotsFor(fix, shots).map((shot) => frameHtml(shot, takenAt)).filter(Boolean);
+  const paste = (fix.paste ?? []).map((entry) => pasteHtml(entry, fix));
+  let words = paste.length ? 'Ready to paste' : null;
+  if (!paste.length && clean(fix.no_paste)) {
+    words = 'Not written for you';
+    paste.push(`<div class="paste"><p class="paste__none">${escape(clean(fix.no_paste))}</p></div>`);
+  }
+  let pair = '';
+  if (pictures.length && paste.length) pair = `<div class="pair"><div><p class="label">On Google now</p><div class="shots">${pictures.join('')}</div></div><div><p class="label">${words}</p>${paste.join('')}</div></div>`;
+  else if (pictures.length) pair = `<div class="pair">${pictures.map((picture, at) => `<div><p class="label">${at ? '&nbsp;' : 'On Google now'}</p>${picture}</div>`).join('')}</div>`;
+  else if (paste.length) pair = `<div><p class="label">${words}</p>${paste.join('')}</div>`;
+  return [
+    `<li class="card" id="issue-${fix.n}">`,
+    `<h3 class="card__title"><span>${escape(clean(fix.title))}</span> <span class="tag tone-${escape(fix.state)}">${escape(LABEL[fix.state])}</span></h3>`,
+    `<p><strong class="card__label">What we saw:</strong> ${escape(clean(fix.saw))}</p>`,
+    `<p><strong class="card__label">Why it matters:</strong> ${escape(clean(fix.why))}</p>`,
+    howHtml(fix.how),
+    pair,
+    sources.length ? `<p class="sources">${sources.join(' · ')}</p>` : '',
+    '</li>',
+  ].filter(Boolean).join('\n');
+}
+
+function coverHtml({ business, site, profileUrl, date, eyebrow, second, meta, pictures = [], stats = '' }) {
+  const siteLink = site ? `<a class="masthead__host" href="${escape(site)}" target="_blank" rel="noopener">${escape(host(site))}</a>` : '';
+  return `<div class="cover-page"><div class="cover"><header class="masthead"><div class="masthead__top"><span class="masthead__eyebrow"><i class="masthead__dot"></i>${escape(eyebrow)}</span>${siteLink}</div><h1>${escape(business)}<span class="masthead__second">${escape(second)}</span></h1><p class="masthead__meta">${meta}${safeUrl(profileUrl) ? ` <a href="${escape(profileUrl)}" target="_blank" rel="noopener">Open the profile on Google Maps</a>.` : ''}</p></header>${pictures.length ? `<div class="cover-shots">${pictures.join('')}</div>` : ''}${stats}</div></div>`;
+}
+
+const section = (n, kicker, heading, html, id = `section-${n}`) => `<section class="section" id="${id}"><header class="section__open"><span class="section__num">${String(n).padStart(2, '0')}</span><span class="section__kicker">${escape(kicker)}</span></header><h2>${escape(heading)}</h2>${html}</section>`;
 
 /** report.html: the issues only, most urgent first. What passed is in checked.html. */
-export function reportHtml({ business, site = null, profileUrl = null, date, rows, fixes, steps, drafts = {}, viewer = null }) {
+export function reportHtml({ business, site = null, profileUrl = null, date, rows, fixes, steps, viewer = null, shots = null }) {
+  ids = 0;
   const list = ordered(rows, fixes);
   const n = counts(list);
   const passed = rows.filter((row) => row.state === 'pass').length;
   const unseen = rows.filter((row) => row.state === 'unchecked').length;
-  const parts = [headerHtml({ business, site, profileUrl, date }, 'Google Business Profile audit')];
-  parts.push(list.length
-    ? `<p class="tally">${plural(list.length, 'issue')}: ${['fail', 'warn', 'advise'].filter((state) => n[state]).map((state) => `<span><i class="dot ${state}"></i>${escape(tallyText({ [state]: n[state] }))}</span>`).join(', ')}.</p>`
-    : '<p class="tally">No issues: everything that could be checked passed.</p>');
-  parts.push(`<p class="note">Nothing was changed on Google: each fix is yours to make. No one can promise a place in Google's results.${viewer === 'manager' ? ` ${escape(MANAGER_NOTE)}` : ''}</p>`);
-  const headings = { fail: 'Fix first', warn: 'Worth fixing', advise: 'Suggestions' };
-  let last = null;
-  for (const fix of list) {
-    if (fix.state !== last) parts.push(`<h2>${headings[fix.state]}</h2>`);
-    last = fix.state;
-    const source = fix.source ?? {};
-    const sources = [];
-    if (source.title || source.url) sources.push(`Source: ${link(source.url, clean(source.title) || source.url)}${source.strength ? ` (${escape(clean(source.strength))})` : ''}`);
-    const named = (fix.steps ?? []).filter((step) => steps[step]);
-    if (named.length) sources.push(`Google's steps: ${named.map((step) => link(steps[step].pages[0]?.url, steps[step].title)).join(', ')}`);
-    parts.push(`<article class="issue ${escape(fix.state)}"><h3><span class="num">${fix.n}</span>${escape(clean(fix.title))}</h3><p>${escape(clean(`${clean(fix.saw)} ${clean(fix.why)}`))}</p>${howHtml(fix.how)}${sources.length ? `<p class="src">${sources.join(' · ')}</p>` : ''}</article>`);
-  }
-  if (Object.keys(drafts).length) {
-    parts.push('<h2>Drafts you asked for</h2>');
-    for (const [name, text] of Object.entries(drafts)) parts.push(`<div class="draft">${markdown(text)}<p class="src">drafts/${escape(name)}: nothing has been posted</p></div>`);
-  }
-  parts.push(`<footer>Read from Google Search and Maps on ${escape(date)}, ${readAs(viewer)}. ${plural(passed, 'check')} passed${unseen ? ` and ${unseen} couldn't be checked` : ''}: <a href="checked.html">see them</a>.</footer>`);
-  return page(`${business}: Google Business Profile audit`, parts);
+  const shown = shots?.viewer === 'manager' ? [] : (shots?.shots ?? []).filter((shot) => shot.data);
+  const takenAt = shots?.taken_at ?? null;
+  const cover = COVER.map((name) => shown.find((shot) => shot.name === name)).filter(Boolean).map((shot) => `<div><p class="label">${shot.name === 'search-panel' ? 'On Google Search' : 'On Google Maps'}</p>${frameHtml(shot, takenAt)}</div>`);
+  const stat = (value, label, tone, href = null) => `<${href ? `a href="${href}"` : 'div'} class="stat stat--${tone}"><span class="stat__value">${value}</span><span class="stat__label">${escape(label)}</span></${href ? 'a' : 'div'}>`;
+  const stats = `<div class="stat-row">${stat(n.fail, 'Fix first', 'fail')}${stat(n.warn, 'Worth fixing', 'warn')}${stat(n.advise, n.advise === 1 ? 'Suggestion' : 'Suggestions', 'advise')}${stat(passed, 'Checks passed', 'pass', 'checked.html')}</div>`;
+  const meta = list.length
+    ? `What to fix on your Google profile, most urgent first, as ${viewer === 'manager' ? "the profile's manager" : 'any customer'} saw it on <strong>${escape(date)}</strong>.`
+    : `Everything that could be checked passed, as ${viewer === 'manager' ? "the profile's manager" : 'any customer'} saw it on <strong>${escape(date)}</strong>.`;
+  const parts = [coverHtml({ business, site, profileUrl, date, eyebrow: 'Google Business Profile audit', second: 'Your Google profile', meta, pictures: cover, stats })];
+  const toc = list.map((fix) => `<li><a href="#issue-${fix.n}"><span class="contents__n">${fix.n}</span><span>${escape(clean(fix.title))}</span></a></li>`).join('');
+  parts.push(`<div class="contents-page"><nav class="contents" aria-label="Contents"><h2 class="contents__title">The issues</h2><ol>${toc || '<li>None</li>'}</ol><ol class="contents__more"><li><a href="checked.html"><span class="contents__n">+</span><span>What passed (${passed})</span></a></li></ol></nav></div>`);
+  const notes = [
+    "Each card is one issue: what we saw, why it matters and the fix. Where the fix is words you type into your Business Profile, they are written out from your own site and profile, ready to copy.",
+    `Nothing was changed on Google: each fix is yours to make. No one can promise a place in Google's results.${viewer === 'manager' ? ` ${MANAGER_NOTE}` : ''}`,
+  ];
+  if (shots?.viewer === 'manager') notes.push("No pictures: this Chrome manages the profile, so Google showed the owner's view, not a customer's.");
+  const cards = list.length ? `<ol class="cards">\n${list.map((fix) => cardHtml(fix, steps, shown, takenAt)).join('\n')}\n</ol>` : '<p>No issues: everything that could be checked passed.</p>';
+  const more = `<div class="more"><p><strong>What passed.</strong> ${plural(passed, 'check')} passed${unseen ? ` and ${unseen} couldn't be checked` : ''}: <a href="checked.html">see them</a>.</p></div>`;
+  const body = section(1, 'The issues', list.length ? 'What to fix, most urgent first' : 'Nothing to fix', `<div class="intro">${notes.map((line) => `<p>${escape(line)}</p>`).join('')}</div>${cards}${more}`);
+  const pictured = shown.length && takenAt && longDate(takenAt) !== date ? ` The pictures were taken on ${escape(longDate(takenAt))}.` : '';
+  parts.push(`<article class="report">${body}<p class="closing">Read from Google Search and Maps on ${escape(date)}, ${readAs(viewer)}.${pictured} Nothing on Google was changed.</p></article>`);
+  return page(`${business}: Google Business Profile audit`, parts, true);
 }
 
 /** checked.html: what passed, what couldn't be seen, and what the audit leaves alone. */
@@ -289,41 +375,45 @@ export function checkedHtml({ business, site = null, profileUrl = null, date, ro
   const name = (row) => `${escape(names[row.id] ?? row.id)}${row.part ? `<span class="part">${escape(partName(row.part))}</span>` : ''}`;
   const passed = rows.filter((row) => row.state === 'pass');
   const unseen = rows.filter((row) => row.state === 'unchecked');
-  const parts = [headerHtml({ business, site, profileUrl, date }, 'Google Business Profile audit: what passed')];
-  parts.push(`<p class="note">The issues are in <a href="report.html">the report</a>. ${plural(passed.length, 'check')} passed${unseen.length ? `; ${unseen.length} couldn't be checked` : ''}. Distance from the person searching is about half of how Google orders the map results: no fix changes that part.</p>`);
+  const parts = [coverHtml({ business, site, profileUrl, date, eyebrow: 'Google Business Profile audit', second: 'What passed', meta: `Every check that passed, and what couldn't be checked, read on <strong>${escape(date)}</strong>. The issues are in <a href="report.html">the report</a>.` })];
+  const sections = [];
   if (passed.length) {
-    parts.push(`<h2><i class="dot pass"></i>Passed (${passed.length})</h2><table><tbody>`);
+    const table = ['<table class="rows"><tbody>'];
     const placed = new Set();
-    for (const [title, ids] of [...GROUPS, ['Other', null]]) {
-      const mine = passed.filter((row) => (ids ? ids.includes(row.id) : !placed.has(row)));
+    for (const [title, idList] of [...GROUPS, ['Other', null]]) {
+      const mine = passed.filter((row) => (idList ? idList.includes(row.id) : !placed.has(row)));
       if (!mine.length) continue;
-      parts.push(`<tr><td colspan="2" class="group">${escape(title)}</td></tr>`);
+      table.push(`<tr><td colspan="2" class="group">${escape(title)}</td></tr>`);
       for (const row of mine) {
         placed.add(row);
-        parts.push(`<tr><td>${name(row)}</td><td>${escape(clean(row.saw) || clean(row.why))}</td></tr>`);
+        table.push(`<tr><td>${name(row)}</td><td>${escape(clean(row.saw) || clean(row.why))}</td></tr>`);
       }
     }
-    parts.push('</tbody></table>');
+    table.push('</tbody></table>');
+    sections.push(['Passed', `${passed.length} checks passed`, `<p class="intro">Distance from the person searching is about half of how Google orders the map results: no fix changes that part.</p>${table.join('')}`]);
   }
-  if (unseen.length) parts.push(`<h2>Couldn't be checked (${unseen.length})</h2><table><tbody>${unseen.map((row) => `<tr><td>${name(row)}</td><td>${escape(clean(row.why) || clean(row.saw))}${row.why && row.saw ? `<span class="part">${escape(clean(row.saw))}</span>` : ''}</td></tr>`).join('')}</tbody></table>`);
-  parts.push(`<h2>Left out on purpose</h2><ul class="plain">${NOT_CHECKED.map(([what, why]) => `<li>${escape(what)}: <span class="why">${escape(why)}</span></li>`).join('')}</ul>`);
-  parts.push(`<footer>Read from Google Search and Maps on ${escape(date)}, ${readAs(viewer)}. Every check and its sources are in the plugin's catalogue.</footer>`);
+  if (unseen.length) sections.push(["Couldn't check", `${unseen.length} couldn't be checked`, `<table class="rows"><tbody>${unseen.map((row) => `<tr><td>${name(row)}</td><td>${escape(clean(row.why) || clean(row.saw))}${row.why && row.saw ? `<span class="part">${escape(clean(row.saw))}</span>` : ''}</td></tr>`).join('')}</tbody></table>`]);
+  sections.push(['Left out', 'Left out on purpose', `<ul class="plain">${NOT_CHECKED.map(([what, why]) => `<li>${escape(what)}: <span class="why">${escape(why)}</span></li>`).join('')}</ul>`]);
+  parts.push(`<div class="contents-page"><nav class="contents" aria-label="Contents"><h2 class="contents__title">What passed</h2><ol>${sections.map(([, heading], at) => `<li><a href="#section-${at + 1}"><span class="contents__n">${String(at + 1).padStart(2, '0')}</span><span>${escape(heading)}</span></a></li>`).join('')}</ol><ol class="contents__more"><li><a href="report.html"><span class="contents__n">&larr;</span><span>The issues</span></a></li></ol></nav></div>`);
+  parts.push(`<article class="report">${sections.map(([kicker, heading, html], at) => section(at + 1, kicker, heading, html)).join('\n')}<p class="closing">Read from Google Search and Maps on ${escape(date)}, ${readAs(viewer)}. Every check and its sources are in the plugin's catalogue.</p></article>`);
   return page(`${business}: what passed`, parts);
 }
 
 /** The chat's summary and menu. */
-export function summary({ business, rows, fixes, drafts = [], viewer = null }) {
+export function summary({ business, rows, fixes, viewer = null }) {
   const list = ordered(rows, fixes);
   const passed = rows.filter((row) => row.state === 'pass').length;
   const unseen = rows.filter((row) => row.state === 'unchecked').length;
+  const ready = list.filter((fix) => (fix.paste ?? []).length).length;
   const menu = [
-    ...offers(rows, drafts, fixes).map((offer) => `${offer.label}${offer.drafted ? ' (drafted)' : ''}`),
+    ...offers(rows, fixes).map((offer) => offer.label),
+    ...(ready ? ['Rewrite one of the ready-to-paste texts (say which, and how)'] : []),
     ...(list.some((fix) => (fix.steps ?? []).length) ? ['Show Google\'s steps for your merges and moves'] : []),
     `See everything that passed (${plural(passed, 'check')})${unseen ? `, and the ${unseen} that couldn't be checked` : ''}`,
   ];
   return [
     `${business}'s Google profile: ${list.length ? `${plural(list.length, 'issue')} (${tallyText(counts(list))})` : 'no issues'}. Nothing was changed on Google.`,
-    ...list.map((fix) => `- ${clean(fix.title)} [${LABEL[fix.state]}]`),
+    ...list.map((fix) => `- ${clean(fix.title)} [${LABEL[fix.state]}]${(fix.paste ?? []).length ? ' (text ready to paste)' : ''}`),
     ...(viewer === 'manager' ? [MANAGER_NOTE] : []),
     'The report: report.html in this audit\'s folder (open it in your browser; it prints cleanly).',
     'What next?',
@@ -331,19 +421,52 @@ export function summary({ business, rows, fixes, drafts = [], viewer = null }) {
   ].join('\n');
 }
 
+/** A ready text as plain lines, for the chat. */
+const pasteText = (entry) => {
+  const body = entry.items
+    ? entry.items.map((item) => `  - ${clean(item.text)}${clean(item.detail) ? `: ${clean(item.detail)}` : ''}${clean(item.note) ? ` (${clean(item.note)})` : ''}`)
+    : entry.hours
+      ? entry.hours.map((day) => `  ${clean(day.day)}: ${day.closed ? 'Closed' : clean(day.text) || `${clean(day.opens)} to ${clean(day.closes)}`}`)
+      : String(entry.text ?? '').trim().split('\n').map((line) => `  ${line}`);
+  return [`${clean(entry.label)}:`, ...(clean(entry.quote) ? [`  (${clean(entry.quote)})`] : []), ...body, ...(clean(entry.note) ? [`  ${clean(entry.note)}`] : [])].join('\n');
+};
+
 /** One part as plain text, for the chat. */
-export function show(part, { rows, fixes, steps, drafts = {}, catalogue = null }) {
+export function show(part, { rows, fixes, steps, catalogue = null }) {
   const names = Object.fromEntries((catalogue?.checks ?? []).map((check) => [check.id, check.name]));
   const name = (row) => `${names[row.id] ?? row.id}${row.part ? ` (${partName(row.part).toLowerCase()})` : ''}`;
-  if (part === 'fixes') return ordered(rows, fixes).map((fix) => [`${fix.n}. ${clean(fix.title)} [${LABEL[fix.state]}]`, `   ${clean(fix.saw)} ${clean(fix.why)}`, `   Fix: ${String(fix.how ?? '').trim().split('\n').map((line) => line.trim()).filter(Boolean).join('\n        ')}`, `   Source: ${clean(fix.source?.title)}${safeUrl(fix.source?.url) ? ` ${fix.source.url}` : ''}`].join('\n')).join('\n\n') || 'No issues.';
+  if (part === 'fixes') return ordered(rows, fixes).map((fix) => [`${fix.n}. ${clean(fix.title)} [${LABEL[fix.state]}]`, `   ${clean(fix.saw)} ${clean(fix.why)}`, `   Fix: ${String(fix.how ?? '').trim().split('\n').map((line) => line.trim()).filter(Boolean).join('\n        ')}`, ...(fix.paste ?? []).map((entry) => pasteText(entry).replace(/^/gm, '   ')), `   Source: ${clean(fix.source?.title)}${safeUrl(fix.source?.url) ? ` ${fix.source.url}` : ''}`].join('\n')).join('\n\n') || 'No issues.';
+  if (part === 'paste' || part === 'drafts') return ordered(rows, fixes).filter((fix) => (fix.paste ?? []).length).map((fix) => [`${fix.n}. ${clean(fix.title)}`, ...fix.paste.map(pasteText)].join('\n')).join('\n\n') || 'No ready-to-paste texts.';
   if (part === 'steps') return [...new Set(ordered(rows, fixes).flatMap((fix) => fix.steps ?? []))].filter((step) => steps[step]).map((step) => [`${steps[step].title} (${steps[step].pages.map((entry) => entry.url).join(', ')})`, ...steps[step].steps.map((line, index) => `  ${index + 1}. ${line}`)].join('\n')).join('\n\n') || 'No fix needs Google\'s steps.';
   if (part === 'checked') {
     const passed = rows.filter((row) => row.state === 'pass');
     const unseen = rows.filter((row) => row.state === 'unchecked');
     return [`Passed (${passed.length}):`, ...passed.map((row) => `- ${name(row)}: ${clean(row.saw) || clean(row.why)}`), ...(unseen.length ? ['', `Couldn't be checked (${unseen.length}):`, ...unseen.map((row) => `- ${name(row)}: ${clean(row.why) || clean(row.saw)}`)] : []), '', 'Left out on purpose:', ...NOT_CHECKED.map(([what, why]) => `- ${what}: ${why}`)].join('\n');
   }
-  if (part === 'drafts') return Object.entries(drafts).map(([file, text]) => `drafts/${file}\n\n${text.trim()}`).join('\n\n') || 'No drafts yet.';
-  throw new Error(`gbp-report: --show takes fixes, steps, checked or drafts, not "${part}"`);
+  throw new Error(`gbp-report: --show takes fixes, paste, steps or checked, not "${part}"`);
+}
+
+/** A picture's bytes as a data address, by what the file is (PNG, JPEG or WebP), else null. */
+export function imageData(buffer) {
+  const head = buffer.subarray(0, 12);
+  const type = head[0] === 0x89 && head.toString('latin1', 1, 4) === 'PNG' ? 'png'
+    : head[0] === 0xff && head[1] === 0xd8 ? 'jpeg'
+      : head.toString('latin1', 0, 4) === 'RIFF' && head.toString('latin1', 8, 12) === 'WEBP' ? 'webp' : null;
+  return type ? `data:image/${type};base64,${buffer.toString('base64')}` : null;
+}
+
+/** data/shots.json with each picture's bytes inlined; a file missing or not a picture is left out, and said. */
+export function loadShots(dir, warn = () => {}) {
+  const file = join(dir, 'data/shots.json');
+  if (!existsSync(file)) return null;
+  const shots = JSON.parse(readFileSync(file, 'utf8'));
+  for (const shot of shots.shots ?? []) {
+    const path = resolve(dir, shot.file ?? `shots/${shot.name}.png`);
+    if (!path.startsWith(resolve(dir))) warn(`picture "${shot.name}" is outside the audit's folder: left out`);
+    else if (!existsSync(path)) warn(`picture "${shot.name}": ${shot.file} is missing: left out`);
+    else if (!(shot.data = imageData(readFileSync(path)))) warn(`picture "${shot.name}": ${shot.file} is not a PNG, JPEG or WebP: left out`);
+  }
+  return shots;
 }
 
 const readJson = (file) => (existsSync(file) ? decode(JSON.parse(readFileSync(file, 'utf8'))) : null);
@@ -365,11 +488,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const fixes = readJson(join(dir, 'data/fixes.json'))?.fixes ?? [];
   const steps = parseSteps(readFileSync(join(here, '../references/gbp/google-steps.md'), 'utf8'));
   const catalogue = JSON.parse(readFileSync(join(here, '../references/catalogue.json'), 'utf8'));
-  const draftDir = join(dir, 'drafts');
-  const drafts = existsSync(draftDir) ? Object.fromEntries(readdirSync(draftDir).filter((name) => name.endsWith('.md')).sort().map((name) => [name, readFileSync(join(draftDir, name), 'utf8')])) : {};
   const profile = readJson(join(dir, 'data/profile.json'));
   const site = readJson(join(dir, 'data/site.json'));
-  const input = { business: checked.business ?? 'The business', rows: checked.rows ?? [], fixes, steps, drafts, catalogue, site: site?.servedAt ?? site?.site ?? null, profileUrl: profile?.url ?? null, viewer: viewerOf(profile), date: new Date(checked.checked_at ?? Date.now()).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' }) };
+  const input = { business: checked.business ?? 'The business', rows: checked.rows ?? [], fixes, steps, catalogue, site: site?.servedAt ?? site?.site ?? null, profileUrl: profile?.url ?? null, viewer: viewerOf(profile), date: longDate(checked.checked_at ?? Date.now()) };
   const at = args.indexOf('--show');
   if (at !== -1) {
     try {
@@ -380,12 +501,13 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       process.exit(2);
     }
   }
-  const wrong = problems(input.rows, fixes, steps);
+  const shots = loadShots(dir, (line) => console.error(`gbp-report: ${line}`));
+  const wrong = problems(input.rows, fixes, steps, shots);
   if (wrong.length) {
     for (const line of wrong) console.error(`gbp-report: ${line}`);
     process.exit(1);
   }
-  writeFileSync(join(dir, 'report.html'), reportHtml(input));
+  writeFileSync(join(dir, 'report.html'), reportHtml({ ...input, shots }));
   writeFileSync(join(dir, 'checked.html'), checkedHtml(input));
-  console.log(summary({ ...input, drafts: Object.keys(drafts) }));
+  console.log(summary(input));
 }
