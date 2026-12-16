@@ -72,4 +72,5 @@ The person answers by number or in their own words.
 ## Finish
 
 In a few lines: the report's path; the issues by how urgent; how many checks couldn't be checked; and that nothing on
-Google was changed. Where a step met problems (`.handoff/problems.md`), name them in a line each.
+Google was changed. Where a step met problems (`.handoff/problems.md`), or the `gbp-audit` agent handed back gaps the
+report leaves out, name them in a line each.

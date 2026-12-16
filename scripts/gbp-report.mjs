@@ -20,7 +20,8 @@ data/checks.json, data/fixes.json and data/shots.json, and prints the chat's sum
 that part as plain text for the chat instead, and writes nothing.
 It refuses (exit 1) while a row still carries "judge", a fix names a check that passed, a step Google's steps lack or a
 picture shots.json lacks, a row that is not a pass or unchecked has no fix (nothing found is ever dropped), a fix
-whose fix is words typed into Google has neither "paste" nor "no_paste", or a ready text breaks Google's limits.
+whose fix is words typed into Google has neither "paste" nor "no_paste", a ready text breaks Google's limits, or a
+note talks about the run (a service that didn't answer, a picture taken later): notes describe the business.
 fixes.json: { "fixes": [{ "id", "part", "title", "saw", "why", "how", "source": { "title", "url", "strength" },
 "steps": ["merge", ...], "shots": ["hours", ...], "paste": [...], "no_paste": "why none" }] }: saw and why a sentence
 each, how one line or numbered steps a line each. A fix covers every row with its id and part. A paste entry is
@@ -150,6 +151,25 @@ export function parseSteps(text) {
   return out;
 }
 
+/**
+ * A note that talks about the run, not the business: a service that didn't answer, a gap, a picture taken another day.
+ * Those go in the agent's hand-back; the report only ever describes the business and what is on Google.
+ */
+export const RUN_TALK = /\b(?:OpenStreetMap|the (?:read|run|audit)\b|timed out|unreachable|(?:did not|didn't|could not|couldn't|would not|wouldn't) (?:be )?(?:answer|load|fill|reach|read|take|open)|(?:taken|read) (?:a day|\d+ days?|later|earlier)\b|a day (?:after|before)\b)/i;
+
+/** The notes the report shows, from fixes.json and shots.json, each with where it is. */
+export function notesOf(fixes = [], shots = null) {
+  const out = [];
+  for (const fix of fixes) {
+    for (const entry of Array.isArray(fix.paste) ? fix.paste : []) {
+      out.push([`fix "${clean(fix.title)}", paste "${clean(entry?.label)}"`, entry?.note]);
+      for (const item of Array.isArray(entry?.items) ? entry.items : []) out.push([`fix "${clean(fix.title)}", item "${clean(item?.text)}"`, item?.note]);
+    }
+  }
+  for (const shot of shots?.shots ?? []) out.push([`picture "${shot.name}" in data/shots.json`, shot.note]);
+  return out.filter(([, note]) => clean(note));
+}
+
 /** What is wrong with a fix's ready texts: their shape, and Google's rules for a description. */
 export function pasteProblems(fix) {
   const out = [];
@@ -197,6 +217,7 @@ export function problems(rows, fixes, steps, shots = null) {
     if (hasPaste && asksOf(fix).length) out.push(`fix "${clean(fix.title)}" has its words in "paste": take out "Ask me to draft"`);
   }
   for (const row of open) if (!fixes.some((fix) => key(fix) === key(row))) out.push(`${key(row)} is ${row.state} but no fix covers it`);
+  for (const [where, note] of notesOf(fixes, shots)) if (RUN_TALK.test(note)) out.push(`${where}: its note "${clean(note)}" is about the run, not the business: take it out, and say it in the hand-back`);
   for (const fix of fixes) for (const ask of asksOf(fix)) if (!offerFor(fix, ask)) out.push(`fix "${clean(fix.title)}" says "Ask me to draft ${ask}", which no draft on the menu is: the menu drafts replies to bad reviews, the service area, a description, categories or merge requests`);
   return [...new Set(out)];
 }
@@ -271,13 +292,12 @@ function howHtml(how) {
 export const MANAGER_NOTE = "Read in a Chrome signed in as one of the profile's managers: Google shows its managers more than a customer sees, so a customer's view may differ a little.";
 const readAs = (viewer) => (viewer === 'manager' ? "signed in as one of the profile's managers" : 'as any customer sees it');
 
-/** A picture in its browser frame, captioned with where and when it was taken, and what differs from the read. */
-export function frameHtml(shot, takenAt = null, { caption = true } = {}) {
+/** A picture in its browser frame, captioned with where it was taken. No date: the report gives one, the read's. */
+export function frameHtml(shot, { caption = true } = {}) {
   if (!shot?.data) return '';
   const where = clean(shot.where) || (/search/i.test(shot.name) ? 'Google Search' : 'Google Maps');
   const bar = host(shot.url) || (/search/i.test(where) ? 'google.com/search' : 'google.com/maps');
-  const when = shot.taken_at ?? takenAt;
-  return `<figure class="frame"><div class="frame__box"><div class="frame__bar"><i></i><i></i><i></i><span>${escape(bar)}</span></div><img src="${shot.data}" alt="${escape(clean(shot.shows) || `${where}, as a customer sees it`)}"></div>${caption ? `<figcaption><b>${escape(where)}</b>${when ? `, ${escape(longDate(when))}` : ''}${clean(shot.note) ? `. ${escape(clean(shot.note))}` : ''}</figcaption>` : ''}</figure>`;
+  return `<figure class="frame"><div class="frame__box"><div class="frame__bar"><i></i><i></i><i></i><span>${escape(bar)}</span></div><img src="${shot.data}" alt="${escape(clean(shot.shows) || `${where}, as a customer sees it`)}"></div>${caption ? `<figcaption><b>${escape(where)}</b>${clean(shot.note) ? `. ${escape(clean(shot.note))}` : ''}</figcaption>` : ''}</figure>`;
 }
 
 let ids = 0;
@@ -305,52 +325,65 @@ export function pasteHtml(entry, fix = {}) {
   return `<div class="paste"><div class="paste__head"><p class="label">${escape(clean(entry.label))}</p>${count}${copy(textId)}</div>${clean(entry.quote) ? `<p class="paste__quote">${escape(clean(entry.quote))}</p>` : ''}<p class="paste__text" id="${textId}">${escape(text)}</p>${note}</div>`;
 }
 
-function cardHtml(fix, steps, shots, takenAt) {
+/** A card's title, its badge glued to the last word so it never takes a line of its own. */
+function titleHtml(fix) {
+  const words = clean(fix.title).split(' ');
+  const last = words.pop();
+  return `<h3 class="card__title">${words.length ? `${escape(words.join(' '))} ` : ''}<span class="card__end">${escape(last)} <span class="tag tone-${escape(fix.state)}">${escape(LABEL[fix.state])}</span></span></h3>`;
+}
+
+/**
+ * One issue: the title, then Google's page floated right with the text wrapping on its left (under the text on a
+ * phone), then the words to paste across the card, then the sources.
+ */
+function cardHtml(fix, steps, shots) {
   const sources = [];
   const source = fix.source ?? {};
   if (source.title || source.url) sources.push(`<strong>Source.</strong> ${link(source.url, clean(source.title) || source.url)}${source.strength ? ` (${escape(clean(source.strength))})` : ''}`);
   const named = (fix.steps ?? []).filter((step) => steps[step]);
   if (named.length) sources.push(`<strong>Google's steps.</strong> ${named.map((step) => link(steps[step].pages[0]?.url, steps[step].title)).join(', ')}`);
-  const pictures = shotsFor(fix, shots).map((shot) => frameHtml(shot, takenAt)).filter(Boolean);
+  const pictures = shotsFor(fix, shots).map((shot) => frameHtml(shot)).filter(Boolean);
   const paste = (fix.paste ?? []).map((entry) => pasteHtml(entry, fix));
   let words = paste.length ? 'Ready to paste' : null;
   if (!paste.length && clean(fix.no_paste)) {
     words = 'Not written for you';
     paste.push(`<div class="paste"><p class="paste__none">${escape(clean(fix.no_paste))}</p></div>`);
   }
-  let pair = '';
-  if (pictures.length && paste.length) pair = `<div class="pair"><div><p class="label">On Google now</p><div class="shots">${pictures.join('')}</div></div><div><p class="label">${words}</p>${paste.join('')}</div></div>`;
-  else if (pictures.length) pair = `<div class="pair">${pictures.map((picture, at) => `<div><p class="label">${at ? '&nbsp;' : 'On Google now'}</p>${picture}</div>`).join('')}</div>`;
-  else if (paste.length) pair = `<div><p class="label">${words}</p>${paste.join('')}</div>`;
   return [
-    `<li class="card" id="issue-${fix.n}">`,
-    `<h3 class="card__title"><span>${escape(clean(fix.title))}</span> <span class="tag tone-${escape(fix.state)}">${escape(LABEL[fix.state])}</span></h3>`,
-    `<p><strong class="card__label">What we saw:</strong> ${escape(clean(fix.saw))}</p>`,
+    `<li class="card${pictures.length ? ' has-shots' : ''}" id="issue-${fix.n}">`,
+    titleHtml(fix),
+    pictures.length ? `<div class="card__shots"><p class="label">On Google now</p>${pictures.join('')}</div>` : '',
+    `<div class="card__words"><p><strong class="card__label">What we saw:</strong> ${escape(clean(fix.saw))}</p>`,
     `<p><strong class="card__label">Why it matters:</strong> ${escape(clean(fix.why))}</p>`,
-    howHtml(fix.how),
-    pair,
+    `${howHtml(fix.how)}</div>`,
+    paste.length ? `<div class="card__paste"><p class="label">${words}</p>${paste.join('')}</div>` : '',
     sources.length ? `<p class="sources">${sources.join(' · ')}</p>` : '',
     '</li>',
   ].filter(Boolean).join('\n');
 }
 
 /** The cover's picture: the whole Maps page with the Search panel over its corner, else the two panels side by side. */
-export function coverPictures(shown, takenAt = null) {
+export function coverPictures(shown) {
   const find = (name) => shown.find((shot) => shot.name === name);
   const [page, mapsPanel, search] = COVER.map(find);
-  const when = takenAt ? `<span>, ${escape(longDate(takenAt))}</span>` : '';
   if (page) {
     const over = search ?? mapsPanel;
     const overHtml = over ? `<figure class="cover-shot__over"><img src="${over.data}" alt="${escape(clean(over.shows) || 'The profile on Google Search')}"><figcaption>${over === search ? 'On Google Search' : 'On Google Maps'}</figcaption></figure>` : '';
-    return `<div class="cover-shot"><p class="cover-shot__label">Your profile on Google now${when}</p><div class="cover-shot__stage">${frameHtml(page, takenAt, { caption: false })}${overHtml}</div></div>`;
+    return `<div class="cover-shot"><p class="cover-shot__label">Your profile on Google now</p><div class="cover-shot__stage">${frameHtml(page, { caption: false })}${overHtml}</div></div>`;
   }
-  const pair = [mapsPanel, search].filter(Boolean).map((shot) => `<div><p class="label">${shot === search ? 'On Google Search' : 'On Google Maps'}</p>${frameHtml(shot, takenAt)}</div>`);
+  const pair = [mapsPanel, search].filter(Boolean).map((shot) => `<div><p class="label">${shot === search ? 'On Google Search' : 'On Google Maps'}</p>${frameHtml(shot)}</div>`);
   return pair.length ? `<div class="cover-shots">${pair.join('')}</div>` : '';
 }
 
+/** freethedesk's mark, inlined, read once. */
+let MARK = null;
+const mark = () => (MARK ??= existsSync(join(ASSETS, 'freethedesk.png')) ? imageData(readFileSync(join(ASSETS, 'freethedesk.png'))) : '');
+/** The row under the hero, as the companion report's credits: the software's maker, never a person. */
+export const bylineHtml = () => `<footer class="credits"><span class="credit">${mark() ? `<img class="credit__mark" src="${mark()}" alt="freethedesk">` : ''}<span class="credit__text"><span class="credit__role">Software by</span><span class="credit__name credit__name--freethedesk">free<span class="wordmark__the">the</span>desk<span class="wordmark__dot">.</span></span></span></span></footer>`;
+
 function coverHtml({ business, site, profileUrl, eyebrow, second, meta, pictures = '' }) {
   const siteLink = site ? `<a class="masthead__host" href="${escape(site)}" target="_blank" rel="noopener">${escape(host(site))}</a>` : '';
-  return `<div class="cover-page"><div class="cover"><header class="masthead"><div class="masthead__top"><span class="masthead__eyebrow"><i class="masthead__dot"></i>${escape(eyebrow)}</span>${siteLink}</div><h1>${escape(business)}<span class="masthead__second">${escape(second)}</span></h1><p class="masthead__meta">${meta}${safeUrl(profileUrl) ? ` <a href="${escape(profileUrl)}" target="_blank" rel="noopener">Open the profile on Google Maps</a>.` : ''}</p></header>${pictures}</div></div>`;
+  return `<div class="cover-page"><div class="cover"><header class="masthead"><div class="masthead__top"><span class="masthead__eyebrow"><i class="masthead__dot"></i>${escape(eyebrow)}</span>${siteLink}</div><h1>${escape(business)}<span class="masthead__second">${escape(second)}</span></h1><p class="masthead__meta">${meta}${safeUrl(profileUrl) ? ` <a href="${escape(profileUrl)}" target="_blank" rel="noopener">Open the profile on Google Maps</a>.` : ''}</p></header>${pictures}</div>${bylineHtml()}</div>`;
 }
 
 const section = (n, kicker, heading, html, id = `section-${n}`) => `<section class="section" id="${id}"><header class="section__open"><span class="section__num">${String(n).padStart(2, '0')}</span><span class="section__kicker">${escape(kicker)}</span></header><h2>${escape(heading)}</h2>${html}</section>`;
@@ -360,27 +393,22 @@ export function reportHtml({ business, site = null, profileUrl = null, date, row
   ids = 0;
   const list = ordered(rows, fixes);
   const passed = rows.filter((row) => row.state === 'pass').length;
-  const unseen = rows.filter((row) => row.state === 'unchecked').length;
   const shown = shots?.viewer === 'manager' ? [] : (shots?.shots ?? []).filter((shot) => shot.data);
-  const takenAt = shots?.taken_at ?? null;
   const who = viewer === 'manager' ? "the profile's manager" : 'any customer';
   const meta = list.length
     ? `What to change on your Business Profile, the most urgent first, as ${who} saw it on <strong>${escape(date)}</strong>.`
     : `Everything that could be checked passed, as ${who} saw it on <strong>${escape(date)}</strong>.`;
   const second = list.length ? `${plural(list.length, 'fix', 'fixes')} for your Google profile` : 'Nothing to fix on your Google profile';
-  const parts = [coverHtml({ business, site, profileUrl, eyebrow: 'Google Business Profile audit', second, meta, pictures: coverPictures(shown, takenAt) })];
+  const parts = [coverHtml({ business, site, profileUrl, eyebrow: 'Google Business Profile audit', second, meta, pictures: coverPictures(shown) })];
   const toc = list.map((fix) => `<li><a href="#issue-${fix.n}"><span class="contents__n">${fix.n}</span><span>${escape(clean(fix.title))}</span></a></li>`).join('');
   parts.push(`<div class="contents-page"><nav class="contents" aria-label="Contents"><h2 class="contents__title">The issues</h2><ol>${toc || '<li>None</li>'}</ol><ol class="contents__more"><li><a href="checked.html"><span class="contents__n">+</span><span>What passed (${passed})</span></a></li></ol></nav></div>`);
   const notes = [
     "Each card is one issue: what we saw, why it matters and the fix. Where the fix is words you type into your Business Profile, they are written out from your own site and profile, ready to copy.",
     `Nothing was changed on Google: each fix is yours to make. No one can promise a place in Google's results.${viewer === 'manager' ? ` ${MANAGER_NOTE}` : ''}`,
   ];
-  if (shots?.viewer === 'manager') notes.push("No pictures: this Chrome manages the profile, so Google showed the owner's view, not a customer's.");
-  const cards = list.length ? `<ol class="cards">\n${list.map((fix) => cardHtml(fix, steps, shown, takenAt)).join('\n')}\n</ol>` : '<p>No issues: everything that could be checked passed.</p>';
-  const more = `<div class="more"><p><strong>What passed.</strong> ${plural(passed, 'check')} passed${unseen ? ` and ${unseen} couldn't be checked` : ''}: <a href="checked.html">see them</a>.</p></div>`;
-  const body = section(1, 'The issues', list.length ? 'What to fix, most urgent first' : 'Nothing to fix', `<div class="intro">${notes.map((line) => `<p>${escape(line)}</p>`).join('')}</div>${cards}${more}`);
-  const pictured = shown.length && takenAt && longDate(takenAt) !== date ? ` The pictures were taken on ${escape(longDate(takenAt))}.` : '';
-  parts.push(`<article class="report">${body}<p class="closing">Read from Google Search and Maps on ${escape(date)}, ${readAs(viewer)}.${pictured} Nothing on Google was changed.</p></article>`);
+  const cards = list.length ? `<ol class="cards">\n${list.map((fix) => cardHtml(fix, steps, shown)).join('\n')}\n</ol>` : '<p>No issues: everything that could be checked passed.</p>';
+  const body = section(1, 'The issues', list.length ? 'What to fix, most urgent first' : 'Nothing to fix', `<div class="intro">${notes.map((line) => `<p>${escape(line)}</p>`).join('')}</div>${cards}`);
+  parts.push(`<article class="report">${body}<p class="closing">Read from Google Search and Maps on ${escape(date)}, ${readAs(viewer)}. Nothing on Google was changed.</p></article>`);
   return page(`${business}: Google Business Profile audit`, parts, true);
 }
 

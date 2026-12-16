@@ -6,8 +6,8 @@ customer sees it. Read on 16 Dec 2026, from Claude in Chrome's own tools.
 ## Whose view
 
 Only a customer's. Where `viewer` is `manager` (the owner's view: "You manage this Business Profile", "Edit
-profile"), take none, and write `data/shots.json` as `{ "viewer": "manager", "shots": [] }`: the report says why it
-has no pictures. Where `viewer` is `unknown`, take them, and say so in `note`.
+profile"), take none, and write `data/shots.json` as `{ "viewer": "manager", "shots": [] }`: the report shows none.
+Where `viewer` is `unknown`, take them, and say so in `profile.json` `notes`.
 
 ## How
 
@@ -51,6 +51,6 @@ checks each shows.
 "shots/<name>.png", "where" (as the report captions it: "Google Maps", "Google Maps, Street View", "Google Search",
 "Google Maps, \"<service>\" near your pin"), "url", "shows" (what it shows, a line), "note" }] }`.
 
-`note`, only where the picture and the data disagree: a picture taken later than the read, a list in another order,
-a row since changed. Say what differs, so the report never mixes the two silently. A part that wouldn't take: leave
-it out, and say why in `profile.json` `notes`.
+`note`, rarely: what the caption needs about the business or the page. Never the run's own failures, gaps or timing
+(a picture taken later than the read, a list in another order): those go in `profile.json` `notes`, and the report
+refuses a note that says them. A part that wouldn't take: leave it out, and say why in `profile.json` `notes`.

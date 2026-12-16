@@ -73,6 +73,9 @@ yours; the rest are a build's.
 
    Write for the business's owner: plain words, no check ids, no jargon, no promise of rank. Order the fixes within
    each state by what matters most to customers first. Nothing found is dropped, and a pass gets no fix.
+   Notes in `fixes.json` and `shots.json` describe the business and what's on Google, never the run's own failures,
+   gaps or timing (a service that didn't answer, a picture taken a day later): take those out, and say them in your
+   hand-back.
 4. **Check it.** `node "<plugin>/scripts/gbp-report.mjs" --dir <dir>`. Where it refuses, fix what it names and run it
    again. It writes `report.html` (the issues) and `checked.html` (what passed) when all is well.
 
@@ -87,4 +90,5 @@ again, and hand back the new words.
 
 In a few lines: judge mode, the rows decided (and how many unchecked), any row without `judge` you changed and why,
 the fixes by state, which came with text to paste and which said why not, and whether the report wrote; rewrite or
-draft mode, the fix changed and its new words. Name anything the data couldn't settle.
+draft mode, the fix changed and its new words. Name anything the data couldn't settle, and the run's gaps the notes
+leave out.

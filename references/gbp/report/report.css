@@ -23,6 +23,7 @@
   --surface-2: var(--slate-50);
   --accent: var(--blue-600);
   --accent-bright: var(--blue-500);
+  --accent-deep: var(--blue-800);
   --fail: #c43a3a;
   --warn: #c46a12;
   --advise: #2f8a55;
@@ -84,7 +85,19 @@ a { color: var(--accent); }
 .cover-shot__over img { display: block; width: 100%; height: auto; border-radius: 7px; }
 .cover-shot__over figcaption { padding: 6px 2px 7px; font: 600 10px/1.2 var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--slate-600); text-align: center; }
 
-/* -- frames: a screenshot in its browser window, captioned with where and when ------------------------------------- */
+/* The row under the hero, as the companion report's credits: freethedesk's mark and its wordmark, as the site's header
+ * sets it (Arial at its heaviest, tracked tight, "the" in blue-800, the full stop in blue-600). */
+.credits { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 28px; max-width: var(--shell); margin: 0 auto; padding: 18px var(--gutter); border-top: 1px solid var(--rule); }
+.credit { display: inline-flex; align-items: center; gap: 11px; }
+.credit__mark { width: 34px; height: 34px; border-radius: 7px; }
+.credit__text { display: flex; flex-direction: column; gap: 3px; font-family: var(--display); }
+.credit__role { font-size: 0.56rem; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--slate-400); }
+.credit__name { font-size: 0.82rem; font-weight: 700; letter-spacing: -0.01em; color: var(--ink); }
+.credit__name--freethedesk { font-family: Arial, Helvetica, sans-serif; font-size: 1rem; font-weight: 900; letter-spacing: -0.085em; line-height: 1; color: #000; }
+.wordmark__the { color: var(--accent-deep); }
+.wordmark__dot { color: var(--accent); }
+
+/* -- frames: a screenshot in its browser window, captioned with where it was taken --------------------------------- */
 
 .frame { margin: 0; }
 .frame__box { border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; background: var(--paper); box-shadow: 11px 11px 0 var(--slate-100); }
@@ -133,8 +146,11 @@ a { color: var(--accent); }
 .cards { list-style: none; counter-reset: card; margin: 22px 0 0; padding: 0; }
 .card { position: relative; counter-increment: card; margin: 0 0 14px; padding: 18px 22px 18px 60px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); display: flow-root; }
 .card::before { content: counter(card); position: absolute; left: 20px; top: 18px; font: 800 1.5rem/1 var(--display); letter-spacing: -0.02em; color: var(--accent-bright); font-variant-numeric: tabular-nums; }
-.card__title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px 10px; margin: 0 0 10px; font-size: 1.3rem; line-height: 1.25; letter-spacing: -0.015em; text-wrap: pretty; }
-.tag { display: inline-block; padding: 3px 10px; border-radius: 999px; background: var(--tone, var(--slate-600)); color: #fff; font: 700 0.66rem/1.4 var(--mono); letter-spacing: 0.05em; text-transform: uppercase; white-space: nowrap; vertical-align: 2px; }
+/* The badge trails the title's last word, glued to it, so it never takes a line of its own. */
+.card__title { margin: 0 0 10px; font-size: 1.3rem; line-height: 1.25; letter-spacing: -0.015em; text-wrap: pretty; }
+.card__end { white-space: nowrap; }
+/* A pill, as the companion report's +UX and +SEARCH: solid, rounded, white sans type; the colour is the urgency. */
+.tag { display: inline-block; margin-left: 2px; padding: 3px 10px; border-radius: 999px; background: var(--tone, var(--slate-600)); color: #fff; font: 700 0.68rem/1.4 var(--display); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; vertical-align: 0.22em; }
 .tone-fail { --tone: var(--fail); }
 .tone-warn { --tone: var(--warn); }
 .tone-advise { --tone: var(--advise); }
@@ -143,9 +159,11 @@ a { color: var(--accent); }
 .steps > li { position: relative; margin: 0 0 5px; padding-left: 26px; counter-increment: step; }
 .steps > li::before { content: counter(step, lower-alpha) ")"; position: absolute; left: 0; width: 20px; font: 800 1em/inherit var(--display); color: var(--accent); }
 
-/* Google's page as it showed, beside the text ready to paste; either alone takes the card's width. */
-.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 26px; align-items: start; margin: 8px 0 18px; }
-.shots { display: grid; gap: 22px; }
+/* Google's page as it showed, in the card's right half, the words wrapping on its left; more than one stack there.
+ * The text to paste goes under both, across the card. */
+.card__shots { float: right; width: 48%; margin: 4px 0 18px 26px; }
+.card__shots .frame + .frame { margin-top: 22px; }
+.card__paste { clear: both; margin: 8px 0 18px; }
 
 .paste { border: 1px solid var(--rule); border-radius: 8px; background: var(--surface-2); overflow: hidden; font-family: var(--display); }
 .paste + .paste { margin-top: 14px; }
@@ -172,8 +190,6 @@ a { color: var(--accent); }
 
 .sources { clear: both; margin: 6px 0 0; font-size: 0.78rem; color: var(--ink-3); }
 .sources a { color: inherit; }
-.more { margin: 22px 0 0; padding: 16px 20px; border: 1px dashed var(--rule); border-radius: 8px; font-size: 0.95rem; color: var(--ink-2); }
-.more p:last-child { margin: 0; }
 
 /* checked.html: what passed, as a table. */
 table.rows { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
@@ -195,7 +211,8 @@ ul.plain li { margin: 6px 0; }
   .cover { padding-top: 28px; padding-bottom: 32px; }
   .masthead h1 { margin-top: 30px; }
   .masthead__meta { font-size: 0.98rem; }
-  .cover-shots, .pair { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  .cover-shots { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  .credits { padding: 12px var(--gutter); }
   .cover-shot .frame__box { box-shadow: 10px 10px 0 var(--slate-100); }
   .cover-shot__stage { margin-bottom: 40px; }
   .cover-shot__over { right: 10px; bottom: -32px; width: 40%; padding: 4px 4px 0; }
@@ -205,7 +222,12 @@ ul.plain li { margin: 6px 0; }
   .card::before { content: none; }
   .card__title { display: block; }
   .card__title::before { content: counter(card); margin-right: 8px; font-weight: 800; color: var(--accent-bright); }
-  .card__title .tag { display: table; margin-top: 7px; }
+  .card__title .tag { display: table; margin: 7px 0 0; }
+  /* No float on a phone: the picture goes across the card, under the fix. */
+  .card.has-shots { display: flex; flex-direction: column; }
+  .card__shots { order: 1; float: none; width: auto; margin: 4px 0 18px; }
+  .card__paste { order: 2; }
+  .card .sources { order: 3; }
   .frame__box { box-shadow: 7px 7px 0 var(--slate-100); }
 }
 

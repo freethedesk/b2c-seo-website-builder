@@ -32,7 +32,7 @@ Each kind, and the fix it goes with:
   country (`au`); run `node "<plugin>/template/scripts/nearest-areas.mjs" --audit <dir>`, and list what
   `data/areas.json` names. Say in the entry's `note` which were filled in nearest-first because the business names
   fewer; OpenStreetMap unreachable, list the suburbs the business names, with the km it gives or unranked, and say
-  so. Never a radius.
+  so in the hand-back, not the note. Never a radius.
 - **Replies** (`negative-reviews-answered`): one entry a review, `quote` the reviewer's name as shown, the stars, the
   date as Google shows it and the review's first words, `text` the reply, by `replies.md`.
 - **A message to Google's support** (a merge or a move that `google-steps.md` sends to support): one `text`, naming

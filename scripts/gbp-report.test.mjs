@@ -9,7 +9,7 @@ import { promisify } from 'node:util';
 
 import { checks } from './gbp-checks.mjs';
 import { fixture, unclaimed } from './gbp-fixture.mjs';
-import { asksOf, checkedHtml, escape, imageData, loadShots, MANAGER_NOTE, offers, ordered, parseSteps, pasteHtml, problems, reportHtml, shotsFor, show, summary, viewerOf } from './gbp-report.mjs';
+import { asksOf, checkedHtml, escape, imageData, loadShots, MANAGER_NOTE, offers, ordered, parseSteps, pasteHtml, problems, reportHtml, RUN_TALK, shotsFor, show, summary, viewerOf } from './gbp-report.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const catalogue = JSON.parse(readFileSync(join(root, 'references/catalogue.json'), 'utf8'));
@@ -85,10 +85,11 @@ test('the report is the issues only, one file, escaped, links only http(s) sourc
   assert.match(html, /Google's steps\.<\/strong> <a href="https:\/\/support\.google\.com\/business\/answer\/12756178"[^>]*>Ask Google to merge two listings/, "Google's steps are linked");
   assert.ok(!html.includes('First make the two listings'), "Google's steps are not copied in");
   assert.ok(!/What was checked|Left out on purpose/.test(html), 'no passed checks in the report');
-  assert.match(html, /\d+ checks passed.*<a href="checked\.html">see them<\/a>/);
+  assert.ok(!/class="more"|see them<\/a>/.test(html), 'no "What passed" box: the contents link to it');
+  assert.match(html, /<footer class="credits"><span class="credit"><img class="credit__mark" src="data:image\/png;base64,[^"]+" alt="freethedesk"><span class="credit__text"><span class="credit__role">Software by<\/span><span class="credit__name credit__name--freethedesk">free<span class="wordmark__the">the<\/span>desk/, 'the byline under the hero');
   assert.match(html, /No one can promise a place in Google(&#39;|')s results/);
   assert.match(html, /@media print/);
-  assert.match(html, /<span class="tag tone-fail">Fix first<\/span>/);
+  assert.match(html, /<h3 class="card__title">Claim your <span class="card__end">profile <span class="tag tone-fail">Fix first<\/span><\/span><\/h3>/, 'the badge is glued to the last word');
   assert.ok(html.indexOf('Claim your profile') < html.indexOf('Ask Google to merge'));
   assert.match(html, /<a href="#issue-1"><span class="contents__n">1<\/span><span>Claim your profile<\/span><\/a>/, 'the contents list every issue');
 });
@@ -135,14 +136,17 @@ test('pictures: the cover shows the profile on Maps and Search, a card the pictu
   const html = reportHtml({ business: 'Harbourline Plumbing', date: '15 December 2026', rows, fixes, steps, shots });
   assert.equal((html.match(/<figure class="frame">/g) ?? []).length, 3, 'two on the cover, one on the merge card');
   const whole = reportHtml({ business: 'Harbourline Plumbing', date: '15 December 2026', rows, fixes, steps, shots: pictures(['maps-page', 'search-panel', 'maps-panel']) });
-  assert.match(whole, /<div class="cover-shot"><p class="cover-shot__label">Your profile on Google now<span>, 16 December 2026<\/span><\/p><div class="cover-shot__stage"><figure class="frame">.*<figure class="cover-shot__over"><img [^>]+><figcaption>On Google Search<\/figcaption>/s, 'the whole Maps page, the Search panel over its corner');
+  assert.match(whole, /<div class="cover-shot"><p class="cover-shot__label">Your profile on Google now<\/p><div class="cover-shot__stage"><figure class="frame">.*<figure class="cover-shot__over"><img [^>]+><figcaption>On Google Search<\/figcaption>/s, 'the whole Maps page, the Search panel over its corner');
   assert.equal((whole.match(/<figure class="frame">/g) ?? []).length, 1, 'with the whole page, the Maps panel is not shown again');
-  assert.match(html, /<b>On Google Search<\/b>, 16 December 2026/);
-  assert.match(html, /The pictures were taken on 16 December 2026/, 'a later picture says so');
+  assert.match(html, /<figcaption><b>On Google Search<\/b><\/figcaption>/);
+  assert.ok(!html.includes('16 December 2026'), "one date, the read's: none for the pictures");
+  assert.match(html, /<li class="card has-shots" id="issue-2">\n<h3 [^\n]+\n<div class="card__shots"><p class="label">On Google now<\/p><figure class="frame">.*\n<div class="card__words">/, 'the picture comes before the words, to float beside them');
+  const pasted = html.split('id="issue-').find((card) => card.includes('Reply to K. Example'));
+  assert.ok(pasted.indexOf('card__words') < pasted.indexOf('card__paste') && pasted.indexOf('card__paste') < pasted.indexOf('class="sources"'), 'then the words to paste, then the source');
   assert.ok(problems(rows, fixes.map((fix) => (fix.id === 'profile-claimed' ? { ...fix, shots: ['nowhere'] } : fix)), steps, shots).some((line) => /picture "nowhere", which data\/shots\.json lacks/.test(line)));
   const owner = reportHtml({ business: 'Harbourline Plumbing', date: '15 December 2026', rows, fixes, steps, shots: { ...shots, viewer: 'manager' } });
   assert.ok(!owner.includes('<figure'), "a manager's view is never shown as a customer's");
-  assert.match(owner, /No pictures: this Chrome manages the profile/);
+  assert.ok(!/No pictures|this Chrome/.test(owner), 'nothing about the run');
 });
 
 test('a picture file is read as PNG, JPEG or WebP, and one missing or outside the folder is left out', () => {
@@ -234,4 +238,16 @@ test('a read made signed in as a manager says so in the report, on the passed pa
   assert.ok(summary({ business: 'Harbourline Plumbing', rows, fixes, viewer: 'manager' }).includes(MANAGER_NOTE));
   assert.ok(!reportHtml({ business: 'Harbourline Plumbing', date: '15 December 2026', rows, fixes, steps }).includes(escape(MANAGER_NOTE)));
   assert.ok(input);
+});
+
+test("a note about the run, not the business, is refused, in fixes.json and shots.json", () => {
+  const { rows, fixes } = judged();
+  for (const note of ["the rest of the 20 couldn't be filled, as OpenStreetMap didn't answer", "Taken a day after the read: the order differs", 'The page timed out']) assert.match(note, RUN_TALK, note);
+  for (const note of ['Named on your home page, 1.4 km', "Held by all 5 top businesses for \"IT support\". If your editor doesn't list it, search its first word.", 'Where you are based, 0.8 km from your pin']) assert.doesNotMatch(note, RUN_TALK, note);
+  const noted = fixes.map((fix) => (fix.id === 'profile-description' ? { ...fix, paste: [{ ...fix.paste[0], note: "The site couldn't be read in full." }] } : fix));
+  assert.ok(problems(rows, noted, steps).some((line) => /paste "Description": its note .* is about the run/.test(line)));
+  const shots = pictures(['hours']);
+  shots.shots[0].note = 'Taken a day after the read';
+  assert.ok(problems(rows, fixes, steps, shots).some((line) => /picture "hours" in data\/shots\.json: its note/.test(line)));
+  assert.deepEqual(problems(rows, fixes, steps, pictures(['hours'])), []);
 });
