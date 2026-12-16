@@ -31,10 +31,11 @@ checks each shows.
 
 | Name | When | The part |
 |---|---|---|
-| `maps-panel` | Step 1, the place page | The whole left panel: cover photo, name, rating, category and the rows down to the phone. The report's cover |
+| `maps-page` | Step 1, the place page | The whole tab, the panel beside the map: `screenshot` with `save_to_disk` (a JPEG), not `zoom`. The report's cover |
+| `maps-panel` | Step 1 | The whole left panel: cover photo, name, rating, category and the rows down to the phone. The cover, where `maps-page` is missing |
 | `maps-details` | Step 1 | The rows only: address, hours, links, phone |
 | `hours` | Step 1 | The hours row opened (a click on it shows every day), the list alone; back after |
-| `search-panel` | Step 3, the panel | The panel's photos, links and rows down to "Suggest an edit" or "Own this business?". The report's cover |
+| `search-panel` | Step 3, the panel | The panel's photos, links and rows down to "Suggest an edit" or "Own this business?". Laid over the cover's corner |
 | `description` | Step 3 | The panel's description, where it shows |
 | `street-view` | Step 4 | Street View at the address, with its place and date label |
 | `photos` | Step 4 | The photos list: its tabs and the first rows of photos |

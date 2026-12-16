@@ -9,7 +9,7 @@ import { promisify } from 'node:util';
 
 import { checks } from './gbp-checks.mjs';
 import { fixture, unclaimed } from './gbp-fixture.mjs';
-import { asksOf, checkedHtml, COVER, escape, imageData, loadShots, MANAGER_NOTE, offers, ordered, parseSteps, pasteHtml, problems, reportHtml, shotsFor, show, summary, viewerOf } from './gbp-report.mjs';
+import { asksOf, checkedHtml, escape, imageData, loadShots, MANAGER_NOTE, offers, ordered, parseSteps, pasteHtml, problems, reportHtml, shotsFor, show, summary, viewerOf } from './gbp-report.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const catalogue = JSON.parse(readFileSync(join(root, 'references/catalogue.json'), 'utf8'));
@@ -78,7 +78,9 @@ test('the report is the issues only, one file, escaped, links only http(s) sourc
   assert.match(html, /Harbourline &lt;Plumbing&gt;/);
   assert.match(html, /Leak came back &lt;again&gt;/);
   assert.ok(!html.includes('javascript:'), 'a source that is not http(s) is shown as text, never linked');
-  assert.match(html, /<span class="stat__value">3<\/span><span class="stat__label">Fix first<\/span>.*<span class="stat__value">1<\/span><span class="stat__label">Worth fixing<\/span>/s, 'the issues by urgency on the cover');
+  assert.match(html, /<h1>Harbourline &lt;Plumbing&gt;<span class="masthead__second">4 fixes for your Google profile<\/span><\/h1>/, 'the cover leads with the issues');
+  assert.ok(!/stat-row|stat__value/.test(html), 'no counts line');
+  assert.match(html, /<a href="checked\.html"><span class="contents__n">\+<\/span><span>What passed \(\d+\)<\/span><\/a>/, 'what passed is in the contents');
   assert.match(html, /<strong class="card__label">The fix:<\/strong> Reply calmly:<\/p><ol class="steps"><li>Thank them\.<\/li><li>Take it offline\.<\/li><\/ol>/, 'numbered steps become a list');
   assert.match(html, /Google's steps\.<\/strong> <a href="https:\/\/support\.google\.com\/business\/answer\/12756178"[^>]*>Ask Google to merge two listings/, "Google's steps are linked");
   assert.ok(!html.includes('First make the two listings'), "Google's steps are not copied in");
@@ -124,7 +126,7 @@ test('a fix that is words typed into Google has them, or says why not, and a des
 
 test('pictures: the cover shows the profile on Maps and Search, a card the pictures of its check, and none from a manager\'s view', () => {
   const { rows, fixes } = judged();
-  const shots = pictures([...COVER, 'maps-details', 'hours', 'listing-1', 'photos']);
+  const shots = pictures(['maps-panel', 'search-panel', 'maps-details', 'hours', 'listing-1', 'photos']);
   assert.deepEqual(shotsFor({ id: 'profile-real', part: 'duplicates' }, shots.shots).map((shot) => shot.name), ['listing-1']);
   assert.deepEqual(shotsFor({ id: 'profile-hours', part: '24-hours' }, shots.shots).map((shot) => shot.name), ['hours']);
   assert.deepEqual(shotsFor({ id: 'profile-real', part: 'address' }, shots.shots).map((shot) => shot.name), ['maps-details']);
@@ -132,6 +134,9 @@ test('pictures: the cover shows the profile on Maps and Search, a card the pictu
   assert.deepEqual(shotsFor({ id: 'review-count', part: null }, shots.shots), [], 'the cover\'s pictures are not repeated on a card');
   const html = reportHtml({ business: 'Harbourline Plumbing', date: '15 December 2026', rows, fixes, steps, shots });
   assert.equal((html.match(/<figure class="frame">/g) ?? []).length, 3, 'two on the cover, one on the merge card');
+  const whole = reportHtml({ business: 'Harbourline Plumbing', date: '15 December 2026', rows, fixes, steps, shots: pictures(['maps-page', 'search-panel', 'maps-panel']) });
+  assert.match(whole, /<div class="cover-shot"><p class="cover-shot__label">Your profile on Google now<span>, 16 December 2026<\/span><\/p><div class="cover-shot__stage"><figure class="frame">.*<figure class="cover-shot__over"><img [^>]+><figcaption>On Google Search<\/figcaption>/s, 'the whole Maps page, the Search panel over its corner');
+  assert.equal((whole.match(/<figure class="frame">/g) ?? []).length, 1, 'with the whole page, the Maps panel is not shown again');
   assert.match(html, /<b>On Google Search<\/b>, 16 December 2026/);
   assert.match(html, /The pictures were taken on 16 December 2026/, 'a later picture says so');
   assert.ok(problems(rows, fixes.map((fix) => (fix.id === 'profile-claimed' ? { ...fix, shots: ['nowhere'] } : fix)), steps, shots).some((line) => /picture "nowhere", which data\/shots\.json lacks/.test(line)));

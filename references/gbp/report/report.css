@@ -72,15 +72,17 @@ a { color: var(--accent); }
 .cover-shots { display: grid; grid-template-columns: repeat(2, minmax(0, 360px)); gap: 40px; align-items: start; margin: 34px 0 0; }
 .cover-shots .frame img { max-height: 760px; }
 
-.stat-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 16px; margin: 40px 0 0; }
-.stat { --tone: var(--slate-600); display: flex; flex-direction: column; padding: 12px 0 0; border-top: 5px solid var(--tone); color: inherit; text-decoration: none; }
-.stat--fail { --tone: var(--fail); }
-.stat--warn { --tone: var(--warn); }
-.stat--advise { --tone: var(--advise); }
-.stat--pass { --tone: var(--accent); }
-.stat__value { font: 900 2.6rem/1.05 var(--display); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; color: #000; }
-.stat__label { margin-top: 8px; font: 700 0.6rem/1.35 var(--display); letter-spacing: 0.16em; text-transform: uppercase; color: var(--tone); }
-a.stat:hover .stat__label { text-decoration: underline; }
+/* The cover's picture, as the companion report's cover: the whole page in its browser frame, the Search panel laid
+ * over its bottom corner, room left under the frame for the part that hangs past it. */
+.cover-shot { max-width: 1000px; margin: 38px 0 0; }
+.cover-shot__label { margin: 0; font: 600 11px/1.2 var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--slate-600); }
+.cover-shot__label span { letter-spacing: 0.04em; text-transform: none; font-weight: 400; }
+.cover-shot__stage { position: relative; margin: 10px 0 64px; }
+.cover-shot .frame__box { box-shadow: 22px 22px 0 var(--slate-100); }
+.cover-shot .frame img { max-height: none; }
+.cover-shot__over { position: absolute; right: 26px; bottom: -48px; width: 27%; margin: 0; padding: 6px 6px 0; border: 1px solid var(--rule); border-radius: 12px; background: var(--paper); box-shadow: 12px 12px 0 var(--slate-100), 0 8px 28px rgba(9, 18, 27, 0.16); }
+.cover-shot__over img { display: block; width: 100%; height: auto; border-radius: 7px; }
+.cover-shot__over figcaption { padding: 6px 2px 7px; font: 600 10px/1.2 var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--slate-600); text-align: center; }
 
 /* -- frames: a screenshot in its browser window, captioned with where and when ------------------------------------- */
 
@@ -194,8 +196,10 @@ ul.plain li { margin: 6px 0; }
   .masthead h1 { margin-top: 30px; }
   .masthead__meta { font-size: 0.98rem; }
   .cover-shots, .pair { grid-template-columns: minmax(0, 1fr); gap: 26px; }
-  .stat-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 14px; }
-  .stat__value { font-size: 2.1rem; }
+  .cover-shot .frame__box { box-shadow: 10px 10px 0 var(--slate-100); }
+  .cover-shot__stage { margin-bottom: 40px; }
+  .cover-shot__over { right: 10px; bottom: -32px; width: 40%; padding: 4px 4px 0; }
+  .cover-shot__over figcaption { font-size: 8px; padding: 4px 0 5px; }
   .cards { margin-left: calc(-1 * var(--gutter)); margin-right: calc(-1 * var(--gutter)); }
   .card { padding: 16px var(--gutter) 14px; border-width: 0 0 1px; border-radius: 0; }
   .card::before { content: none; }
@@ -213,6 +217,6 @@ ul.plain li { margin: 6px 0; }
   .cover-page { break-after: page; }
   .card { break-inside: avoid; }
   .frame img { max-height: 90mm; }
-  .cover-page, .section__num, .tag, .stat { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .cover-page, .section__num, .tag { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   a { text-decoration: none; }
 }

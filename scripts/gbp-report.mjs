@@ -89,8 +89,11 @@ export const SHOT_FOR = [
   [/^listing-/, ['profile-real/duplicates', 'profile-real/moves', 'no-listing-filter']],
   [/^claim$/, ['profile-claimed']],
 ];
-/** The cover's pictures: the profile on Maps and on Search. */
-export const COVER = ['maps-panel', 'search-panel'];
+/**
+ * The cover's pictures: the whole Maps page as a customer sees it, with the Search panel laid over its corner (the
+ * companion report's desktop-and-phone cover); without the whole page, the Maps panel and the Search panel side by side.
+ */
+export const COVER = ['maps-page', 'maps-panel', 'search-panel'];
 /**
  * The drafts the menu can still offer, for a fix that came without its words. `rows`: the rows (id, and part where it
  * matters) whose issue brings the offer; `words`: what a fix's "Ask me to draft ..." names for it.
@@ -269,12 +272,12 @@ export const MANAGER_NOTE = "Read in a Chrome signed in as one of the profile's 
 const readAs = (viewer) => (viewer === 'manager' ? "signed in as one of the profile's managers" : 'as any customer sees it');
 
 /** A picture in its browser frame, captioned with where and when it was taken, and what differs from the read. */
-export function frameHtml(shot, takenAt = null) {
+export function frameHtml(shot, takenAt = null, { caption = true } = {}) {
   if (!shot?.data) return '';
   const where = clean(shot.where) || (/search/i.test(shot.name) ? 'Google Search' : 'Google Maps');
   const bar = host(shot.url) || (/search/i.test(where) ? 'google.com/search' : 'google.com/maps');
   const when = shot.taken_at ?? takenAt;
-  return `<figure class="frame"><div class="frame__box"><div class="frame__bar"><i></i><i></i><i></i><span>${escape(bar)}</span></div><img src="${shot.data}" alt="${escape(clean(shot.shows) || `${where}, as a customer sees it`)}"></div><figcaption><b>${escape(where)}</b>${when ? `, ${escape(longDate(when))}` : ''}${clean(shot.note) ? `. ${escape(clean(shot.note))}` : ''}</figcaption></figure>`;
+  return `<figure class="frame"><div class="frame__box"><div class="frame__bar"><i></i><i></i><i></i><span>${escape(bar)}</span></div><img src="${shot.data}" alt="${escape(clean(shot.shows) || `${where}, as a customer sees it`)}"></div>${caption ? `<figcaption><b>${escape(where)}</b>${when ? `, ${escape(longDate(when))}` : ''}${clean(shot.note) ? `. ${escape(clean(shot.note))}` : ''}</figcaption>` : ''}</figure>`;
 }
 
 let ids = 0;
@@ -331,9 +334,23 @@ function cardHtml(fix, steps, shots, takenAt) {
   ].filter(Boolean).join('\n');
 }
 
-function coverHtml({ business, site, profileUrl, date, eyebrow, second, meta, pictures = [], stats = '' }) {
+/** The cover's picture: the whole Maps page with the Search panel over its corner, else the two panels side by side. */
+export function coverPictures(shown, takenAt = null) {
+  const find = (name) => shown.find((shot) => shot.name === name);
+  const [page, mapsPanel, search] = COVER.map(find);
+  const when = takenAt ? `<span>, ${escape(longDate(takenAt))}</span>` : '';
+  if (page) {
+    const over = search ?? mapsPanel;
+    const overHtml = over ? `<figure class="cover-shot__over"><img src="${over.data}" alt="${escape(clean(over.shows) || 'The profile on Google Search')}"><figcaption>${over === search ? 'On Google Search' : 'On Google Maps'}</figcaption></figure>` : '';
+    return `<div class="cover-shot"><p class="cover-shot__label">Your profile on Google now${when}</p><div class="cover-shot__stage">${frameHtml(page, takenAt, { caption: false })}${overHtml}</div></div>`;
+  }
+  const pair = [mapsPanel, search].filter(Boolean).map((shot) => `<div><p class="label">${shot === search ? 'On Google Search' : 'On Google Maps'}</p>${frameHtml(shot, takenAt)}</div>`);
+  return pair.length ? `<div class="cover-shots">${pair.join('')}</div>` : '';
+}
+
+function coverHtml({ business, site, profileUrl, eyebrow, second, meta, pictures = '' }) {
   const siteLink = site ? `<a class="masthead__host" href="${escape(site)}" target="_blank" rel="noopener">${escape(host(site))}</a>` : '';
-  return `<div class="cover-page"><div class="cover"><header class="masthead"><div class="masthead__top"><span class="masthead__eyebrow"><i class="masthead__dot"></i>${escape(eyebrow)}</span>${siteLink}</div><h1>${escape(business)}<span class="masthead__second">${escape(second)}</span></h1><p class="masthead__meta">${meta}${safeUrl(profileUrl) ? ` <a href="${escape(profileUrl)}" target="_blank" rel="noopener">Open the profile on Google Maps</a>.` : ''}</p></header>${pictures.length ? `<div class="cover-shots">${pictures.join('')}</div>` : ''}${stats}</div></div>`;
+  return `<div class="cover-page"><div class="cover"><header class="masthead"><div class="masthead__top"><span class="masthead__eyebrow"><i class="masthead__dot"></i>${escape(eyebrow)}</span>${siteLink}</div><h1>${escape(business)}<span class="masthead__second">${escape(second)}</span></h1><p class="masthead__meta">${meta}${safeUrl(profileUrl) ? ` <a href="${escape(profileUrl)}" target="_blank" rel="noopener">Open the profile on Google Maps</a>.` : ''}</p></header>${pictures}</div></div>`;
 }
 
 const section = (n, kicker, heading, html, id = `section-${n}`) => `<section class="section" id="${id}"><header class="section__open"><span class="section__num">${String(n).padStart(2, '0')}</span><span class="section__kicker">${escape(kicker)}</span></header><h2>${escape(heading)}</h2>${html}</section>`;
@@ -342,18 +359,16 @@ const section = (n, kicker, heading, html, id = `section-${n}`) => `<section cla
 export function reportHtml({ business, site = null, profileUrl = null, date, rows, fixes, steps, viewer = null, shots = null }) {
   ids = 0;
   const list = ordered(rows, fixes);
-  const n = counts(list);
   const passed = rows.filter((row) => row.state === 'pass').length;
   const unseen = rows.filter((row) => row.state === 'unchecked').length;
   const shown = shots?.viewer === 'manager' ? [] : (shots?.shots ?? []).filter((shot) => shot.data);
   const takenAt = shots?.taken_at ?? null;
-  const cover = COVER.map((name) => shown.find((shot) => shot.name === name)).filter(Boolean).map((shot) => `<div><p class="label">${shot.name === 'search-panel' ? 'On Google Search' : 'On Google Maps'}</p>${frameHtml(shot, takenAt)}</div>`);
-  const stat = (value, label, tone, href = null) => `<${href ? `a href="${href}"` : 'div'} class="stat stat--${tone}"><span class="stat__value">${value}</span><span class="stat__label">${escape(label)}</span></${href ? 'a' : 'div'}>`;
-  const stats = `<div class="stat-row">${stat(n.fail, 'Fix first', 'fail')}${stat(n.warn, 'Worth fixing', 'warn')}${stat(n.advise, n.advise === 1 ? 'Suggestion' : 'Suggestions', 'advise')}${stat(passed, 'Checks passed', 'pass', 'checked.html')}</div>`;
+  const who = viewer === 'manager' ? "the profile's manager" : 'any customer';
   const meta = list.length
-    ? `What to fix on your Google profile, most urgent first, as ${viewer === 'manager' ? "the profile's manager" : 'any customer'} saw it on <strong>${escape(date)}</strong>.`
-    : `Everything that could be checked passed, as ${viewer === 'manager' ? "the profile's manager" : 'any customer'} saw it on <strong>${escape(date)}</strong>.`;
-  const parts = [coverHtml({ business, site, profileUrl, date, eyebrow: 'Google Business Profile audit', second: 'Your Google profile', meta, pictures: cover, stats })];
+    ? `What to change on your Business Profile, the most urgent first, as ${who} saw it on <strong>${escape(date)}</strong>.`
+    : `Everything that could be checked passed, as ${who} saw it on <strong>${escape(date)}</strong>.`;
+  const second = list.length ? `${plural(list.length, 'fix', 'fixes')} for your Google profile` : 'Nothing to fix on your Google profile';
+  const parts = [coverHtml({ business, site, profileUrl, eyebrow: 'Google Business Profile audit', second, meta, pictures: coverPictures(shown, takenAt) })];
   const toc = list.map((fix) => `<li><a href="#issue-${fix.n}"><span class="contents__n">${fix.n}</span><span>${escape(clean(fix.title))}</span></a></li>`).join('');
   parts.push(`<div class="contents-page"><nav class="contents" aria-label="Contents"><h2 class="contents__title">The issues</h2><ol>${toc || '<li>None</li>'}</ol><ol class="contents__more"><li><a href="checked.html"><span class="contents__n">+</span><span>What passed (${passed})</span></a></li></ol></nav></div>`);
   const notes = [
@@ -375,7 +390,7 @@ export function checkedHtml({ business, site = null, profileUrl = null, date, ro
   const name = (row) => `${escape(names[row.id] ?? row.id)}${row.part ? `<span class="part">${escape(partName(row.part))}</span>` : ''}`;
   const passed = rows.filter((row) => row.state === 'pass');
   const unseen = rows.filter((row) => row.state === 'unchecked');
-  const parts = [coverHtml({ business, site, profileUrl, date, eyebrow: 'Google Business Profile audit', second: 'What passed', meta: `Every check that passed, and what couldn't be checked, read on <strong>${escape(date)}</strong>. The issues are in <a href="report.html">the report</a>.` })];
+  const parts = [coverHtml({ business, site, profileUrl, eyebrow: 'Google Business Profile audit', second: 'What passed', meta: `Every check that passed, and what couldn't be checked, read on <strong>${escape(date)}</strong>. The issues are in <a href="report.html">the report</a>.` })];
   const sections = [];
   if (passed.length) {
     const table = ['<table class="rows"><tbody>'];
