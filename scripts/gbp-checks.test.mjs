@@ -155,10 +155,55 @@ test('a same-category rival within 60 m warns; photos and the service area follo
   assert.ok(km([-32.05, 115.75], [-32.0503, 115.7502]) < 0.06);
   assert.deepEqual(state(run((input) => (input.photos.ai_or_filtered = ['the hero photo looks AI-made'])), 'profile-photos-own'), ['fail']);
   assert.deepEqual(state(run((input) => (input.photos.team = 1)), 'profile-photos-own', 'counts'), ['advise']);
-  const area = run((input) => { input.profile.kind = 'service-area'; input.profile.place.address = null; input.profile.panel.service_areas = ['Fremantle, Spearwood, Coogee'];
-  });
-  assert.deepEqual(state(area, 'service-area-set'), ['advise']);
   assert.deepEqual(state(run((input) => { input.profile.kind = 'service-area'; input.profile.panel.service_areas = ['Within 25 km of Fremantle']; }), 'service-area-set'), ['fail']);
+});
+
+test('the service area: an outline or a list shows it set; a hidden address is advised suburbs up to Google\'s 20', () => {
+  const set = (rows) => row(rows, 'service-area-set').filter((entry) => entry.part === null);
+  const hidden = (input) => {
+    input.profile.kind = 'service-area';
+    input.profile.place.address = null;
+  };
+  const drawn = run((input) => {
+    hidden(input);
+    input.profile.service_area = { looked: true, drawn: true, areas: null };
+  });
+  assert.deepEqual(set(drawn).map((entry) => entry.state), ['pass'], 'an outline: the area is set');
+  assert.match(set(drawn)[0].saw, /draws the service area as an outline/);
+  assert.deepEqual(state(drawn, 'service-area-set', 'suburbs'), ['advise'], 'and its suburbs are suggested');
+
+  const listed = run((input) => {
+    hidden(input);
+    input.profile.panel.service_areas = ['Fremantle, Spearwood, Coogee'];
+  });
+  assert.deepEqual(state(listed, 'service-area-set'), ['pass', 'advise']);
+  assert.match(row(listed, 'service-area-set', 'suburbs')[0].saw, /about 3 areas of its 20: room for 17 more/);
+  const onMaps = run((input) => {
+    hidden(input);
+    input.profile.service_area = { looked: true, drawn: true, areas: ['Fremantle', 'Spearwood'] };
+  });
+  assert.match(row(onMaps, 'service-area-set', 'suburbs')[0].saw, /room for 18 more/, 'a list Maps shows counts too');
+  const full = run((input) => {
+    hidden(input);
+    input.profile.panel.service_areas = [Array.from({ length: 20 }, (_, n) => `Suburb ${n + 1}`).join(', ')];
+  });
+  assert.deepEqual(state(full, 'service-area-set'), ['pass'], 'all 20 set: nothing to suggest');
+
+  const neither = run((input) => {
+    hidden(input);
+    input.profile.service_area = { looked: true, drawn: false, areas: null };
+  });
+  assert.deepEqual(state(neither, 'service-area-set'), ['unchecked'], 'no outline and no list: as before');
+  assert.match(row(neither, 'service-area-set')[0].why, /no service area for this profile publicly/);
+
+  for (const change of [
+    (input) => (input.profile.service_area = { looked: true, drawn: true, areas: null }),
+    (input) => (input.profile.panel.service_areas = ['Fremantle, Spearwood, Coogee']),
+    () => {},
+  ]) {
+    const storefront = run(change);
+    assert.deepEqual(state(storefront, 'service-area-set'), ['pass'], 'a profile that shows its street address is never advised suburbs');
+  }
 });
 
 test('what the profile step did not write is unchecked, never passed', () => {

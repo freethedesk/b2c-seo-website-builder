@@ -1,6 +1,7 @@
-# Two fixes with set wording
+# Fixes with set wording
 
-For the `gbp-audit` agent: what the reviews card and the duplicates fix say, on top of the usual rules for a fix.
+For the `gbp-audit` agent: what the reviews card, the duplicates fix and the service-area suggestion say, on top of
+the usual rules for a fix.
 Every reason or method they give rests on the sources under it; add none they don't back. Read on 17 Dec 2026.
 
 ## The reviews card (`review-count`)
@@ -83,3 +84,33 @@ Sources:
   profile a duplicate of the duplicate, the merge that followed dropped the photos, and it all took 5 months
   (https://localsearchforum.com/threads/need-advice-on-how-to-remove-a-pesky-duplicate-listing.60228/,
   https://localsearchforum.com/threads/need-advice-on-how-to-remove-a-pesky-duplicate-listing.60228/page-2).
+
+## The service-area suggestion (`service-area-set`, part `suburbs`)
+
+Written where the row advises: a profile that hides its address, whose suburbs Google doesn't list (Maps draws only
+the outline) or lists fewer than 20. Never for a profile that shows a street address: the checks never advise it.
+
+- `title`: "List the suburbs you serve, up to 20".
+- `saw`: where Google lists none, that Maps shows the area as an outline but no suburbs, so how many are set can't be
+  seen; where it lists some, how many, and the room left of Google's 20.
+- `why`: the service area tells customers where you work, and Google asks for it to be as specific as you can make
+  it. Never a promise of ranking or traffic: tests show the number of areas doesn't move rank.
+- `how`, a line each:
+  1. In your Business Profile, open Edit profile, then Location, then Service area.
+  2. Keep the suburbs you already have, and add from this list, nearest first, until you have 20.
+  3. Only suburbs you actually serve: skip any you don't.
+  Where Google lists some, step 2 says to add these beside the ones already there, up to 20.
+- `paste`: the suburbs by `paste.md`'s Service area entry: up to 20 where none are listed, else only the free slots,
+  none already listed.
+- `source`: Google's service-area page, "Google's advice".
+
+Sources:
+
+- Up to 20, as specific as possible, what it is for: "You can set up to 20 service areas based on the cities,
+  postcodes or other areas that you serve"; "When you set your service area, be as specific and accurate as
+  possible"; "it helps people find your Business Profile. Your service area shows customers where you can provide
+  your products and services" (https://support.google.com/business/answer/9157481).
+- No farther than about 2 hours' drive from the base (https://support.google.com/business/answer/3038177).
+- The count doesn't move rank: two tests found adding a service area changed no ranking
+  (https://www.sterlingsky.ca/does-the-service-area-in-google-my-business-impact-ranking/,
+  https://whitespark.ca/blog/do-service-areas-impact-rankings-in-2024/).

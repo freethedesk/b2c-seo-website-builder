@@ -51,12 +51,16 @@ gbp-audit/<business>/
 All in `data/`. A field not seen is `null`, never guessed; a file not written leaves its checks unchecked.
 
 - `profile.json`: `{ "read_at", "url", "place": <place.js json, every field>, "panel": <panel.js json> or null,
-  "street_view": { "looked", "sign", "home", "note" }, "viewer": "manager" | "customer" | "unknown", "kind":
+  "street_view": { "looked", "sign", "home", "note" }, "service_area": { "looked", "drawn", "areas", "note" },
+  "viewer": "manager" | "customer" | "unknown", "kind":
   "storefront" | "service-area" | "hybrid", "clinic": true | false, "appointment_only": true | false,
   "services_main": [the searches kept, three at most, in the business's words], "notes": [...], "unread": [{ "what", "why" }] }`.
   `viewer`: whose view the read was; `manager` where this Chrome is signed in as one of the profile's managers (the
-  owner's view, which the report names). `kind`: service-area where the profile shows no address, hybrid where it
-  shows one and a service area. `clinic`: a registered health practitioner's practice (GP, dentist, physio,
+  owner's view, which the report names). `service_area`, for a profile that shows no street address: `drawn`, true
+  where the Maps place page draws the service area as a shaded outline on the map, false where it draws none, `null`
+  where it couldn't be seen; `areas`, the suburbs Maps lists for it, where it lists any (rare; the Search panel's
+  own list is `panel.service_areas`), else `null`. `kind`: service-area where the profile shows no address, hybrid
+  where it shows one and a service area. `clinic`: a registered health practitioner's practice (GP, dentist, physio,
   chiropractor, psychologist and the like).
 - `listings.json`: `{ "searches": [{ "query", "url", "landed" }], "listings": [{ "name", "ftid", "url", "phone",
   "website", "address", "rating", "count", "categories", "relation", "note" }] }`. `relation`: `main`, `duplicate`
@@ -84,5 +88,5 @@ All in `data/`. A field not seen is `null`, never guessed; a file not written le
 The snippets and scripts are this plugin's ports of the research tools the checks were tested with. Every check, its
 strength and its sources are in `references/catalogue.json` (`"audit": "gbp"`). Google's steps for merges, moves and
 ownership: `google-steps.md`. Judging and drafting replies: `replies.md`. The text a fix gives to paste:
-`paste.md`. What the reviews card and the duplicates fix say, and their sources: `wording.md`. The pictures:
-`shots.md`. Finding every listing: `find-profile.md`.
+`paste.md`. What the reviews card, the duplicates fix and the service-area suggestion say, and their sources:
+`wording.md`. The pictures: `shots.md`. Finding every listing: `find-profile.md`.

@@ -941,8 +941,8 @@
   {
    "id": "service-area-set",
    "name": "The service area lists the suburbs served, up to 20, within about 2 hours' drive",
-   "should": "A business that serves customers at their location sets its Business Profile service area by suburb, city or postcode, never an old radius: up to Google's 20 areas, nearest first unless there is a good reason, all within about 2 hours' drive of its base. It is for customers: tests show the number of areas doesn't move rank.",
-   "why": "Google's rules cap the service area at about 2 hours' drive, and an area set wrongly can get the profile flagged.",
+   "should": "A business that serves customers at their location sets its Business Profile service area by suburb, city or postcode, never an old radius: up to Google's 20 areas, nearest first unless there is a good reason, all within about 2 hours' drive of its base, and only places it really serves. Google seldom lists a hidden-address profile's areas publicly, but Maps draws the area as an outline: either shows it is set. Where the address is hidden and fewer than 20 show, or none under an outline, the audit suggests the nearest suburbs to fill Google's 20, keeping those already set. It is for customers: tests show the number of areas doesn't move rank.",
+   "why": "The service area shows customers where the business works, and Google asks for it to be as specific and accurate as possible; Google's rules cap it at about 2 hours' drive, and an area set wrongly can get the profile flagged.",
    "measure": null,
    "strength": "medium",
    "where": "outside",

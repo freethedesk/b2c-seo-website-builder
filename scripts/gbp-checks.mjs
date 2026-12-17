@@ -20,13 +20,17 @@ unchecked). Writes <dir>/data/checks.json: { checked_at, business, rows }, a row
 A file the profile step did not write leaves its checks unchecked, never passed. Prints a line a row that is not a pass.
 Thresholds: rating under 4.0 fails, under 4.5 warns; a review count under half the median of any one service's
 rivals warns; a recent complaint is 3 stars or fewer in the past 365 days; the newest review over 30 days old warns;
-a profile holds 10 categories at most, so a full one is advised no addition. A rival search none of whose top 5 rows
-shares a category with the profile is another trade: left out of every check, with those rivals.json's "dropped"
-lists, and named in checks.json's "dropped" ({ service, reason, categories? }).`;
+a profile holds 10 categories at most, so a full one is advised no addition; a profile that hides its address and
+lists fewer than Google's 20 service areas (or none, where Maps draws the area's outline) is advised more, in the
+service-area-set row's "suburbs" part. A rival search none of whose top 5 rows shares a category with the profile is
+another trade: left out of every check, with those rivals.json's "dropped" lists, and named in checks.json's
+"dropped" ({ service, reason, categories? }).`;
 
 export const STATES = ['pass', 'fail', 'warn', 'advise', 'unchecked'];
 /** The most categories a profile holds: 1 primary and 9 more (PlePer, Whitespark, Sterling Sky). */
 export const CATEGORY_LIMIT = 10;
+/** The most service areas a profile lists (https://support.google.com/business/answer/9157481). */
+export const AREA_LIMIT = 20;
 const here = dirname(fileURLToPath(import.meta.url));
 
 /** The five characters javascript_tool blocks, as the snippets write them: <63> <61> <38> <64> <37>. */
@@ -347,15 +351,26 @@ export function checks({ site = null, profile = null, listings = null, rivals = 
     else add('socials-match', 'profile', 'pass', `The profile's social links are the site's own: ${panel.profiles.map((link) => link.url).join(', ')}.`, { where: ['Search panel', 'site'] });
   }
 
-  // Service area.
+  // Service area. Google seldom lists a hidden-address profile's suburbs publicly, but Maps draws its area as an
+  // outline (profile.json `service_area.drawn`): either shows it is set. Where the address is hidden and fewer than
+  // Google's 20 show (or none, under an outline), the `suburbs` part advises listing them, nearest first: it tells
+  // customers where the business works. Never for a profile that shows a street address.
   if (!place) gap('service-area-set', null, noProfile);
   else {
-    const areas = panel?.service_areas ?? null;
-    const radius = (areas ?? []).find((area) => /\b\d+\s?(km|kilomet|mi|mile)/i.test(area) || /radius/i.test(area));
-    if (radius) add('service-area-set', null, 'fail', `The service area is an old radius: "${radius}".`, { where: ['Search panel'] });
-    else if (areas?.length) {
+    const seen = profile?.service_area ?? {};
+    const panelAreas = (panel?.service_areas ?? []).filter(Boolean);
+    const areas = panelAreas.length ? panelAreas : (seen.areas ?? []).filter(Boolean);
+    const shownOn = panelAreas.length ? ['Search panel'] : ['profile'];
+    const radius = areas.find((area) => /\b\d+\s?(km|kilomet|mi|mile)/i.test(area) || /radius/i.test(area));
+    if (radius) add('service-area-set', null, 'fail', `The service area is an old radius: "${radius}".`, { where: shownOn });
+    else if (areas.length) {
       const count = areas.join(', ').split(/,|\band\b/).filter((part) => part.trim()).length;
-      add('service-area-set', null, count >= 20 ? 'pass' : 'advise', `The service area: ${areas.join('; ')} (about ${plural(count, 'area')}).`, { where: ['Search panel'] });
+      add('service-area-set', null, 'pass', `The service area: ${areas.join('; ')} (about ${plural(count, 'area')}).`, { where: shownOn });
+      const free = AREA_LIMIT - count;
+      if (!shownAddress && free > 0) add('service-area-set', 'suburbs', 'advise', `Google lists about ${plural(count, 'area')} of its ${AREA_LIMIT}: room for ${free} more. Listed: ${areas.join('; ')}.`, { where: shownOn });
+    } else if (seen.drawn) {
+      add('service-area-set', null, 'pass', 'Google Maps draws the service area as an outline on the map; Google doesn\'t list its suburbs publicly.', { where: ['Google Maps'] });
+      if (!shownAddress) add('service-area-set', 'suburbs', 'advise', `Google doesn't list the service area's suburbs publicly, so how many of its ${AREA_LIMIT} are set can't be seen.`, { where: ['Google Maps'] });
     } else if (!serviceArea) add('service-area-set', null, 'pass', 'A shop-front profile: a service area is optional.', { where: ['profile'] });
     else if (!panel) gap('service-area-set', null, 'the Search panel, which shows the service area, was not read');
     else none('service-area-set', null, 'Google shows no service area for this profile publicly');

@@ -23,7 +23,7 @@ yours; the rest are a build's.
 | Judging and drafting replies | `references/gbp/replies.md` |
 | The pictures the profile step took | `<dir>/data/shots.json`, `references/gbp/shots.md` |
 | Google's steps a fix can name | `references/gbp/google-steps.md` (the `## <key>:` headings) |
-| What the reviews card and the duplicates fix say | `references/gbp/wording.md` |
+| What the reviews card, the duplicates fix and the service-area suggestion say | `references/gbp/wording.md` |
 
 ## Judge
 
@@ -61,7 +61,7 @@ yours; the rest are a build's.
    - `why`: one short sentence: why it matters to customers or to Google, from the check's `why`.
    - `how`: one line, or up to 4 numbered steps of a line each (`"1. ...\n2. ..."`), in the owner's words: where in
      the editor, and what to do. No background, no repeating `saw` or `why`. The full detail stays in `checks.json`.
-     The reviews card and the duplicates fix are worded by `wording.md`.
+     The reviews card, the duplicates fix and the service-area suggestion are worded by `wording.md`.
    - `paste`: where the fix is words the owner types into Google, those words, ready to copy, by `paste.md`; else, for
      such a fix, `no_paste`: why the data can't give them, in a sentence. `gbp-report` refuses a typed fix with
      neither. Where a draft the run didn't write would help (the merge or removal requests), end `how` with "Ask me

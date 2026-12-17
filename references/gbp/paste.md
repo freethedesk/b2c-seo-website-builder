@@ -25,14 +25,16 @@ Each kind, and the fix it goes with:
   asks: `opens` and `closes` ("9:00 AM", "5:00 PM"), or `closed: true`; special hours (a holiday closure) as a second
   entry, one row a date. Only hours the site or the owner states: which set is right is the owner's call, so give the
   site's, labelled "Your site's hours".
-- **Service area** (`service-area-set`, or an address fix that says to hide the address): `items`, one a suburb,
-  `text` "<suburb> <state>", `note` where the site names it and its km, nearest first, up to Google's 20. Write
-  `data/area.json`: `{ "base", "within", "claimed": [{ "name", "source" }], "region" }`: the suburb it is based in,
-  its state (`WA`), every suburb the site or the profile says it serves (`source`, the page or "profile"), and the
-  country (`au`); run `node "<plugin>/template/scripts/nearest-areas.mjs" --audit <dir>`, and list what
-  `data/areas.json` names. Say in the entry's `note` which were filled in nearest-first because the business names
-  fewer; OpenStreetMap unreachable, list the suburbs the business names, with the km it gives or unranked, and say
-  so in the hand-back, not the note. Never a radius.
+- **Service area** (`service-area-set`, either part, or an address fix that says to hide the address): `items`, one
+  a suburb, `text` "<suburb> <state>", `note` where the site names it and its km, nearest first, up to Google's 20.
+  Write `data/area.json`: `{ "base", "within", "claimed": [{ "name", "source" }], "region" }`: the suburb it is based
+  in, its state (`WA`), every suburb the site or the profile says it serves (`source`, the page or "profile"; the
+  suburbs Google lists, from the row's `saw`, as "profile"), and the country (`au`); run
+  `node "<plugin>/template/scripts/nearest-areas.mjs" --audit <dir>`, and list what `data/areas.json` names. Where
+  Google lists some already (the `suburbs` part's `saw` says "room for N more"), list only the N nearest that Google
+  doesn't list, and say in the `note` that they go beside the ones already set. Say in the entry's `note` which were
+  filled in nearest-first because the business names fewer; OpenStreetMap unreachable, list the suburbs the business
+  names, with the km it gives or unranked, and say so in the hand-back, not the note. Never a radius.
 - **Replies** (`negative-reviews-answered`): one entry a review, `quote` the reviewer's name as shown, the stars, the
   date as Google shows it and the review's first words, `text` the reply, by `replies.md`.
 - **A message to Google's support** (a merge, a removal or a move that `google-steps.md` sends to support): one

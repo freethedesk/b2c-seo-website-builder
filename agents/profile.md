@@ -25,7 +25,7 @@ yours; the rest are a build's.
 | What the site says | `<dir>/data/site.json` (none where the business has no site) |
 
 Work only in tabs you opened. Never type, click or submit beyond searching, opening a listing's tabs, its photos, hours
-and Street View, and sorting its reviews. Never sign in, claim, suggest an edit, write a review or answer anything on Google: the audit changes
+and Street View, zooming its map, and sorting its reviews. Never sign in, claim, suggest an edit, write a review or answer anything on Google: the audit changes
 nothing there.
 
 ## Before the browser
@@ -77,6 +77,12 @@ the panel's text, where a row carries no `data-attrid`. No `kg`, or `pace` says 
 
 ## 4. What a customer sees
 
+- **The service area**, for a profile that shows no street address: Google seldom lists its suburbs, but the Maps
+  place page draws the area on the map as a shaded shape with an outline. On the place page, take a screenshot, zoom
+  the map out until the whole shape shows (or none does), and look. `service_area`: `looked`, true once you have;
+  `drawn`, true where the outline shows, false where the map shows no area, `null` where you couldn't tell (why in
+  `note`); `areas`, the suburbs Maps lists for it, where it lists any (rare), each as shown, else `null`. A profile
+  that shows its address: leave `service_area` out.
 - **Street View**, for a profile that shows an address: open the place page's photos, then "Street View & 360°",
   and look. `sign`: the business's name shows on a sign. `home`: it looks like a house rather than a shopfront or
   office. Couldn't see: `"looked": false`, and why in `note`.
