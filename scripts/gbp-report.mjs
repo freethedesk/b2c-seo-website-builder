@@ -394,22 +394,24 @@ const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : { 1: 'st',
 const figure = (value, decimals) => (decimals ? value.toFixed(decimals) : String(Math.round(value * 10) / 10));
 
 /**
- * The scorecard as the hero sets it: a column a search, headed by its name; the first row where the business shows in
- * it; then a narrow You column of the business's own figures beside the top 5's middle figure for each search.
+ * The scorecard as the hero sets it, under a line saying whom it compares: a column a search, headed by the search in
+ * quotes as typed; the first row where the business shows in it; then a narrow You column of the business's own
+ * figures beside the top 5's middle figure for each search.
  */
 export function scorecardHtml(card) {
   if (!card) return '';
   const { searches, me } = card;
   const most = Math.max(...searches.map((search) => search.n));
   const sizes = new Set(searches.map((search) => search.n));
-  const who = sizes.size === 1 ? (most === 1 ? 'the top business' : `the ${most} top businesses`) : 'the top businesses';
+  const who = sizes.size === 1 ? (most === 1 ? 'the top business' : `the median of the top ${most} businesses`) : 'the median of the top businesses';
+  const queries = searches.length === 1 ? '1 query' : `${searches.length} queries`;
   const cells = [
-    `<div class="sc__cell sc__head sc__side" style="--o:0"><span class="sc__kicker">Searched on Maps</span><span class="sc__label">You against ${who}</span></div>`,
+    '<div class="sc__cell sc__head sc__side" style="--o:0"><span class="sc__kicker">Searched on Maps</span></div>',
     '<div class="sc__cell sc__head sc__mine"><span class="sc__kicker">You</span></div>',
   ];
   searches.forEach((search, at) => {
     const tone = search.position === null ? 'fail' : search.position <= 3 ? 'good' : 'warn';
-    cells.push(`<div class="sc__cell sc__head sc--${tone}" style="--o:${(at + 1) * 10}"><span class="sc__kicker">${escape(search.service)}</span></div>`);
+    cells.push(`<div class="sc__cell sc__head sc--${tone}" style="--o:${(at + 1) * 10}"><span class="sc__query">“${escape(search.service)}”</span></div>`);
   });
   let r = 0;
   /** One row: its name, the business's own figure in the You column, and a cell for each search. */
@@ -440,7 +442,7 @@ export function scorecardHtml(card) {
   if (searches.some((search) => search.rating)) row('Rating', mine('rating', 1), stat('rating', 1));
   if (searches.some((search) => search.count)) row('Reviews', mine('count'), stat('count'));
   if (searches.some((search) => search.categories)) row('Number of categories', mine('categories'), stat('categories'));
-  return `<div class="hero__card"><div class="sc" style="--searches:${searches.length}">${cells.join('')}</div></div>`;
+  return `<div class="hero__card"><p class="hero__label">You against ${who} for ${queries}</p><div class="sc" style="--searches:${searches.length}">${cells.join('')}</div></div>`;
 }
 
 /**

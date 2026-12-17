@@ -75,6 +75,7 @@ a { color: var(--accent); }
 .hero--shot { grid-template-columns: minmax(0, 1fr) minmax(0, 380px); }
 .hero .masthead h1 { margin-top: 40px; }
 .hero__card { max-width: 760px; margin: 34px 0 0; }
+.hero__label { margin: 0 0 10px; font: 600 11px/1.2 var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--slate-600); }
 .hero__shot .frame__box { box-shadow: 20px 20px 0 var(--slate-100); }
 .hero__shot .hero__stage img { max-height: none; }
 .hero__stage { position: relative; }
@@ -93,7 +94,7 @@ a { color: var(--accent); }
 .sc__kicker { font: 700 0.6rem/1.25 var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--sc-tone); }
 .sc__side .sc__kicker { color: var(--accent); }
 .sc__head:not(.sc__side) .sc__kicker { font-size: 0.66rem; }
-.sc__side.sc__head .sc__label { font-size: 0.78rem; }
+.sc__query { font-size: 0.86rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.005em; color: var(--sc-tone); }
 .sc__mine { background: rgba(36, 115, 198, 0.06); }
 .sc__head.sc__mine { border-top-color: var(--accent); }
 .sc__rank { font-size: 2.2rem; font-weight: 900; line-height: 1; letter-spacing: -0.05em; color: #000; font-variant-numeric: tabular-nums; }

@@ -266,10 +266,11 @@ test('the scorecard: where you show in each search, your figures in the You colu
   assert.equal(drains.position, null);
   assert.deepEqual(card.me, { rating: 4.8, count: 50, categories: 1 });
   const html = scorecardHtml(card);
-  assert.match(html, /<span class="sc__kicker">Searched on Maps<\/span><span class="sc__label">You against the top businesses<\/span>/, 'the searches differ in size: no count named');
-  assert.match(scorecardHtml(scorecard({ services: [field().services[0], { ...field().services[0], service: 'gas fitter' }] }, owner)), /You against the 5 top businesses/);
-  assert.ok(!/hero__label/.test(html), 'no heading above the tile');
-  assert.match(html, /<span class="sc__kicker">plumber<\/span><\/div>/, 'a search\'s header is its name alone');
+  assert.match(html, /<div class="hero__card"><p class="hero__label">You against the median of the top businesses for 2 queries<\/p><div class="sc"/, 'the searches differ in size: no count named');
+  assert.match(scorecardHtml(scorecard({ services: [field().services[0], { ...field().services[0], service: 'gas fitter' }] }, owner)), /<p class="hero__label">You against the median of the top 5 businesses for 2 queries<\/p>/);
+  assert.match(scorecardHtml(scorecard({ services: [field().services[0]] }, owner)), /<p class="hero__label">You against the median of the top 5 businesses for 1 query<\/p>/);
+  assert.match(html, /<div class="sc__cell sc__head sc__side" style="--o:0"><span class="sc__kicker">Searched on Maps<\/span><\/div>/, 'the top-left box only says where');
+  assert.match(html, /<span class="sc__query">“plumber”<\/span><\/div>/, 'a search\'s header is the search in quotes');
   assert.match(html, /<span class="sc__label">Where you show<\/span><\/div><div class="sc__cell sc__mine"><\/div>/, 'the first row, its You cell empty');
   assert.match(html, /<span class="sc__place"><span class="sc__rank">4th<\/span><span class="sc__sub">of the first 60<\/span><\/span>/);
   assert.match(html, /<span class="sc__where">Not in the first 40<\/span>/);
