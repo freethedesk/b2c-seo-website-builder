@@ -192,8 +192,11 @@ test('run on a folder: it writes report.html alone and prints the menu, what pas
   writeFileSync(join(dir, 'data/profile.json'), JSON.stringify(input.profile));
   writeFileSync(join(dir, 'data/listings.json'), JSON.stringify(input.listings));
   const run = (...args) => promisify(execFile)('node', [join(root, 'scripts/gbp-report.mjs'), '--dir', dir, ...args]);
+  writeFileSync(join(dir, 'data/rivals.json'), JSON.stringify({ ...input.rivals, dropped: [{ service: 'business automation', reason: 'its results were another trade' }] }));
   const { stdout } = await run();
   assert.match(stdout, /4 issues/);
+  assert.match(stdout, /\n"business automation" left out: its results were another trade\.\n/, 'the chat names a search left out');
+  assert.ok(!/business automation/.test(readFileSync(join(dir, 'report.html'), 'utf8')), 'the report does not');
   assert.match(stdout, /\d\. See everything that passed/);
   assert.match(readFileSync(join(dir, 'report.html'), 'utf8'), /Harbourline Plumbing: Google Business Profile audit/);
   assert.ok(!existsSync(join(dir, 'checked.html')), 'no page of what passed');
@@ -355,4 +358,21 @@ test('a fix whose words the data can\'t give says what to enter', () => {
   const { rows, fixes } = judged();
   const html = reportHtml({ business: 'Harbourline Plumbing', date: '15 December 2026', rows, fixes: fixes.map((fix) => (fix.id === 'profile-description' ? { ...fix, paste: undefined, no_paste: 'Say what you do and where.' } : fix)), steps });
   assert.match(html, /<p class="label">What to enter<\/p><div class="paste"><p class="paste__none">Say what you do and where\.<\/p>/);
+});
+
+test('a search whose results were another trade: out of the scorecard, its query count follows, and only the chat names it', () => {
+  const factories = { service: 'business automation', business_position: 1, rivals: [rival(1, 4.1, 3, ['Industrial equipment supplier']), rival(2, 5, 2, ['Machine shop'])] };
+  const off = { services: [...field().services, factories] };
+  const card = scorecard(off, owner);
+  assert.deepEqual(card.searches.map((search) => search.service), ['plumber', 'blocked drains']);
+  const html = scorecardHtml(card);
+  assert.match(html, /for 2 queries<\/p>/);
+  assert.ok(!/business automation/.test(html));
+  assert.match(scorecardHtml(scorecard({ services: [field().services[0], factories] }, owner)), /You against the median of the top 5 businesses for 1 query<\/p>/, 'the top 5 named again once the short search leaves');
+  assert.match(scorecardHtml(scorecard({ services: [field().services[0]], dropped: [{ service: 'gas fitting' }] }, owner)), /for 1 query<\/p>/);
+  const { rows, fixes } = judged();
+  assert.ok(!/business automation|another trade/.test(reportHtml({ business: 'Harbourline Plumbing', date: '15 December 2026', rows, fixes, steps, rivals: off, profile: owner })), 'the report says nothing of it');
+  const text = summary({ business: 'Harbourline Plumbing', rows, fixes, dropped: [{ service: 'business automation', reason: 'its results were another trade' }] });
+  assert.match(text, /\n"business automation" left out: its results were another trade\.\n/);
+  assert.ok(!/left out/.test(summary({ business: 'Harbourline Plumbing', rows, fixes })), 'none left out, no line');
 });

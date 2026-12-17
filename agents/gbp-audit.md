@@ -33,7 +33,8 @@ yours; the rest are a build's.
    - Categories: the profile's primary category should be the one most of the rivals for its main service hold, where
      it describes this business; secondaries name its other main services in Google's own words. Name the ones to set.
      A rival set `rivals.json` notes as another trade (`note`) says little about this business's categories: lean on
-     the others.
+     the others. A search left out as another trade (`rivals.json`'s and `checks.json`'s `dropped`) says nothing of
+     them: leave it out, and never mention it in a fix.
    - Category slots: a profile holds 10 categories at most, 1 primary and 9 more; the row's `saw` says how many are
      free. Advise adding no more than are free. On a full profile, advise no addition: where one is missing, the fix
      says the profile holds Google's 10 and adding it means dropping one first. Never choose which one to drop.

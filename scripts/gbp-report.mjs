@@ -12,7 +12,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { decode } from './gbp-checks.mjs';
+import { byTrade, decode, topRivals } from './gbp-checks.mjs';
 
 export const HELP = `usage: node scripts/gbp-report.mjs --dir <audit folder> [--show fixes|paste|steps|checked]
 Writes <dir>/report.html (the issues only) from data/checks.json, data/fixes.json and data/shots.json, and prints
@@ -24,7 +24,8 @@ whose fix is words typed into Google has neither "paste" nor "no_paste", a ready
 note, or a passed or unchecked row's saw or why, talks about the run (a service that didn't answer, a picture taken
 later): they describe the business; a row unchecked for the run's own reason carries "gap": true, and only the chat
 says why. report.html's hero: the title, the scorecard against the top 5 unpaid rivals of each search (where the
-business shows in each, and rivals.json's medians beside its own figures) and the maps-panel picture with each issue's
+business shows in each, and rivals.json's medians beside its own figures; a search none of whose top 5 shares a
+category with the profile is another trade, left out like rivals.json's "dropped", and only the chat names it) and the maps-panel picture with each issue's
 row outlined from its "region" and "rows" (shots.md); any part with no data is left out.
 fixes.json: { "fixes": [{ "id", "part", "title", "saw", "why", "how", "source": { "title", "url", "strength" },
 "steps": ["merge", ...], "shots": ["hours", ...], "paste": [...], "no_paste": "why none" }] }: saw and why a sentence
@@ -369,11 +370,12 @@ const number = (value) => (typeof value === 'number' && Number.isFinite(value) ?
 /**
  * The hero's scorecard: the business against the top 5 unpaid rows of each main search (rivals.json), from the
  * profile's own figures (profile.json). Each figure is the top 5's median; one a search lacks stays null, never made
- * up. Null where rivals.json has no rival at all.
+ * up. A search whose results were another trade (byTrade) is left out, so the heading's count follows. Null where
+ * rivals.json has no rival at all.
  */
 export function scorecard(rivals, profile) {
-  const searches = (rivals?.services ?? []).map((service) => {
-    const top = (service.rivals ?? []).filter((rival) => !rival.paid).sort((a, b) => (a.position ?? Infinity) - (b.position ?? Infinity)).slice(0, 5);
+  const searches = (byTrade(rivals, profile).rivals?.services ?? []).map((service) => {
+    const top = topRivals(service);
     return {
       service: clean(service.service ?? service.query),
       position: number(service.business_position),
@@ -538,7 +540,7 @@ export function reportHtml({ business, site = null, profileUrl = null, date, row
 }
 
 /** The chat's summary and menu. */
-export function summary({ business, rows, fixes, viewer = null }) {
+export function summary({ business, rows, fixes, viewer = null, dropped = [] }) {
   const list = ordered(rows, fixes);
   const passed = rows.filter((row) => row.state === 'pass').length;
   const unseen = rows.filter((row) => row.state === 'unchecked').length;
@@ -554,6 +556,7 @@ export function summary({ business, rows, fixes, viewer = null }) {
     `${business}'s Google profile: ${list.length ? `${plural(list.length, 'issue')} (${tallyText(counts(list))})` : 'no issues'}. Nothing was changed on Google.`,
     ...list.map((fix) => `- ${clean(fix.title)} [${LABEL[fix.state]}]${(fix.paste ?? []).length ? ' (text ready to paste)' : ''}`),
     ...(viewer === 'manager' ? [MANAGER_NOTE] : []),
+    ...dropped.map((entry) => `"${clean(entry.service)}" left out: ${clean(entry.reason)}.`),
     ...(gaps.length ? [`Not settled by this run, and not said in the report: ${gaps.map((row) => `${key(row).replace(/\/$/, '')} (${clean(row.why)})`).join('; ')}.`] : []),
     'The report: report.html in this audit\'s folder (open it in your browser; it prints cleanly).',
     'What next?',
@@ -631,7 +634,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const profile = readJson(join(dir, 'data/profile.json'));
   const site = readJson(join(dir, 'data/site.json'));
   const rivals = readJson(join(dir, 'data/rivals.json'));
-  const input = { business: checked.business ?? 'The business', rows: checked.rows ?? [], fixes, steps, catalogue, site: site?.servedAt ?? site?.site ?? null, profileUrl: profile?.url ?? null, viewer: viewerOf(profile), date: longDate(checked.checked_at ?? Date.now()) };
+  const { dropped } = byTrade(rivals, profile);
+  const input = { business: checked.business ?? 'The business', rows: checked.rows ?? [], fixes, steps, catalogue, dropped, site: site?.servedAt ?? site?.site ?? null, profileUrl: profile?.url ?? null, viewer: viewerOf(profile), date: longDate(checked.checked_at ?? Date.now()) };
   const at = args.indexOf('--show');
   if (at !== -1) {
     try {

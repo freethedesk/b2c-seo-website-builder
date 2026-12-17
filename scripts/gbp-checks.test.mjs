@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { fixture, unclaimed } from './gbp-fixture.mjs';
-import { checks, decode, km } from './gbp-checks.mjs';
+import { byTrade, checks, decode, km, OTHER_TRADE } from './gbp-checks.mjs';
 
 const catalogue = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../references/catalogue.json'), 'utf8'));
 const run = (change = () => {}) => {
@@ -187,4 +187,33 @@ test('the category rows count Google\'s 10 slots: room left names how many, a fu
     assert.match(judge, /adding it means dropping one first, without choosing which/);
   }
   assert.doesNotMatch(full.find((entry) => entry.part === 'rules').judge, /slot|full/);
+});
+
+test('a rival search none of whose top rows shares a category with the profile is another trade: left out', () => {
+  const factories = (input) => {
+    input.rivals.services[1] = { service: 'business automation', rivals: [{ name: 'Gearline Industrial', ftid: '0xb:0xc', categories: ['Industrial equipment supplier'], count: 4, position: 1 }, { name: 'Conveyor Works', ftid: '0xd:0xe', categories: ['Automation company', 'Machine shop'], count: 2, position: 2 }] };
+    input.rivals.newest.push({ name: 'Gearline Industrial', ftid: '0xb:0xc', in_90_days_of_10: 0 });
+  };
+  const input = fixture();
+  factories(input);
+  const { rivals, dropped } = byTrade(input.rivals, input.profile);
+  assert.deepEqual(rivals.services.map((set) => set.service), ['plumber'], 'the factory firms leave; the plumbers stay');
+  assert.deepEqual(dropped, [{ service: 'business automation', reason: OTHER_TRADE, categories: ['Industrial equipment supplier', 'Automation company', 'Machine shop'] }]);
+  assert.deepEqual(rivals.newest.map((entry) => entry.name), ['Quayside Plumbing', 'Tidewater Plumbers'], 'their newest reviews leave too');
+  assert.equal(input.rivals.services.length, 2, 'rivals.json itself is left as read');
+  assert.deepEqual(byTrade(fixture().rivals, fixture().profile).dropped, [], 'one shared category keeps a search, the others\' aside');
+  const rows = run(factories);
+  assert.doesNotMatch(row(rows, 'review-count')[0].saw, /business automation/, 'no check compares with another trade');
+  assert.doesNotMatch(row(rows, 'profile-category', 'primary')[0].saw, /business automation|Machine shop/);
+});
+
+test('a search is kept where the categories weren\'t read, and the profile step\'s own "dropped" carries through', () => {
+  const input = fixture();
+  input.rivals.services[1].rivals = [{ name: 'Gearline Industrial', categories: [], count: 4 }];
+  assert.equal(byTrade(input.rivals, input.profile).rivals.services.length, 2, 'no rival\'s categories read: kept');
+  assert.equal(byTrade(fixture().rivals, { place: { categories: [] } }).rivals.services.length, 2, 'no profile categories: kept');
+  const own = fixture();
+  own.rivals.dropped = [{ service: 'business automation', query: 'business automation', reason: 'its results were another trade', categories: ['Machine shop'] }, { query: 'workflow automation' }];
+  assert.deepEqual(byTrade(own.rivals, own.profile).dropped, [{ service: 'business automation', reason: OTHER_TRADE, categories: ['Machine shop'] }, { service: 'workflow automation', reason: OTHER_TRADE }]);
+  assert.equal(byTrade(null, own.profile).rivals, null);
 });

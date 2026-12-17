@@ -99,13 +99,19 @@ its "run newest again" answers (3 or 4 calls, with the waits it names), until it
 services. A term another trade shares means rivals from that trade: a small business's "business automation" brings
 up industrial automation firms; "workflow automation for small business" or the service the site sells is closer.
 For each, open `gbp-urls.mjs --centre <the pin>,13 --service "<service>"`, then `feed.js 'start'`, wait, and
-`'read'`. Where the results are plainly another trade (their names and categories say so), say so in that service's
-`note` in `rivals.json` and search once with a closer term, keeping the closer one; still another trade, keep it,
-noted. Note the business's own place among the unpaid rows (`business_position`, `null` where it isn't there),
+`'read'`. Note the business's own place among the unpaid rows (`business_position`, `null` where it isn't there),
 and how many rows loaded (`rows_loaded`). Keep the top 3 to 5 unpaid rows, the business itself left out, each with its
 position, and open each as a place page for `place.js 'rival'` (its categories, count and pin): navigate, wait 3 s,
-then `'rival'`, and again after each "no place record yet". For the main service's top 3, also open each one's
-Reviews tab and run `reviews.js 'newest'`. Write `rivals.json`.
+then `'rival'`, and again after each "no place record yet".
+
+**Another trade.** A search is another trade where none of its top rows shares a category with the profile's own
+(`place.categories`, as read): the scorecard would compare the business with firms that don't do its work.
+`gbp-checks` and the report test the same and leave such a search out, so keep to it. Another trade: search once with
+a closer term, saying so in the kept search's `note`; still another trade, the business's next main service from the
+site's words in its place, checked the same way; none that fits, keep fewer searches, two or one. Every search left
+out goes in `rivals.json`'s `dropped`, its term and why, never in `services`; `services_main` ends as the searches
+kept. For the first search kept, also open each of its top 3's Reviews tab and run `reviews.js 'newest'`. Write
+`rivals.json`.
 
 ## Write
 

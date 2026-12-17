@@ -53,7 +53,7 @@ All in `data/`. A field not seen is `null`, never guessed; a file not written le
 - `profile.json`: `{ "read_at", "url", "place": <place.js json, every field>, "panel": <panel.js json> or null,
   "street_view": { "looked", "sign", "home", "note" }, "viewer": "manager" | "customer" | "unknown", "kind":
   "storefront" | "service-area" | "hybrid", "clinic": true | false, "appointment_only": true | false,
-  "services_main": [three services, in the business's words], "notes": [...], "unread": [{ "what", "why" }] }`.
+  "services_main": [the searches kept, three at most, in the business's words], "notes": [...], "unread": [{ "what", "why" }] }`.
   `viewer`: whose view the read was; `manager` where this Chrome is signed in as one of the profile's managers (the
   owner's view, which the report names). `kind`: service-area where the profile shows no address, hybrid where it
   shows one and a service area. `clinic`: a registered health practitioner's practice (GP, dentist, physio,
@@ -67,8 +67,13 @@ All in `data/`. A field not seen is `null`, never guessed; a file not written le
   "rating", "count", "categories", "pin", "address", "position" }] }], "newest": [{ "name", "ftid", "newest",
   "in_90_days_of_10" }] }`, each service also with `business_position`, the business's own place among the unpaid
   rows, or `null` where it isn't in the `rows_loaded`. The top 3 to 5 unpaid rows for each main service, the business left out;
-  `newest` for the main service's top 3. `note`: where a search's results were plainly another trade, what they were and the
-  closer term searched instead.
+  `newest` for the first search's top 3. `note`: where a search's results were another trade, what they were and the
+  closer term searched instead. `dropped`: `[{ "service", "query", "reason", "categories" }]`, each search left out
+  because its results were another trade (none of its top rows shares a category with the profile), its term, why
+  (`"its results were another trade"`) and the categories its rows held; it is never in `services`. `gbp-checks` and
+  `gbp-report` apply the same test to `services` and leave out any search that fails it, so the checks and the
+  scorecard compare only searches of the business's own trade, and the scorecard's heading counts only those; the
+  chat's summary names each search left out and why, the report never does. `checks.json` lists them in `dropped`.
 - `reviews.json`: `{ "read": <reviews.js read>, "low": [<reviews.js low lines>], "complete": true | false, "note" }`.
 - `shots.json`: the pictures, as `shots.md` gives it.
 - `photos.json`: `{ "by_owner", "total", "owner_newest_days", "logo_only", "outside", "inside", "work", "team",

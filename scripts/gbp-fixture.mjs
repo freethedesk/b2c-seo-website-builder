@@ -56,7 +56,7 @@ export function fixture() {
     rivals: {
       services: [
         { service: 'plumber', rivals: [{ name: 'Quayside Plumbing', ftid: '0x3:0x4', categories: ['Plumber'], count: 80, pin: [-32.0, 115.8] }, { name: 'Tidewater Plumbers', ftid: '0x5:0x6', categories: ['Plumber', 'Drainage service'], count: 100, pin: [-32.1, 115.8] }, { name: 'Anchor Pipes', ftid: '0x7:0x8', categories: ['Plumber'], count: 40, pin: [-32.02, 115.76] }] },
-        { service: 'hot water repairs', rivals: [{ name: 'Warmflow Hot Water', ftid: '0x9:0xa', categories: ['Water heater installation service'], count: 30, pin: [-32.03, 115.77] }] },
+        { service: 'hot water repairs', rivals: [{ name: 'Warmflow Hot Water', ftid: '0x9:0xa', categories: ['Water heater installation service', 'Plumber'], count: 30, pin: [-32.03, 115.77] }] },
       ],
       newest: [{ name: 'Quayside Plumbing', in_90_days_of_10: 4 }, { name: 'Tidewater Plumbers', in_90_days_of_10: 3 }],
     },

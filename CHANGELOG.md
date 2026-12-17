@@ -14,7 +14,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   it: every listing of the business, the profile, its photos and reviews, and the top rivals for each of its three
   main services. It writes `gbp-audit/<business>/report.html`, one page for the owner that works on a phone and
   prints: at the top, the business against the 5 top businesses for each of its main searches (where it ranks, as top
-  3, top 10, low or very low, and the rating, reviews and categories against theirs) beside its Maps profile with each issue's row marked and numbered;
+  3, top 10, low or very low, and the rating, reviews and categories against theirs) beside its Maps profile with each issue's row marked and numbered
+  (a search whose top businesses share no category with the profile, another trade, is swapped for the business's next
+  service or left out, so the comparison is only ever with its own trade, and the chat names any search left out);
   then the issues only, most urgent first, each a card with what was seen and why, how to fix it, a link to its
   source, a picture of that part of Google's page as a customer sees it, and, where the fix is words typed into
   Google (a description, categories, services, hours, service-area suburbs, replies to bad reviews), those words

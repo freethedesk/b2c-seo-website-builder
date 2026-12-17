@@ -20,7 +20,9 @@ unchecked). Writes <dir>/data/checks.json: { checked_at, business, rows }, a row
 A file the profile step did not write leaves its checks unchecked, never passed. Prints a line a row that is not a pass.
 Thresholds: rating under 4.0 fails, under 4.5 warns; a review count under half the median of any one service's
 rivals warns; a recent complaint is 3 stars or fewer in the past 365 days; the newest review over 30 days old warns;
-a profile holds 10 categories at most, so a full one is advised no addition.`;
+a profile holds 10 categories at most, so a full one is advised no addition. A rival search none of whose top 5 rows
+shares a category with the profile is another trade: left out of every check, with those rivals.json's "dropped"
+lists, and named in checks.json's "dropped" ({ service, reason, categories? }).`;
 
 export const STATES = ['pass', 'fail', 'warn', 'advise', 'unchecked'];
 /** The most categories a profile holds: 1 primary and 9 more (PlePer, Whitespark, Sterling Sky). */
@@ -83,6 +85,37 @@ export function ownerSigns({ place = null, panel = null, reviews = null }) {
   return signs;
 }
 
+/** Why a search is left out where its results were another trade, as the chat says it. */
+export const OTHER_TRADE = 'its results were another trade';
+/** A search's top rows as the scorecard takes them: the top 5 unpaid, by position. */
+export const topRivals = (set) => (set?.rivals ?? []).filter((rival) => !rival.paid).sort((a, b) => (a.position ?? Infinity) - (b.position ?? Infinity)).slice(0, 5);
+
+/**
+ * The rival searches split by trade. A search is another trade where none of its top rows shares a category with the
+ * profile (both as read, case aside): it is left out of every comparison, with the searches the profile step left out
+ * itself (rivals.json's `dropped`). Kept where the profile's categories or the rows' weren't read: no guess. `newest`
+ * loses the rows of a search left out. Returns { rivals: rivals.json with the searches that fit, dropped: [{ service,
+ * reason, categories? }] }.
+ */
+export function byTrade(rivals, profile) {
+  if (!rivals) return { rivals, dropped: [] };
+  const lower = (text) => clean(text).toLowerCase();
+  const mine = new Set((profile?.place?.categories ?? []).map(lower).filter(Boolean));
+  const dropped = (rivals.dropped ?? []).map((entry) => ({ service: clean(entry.service ?? entry.query), reason: clean(entry.reason) || OTHER_TRADE, ...(entry.categories ? { categories: entry.categories } : {}) })).filter((entry) => entry.service);
+  const kept = [];
+  const gone = new Set();
+  for (const set of rivals.services ?? []) {
+    const read = topRivals(set).filter((rival) => Array.isArray(rival.categories) && rival.categories.length);
+    if (mine.size && read.length && !read.some((rival) => rival.categories.some((category) => mine.has(lower(category))))) {
+      dropped.push({ service: clean(set.service ?? set.query), reason: OTHER_TRADE, categories: [...new Set(read.flatMap((rival) => rival.categories))] });
+      for (const rival of set.rivals ?? []) gone.add(rival.ftid ?? rival.name);
+    } else kept.push(set);
+  }
+  for (const set of kept) for (const rival of set.rivals ?? []) gone.delete(rival.ftid ?? rival.name);
+  const newest = (rivals.newest ?? []).filter((entry) => !gone.has(entry.ftid ?? entry.name));
+  return { rivals: { ...rivals, services: kept, ...(rivals.newest ? { newest } : {}) }, dropped };
+}
+
 /** The rule a row comes from: its strength and sources, from the catalogue. */
 function catalogueRule(catalogue, id) {
   const check = catalogue?.checks?.find((entry) => entry.id === id);
@@ -96,6 +129,8 @@ function catalogueRule(catalogue, id) {
  */
 export function checks({ site = null, profile = null, listings = null, rivals = null, reviews = null, photos = null, links = null, catalogue = null }) {
   const rows = [];
+  // A search whose results were another trade compares the business with nothing it does: left out of every check.
+  rivals = byTrade(rivals, profile).rivals;
   const add = (id, part, state, saw, extra = {}) => rows.push({ id, part, state, saw: clean(saw), where: extra.where ?? [], ...(extra.why ? { why: extra.why } : {}), ...(extra.judge ? { judge: extra.judge } : {}), ...(extra.gap ? { gap: true } : {}), ...catalogueRule(catalogue, id) });
   const none = (id, part, why) => add(id, part, 'unchecked', '', { why });
   /** Unchecked for the run's own reason (a file not written, a page not read): the report shows no reason for it. */
@@ -443,7 +478,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   }
   const rows = checks(input);
   const business = input.profile?.place?.name ?? input.site?.summary?.names?.[0] ?? null;
-  writeFileSync(join(dir, 'data', 'checks.json'), `${JSON.stringify({ checked_at: new Date().toISOString(), business, rows }, null, 1)}\n`);
+  const { dropped } = byTrade(input.rivals, input.profile);
+  writeFileSync(join(dir, 'data', 'checks.json'), `${JSON.stringify({ checked_at: new Date().toISOString(), business, rows, ...(dropped.length ? { dropped } : {}) }, null, 1)}\n`);
+  for (const entry of dropped) console.log(`gbp-checks: search "${entry.service}" left out: ${entry.reason}`);
   for (const row of rows.filter((entry) => entry.state !== 'pass' || entry.judge)) console.log(`gbp-checks: ${row.state.toUpperCase()} ${row.id}${row.part ? `/${row.part}` : ''}${row.judge ? ' (to judge)' : ''}: ${row.saw || row.why}`);
   const tally = Object.fromEntries(STATES.map((state) => [state, rows.filter((row) => row.state === state).length]));
   console.log(`gbp-checks: ${rows.length} rows: ${STATES.map((state) => `${tally[state]} ${state}`).join(', ')}; ${rows.filter((row) => row.judge).length} to judge -> ${join(dir, 'data', 'checks.json')}`);
