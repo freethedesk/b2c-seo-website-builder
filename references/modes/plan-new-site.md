@@ -20,9 +20,12 @@ own facts.
   `brand.logo`. On a dark footer it gets a light copy (another `--out`) as `footer.logo`.
 - **First, the questions.** Write the plan, then `questions.json`: only what the planned pages need that nothing the
   business has published says, each with why and, where it has them, its options. The services are a checklist of
-  every service the competitors offer that the business may do. Hand back, before the shared files.
+  every service the competitors offer that the business may do. Hand back, before the shared files. `services.json`
+  waits for the answers: until then `check:plan` names it missing, and that alone is fine.
 - **Told the answers are in** (`capture/answers.txt`), finish the plan from them: the services ticked are the service
-  pages; a part about the business with nothing to fill it is left out. Then write the shared files, their facts from
+  pages, and `services.json` lists them, ranked by what the business says it does most and its profile's categories
+  (the draft has little else to go on: write it from the answers, the profile and the competitors' searches); a part
+  about the business with nothing to fill it is left out. Then write the shared files, their facts from
   the answers and the profiles beside them, not an inventory. The form is the short one, with any field the answers
   ask for.
 - `learned`: a line for each choice the competitors taught, naming which of them do it ("All three have a page for

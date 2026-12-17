@@ -21,7 +21,8 @@
 // counted apart), text (the owner's reply is never taken for the review's), the owner's reply, its age and text. It
 // counts what the checks need: stars, replies, replies to 3 stars or fewer, the newest age, reviews in about the last 90
 // days, replies that are the same word for word, replies greeting another name than the reviewer's, reviews that
-// mention a reward, and the names and words most repeated across the positive reviews. Reviewer names come back only
+// mention a reward, the names and words most repeated across the positive reviews, and Google's review topics (the chips
+// over the list, "topics": [[topic, count]]). Reviewer names come back only
 // in 'low', to find the review again. Output: ? = & @ % come back as <63> <61> <38> <64> <37>: put them back when
 // writing the file. Parsed rows stay in window.__gbpReviews.rows.
 (function gbpReviews(MODE, ARG) {
@@ -185,6 +186,16 @@
     Object.keys(w).forEach(function (k) { words[k] = (words[k] || 0) + 1; });
     Object.keys(n).forEach(function (k) { names[k] = (names[k] || 0) + 1; });
   });
+  // Google's review topics, the chips over the list ("hot water, mentioned in 12 reviews"): what customers say they
+  // hired the business for. [] where the tab shows none or Google's markup has changed.
+  var topics = function () {
+    var out = [], seen = {};
+    document.querySelectorAll('button[aria-label], [role="radio"][aria-label]').forEach(function (b) {
+      var m = /^(.+?),\s*mentioned in ([\d,]+) reviews?$/i.exec((b.getAttribute('aria-label') || '').trim());
+      if (m && !seen[m[1].toLowerCase()]) { seen[m[1].toLowerCase()] = 1; out.push([m[1].trim(), parseInt(m[2].replace(/,/g, ''), 10)]); }
+    });
+    return out.slice(0, 20);
+  };
   var top = function (o) { return Object.keys(o).map(function (k) { return [k, o[k]]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 8); };
   var dated = rows.filter(function (r) { return r.days !== null; });
   var record = {
@@ -208,6 +219,7 @@
     positive_with_text: positive.length,
     names_repeated: top(names),
     words_repeated: top(words),
+    topics: topics(),
   };
   return pieces(Object.keys(record).map(function (k) { return enc(JSON.stringify(k) + ': ' + JSON.stringify(record[k])); }));
 })();

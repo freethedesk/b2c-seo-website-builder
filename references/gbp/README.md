@@ -29,7 +29,8 @@ Each answers `--help`. `<dir>` is the audit's folder, `gbp-audit/<business>/`.
 | `node "<plugin>/scripts/gbp-base.mjs" --dir <dir>` | Where the business is based: the profile's pin, except where the profile hides its address (Google's pin is then the middle of the service area), where the site's address is found on OpenStreetMap instead; with none on the site, the pin. Writes `data/base.json` and prints the `--centre` to search from |
 | `node "<plugin>/scripts/gbp-urls.mjs" ...` | The Maps searches for the listing hunt and the rivals, centred on the city or the base; `--batch <tabId>` as a `browser_batch` list |
 | `node "<plugin>/template/scripts/chrome-lock.mjs" ...` | The one lock on Chrome (`references/chrome.md`) |
-| `node "<plugin>/scripts/gbp-checks.mjs" --dir <dir>` | The checks from the data files. Writes `data/checks.json` |
+| `node "<plugin>/template/scripts/services.mjs" --audit <dir>` | Drafts the business's services (`data/services.json`, below), best first with the reasons for each, from the site's menu and headings, the profile's categories and services, and the reviews' topics; `--check` checks the finished list. The website build makes the same file, the same way (`--help`) |
+| `node "<plugin>/scripts/gbp-checks.mjs" --dir <dir>` | The checks from the data files. Writes `data/checks.json`. `--trade` only prints which rival searches are another trade, by the rule below |
 | `node "<plugin>/template/scripts/nearest-areas.mjs" --audit <dir>` | Ranks the suburbs in `data/area.json` by distance from the base (`data/base.json`, else the profile's pin; `--at <lat,lng>` above both), 20 at most. Writes `data/areas.json`. OpenStreetMap failing (Overpass is asked once more after 5 s): exit 1, nothing ranked |
 | `node "<plugin>/scripts/gbp-report.mjs" --dir <dir>` | Writes `report.html` (the issues only, each with its pictures and the text to paste) and prints the chat's menu; `--show fixes`, `paste`, `steps` or `checked` (what passed, what couldn't be checked) prints a part. Its stylesheet and fonts are in `report/` (the fonts under the SIL Open Font License, `report/OFL.txt`) |
 
@@ -40,7 +41,7 @@ gbp-audit/<business>/
   report.html         the report, for the business's owner: the issues only, most urgent first, each with
                       Google's page as a customer sees it and the text to paste; one file, pictures inlined
   data/               what each step read and decided: site.json, profile.json, listings.json, rivals.json,
-                      reviews.json, photos.json, shots.json, base.json, checks.json, fixes.json; area.json and
+                      reviews.json, photos.json, shots.json, base.json, services.json, checks.json, fixes.json; area.json and
                       areas.json for a service area
   data/pages/         the site's pages as read
   shots/              the pictures the profile step took (shots.md)
@@ -55,7 +56,7 @@ All in `data/`. A field not seen is `null`, never guessed; a file not written le
   "street_view": { "looked", "sign", "home", "note" }, "service_area": { "looked", "drawn", "areas", "note" },
   "viewer": "manager" | "customer" | "unknown", "kind":
   "storefront" | "service-area" | "hybrid", "clinic": true | false, "appointment_only": true | false,
-  "services_main": [the searches kept, three at most, in the business's words], "notes": [...], "unread": [{ "what", "why" }] }`.
+  "services_main": [the searches kept, five at most, in order, as searched], "notes": [...], "unread": [{ "what", "why" }] }`.
   `viewer`: whose view the read was; `manager` where this Chrome is signed in as one of the profile's managers (the
   owner's view, which the report names). `service_area`, for a profile that shows no street address: `drawn`, true
   where the Maps place page draws the service area as a shaded outline on the map, false where it draws none, `null`
@@ -69,6 +70,13 @@ All in `data/`. A field not seen is `null`, never guessed; a file not written le
   hides it: the address on its site (`"from": "site"`, `address` as the site gives it, `page` where), since Google's
   pin is then the middle of the service area; no address on the site, or none found within 100 km of the pin, the pin
   (`address` null), and `why`. `from` null: no pin and no site address, the searches centred on the city.
+- `services.json`: the business's services, best first, the same file the website build makes (in its project folder):
+  `{ "made_by": "profile", "made_at", "services": [{ "name", "search", "reasons", "page", "trade"?, "tried"? }],
+  "notes" }`. `name` is the business's own name for it, `search` the phrase its customer would type on Maps, `reasons`
+  why it ranks where it does ("first in the menu", "named in 5 reviews", "the profile's primary Google category"),
+  `page` the site's page about it or `null`. The top 5 are the rival searches; `trade` is what the search found:
+  `own`, or `other` where every phrase tried (`tried`) was another trade, so the next service was searched instead.
+  `services.mjs --audit <dir>` drafts it (`"draft": true`) and the profile step judges it.
 - `listings.json`: `{ "searches": [{ "query", "url", "landed" }], "listings": [{ "name", "ftid", "url", "phone",
   "website", "address", "rating", "count", "categories", "relation", "note" }] }`. `relation`: `main`, `duplicate`
   (the same business again), `second-service` (a real second listing Google allows, such as another location),
@@ -77,10 +85,11 @@ All in `data/`. A field not seen is `null`, never guessed; a file not written le
 - `rivals.json`: `{ "services": [{ "service", "query", "url", "rows_loaded", "note", "rivals": [{ "name", "ftid",
   "rating", "count", "categories", "pin", "address", "position" }] }], "newest": [{ "name", "ftid", "newest",
   "in_90_days_of_10" }] }`, each service also with `business_position`, the business's own place among the unpaid
-  rows, or `null` where it isn't in the `rows_loaded`. The top 3 to 5 unpaid rows for each main service, the business left out;
+  rows, or `null` where it isn't in the `rows_loaded`. The top 5 unpaid rows for each of the top 5 services' searches
+  (`services.json`), the business left out;
   `newest` for the first search's top 3. `note`: where a search's results were another trade, what they were and the
   closer term searched instead. `dropped`: `[{ "service", "query", "reason", "categories" }]`, each search left out
-  because its results were another trade (none of its top rows shares a category with the profile), its term, why
+  because its results were another trade (`gbp-checks.mjs --help` gives the rule; `--trade` applies it), its term, why
   (`"its results were another trade"`) and the categories its rows held; it is never in `services`. `gbp-checks` and
   `gbp-report` apply the same test to `services` and leave out any search that fails it, so the checks and the
   scorecard compare only searches of the business's own trade, and the scorecard's heading counts only those; the

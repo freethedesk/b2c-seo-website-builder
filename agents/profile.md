@@ -105,27 +105,45 @@ calls until it says done, `'more'`, `'read'`, and every page of `'low'`. Then `'
 its "run newest again" answers (3 or 4 calls, with the waits it names), until it gives the ages. Write `reviews.json`:
 `complete` is true where every review loaded; else say how many in `note`. No reviews: write that, and move on.
 
-## 6. The rivals
+## 6. The services, then the rivals
 
-`services_main`: the business's three main services, as this business's own customer would search for them
-(`plumber`, `hot water repairs`, `blocked drains`), from the site's own words and the profile's categories and
-services. A term another trade shares means rivals from that trade: a small business's "business automation" brings
-up industrial automation firms; "workflow automation for small business" or the service the site sells is closer.
-For each, open `gbp-urls.mjs --centre <the base>,13 --service "<service>"` (the centre `gbp-base.mjs` printed:
-`data/base.json` `lat,lng`), then `feed.js 'start'`, wait, and
-`'read'`. Note the business's own place among the unpaid rows (`business_position`, `null` where it isn't there),
-and how many rows loaded (`rows_loaded`). Keep the top 3 to 5 unpaid rows, the business itself left out, each with its
-position, and open each as a place page for `place.js 'rival'` (its categories, count and pin): navigate, wait 3 s,
-then `'rival'`, and again after each "no place record yet".
+**The services.** One list of the business's services, which the website build makes the same way
+(`<plugin>/template/scripts/services.mjs --help`). Draft it: `node "<plugin>/template/scripts/services.mjs" --audit
+<dir>`. It lists the candidates in `data/services.json`, best first, each with its reasons, from the site's menu and
+headings, the profile's categories and services, and the reviews' topics (`reviews.json` `read.topics`, else the words
+most repeated), and prints them with what matched none (`notes`). Judge it, as a person who knows the trade would:
 
-**Another trade.** A search is another trade where none of its top rows shares a category with the profile's own
-(`place.categories`, as read): the scorecard would compare the business with firms that don't do its work.
-`gbp-checks` and the report test the same and leave such a search out, so keep to it. Another trade: search once with
-a closer term, saying so in the kept search's `note`; still another trade, the business's next main service from the
-site's words in its place, checked the same way; none that fits, keep fewer searches, two or one. Every search left
-out goes in `rivals.json`'s `dropped`, its term and why, never in `services`; `services_main` ends as the searches
-kept. For the first search kept, also open each of its top 3's Reviews tab and run `reviews.js 'newest'`. Write
-`rivals.json`.
+- Keep the real services; drop what is a page, a place or a slogan ("Residential", "Why choose us"). Merge two names
+  for one service, keeping its reasons. A service the reviews or the profile show that the draft missed goes in.
+- `name`: the business's own name for it, as the site says it. `search`: the phrase its own customer would type on
+  Maps for it (`hot water repairs`, `blocked drains`), not the trade's jargon or a slogan. Where a Google category or
+  service fits it, prefer that wording, unless the business's own phrase is what customers say. A phrase another trade
+  shares brings up that trade: a small business's "business automation" brings up industrial automation firms;
+  "workflow automation for small business", or the service the site sells, is closer.
+- Rank by what the business earns from and leads with: its main category, the top of its menu and home page, what
+  most reviews are for. Each `reasons` says why, in a few words each ("first in the menu", "named in 5 reviews", "the
+  profile's primary Google category", "a page of its own"). `page`: the site's page about it, or `null`.
+
+Take `"draft"` out and run it again with `--check`; fix what it says.
+
+**The rivals.** Search the top 5 services' `search` phrases, in order. For each, open `gbp-urls.mjs --centre <the
+base>,13 --service "<search>"` (the centre `gbp-base.mjs` printed: `data/base.json` `lat,lng`), then `feed.js
+'start'`, wait, and `'read'`. Note the business's own place among the unpaid rows (`business_position`, `null` where it
+isn't there), and how many rows loaded (`rows_loaded`). Keep the top 5 unpaid rows, the business itself left out, each
+with its position, and open each as a place page for `place.js 'rival'` (its categories, count and pin): navigate,
+wait 3 s, then `'rival'`, and again after each "no place record yet". For the first search only, also open each of
+its top 3's Reviews tab and run `reviews.js 'newest'`. Write `rivals.json` as you go.
+
+**Another trade.** Once the five are read, run `node "<plugin>/scripts/gbp-checks.mjs" --dir <dir> --trade`. A
+search is another trade where its top 5 share no category (catch-alls such as "Service establishment" aside) with the
+profile's primary category, nor with the rows of another search that shares one with the profile: the scorecard would
+compare the business with firms that don't do its work. `gbp-checks` and the report apply the same rule. For each it
+names: search once with a closer phrase for that service, saying so in the kept search's `note`; still another trade,
+the next service on the list in its place, checked the same way; none that fits, keep fewer searches. In
+`services.json`, a searched service gets `"trade": "own"`, with `search` the phrase kept; one whose phrases were all
+another trade, `"trade": "other"` and `tried`, the phrases searched. Every search left out goes in `rivals.json`'s
+`dropped`, its phrase and why, never in `services`; `services_main` in `profile.json` is the searches kept, in order.
+Run `--check` once more.
 
 ## Write
 
@@ -139,5 +157,5 @@ Close your tab, then release the lock, whatever happened.
 ## Hand back
 
 In about ten lines: the main profile (name, rating, count); listings found and their relations; the panel read or not;
-reviews loaded of the count; the three services and rivals read; the pictures taken; anything unread and why; any
+reviews loaded of the count; the services listed and the searches kept (any another trade, and what replaced it); the pictures taken; anything unread and why; any
 block.

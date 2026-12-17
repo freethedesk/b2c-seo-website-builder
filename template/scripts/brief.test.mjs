@@ -110,6 +110,16 @@ test("a named source is read as a page, and a region with no reference says to i
   assert.throws(() => writerBrief({ project: root, batch: 3 }), /plan\.json has 2 writer batches: ask for 1 to 2/);
 });
 
+test("a service page's brief names the service as services.json ranks it, and what its customers search", () => {
+  const root = project();
+  writeFileSync(join(root, 'services.json'), JSON.stringify({ services: [{ name: 'Hot water systems', search: 'hot water repairs', reasons: ['first in the menu'], page: '/hot-water/' }, { name: 'Gas', search: 'gas fitter', reasons: ['in the menu'], page: '/gas/' }] }));
+  const brief = writerBrief({ project: root, batch: 1 }).blocks.join('\n\n');
+  assert.match(brief, /== \/hot-water\/ \(`order`: 1\) ==\n\nThe service \(services\.json, ranked 1 of 2\): its name "Hot water systems"; what its customers search, "hot water repairs", which the metaTitle and the question headings carry\./);
+  assert.doesNotMatch(brief.split('== /hot-water/')[0], /services\.json, ranked/, 'the home page has none');
+  writeFileSync(join(root, 'services.json'), '{ not json');
+  assert.doesNotMatch(writerBrief({ project: root, batch: 1 }).blocks.join('\n'), /services\.json, ranked/, 'an unreadable list: none, and no failure');
+});
+
 test("an older project's region file, with no sections beside it, is given whole", () => {
   const root = project();
   rmSync(join(root, 'references/legal/au'), { recursive: true });

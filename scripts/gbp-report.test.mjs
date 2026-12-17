@@ -390,3 +390,24 @@ test('a search whose results were another trade: out of the scorecard, its query
   assert.match(text, /\n"business automation" left out: its results were another trade\.\n/);
   assert.ok(!/left out/.test(summary({ business: 'Harbourline Plumbing', rows, fixes })), 'none left out, no line');
 });
+
+test('the scorecard takes five searches: five columns, the heading counts them, and a layout of its own beside the panel', () => {
+  const one = field().services[0];
+  const five = { services: ['plumber', 'hot water system repair', 'blocked drains', 'gas fitting', 'leak detection'].map((service, at) => ({ ...one, service, business_position: [4, 2, null, 14, 7][at] })) };
+  const card = scorecard(five, owner);
+  assert.equal(card.searches.length, 5);
+  const html = scorecardHtml(card);
+  assert.match(html, /<p class="hero__label">You against the median of the top 5 businesses for 5 queries<\/p><div class="sc sc--many" style="--searches:5">/);
+  for (const query of ['plumber', 'hot water system repair', 'blocked drains', 'gas fitting', 'leak detection']) assert.match(html, new RegExp(`<span class="sc__query">“${query}”</span>`));
+  assert.equal((html.match(/class="sc__band /g) ?? []).length, 5, 'a band a search');
+  assert.match(html, /style="--o:50"><span class="sc__query">“leak detection”/, 'the phone order runs on to the fifth');
+  assert.match(scorecardHtml(scorecard(field(), owner)), /<div class="sc" style="--searches:2">/, 'two or three searches: the table as designed');
+  const { rows, fixes } = judged();
+  const shots = { viewer: 'customer', shots: [{ name: 'maps-panel', data: 'data:image/png;base64,iVBORw0KGgo=', region: [0, 0, 10, 10], rows: {} }] };
+  assert.match(reportHtml({ business: 'Harbourline Plumbing', date: '17 December 2026', rows, fixes, steps, shots, rivals: five, profile: owner }), /<div class="cover hero hero--shot hero--many">/);
+  assert.match(reportHtml({ business: 'Harbourline Plumbing', date: '17 December 2026', rows, fixes, steps, shots, rivals: field(), profile: owner }), /<div class="cover hero hero--shot">/);
+  const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../references/gbp/report/report.css'), 'utf8');
+  assert.match(css, /@media screen and \(min-width: 701px\) \{\n {2}\.sc--many \{ grid-template-columns:/, 'narrower side columns beside the panel');
+  assert.match(css, /@media screen and \(min-width: 1024px\) and \(max-width: 1279px\) \{\n {2}\.hero--shot\.hero--many \{ grid-template-columns: minmax\(0, 1fr\)/, 'a laptop too narrow for five beside the panel puts the panel under them');
+  assert.match(css, /\.hero--many \.hero__card \{ grid-column: 1 \/ -1; \}/, 'in print, five go across the sheet');
+});

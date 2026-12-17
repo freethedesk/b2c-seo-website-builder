@@ -40,7 +40,8 @@ The business: `$ARGUMENTS`.
    (the site doesn't load): say so, and go on without it.
 4. **The profile.** Start the `b2c-seo-website-builder:profile` agent, with the business's name, suburb, phone, site
    and profile link as given. It uses Chrome, holding the plugin's lock, and writes `data/profile.json`,
-   `listings.json`, `rivals.json`, `reviews.json`, `photos.json` and `shots.json`, and the pictures in `shots/`.
+   `listings.json`, `services.json` (the business's services, ranked: its top 5 are the rival searches), `rivals.json`,
+   `reviews.json`, `photos.json` and `shots.json`, and the pictures in `shots/`.
    Where it found no profile, or a block or no browser stopped it before `profile.json`: tell the person what it
    said, and stop.
 5. **The checks.** `node "${CLAUDE_PLUGIN_ROOT}/scripts/gbp-checks.mjs" --dir gbp-audit/<business>`. It also loads

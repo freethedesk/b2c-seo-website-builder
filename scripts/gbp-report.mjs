@@ -24,8 +24,9 @@ whose fix is words typed into Google has neither "paste" nor "no_paste", a ready
 note, or a passed or unchecked row's saw or why, talks about the run (a service that didn't answer, a picture taken
 later): they describe the business; a picture's note never says the site links to or embeds the listing shown; a row unchecked for the run's own reason carries "gap": true, and only the chat
 says why. report.html's hero: the title, the scorecard against the top 5 unpaid rivals of each search (where the
-business shows in each, and rivals.json's medians beside its own figures; a search none of whose top 5 shares a
-category with the profile is another trade, left out like rivals.json's "dropped", and only the chat names it) and the maps-panel picture with each issue's
+business shows in each, up to 5 searches, and rivals.json's medians beside its own figures; a search of another trade,
+by gbp-checks' rule (byTrade, --help there), is left out like rivals.json's "dropped", and only the chat names it) and
+the maps-panel picture with each issue's
 row outlined from its "region" and "rows" (shots.md); any part with no data is left out.
 fixes.json: { "fixes": [{ "id", "part", "title", "saw", "why", "how", "source": { "title", "url", "strength" },
 "steps": ["merge", ...], "shots": ["hours", ...], "paste": [...], "no_paste": "why none" }] }: saw and why a sentence
@@ -457,7 +458,7 @@ export function scorecardHtml(card) {
   if (searches.some((search) => search.rating)) row('Rating', mine('rating', 1), stat('rating', 1));
   if (searches.some((search) => search.count)) row('Reviews', mine('count'), stat('count'));
   if (searches.some((search) => search.categories)) row('Number of categories', mine('categories'), stat('categories'));
-  return `<div class="hero__card"><p class="hero__label">You against ${who} for ${queries}</p><div class="sc" style="--searches:${searches.length}">${cells.join('')}</div></div>`;
+  return `<div class="hero__card"><p class="hero__label">You against ${who} for ${queries}</p><div class="sc${searches.length > 3 ? ' sc--many' : ''}" style="--searches:${searches.length}">${cells.join('')}</div></div>`;
 }
 
 /**
@@ -514,10 +515,10 @@ const mark = () => (MARK ??= existsSync(join(ASSETS, 'freethedesk.png')) ? image
 export const bylineHtml = () => `<footer class="credits"><span class="credit">${mark() ? `<img class="credit__mark" src="${mark()}" alt="freethedesk">` : ''}<span class="credit__text"><span class="credit__role">Software by</span><span class="credit__name credit__name--freethedesk">free<span class="wordmark__the">the</span>desk<span class="wordmark__dot">.</span></span></span></span></footer>`;
 
 /** The hero: the title, and on report.html the scorecard under it and the marked Maps panel beside it; the byline under. */
-function coverHtml({ business, site, profileUrl, eyebrow, second, meta, card = '', shot = '' }) {
+function coverHtml({ business, site, profileUrl, eyebrow, second, meta, card = '', shot = '', many = false }) {
   const siteLink = site ? `<a class="masthead__host" href="${escape(site)}" target="_blank" rel="noopener">${escape(host(site))}</a>` : '';
   const masthead = `<header class="masthead"><div class="masthead__top"><span class="masthead__eyebrow"><i class="masthead__dot"></i>${escape(eyebrow)}</span>${siteLink}</div><h1>${escape(business)}<span class="masthead__second">${escape(second)}</span></h1><p class="masthead__meta">${meta}${safeUrl(profileUrl) ? ` <a href="${escape(profileUrl)}" target="_blank" rel="noopener">Open the profile on Google Maps</a>.` : ''}</p></header>`;
-  const inner = card || shot ? `<div class="cover hero${shot ? ' hero--shot' : ''}"><div class="hero__text">${masthead}${card}</div>${shot}</div>` : `<div class="cover">${masthead}</div>`;
+  const inner = card || shot ? `<div class="cover hero${shot ? ' hero--shot' : ''}${many ? ' hero--many' : ''}"><div class="hero__text">${masthead}${card}</div>${shot}</div>` : `<div class="cover">${masthead}</div>`;
   return `<div class="cover-page">${inner}${bylineHtml()}</div>`;
 }
 
@@ -533,7 +534,8 @@ export function reportHtml({ business, site = null, profileUrl = null, date, row
     ? `What to change on your Business Profile, the most urgent first, as ${who} saw it on <strong>${escape(date)}</strong>.`
     : `Everything that could be checked passed, as ${who} saw it on <strong>${escape(date)}</strong>.`;
   const second = list.length ? `${plural(list.length, 'fix', 'fixes')} for your Google profile` : 'Nothing to fix on your Google profile';
-  const parts = [coverHtml({ business, site, profileUrl, eyebrow: 'Google Business Profile audit', second, meta, card: scorecardHtml(scorecard(rivals, profile)), shot: heroShot(shown.find((shot) => shot.name === HERO), list) })];
+  const card = scorecard(rivals, profile);
+  const parts = [coverHtml({ business, site, profileUrl, eyebrow: 'Google Business Profile audit', second, meta, card: scorecardHtml(card), many: (card?.searches.length ?? 0) > 3, shot: heroShot(shown.find((shot) => shot.name === HERO), list) })];
   const toc = list.map((fix) => `<li><a href="#issue-${fix.n}"><span class="contents__n">${fix.n}</span><span>${escape(clean(fix.title))}</span></a></li>`).join('');
   parts.push(`<div class="contents-page"><nav class="contents" aria-label="Contents"><h2 class="contents__title">The issues</h2><ol>${toc || '<li>None</li>'}</ol></nav></div>`);
   const notes = [

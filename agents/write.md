@@ -55,7 +55,9 @@ Open another file only for what the brief doesn't settle:
 5. **Headings are what people search.** The h1 names what the page is (the service, the person and their role, the
    topic) and the place. On a service page, every section heading you write is a question people likely search, in
    their words, with a keyword (the service; the place where natural), and its first sentence answers it; blocks keep
-   short labels. Elsewhere, a question people ask is the heading, answered in the first sentence. The `metaTitle`
+   short labels. Elsewhere, a question people ask is the heading, answered in the first sentence. A service page's
+   search term is the one your brief gives it (`services.json`'s `search`, what its customers type); the business's
+   own name for the service stays its name on the page. The `metaTitle`
    and every heading carry one or two search terms, used naturally: no synonym lists, no place name in every
    heading, no teaser. The place goes in the h1, the `metaTitle`, and once or twice in the body, naturally. The h1
    and the `metaTitle` write "&" for "and", to save room ("Roof restorations & repairs in Perth"); the body and

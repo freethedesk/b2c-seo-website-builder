@@ -11,13 +11,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - A Google Business Profile audit: `/b2c-seo-website-builder:audit-gbp`, given a business's website, Maps link, or name
   and suburb. It runs from any folder, with nothing to install, and reads Google in your Chrome as any customer sees
-  it: every listing of the business, the profile, its photos and reviews, and the top rivals for each of its three
+  it: every listing of the business, the profile, its photos and reviews, and the top rivals for each of its five
   main services, searched from where the business is based (for a business that hides its address, the address on its
   site, since Google's pin is then the middle of its service area; with none, the pin). It writes
-  `gbp-audit/<business>/report.html`, one page for the owner that works on a phone and prints: at the top, the business against the 5 top businesses for each of its main searches (where it ranks, as top
-  3, top 10, low or very low, and the rating, reviews and categories against theirs) beside its Maps profile with each issue's row marked and numbered
-  (a search whose top businesses share no category with the profile, another trade, is swapped for the business's next
-  service or left out, so the comparison is only ever with its own trade, and the chat names any search left out);
+  `gbp-audit/<business>/report.html`, one page for the owner that works on a phone and prints: at the top, the business against the 5 top businesses for each of its main searches, up to five (where it ranks, as top
+  3, top 10, low or very low, and the rating, reviews and categories against theirs) beside its Maps profile with each issue's row marked and numbered.
+  The searches come from the business's services, ranked with the reasons for each (its menu and home page, its Google
+  categories and services, what its reviews are for), as `data/services.json`, the same list a website build makes,
+  each searched as its customers would type it. A search whose top businesses are another trade (they share no
+  category with the profile's main one, nor with the businesses of its other searches; Google's catch-alls such as
+  "Service establishment" never count) is tried with a closer phrase, then swapped for the next service, or left out,
+  so the comparison is only ever with its own trade, and the chat names any search left out;
   then the issues only, most urgent first, each a card with what was seen and why, how to fix it, a link to its
   source, a picture of that part of Google's page as a customer sees it, and, where the fix is words typed into
   Google (a description, categories, services, hours, service-area suburbs, replies to bad reviews), those words
@@ -36,6 +40,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- A redesign's services are now one ranked list, `services.json` in the project, which the plan drafts first
+  (`npm run services`) from four places: the site's menus, headings and lists, the Google profile's categories, the
+  reviews (Google's review topics, now read with them, and what each kept review was for), and how much the site
+  makes of each. Each service has the business's own name for it, the phrase its customers would search, and the
+  reasons it ranks where it does. Every service still gets a page of its own; the top one or two are the pinned pages
+  and the top five, in order, the menu's services, and `check:plan` holds the plan to the list. Each service page's
+  title and question headings carry the phrase customers search, not only the business's own name for it. A project
+  carried on from an older preview gets the list at its full plan.
 - Thirteen Business Profile checks in the catalogue are sharper, with new sources from Google's help pages and recent
   studies: 4.5 stars is now named as the level most map-pack winners hold; hours fail "Temporarily closed" and
   Google's "hours might differ" warning; duplicates, moves, PO Boxes and "Pty Ltd" in the name are spelled out;

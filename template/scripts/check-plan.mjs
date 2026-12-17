@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 import { capturedLinks, linkKey } from './capture/links.mjs';
 import { namedSources, sourceName } from './capture/sources.mjs';
+import { PINNED_MOST, SEARCHES, SERVICES_FILE, navOf, validate } from './services.mjs';
 
 /** The pictures a service page's body shows at most (src/lib/site-content.ts SERVICE_PICTURES). */
 const SERVICE_PICTURES = 3;
@@ -73,6 +74,10 @@ Checks plan.json against the capture, photos.txt, the references and plan-previe
   Lists     "pinned" or "navServices" naming no page, or a stub; more than five "navServices"; in a redesign's
             preview, no "serviceGap" ([] where every service has a page); a gap entry with no "page", or one that is
             not a page of the plan.
+  Services  ${SERVICES_FILE} (beside plan.json) missing, or failing "npm run services -- --check"; a service whose "page"
+            is no page of the plan, or two services on one page; "pinned" not the first one or two services' pages,
+            or "navServices" not the first ${SEARCHES}' (a preview may list fewer, the pinned at least), in the list's
+            order; a "serviceGap" page that is no service's.
   Custom    "name" not PascalCase; no "why", "id" or "title"; "pages" empty, naming no page, or a stub; a page with a
             custom block that no entry lists.
   Art       an "art" entry not { "file": "art/<name>.svg", "subject" }, or not the page's "photo" or among its
@@ -118,7 +123,7 @@ export function openingPhotos(text) {
   return openers;
 }
 
-export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => true, served = () => false, photosText = null, previewPlan = null, named = new Set(), regions = null, links = null, previewPages = PREVIEW_PAGES, areas = null }) {
+export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => true, served = () => false, photosText = null, previewPlan = null, named = new Set(), regions = null, links = null, previewPages = PREVIEW_PAGES, areas = null, services = undefined }) {
   const problems = [];
   const list = (key) => (Array.isArray(plan[key]) ? plan[key] : (problems.push(`"${key}" is missing or is not a list`), []));
   const pages = list('pages');
@@ -307,6 +312,7 @@ export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => t
     if (typeof gap.page !== 'string' || !gap.page) problems.push(`${label}: "page" is missing: the path of its new page`);
     else if (!paths.has(pathOf(gap.page))) problems.push(`${label} names ${gap.page}, which is not a page of the plan${plan.preview ? ': build it, or make it a stub' : ''}`);
   }
+  if (services !== undefined) problems.push(...checkServices({ plan, services, paths }));
   // Each custom component names the pages that place it and its block's id and title, so the writers place the block
   // while the components step writes the component.
   const placed = new Set();
@@ -408,6 +414,42 @@ export function checkPlan({ plan, map, inventory, checkIds, fileExists = () => t
     problems,
     counts: { pages: pages.length, kept, new: pages.length - kept, merged, redirected: redirects.length, stubs: stubs.size, preview: plan.preview === true, carried: carried.size, revised: revised.size, reference: regions && REGION.test(plan.region ?? '') ? regions.has(plan.region) : null },
   };
+}
+
+/**
+ * services.json against the plan (agents/plan.md, "The services"): every service has a page of the plan, a page of
+ * its own; "pinned" is the first one or two services' pages and "navServices" the first five's, in the list's order;
+ * each new page of the service gap is a service's. `services` null: the file is missing.
+ */
+export function checkServices({ plan, services, paths }) {
+  if (services === null) return [`${SERVICES_FILE} is missing: the services, ranked, which the plan's pinned and menu pages and the service gap follow. "npm run -s services" drafts it (agents/plan.md, "The services")`];
+  const problems = validate(services, { pages: true }).map((problem) => `${SERVICES_FILE}: ${problem}`);
+  if (problems.length) return problems;
+  const pages = services.services.map((service) => pathOf(service.page));
+  const owner = new Map();
+  services.services.forEach((service, at) => {
+    const path = pages[at];
+    if (!paths.has(path)) problems.push(`${SERVICES_FILE}: "${service.name}" names ${service.page}, which is not a page of the plan: every service has a page of its own`);
+    else if (owner.has(path)) problems.push(`${SERVICES_FILE}: "${service.name}" and "${owner.get(path)}" share ${service.page}: one page a service, none merged away (or one entry, where they are one service)`);
+    else owner.set(path, service.name);
+  });
+  const pinned = (plan.pinned ?? []).map(pathOf);
+  const top = pages.slice(0, PINNED_MOST);
+  if (pages.length && (!pinned.length || pinned.length > PINNED_MOST || pinned.some((path, at) => path !== top[at]))) {
+    problems.push(`"pinned" is the first service's page in ${SERVICES_FILE}, or the first two's, in its order: ${JSON.stringify(top.slice(0, 1))} or ${JSON.stringify(top)}; it has ${JSON.stringify(plan.pinned ?? [])}. Reorder the list, or the pins`);
+  }
+  // The menu: the top five services' pages, in order; fewer only where the list is shorter, or a preview's page cap
+  // can't build them all (then the top ones, the pinned at least).
+  const nav = navOf(services).map((service) => pathOf(service.page));
+  const listed = (plan.navServices ?? []).map(pathOf);
+  const fewest = plan.preview ? Math.max(1, pinned.length) : nav.length;
+  if (nav.length && (listed.length < Math.min(fewest, nav.length) || listed.some((path, at) => path !== nav[at]))) {
+    problems.push(`"navServices" is the first ${SEARCHES} services' pages in ${SERVICES_FILE}, in its order${plan.preview ? ' (a preview may stop short, keeping the pinned)' : ''}: ${JSON.stringify(nav)}; it has ${JSON.stringify(plan.navServices ?? [])}`);
+  }
+  for (const gap of Array.isArray(plan.serviceGap) ? plan.serviceGap : []) {
+    if (typeof gap.page === 'string' && gap.page && !owner.has(pathOf(gap.page))) problems.push(`serviceGap "${gap.service}" names ${gap.page}, which is no service's page in ${SERVICES_FILE}: list the service there`);
+  }
+  return problems;
 }
 
 /**
@@ -515,6 +557,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     links: capturedLinks(capture),
     previewPages: previewCap(option('--preview-pages', '')),
     areas: existsSync(resolve(capture, 'areas.json')) ? read(resolve(capture, 'areas.json')) : null,
+    services: existsSync(resolve(dirname(planFile), SERVICES_FILE)) ? read(resolve(dirname(planFile), SERVICES_FILE)) : null,
   });
   if (problems.length) {
     console.error(`check-plan: ${problems.length} problem${problems.length === 1 ? '' : 's'}\n${problems.map((problem) => `  - ${problem}`).join('\n')}`);

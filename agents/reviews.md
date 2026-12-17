@@ -49,6 +49,9 @@ A business with several profiles: use the one with the reviews, whichever one th
 - `about`: where the review names a service, job or product, those words, as the reviewer wrote them
   (`"signature facial and pedicure"`). A review about several jobs names each (`"retaining wall; driveway"`). Never Google's tags under a review. A review about the business in
   general has none.
+- `topics`: Google's review topics, the chips over the list, as the snippet returned them (`window.reviewsRead.topics`
+  for them all), each `{ "topic", "count" }`. They say what customers hired the business for: the plan ranks the
+  services by them. None shown: `[]`.
 
 ## Write
 
@@ -56,6 +59,7 @@ A business with several profiles: use the one with the reviews, whichever one th
 
 ```json
 { "rating": 4.8, "count": 115, "url": "<the profile's reviews link>",
+  "topics": [{ "topic": "facial", "count": 14 }],
   "fiveStar": [{ "author": "...", "date": "a month ago", "text": "...", "about": "signature facial" }] }
 ```
 

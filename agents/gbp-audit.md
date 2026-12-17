@@ -32,7 +32,8 @@ yours; the rest are a build's.
    advise, or unchecked with `why` where the data can't settle it), rewrite `saw` as what you saw, and remove
    `judge`. Edit `checks.json` in place; never run `gbp-checks` again, which would undo your judgements.
    - Categories: the profile's primary category should be the one most of the rivals for its main service hold, where
-     it describes this business; secondaries name its other main services in Google's own words. Name the ones to set.
+     it describes this business; secondaries name its other main services in Google's own words. Its services, ranked,
+     are `data/services.json` (the first is its main service). Name the ones to set.
      A rival set `rivals.json` notes as another trade (`note`) says little about this business's categories: lean on
      the others. A search left out as another trade (`rivals.json`'s and `checks.json`'s `dropped`) says nothing of
      them: leave it out, and never mention it in a fix.

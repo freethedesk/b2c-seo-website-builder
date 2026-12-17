@@ -20,3 +20,5 @@ the redirects and the groups' plans.
   link in the text, and the footer may link one. A review's `about` may name a stub. Nothing links the original
   site.
 - `writerBatches` holds the built pages only, about six a batch.
+- `services.json` lists every service, stubs' too. Where the page cap can't build the top five services' pages,
+  `navServices` may stop short, the top ones in order, the pinned at least.

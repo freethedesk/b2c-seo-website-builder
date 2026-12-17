@@ -469,3 +469,31 @@ test("a service page shows one to three pictures in its body: a photo of its sub
   four.pages[2].art = four.pages[2].photos.map((file) => ({ file, subject: 'a gas flue' }));
   assert.match(checkPlan({ plan: four, map, inventory, checkIds: ids }).problems.join('\n'), /page \/gas-fitting\/: a service page shows 3 pictures in its body at most/);
 });
+
+test('services.json: every service has its page, the pins are the top one or two, the menu the top five, in its order', () => {
+  const services = () => ({
+    made_by: 'plan',
+    services: [
+      { name: 'Hot water repairs', search: 'hot water system repair', reasons: ['first in the menu', 'named in 6 kept reviews'], page: '/hot-water/' },
+      { name: 'Gas fitting', search: 'gas fitter', reasons: ['a Google category on the profile'], page: '/gas-fitting/' },
+    ],
+  });
+  const check = (change, services_ = services()) => {
+    const plan = good();
+    change?.(plan, services_);
+    return checkPlan({ plan, map, inventory, checkIds: new Set(['first-phone-screen', 'page-per-service']), services: services_ }).problems;
+  };
+  assert.deepEqual(check(), [], 'the fixture plan follows its list');
+  assert.deepEqual(checkPlan({ plan: good(), map, inventory, checkIds: new Set(['first-phone-screen', 'page-per-service']) }).problems, [], 'not given: not checked');
+  assert.match(checkPlan({ plan: good(), map, inventory, checkIds: new Set(['first-phone-screen', 'page-per-service']), services: null }).problems.join('\n'), /services\.json is missing: .*npm run -s services/);
+  assert.match(check(null, { ...services(), draft: true }).join('\n'), /services\.json: it is still the draft/);
+  assert.match(check((plan, list) => (list.services[1].page = '/drains/')).join('\n'), /"Gas fitting" names \/drains\/, which is not a page of the plan/);
+  assert.match(check((plan, list) => delete list.services[1].page).join('\n'), /services\[1\] "Gas fitting" has no "page"/);
+  assert.match(check((plan, list) => (list.services[1].page = '/hot-water/')).join('\n'), /"Gas fitting" and "Hot water repairs" share \/hot-water\/: one page a service, none merged away/);
+  assert.match(check((plan) => (plan.pinned = ['/gas-fitting/'])).join('\n'), /"pinned" is the first service's page in services\.json, or the first two's/);
+  assert.match(check((plan) => (plan.pinned = [])).join('\n'), /"pinned" is the first service's page/);
+  assert.deepEqual(check((plan) => (plan.pinned = ['/hot-water/', '/gas-fitting/'])), [], 'the top two pinned');
+  assert.match(check((plan) => (plan.navServices = ['/gas-fitting/', '/hot-water/'])).join('\n'), /"navServices" is the first 5 services' pages in services\.json, in its order: \["\/hot-water","\/gas-fitting"\]/);
+  assert.match(check((plan) => (plan.navServices = ['/hot-water/'])).join('\n'), /"navServices" is the first 5/, 'a full build lists them all, up to five');
+  assert.match(check((plan) => plan.serviceGap.push({ service: 'drains', page: '/contact/' })).join('\n'), /serviceGap "drains" names \/contact\/, which is no service's page in services\.json/);
+});

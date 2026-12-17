@@ -326,7 +326,8 @@ Yes is recommended. The full build keeps everything the preview made, and makes 
 asked in plain words ("check my Google profile"). It runs from any folder, with no project and nothing to install,
 and needs Claude in Chrome. It reads the business's site, then reads Google as any customer sees it: every listing of
 the business (duplicates and old addresses split its reviews), the profile and its Search panel, its photos and
-reviews, and the top rivals for each of its three main services. The checks (`"audit": "gbp"` in the catalogue) cover
+reviews, and the top rivals for each of its five main services, from the same ranked list of its services that a
+website build makes. The checks (`"audit": "gbp"` in the catalogue) cover
 the claim, duplicates, the name, address and phone against the site, categories, hours, links, the service area,
 photos, the rating and review count against the rivals, replies to complaints, and how the site asks for reviews.
 

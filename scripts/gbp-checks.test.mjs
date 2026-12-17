@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { fixture, unclaimed } from './gbp-fixture.mjs';
+import { CATCH_ALL } from '../template/scripts/services.mjs';
 import { byTrade, checks, decode, km, OTHER_TRADE } from './gbp-checks.mjs';
 
 const catalogue = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../references/catalogue.json'), 'utf8'));
@@ -274,4 +275,57 @@ test('a search is kept where the categories weren\'t read, and the profile step\
   own.rivals.dropped = [{ service: 'business automation', query: 'business automation', reason: 'its results were another trade', categories: ['Machine shop'] }, { query: 'workflow automation' }];
   assert.deepEqual(byTrade(own.rivals, own.profile).dropped, [{ service: 'business automation', reason: OTHER_TRADE, categories: ['Machine shop'] }, { service: 'workflow automation', reason: OTHER_TRADE }]);
   assert.equal(byTrade(null, own.profile).rivals, null);
+});
+
+test("another trade, improved: a search is kept by the business's other searches' rows, not by a secondary category alone", () => {
+  const row = (name, ...categories) => ({ name, ftid: name, categories, position: 1 });
+  // A plumber whose "hot water" rows are all hot water suppliers: no category of the profile's, but its "plumber"
+  // search's rows list that category too.
+  const plumber = { place: { categories: ['Plumber'] } };
+  const hot = {
+    services: [
+      { service: 'plumber', rivals: [row('Quayside Plumbing', 'Plumber', 'Hot water system supplier'), row('Anchor Pipes', 'Plumber')] },
+      { service: 'hot water', rivals: [row('Warmflow', 'Hot water system supplier'), row('Emberline Hot Water', 'Hot water system supplier')] },
+    ],
+  };
+  const kept = byTrade(hot, plumber);
+  assert.deepEqual(kept.rivals.services.map((set) => set.service), ['plumber', 'hot water'], 'the hot water search is kept');
+  assert.deepEqual(kept.dropped, []);
+  assert.deepEqual(kept.shared['hot water'], ['hot water system supplier'], "kept by the plumber search's rows");
+  // A web designer whose "business automation" rows share only a secondary, "Software company", with the profile, and
+  // nothing with its other search's rows.
+  const designer = { place: { categories: ['Website designer', 'Marketing consultant', 'Software company'] } };
+  const off = {
+    services: [
+      { service: 'web design', rivals: [row('Saltpixel Web', 'Website designer', 'Marketing agency'), row('Example Web Studio', 'Website designer', 'Graphic designer')] },
+      { service: 'business automation', rivals: [row('Gearline Industrial', 'Automation company', 'Software company'), row('Conveyor Works', 'Software company', 'Machine shop')] },
+    ],
+  };
+  const { rivals, dropped } = byTrade(off, designer);
+  assert.deepEqual(rivals.services.map((set) => set.service), ['web design'], 'the primary keeps web design');
+  assert.deepEqual(dropped, [{ service: 'business automation', reason: OTHER_TRADE, categories: ['Automation company', 'Software company', 'Machine shop'] }], 'a secondary alone keeps nothing');
+  // With no other search to compare with, any of the profile's categories keeps it.
+  assert.deepEqual(byTrade({ services: [off.services[1]] }, designer).dropped, [], 'one search, sharing a secondary: kept');
+  // The same search is kept once another search's rows share a category with it.
+  const linked = structuredClone(off);
+  linked.services[0].rivals.push(row('Tidecode Studio', 'Website designer', 'Software company'));
+  assert.deepEqual(byTrade(linked, designer).dropped, [], "another search's rows share it: kept");
+});
+
+test('another trade: catch-all categories never count as a match', () => {
+  assert.ok(CATCH_ALL.includes('Service establishment') && CATCH_ALL.includes('Corporate office'));
+  const row = (name, ...categories) => ({ name, ftid: name, categories, position: 1 });
+  const profile = { place: { categories: ['Plumber', 'Service establishment'] } };
+  const field = {
+    services: [
+      { service: 'plumber', rivals: [row('Quayside Plumbing', 'Plumber', 'Corporate office')] },
+      { service: 'electrician', rivals: [row('Voltbay Electrical', 'Electrician', 'Service establishment', 'Corporate office')] },
+      { service: 'handyman', rivals: [row('Example Handyman Co', 'Service establishment')] },
+    ],
+  };
+  const { rivals, dropped } = byTrade(field, profile);
+  assert.deepEqual(dropped.map((entry) => entry.service), ['electrician'], '"Service establishment" and "Corporate office", shared with the profile and the plumber rows, match nothing');
+  assert.deepEqual(rivals.services.map((set) => set.service), ['plumber', 'handyman'], 'rows with only a catch-all say nothing: kept, no guess');
+  const primaryCatchAll = { place: { categories: ['Service establishment', 'Plumber'] } };
+  assert.deepEqual(byTrade({ services: [field.services[0]] }, primaryCatchAll).dropped, [], "a catch-all primary is passed over; the profile's real category keeps it");
 });

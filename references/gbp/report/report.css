@@ -108,6 +108,17 @@ a { color: var(--accent); }
 .chip--ahead { --tone: var(--advise); }
 .chip--level { --tone: var(--slate-500); }
 .chip--behind { --tone: var(--fail); }
+/* Four or five searches: the same table, its side columns narrower and its figures a size down, so each search's
+ * figure and pill keep to one line beside the panel. A phone stacks the searches as ever. */
+@media screen and (min-width: 701px) {
+  .sc--many { grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.45fr) repeat(var(--searches), minmax(0, 1fr)); }
+  .sc--many .sc__cell { padding-left: 10px; padding-right: 10px; }
+  .sc--many .sc__query { font-size: 0.8rem; }
+  .sc--many .sc__band { font-size: 1.08rem; }
+  .sc--many .sc__val { font-size: 1.02rem; }
+  .sc--many .sc__line { flex-wrap: nowrap; gap: 6px; }
+  .sc--many .tag { padding: 2px 6px; font-size: 0.55rem; }
+}
 
 /* The row under the hero, as the companion report's credits, inside the content's edges with freethedesk at the right:
  * its mark and its wordmark, as the site's header sets it (Arial at its heaviest, tracked tight, "the" in blue-800,
@@ -218,6 +229,17 @@ a { color: var(--accent); }
 .sources { clear: both; margin: 6px 0 0; font-size: 0.78rem; color: var(--ink-3); }
 .sources a { color: inherit; }
 
+/* A tablet, or a laptop too narrow for four or five searches beside the panel: the title and the scorecard across,
+ * the panel under them, as on a phone, the scorecard still a table. */
+@media screen and (min-width: 701px) and (max-width: 1023px) {
+  .hero--shot { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+  .hero__shot { max-width: 380px; }
+}
+@media screen and (min-width: 1024px) and (max-width: 1279px) {
+  .hero--shot.hero--many { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+  .hero--many .hero__shot { max-width: 380px; }
+}
+
 /* -- a phone ------------------------------------------------------------- */
 
 /* A narrow screen: the panel under the title and scorecard, and each search its own block of rows. */
@@ -273,5 +295,15 @@ a { color: var(--accent); }
   .sc__cell { padding: 6px 9px; }
   .sc__band { font-size: 1.1rem; }
   .hero__pin { width: 18px; height: 18px; margin: -9px 0 0 -9px; font-size: 0.66rem; box-shadow: 0 0 0 2px #fff; }
+  /* Four or five searches: the scorecard across the sheet, the panel under it. */
+  .hero--many .hero__card { grid-column: 1 / -1; }
+  .hero--many .hero__shot { grid-column: 1; grid-row: 3; width: 50mm; }
+  .sc--many { grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.45fr) repeat(var(--searches), minmax(0, 1fr)); }
+  .sc--many .sc__cell { padding-left: 7px; padding-right: 7px; }
+  .sc--many .sc__query { font-size: 0.8rem; }
+  .sc--many .sc__band { font-size: 1rem; }
+  .sc--many .sc__val { font-size: 1rem; }
+  .sc--many .sc__line { flex-wrap: nowrap; gap: 5px; }
+  .sc--many .tag { padding: 2px 5px; font-size: 0.52rem; }
   a { text-decoration: none; }
 }
