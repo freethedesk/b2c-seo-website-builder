@@ -263,7 +263,7 @@ const rival = (position, rating, count, categories) => ({ name: `Rival ${positio
 const field = () => ({
   services: [
     { service: 'plumber', rows_loaded: 60, business_position: 4, rivals: [rival(1, 4.9, 120, ['Plumber', 'Drainage service']), rival(2, 4.7, 40, ['Plumber']), rival(3, 5, 12, ['Plumber', 'Drainage service', 'Gas fitter']), rival(5, 4.8, 300, ['Plumber', 'Drainage service']), rival(6, 4.6, 80, ['Plumber']), rival(7, 4.2, 9, ['Plumber'])] },
-    { service: 'blocked drains', rows_loaded: 40, business_position: null, rivals: [rival(1, 5, 20, ['Drainage service']), rival(2, 4.5, 60, ['Plumber', 'Drainage service'])] },
+    { service: 'blocked drains', rows_loaded: 40, business_position: null, rivals: [rival(1, 5, 20, ['Plumber', 'Drainage service']), rival(2, 4.5, 60, ['Plumber', 'Drainage service'])] },
   ],
 });
 const owner = { place: { rating: 4.8, count: 50, categories: ['Plumber'] } };

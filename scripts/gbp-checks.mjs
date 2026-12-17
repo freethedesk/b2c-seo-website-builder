@@ -24,10 +24,10 @@ Thresholds: rating under 4.0 fails, under 4.5 warns; a review count under half t
 rivals warns; a recent complaint is 3 stars or fewer in the past 365 days; the newest review over 30 days old warns;
 a profile holds 10 categories at most, so a full one is advised no addition; a profile that hides its address and
 lists fewer than Google's 20 service areas (or none, where Maps draws the area's outline) is advised more, in the
-service-area-set row's "suburbs" part. A rival search is another trade where its top 5 rows' categories share none
-with the profile's primary category, nor with the top 5 of another search that shares one with the profile (with no
-such other search, none with any of the profile's categories); catch-all categories ("Service establishment",
-"Corporate office" and the like: template/scripts/services.mjs CATCH_ALL) never count. It is left out of every check,
+service-area-set row's "suburbs" part. A rival search is another trade where fewer than 3 of its top 5 rows share a
+category with any of the profile's (where fewer than 5 rows' categories were read, fewer than a majority of those
+read); catch-all categories ("Service establishment", "Corporate office" and the like: template/scripts/services.mjs
+CATCH_ALL) never match, and a row with only those counts as unread. No categories read: kept. It is left out of every check,
 with those rivals.json's "dropped" lists, and named in checks.json's "dropped" ({ service, reason, categories? }).
 --trade prints each search kept, with the categories that kept it, and each left out, writing nothing: the profile step
 runs it after its searches, to swap a search of another trade for a closer phrase or the next service.`;
@@ -101,46 +101,39 @@ export const OTHER_TRADE = 'its results were another trade';
 export const topRivals = (set) => (set?.rivals ?? []).filter((rival) => !rival.paid).sort((a, b) => (a.position ?? Infinity) - (b.position ?? Infinity)).slice(0, 5);
 
 /**
- * The rival searches split by trade. Each search's categories are those of its top 5 rows, catch-alls aside (Google's
- * "Service establishment" and the like, CATCH_ALL in template/scripts/services.mjs, never a match). A search is the
- * business's own trade where those share a category with the profile's primary category, or with the top 5 of another
- * of its searches that itself shares one with the profile; where no other search does, any of the profile's
- * categories will do. Else it is another trade: left out of every comparison, with the searches the profile step left
- * out itself (rivals.json's `dropped`). So a plumber's "hot water" search whose rows are all hot water suppliers is
- * kept where its "plumber" search's rows list that category too, and a search sharing only a secondary category with
- * the profile and nothing with the business's other searches is dropped. Kept where the profile's categories or the
- * rows' weren't read: no guess. `newest` loses the rows of a search left out. Returns { rivals: rivals.json with the
- * searches that fit, dropped: [{ service, reason, categories? }], shared: { <service>: [the categories that kept it] } }.
+ * The rival searches split by trade. A search is the business's own trade where at least 3 of its top 5 rows share a
+ * category with the profile's (any of them, primary or not); where fewer than 5 rows' categories were read, a majority
+ * of those read (2 of 3, 2 of 2, 1 of 1). Catch-alls (Google's "Service establishment" and the like, CATCH_ALL in
+ * template/scripts/services.mjs) never match, and a row with only catch-alls counts as unread. Else it is another
+ * trade: left out of every comparison, with the searches the profile step left out itself (rivals.json's `dropped`).
+ * So a web designer's "business automation" search whose top 5 are automation and software firms, 2 of them sharing
+ * "Software company" with the profile, is dropped, and a plumber's "gas fitting" search whose rows are mostly plumbers
+ * is kept. Kept where the profile's categories or the rows' weren't read: no guess. `newest` loses the rows of a
+ * search left out. Returns { rivals: rivals.json with the searches that fit, dropped: [{ service, reason, categories? }],
+ * shared: { <service>: [the categories that kept it] }, counts: { <service>: { matched, read } } }.
  */
 export function byTrade(rivals, profile) {
-  if (!rivals) return { rivals, dropped: [], shared: {} };
+  if (!rivals) return { rivals, dropped: [], shared: {}, counts: {} };
   const lower = (text) => clean(text).toLowerCase();
   const real = (list) => new Set((list ?? []).map(lower).filter((category) => category && !isCatchAll(category)));
-  const theirs = profile?.place?.categories ?? [];
-  const mine = real(theirs);
-  const primary = real(theirs.slice(0, 1));
+  const mine = real(profile?.place?.categories);
   const dropped = (rivals.dropped ?? []).map((entry) => ({ service: clean(entry.service ?? entry.query), reason: clean(entry.reason) || OTHER_TRADE, ...(entry.categories ? { categories: entry.categories } : {}) })).filter((entry) => entry.service);
-  const among = (set, pool) => [...set].filter((category) => pool.has(category));
-  const sets = (rivals.services ?? []).map((set) => {
-    const read = topRivals(set).filter((rival) => Array.isArray(rival.categories) && rival.categories.length);
-    return { set, read, categories: real(read.flatMap((rival) => rival.categories)) };
-  });
-  const anchors = sets.filter((entry) => among(entry.categories, mine).length);
   const kept = [];
   const gone = new Set();
   const shared = {};
-  for (const entry of sets) {
-    const { set, read, categories } = entry;
+  const counts = {};
+  for (const set of rivals.services ?? []) {
     const service = clean(set.service ?? set.query);
-    if (!mine.size || !categories.size) {
+    const read = topRivals(set).filter((rival) => Array.isArray(rival.categories) && real(rival.categories).size);
+    if (!mine.size || !read.length) {
       kept.push(set);
       continue;
     }
-    const others = anchors.filter((other) => other !== entry);
-    const why = [...among(categories, primary), ...others.flatMap((other) => among(categories, other.categories)), ...(others.length ? [] : among(categories, mine))];
-    if (why.length) {
+    const matches = read.map((rival) => [...real(rival.categories)].filter((category) => mine.has(category))).filter((common) => common.length);
+    counts[service] = { matched: matches.length, read: read.length };
+    if (matches.length * 2 > read.length) {
       kept.push(set);
-      shared[service] = [...new Set(why)];
+      shared[service] = [...new Set(matches.flat())];
     } else {
       dropped.push({ service, reason: OTHER_TRADE, categories: [...new Set(read.flatMap((rival) => rival.categories))] });
       for (const rival of set.rivals ?? []) gone.add(rival.ftid ?? rival.name);
@@ -148,7 +141,7 @@ export function byTrade(rivals, profile) {
   }
   for (const set of kept) for (const rival of set.rivals ?? []) gone.delete(rival.ftid ?? rival.name);
   const newest = (rivals.newest ?? []).filter((entry) => !gone.has(entry.ftid ?? entry.name));
-  return { rivals: { ...rivals, services: kept, ...(rivals.newest ? { newest } : {}) }, dropped, shared };
+  return { rivals: { ...rivals, services: kept, ...(rivals.newest ? { newest } : {}) }, dropped, shared, counts };
 }
 
 /** The rule a row comes from: its strength and sources, from the catalogue. */
@@ -530,12 +523,13 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       console.error(`gbp-checks: no data/rivals.json in ${dir}`);
       process.exit(2);
     }
-    const { rivals: kept, dropped, shared } = byTrade(rivals, data('profile.json'));
+    const { rivals: kept, dropped, shared, counts } = byTrade(rivals, data('profile.json'));
+    const tally = (count) => (count ? `${count.matched} of ${count.read} rows share a category` : '');
     for (const set of kept.services) {
       const service = (set.service ?? set.query ?? '').trim();
-      console.log(`kept "${service}"${shared[service] ? `: shares ${shared[service].slice(0, 4).join(', ')}${shared[service].length > 4 ? ` and ${shared[service].length - 4} more` : ''}` : ': no categories read to compare, kept'}`);
+      console.log(`kept "${service}"${shared[service] ? `: ${tally(counts[service])}: ${shared[service].slice(0, 4).join(', ')}${shared[service].length > 4 ? ` and ${shared[service].length - 4} more` : ''}` : ': no categories read to compare, kept'}`);
     }
-    for (const entry of dropped) console.log(`another trade "${entry.service}"${entry.categories ? `: its rows are ${entry.categories.join(', ')}` : ''}`);
+    for (const entry of dropped) console.log(`another trade "${entry.service}"${counts[entry.service] ? `: ${tally(counts[entry.service])}` : ''}${entry.categories ? `; its rows are ${entry.categories.join(', ')}` : ''}`);
     process.exit(0);
   }
   const input = { site: data('site.json'), profile: data('profile.json'), listings: data('listings.json'), rivals: data('rivals.json'), reviews: data('reviews.json'), photos: data('photos.json') };

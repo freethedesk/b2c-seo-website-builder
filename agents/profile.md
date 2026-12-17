@@ -135,9 +135,9 @@ wait 3 s, then `'rival'`, and again after each "no place record yet". For the fi
 its top 3's Reviews tab and run `reviews.js 'newest'`. Write `rivals.json` as you go.
 
 **Another trade.** Once the five are read, run `node "<plugin>/scripts/gbp-checks.mjs" --dir <dir> --trade`. A
-search is another trade where its top 5 share no category (catch-alls such as "Service establishment" aside) with the
-profile's primary category, nor with the rows of another search that shares one with the profile: the scorecard would
-compare the business with firms that don't do its work. `gbp-checks` and the report apply the same rule. For each it
+search is another trade where fewer than 3 of its top 5 share a category with any of the profile's (fewer than 5
+with categories read: fewer than a majority of those; catch-alls such as "Service establishment" never match): the
+scorecard would compare the business with firms that don't do its work. `gbp-checks` and the report apply the same rule. For each it
 names: search once with a closer phrase for that service, saying so in the kept search's `note`; still another trade,
 the next service on the list in its place, checked the same way; none that fits, keep fewer searches. In
 `services.json`, a searched service gets `"trade": "own"`, with `search` the phrase kept; one whose phrases were all
