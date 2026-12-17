@@ -369,7 +369,7 @@ const number = (value) => (typeof value === 'number' && Number.isFinite(value) ?
 /**
  * The hero's scorecard: the business against the top 5 unpaid rows of each main search (rivals.json), from the
  * profile's own figures (profile.json). Each figure is the top 5's median; one a search lacks stays null, never made
- * up. `ended`: Google's list ended within the rows loaded. Null where rivals.json has no rival at all.
+ * up. Null where rivals.json has no rival at all.
  */
 export function scorecard(rivals, profile) {
   const searches = (rivals?.services ?? []).map((service) => {
@@ -377,8 +377,6 @@ export function scorecard(rivals, profile) {
     return {
       service: clean(service.service ?? service.query),
       position: number(service.business_position),
-      loaded: number(service.rows_loaded),
-      ended: service.end_reached === true,
       n: top.length,
       rating: spread(top.map((rival) => rival.rating)),
       count: spread(top.map((rival) => rival.count)),
@@ -390,13 +388,22 @@ export function scorecard(rivals, profile) {
   return { searches, me: { rating: number(place.rating), count: number(place.count), categories: Array.isArray(place.categories) ? place.categories.length : null } };
 }
 
-const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : { 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] ?? 'th'}`;
+/**
+ * Where the business ranks in a search, as a band rather than its exact place, since the order shifts with where the
+ * searcher stands: 1st to 3rd Top 3, to 10th Top 10, to 20th Low, further down or not in the list at all Very low.
+ */
+export function rankBand(position) {
+  if (position === null || !(position >= 1)) return { tone: 'fail', word: 'Very low' };
+  if (position <= 3) return { tone: 'good', word: 'Top 3' };
+  if (position <= 10) return { tone: 'warn', word: 'Top 10' };
+  return { tone: 'fail', word: position <= 20 ? 'Low' : 'Very low' };
+}
 const figure = (value, decimals) => (decimals ? value.toFixed(decimals) : String(Math.round(value * 10) / 10));
 
 /**
  * The scorecard as the hero sets it, under a line saying whom it compares: a column a search, headed by the search in
- * quotes as typed; the first row where the business shows in it; then a narrow You column of the business's own
- * figures beside the top 5's middle figure for each search.
+ * quotes as typed, coloured by where the business ranks in it; the first row that rank's band; then a narrow You
+ * column of the business's own figures beside the top 5's middle figure for each search.
  */
 export function scorecardHtml(card) {
   if (!card) return '';
@@ -410,7 +417,7 @@ export function scorecardHtml(card) {
     '<div class="sc__cell sc__head sc__mine"><span class="sc__kicker">You</span></div>',
   ];
   searches.forEach((search, at) => {
-    const tone = search.position === null ? 'fail' : search.position <= 3 ? 'good' : 'warn';
+    const { tone } = rankBand(search.position);
     cells.push(`<div class="sc__cell sc__head sc--${tone}" style="--o:${(at + 1) * 10}"><span class="sc__query">“${escape(search.service)}”</span></div>`);
   });
   let r = 0;
@@ -421,10 +428,9 @@ export function scorecardHtml(card) {
     cells.push(`<div class="sc__cell sc__side" style="--o:${r}"><span class="sc__label">${escape(label)}</span></div>`, `<div class="sc__cell sc__mine">${you ? `<span class="sc__val">${escape(you)}</span>` : ''}</div>`);
     searches.forEach((search, at) => cells.push(`<div class="sc__cell" style="--o:${(at + 1) * 10 + r}"><span class="sc__label sc__label--narrow">${escape(label)}${youHtml}</span>${each(search)}</div>`));
   };
-  row('Where you show', '', (search) => {
-    if (search.position !== null) return `<span class="sc__place"><span class="sc__rank">${ordinal(search.position)}</span>${search.loaded ? `<span class="sc__sub">of the first ${search.loaded}</span>` : ''}</span>`;
-    const where = !search.loaded ? 'Not shown' : search.ended ? `Not among the ${search.loaded} shown` : `Not in the first ${search.loaded}`;
-    return `<span class="sc__where">${where}</span>`;
+  row('Where you rank', '', (search) => {
+    const { tone, word } = rankBand(search.position);
+    return `<span class="sc__band sc--${tone}">${word}</span>`;
   });
   /** A short pill beside the top 5's figure, short enough to sit on its line; the You column says whose figure leads. */
   const chip = (mine, theirs) => {

@@ -9,7 +9,7 @@ import { promisify } from 'node:util';
 
 import { checks } from './gbp-checks.mjs';
 import { fixture, unclaimed } from './gbp-fixture.mjs';
-import { asksOf, escape, imageData, loadShots, MANAGER_NOTE, markers, median, offers, ordered, parseSteps, pasteHtml, problems, reportHtml, rowFor, RUN_TALK, scorecard, scorecardHtml, shotsFor, show, summary, viewerOf } from './gbp-report.mjs';
+import { asksOf, escape, imageData, loadShots, MANAGER_NOTE, markers, median, offers, ordered, parseSteps, pasteHtml, problems, rankBand, reportHtml, rowFor, RUN_TALK, scorecard, scorecardHtml, shotsFor, show, summary, viewerOf } from './gbp-report.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const catalogue = JSON.parse(readFileSync(join(root, 'references/catalogue.json'), 'utf8'));
@@ -251,7 +251,7 @@ const field = () => ({
 });
 const owner = { place: { rating: 4.8, count: 50, categories: ['Plumber'] } };
 
-test('the scorecard: where you show in each search, your figures in the You column, the top 5\'s middle figures', () => {
+test('the scorecard: where you rank in each search, your figures in the You column, the top 5\'s middle figures', () => {
   assert.equal(median([3, 1, 2]), 2);
   assert.equal(median([4, 1, 3, 2]), 2.5);
   assert.equal(median([null, 'x']), null);
@@ -271,9 +271,12 @@ test('the scorecard: where you show in each search, your figures in the You colu
   assert.match(scorecardHtml(scorecard({ services: [field().services[0]] }, owner)), /<p class="hero__label">You against the median of the top 5 businesses for 1 query<\/p>/);
   assert.match(html, /<div class="sc__cell sc__head sc__side" style="--o:0"><span class="sc__kicker">Searched on Maps<\/span><\/div>/, 'the top-left box only says where');
   assert.match(html, /<span class="sc__query">“plumber”<\/span><\/div>/, 'a search\'s header is the search in quotes');
-  assert.match(html, /<span class="sc__label">Where you show<\/span><\/div><div class="sc__cell sc__mine"><\/div>/, 'the first row, its You cell empty');
-  assert.match(html, /<span class="sc__place"><span class="sc__rank">4th<\/span><span class="sc__sub">of the first 60<\/span><\/span>/);
-  assert.match(html, /<span class="sc__where">Not in the first 40<\/span>/);
+  assert.match(html, /<span class="sc__label">Where you rank<\/span><\/div><div class="sc__cell sc__mine"><\/div>/, 'the first row, its You cell empty');
+  assert.match(html, /<span class="sc__band sc--warn">Top 10<\/span>/);
+  assert.match(html, /<span class="sc__band sc--fail">Very low<\/span>/);
+  assert.match(html, /<div class="sc__cell sc__head sc--warn" style="--o:10"><span class="sc__query">“plumber”/, 'the top bar follows the band');
+  assert.match(html, /<div class="sc__cell sc__head sc--fail" style="--o:20"><span class="sc__query">“blocked drains”/);
+  assert.ok(!/first \d|of the first|among the|4th/.test(html), 'no exact place and no count of rows');
   assert.match(html, /<div class="sc__cell sc__head sc__mine"><span class="sc__kicker">You<\/span><\/div><div class="sc__cell sc__head /, 'the You column headed You, beside the search names');
   assert.ok(!/sc__strip|typical/.test(html), 'no label strip');
   assert.match(html, /<span class="sc__label">Rating<\/span><\/div><div class="sc__cell sc__mine"><span class="sc__val">4\.8<\/span><\/div>/, 'your figure in the You column, not under the row name');
@@ -284,9 +287,17 @@ test('the scorecard: where you show in each search, your figures in the You colu
   assert.match(html, /<span class="sc__val">4\.8<\/span><span class="tag chip--ahead">Ahead<\/span>/, 'a middle figure of 4.75 shows as 4.8, the comparison on the figure itself');
   assert.ok(!/dots|sc__frac|not on yours|of 5<\/span>/.test(html), 'no category rows');
   assert.ok(!/You&#39;re/.test(html), 'the pills are one short word, to sit beside the figure');
-  const ended = field();
-  ended.services[1].end_reached = true;
-  assert.match(scorecardHtml(scorecard(ended, owner)), /<span class="sc__where">Not among the 40 shown<\/span>/, 'Google\'s list ended before the cut-off');
+});
+
+test('where you rank is a band: top 3 green, top 10 amber, to 20th low and further or not found very low, both red', () => {
+  const bands = [[1, 'good', 'Top 3'], [3, 'good', 'Top 3'], [4, 'warn', 'Top 10'], [10, 'warn', 'Top 10'], [11, 'fail', 'Low'], [20, 'fail', 'Low'], [21, 'fail', 'Very low'], [89, 'fail', 'Very low'], [null, 'fail', 'Very low']];
+  for (const [position, tone, word] of bands) {
+    assert.deepEqual(rankBand(position), { tone, word }, `position ${position}`);
+    const one = field().services[0];
+    const html = scorecardHtml(scorecard({ services: [{ ...one, business_position: position }] }, owner));
+    assert.match(html, new RegExp(`<span class="sc__band sc--${tone}">${word}</span>`), `position ${position} in the cell`);
+    assert.match(html, new RegExp(`<div class="sc__cell sc__head sc--${tone}" style="--o:10">`), `position ${position} on the top bar`);
+  }
 });
 
 test('the scorecard never makes up a figure: a missing one is left blank, and no rivals at all leaves it out', () => {
@@ -298,7 +309,7 @@ test('the scorecard never makes up a figure: a missing one is left blank, and no
   assert.equal(card.me.rating, null);
   assert.equal(card.me.count, null);
   const html = scorecardHtml(card);
-  assert.match(html, /<span class="sc__where">Not shown<\/span>/, 'no rows loaded, no "in the first"');
+  assert.match(html, /<span class="sc__band sc--fail">Very low<\/span>/, 'not found, with no rows loaded either: very low');
   assert.match(html, /<span class="sc__label">Rating<\/span><\/div><div class="sc__cell sc__mine"><\/div>/, 'no rating of your own, an empty You cell');
   assert.ok(!/sc__you/.test(html.split('>Rating<')[1].split('>Reviews<')[0]), 'and none in the narrow label');
   assert.ok(!/chip--/.test(html.split('>Reviews<')[1].split('>Number of categories<')[0]), 'no count of your own, no comparison');

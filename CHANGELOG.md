@@ -13,8 +13,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   and suburb. It runs from any folder, with nothing to install, and reads Google in your Chrome as any customer sees
   it: every listing of the business, the profile, its photos and reviews, and the top rivals for each of its three
   main services. It writes `gbp-audit/<business>/report.html`, one page for the owner that works on a phone and
-  prints: at the top, the business against the 5 top businesses for each of its main searches (its place, and the
-  rating, reviews and categories against theirs) beside its Maps profile with each issue's row marked and numbered;
+  prints: at the top, the business against the 5 top businesses for each of its main searches (where it ranks, as top
+  3, top 10, low or very low, and the rating, reviews and categories against theirs) beside its Maps profile with each issue's row marked and numbered;
   then the issues only, most urgent first, each a card with what was seen and why, how to fix it, a link to its
   source, a picture of that part of Google's page as a customer sees it, and, where the fix is words typed into
   Google (a description, categories, services, hours, service-area suburbs, replies to bad reviews), those words

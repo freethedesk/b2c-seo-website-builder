@@ -82,14 +82,14 @@ a { color: var(--accent); }
 .hero__box { position: absolute; border: 2px solid var(--accent); border-radius: 7px; background: rgba(36, 115, 198, 0.07); pointer-events: none; }
 .hero__pin { position: absolute; display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: var(--accent); color: #fff; font: 800 0.85rem/1 var(--display); text-decoration: none; box-shadow: 0 0 0 3px #fff, 0 2px 8px rgba(9, 18, 27, 0.3); font-variant-numeric: tabular-nums; }
 
-/* The scorecard: a column a search, headed by its name; the first row where the business shows in it; then the
+/* The scorecard: a column a search, headed by its name; the first row where the business ranks in it; then the
  * business's own figures in a narrow You column, and the top 5's middle figures in each search's; the ranges on hover. */
 .sc { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.5fr) repeat(var(--searches, 3), minmax(0, 1fr)); background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; box-shadow: 16px 16px 0 var(--slate-100); font-family: var(--display); }
 .sc__cell { min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 9px 12px; border-top: 1px solid var(--rule-2); border-left: 1px solid var(--rule); }
 .sc__side { border-left: 0; background: var(--surface-2); }
 .sc__head { --sc-tone: var(--accent); justify-content: flex-end; padding-top: 11px; padding-bottom: 11px; border-top: 5px solid var(--sc-tone); }
 .sc--warn { --sc-tone: var(--warn); }
-.sc--good { --sc-tone: var(--good-fill); }
+.sc--good { --sc-tone: var(--advise); }
 .sc--fail { --sc-tone: var(--fail); }
 .sc__kicker { font: 700 0.6rem/1.25 var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--sc-tone); }
 .sc__side .sc__kicker { color: var(--accent); }
@@ -97,10 +97,8 @@ a { color: var(--accent); }
 .sc__query { font-size: 0.86rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.005em; color: var(--sc-tone); }
 .sc__mine { background: rgba(36, 115, 198, 0.06); }
 .sc__head.sc__mine { border-top-color: var(--accent); }
-.sc__rank { font-size: 2.2rem; font-weight: 900; line-height: 1; letter-spacing: -0.05em; color: #000; font-variant-numeric: tabular-nums; }
-.sc__place { display: flex; flex-direction: column; gap: 2px; }
-.sc__where { text-wrap: balance; font-size: 0.98rem; font-weight: 900; line-height: 1.15; letter-spacing: -0.02em; color: var(--fail); }
-.sc__sub { font-size: 0.72rem; line-height: 1.3; color: var(--ink-3); }
+/* Where the business ranks: a word or two in the pills' green, amber or red, as the column's top bar. */
+.sc__band { font-size: 1.3rem; font-weight: 900; line-height: 1.1; letter-spacing: -0.03em; color: var(--sc-tone); white-space: nowrap; }
 .sc__label { font-size: 0.82rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.005em; color: var(--ink); }
 .sc__label--narrow { display: none; }
 .sc__you { font-size: 0.74rem; font-weight: 600; line-height: 1.25; color: var(--slate-600); font-variant-numeric: tabular-nums; }
@@ -273,7 +271,7 @@ a { color: var(--accent); }
   .hero__shot { grid-column: 2; grid-row: 2; margin-top: 8mm; }
   .hero__shot .frame__box, .sc { box-shadow: none; }
   .sc__cell { padding: 6px 9px; }
-  .sc__rank { font-size: 1.7rem; }
+  .sc__band { font-size: 1.1rem; }
   .hero__pin { width: 18px; height: 18px; margin: -9px 0 0 -9px; font-size: 0.66rem; box-shadow: 0 0 0 2px #fff; }
   a { text-decoration: none; }
 }
