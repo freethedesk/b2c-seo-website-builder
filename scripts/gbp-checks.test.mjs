@@ -83,6 +83,19 @@ test('details against the site: another phone fails; a hidden address passes', (
   assert.deepEqual(state(run((input) => (input.profile.place.phone = '1300 123 456')), 'profile-local-number'), ['advise']);
 });
 
+test("every other listing's phone against the profile's and the site's: another number fails; the same, written another way, or none passes", () => {
+  const listing = (phone) => (input) => input.listings.listings.push({ name: 'Harbourline plumbing', relation: 'duplicate', count: 1, phone, url: 'https://maps.example/dupe' });
+  const wrong = row(run(listing('0412 345 679')), 'details-match-everywhere', 'phone');
+  assert.deepEqual(wrong.map((entry) => entry.state), ['fail']);
+  assert.match(wrong[0].saw, /"Harbourline plumbing" \(1 review\), gives 0412 345 679, not the profile's 0412 345 678/);
+  assert.ok(wrong[0].where.includes('https://maps.example/dupe'));
+  for (const phone of ['+61 412 345 678', '(04) 1234 5678', null]) assert.deepEqual(state(run(listing(phone)), 'details-match-everywhere', 'phone'), ['pass'], String(phone));
+  const moved = run((input) => input.listings.listings.push({ name: 'Harbourline Plumbing', relation: 'old-address', count: 9, phone: '08 9000 0000', address: '4 Old Rd, Spearwood' }));
+  assert.deepEqual(state(moved, 'details-match-everywhere', 'phone'), ['fail']);
+  const practitioner = run((input) => input.listings.listings.push({ name: 'Dr A. Example', relation: 'practitioner', count: 2, phone: '08 9000 0000' }));
+  assert.deepEqual(state(practitioner, 'details-match-everywhere', 'phone'), ['pass'], "a practitioner's own number is theirs");
+});
+
 test('the description fails a link, a price or a call to action, and warns when missing', () => {
   assert.deepEqual(state(run((input) => (input.profile.place.description = 'Leaks fixed from $99. Call now!')), 'profile-description'), ['fail']);
   assert.deepEqual(state(run((input) => (input.profile.place.description = 'See www.harbourline.example for more.')), 'profile-description'), ['fail']);

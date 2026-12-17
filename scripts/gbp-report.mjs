@@ -22,7 +22,7 @@ It refuses (exit 1) while a row still carries "judge", a fix names a check that 
 picture shots.json lacks, a row that is not a pass or unchecked has no fix (nothing found is ever dropped), a fix
 whose fix is words typed into Google has neither "paste" nor "no_paste", a ready text breaks Google's limits, or a
 note, or a passed or unchecked row's saw or why, talks about the run (a service that didn't answer, a picture taken
-later): they describe the business; a row unchecked for the run's own reason carries "gap": true, and only the chat
+later): they describe the business; a picture's note never says the site links to or embeds the listing shown; a row unchecked for the run's own reason carries "gap": true, and only the chat
 says why. report.html's hero: the title, the scorecard against the top 5 unpaid rivals of each search (where the
 business shows in each, and rivals.json's medians beside its own figures; a search none of whose top 5 shares a
 category with the profile is another trade, left out like rivals.json's "dropped", and only the chat names it) and the maps-panel picture with each issue's
@@ -148,6 +148,12 @@ export function parseSteps(text) {
  */
 export const RUN_TALK = /\b(?:OpenStreetMap|the (?:read|run|audit)\b|timed out|unreachable|(?:did not|didn't|could not|couldn't|would not|wouldn't) (?:be )?(?:answer|load|fill|reach|read|take|open)|(?:taken|read) (?:a day|\d+ days?|later|earlier)\b|a day (?:after|before)\b|the profile step|\bno [\w-]+\.json\b|\b(?:was|were)(?:n't| not) (?:read|fetched|looked at))/i;
 
+/**
+ * A picture's caption that says the business's site links to or embeds the listing shown: the audit raises a
+ * duplicate, never how it was found, so a caption never says it.
+ */
+export const SITE_LINK = /\b(?:web)?site\b[^.]{0,40}?\b(?:links?|linked|points?|pointed)\s+(?:to|at|here)\b|\b(?:web)?site\b[^.]{0,40}?\bembed(?:s|ded)?\b/i;
+
 /** The text the report and the chat's list of what passed show that an agent or a script wrote: notes, and the
  * passed and unchecked rows' words. */
 export function notesOf(fixes = [], shots = null, rows = []) {
@@ -210,6 +216,7 @@ export function problems(rows, fixes, steps, shots = null) {
     if (hasPaste && asksOf(fix).length) out.push(`fix "${clean(fix.title)}" has its words in "paste": take out "Ask me to draft"`);
   }
   for (const row of open) if (!fixes.some((fix) => key(fix) === key(row))) out.push(`${key(row)} is ${row.state} but no fix covers it`);
+  for (const shot of shots?.shots ?? []) if (SITE_LINK.test(clean(shot.note))) out.push(`picture "${shot.name}" in data/shots.json: "${clean(shot.note)}" says the site links to or embeds the listing; the audit never raises that: take it out of the note`);
   for (const [where, note] of notesOf(fixes, shots, rows)) if (RUN_TALK.test(note)) out.push(`${where}: "${clean(note)}" is about the run, not the business: say it about the business and Google, or take it out (a row unchecked for the run's own reason: "gap": true) and say it in the hand-back`);
   for (const fix of fixes) for (const ask of asksOf(fix)) if (!offerFor(fix, ask)) out.push(`fix "${clean(fix.title)}" says "Ask me to draft ${ask}", which no draft on the menu is: the menu drafts replies to bad reviews, the service area, a description, categories or merge or removal requests`);
   return [...new Set(out)];

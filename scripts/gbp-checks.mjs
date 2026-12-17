@@ -216,10 +216,22 @@ export function checks({ site = null, profile = null, listings = null, rivals = 
     for (const part of ['phone', 'address', 'name', 'hours']) gap('details-match-everywhere', part, !place ? noProfile : 'the site could not be read (no site.json)');
   } else {
     const phone = normPhone(place.phone);
-    if (!phone) add('details-match-everywhere', 'phone', 'fail', 'The profile shows no phone number.', { where: ['profile'] });
-    else if (!sitePhones.length) add('details-match-everywhere', 'phone', 'warn', `The profile's phone is ${place.phone}; the site's pages read show no phone number.`, { where: ['profile', 'site'] });
-    else if (sitePhones.includes(phone)) add('details-match-everywhere', 'phone', 'pass', `The profile's phone, ${place.phone}, is on the site.`, { where: ['profile', 'site'] });
-    else add('details-match-everywhere', 'phone', 'fail', `The profile's phone is ${place.phone}; the site shows ${sitePhones.join(', ')}.`, { where: ['profile', 'site'] });
+    let mainPhone;
+    if (!phone) mainPhone = ['fail', 'The profile shows no phone number.', ['profile']];
+    else if (!sitePhones.length) mainPhone = ['warn', `The profile's phone is ${place.phone}; the site's pages read show no phone number.`, ['profile', 'site']];
+    else if (sitePhones.includes(phone)) mainPhone = ['pass', `The profile's phone, ${place.phone}, is on the site.`, ['profile', 'site']];
+    else mainPhone = ['fail', `The profile's phone is ${place.phone}; the site shows ${sitePhones.join(', ')}.`, ['profile', 'site']];
+    // Every other listing of the business (a duplicate, an old address) against the profile's and the site's phones:
+    // one showing another number fails; one showing none is left to the duplicates row.
+    const known = new Set([phone, ...sitePhones].filter(Boolean));
+    const ours = phone ? `the profile's ${place.phone}` : `the site's ${sitePhones.join(', ')}`;
+    const wrong = known.size ? others(['duplicate', 'old-address']).filter((entry) => normPhone(entry.phone) && !known.has(normPhone(entry.phone))) : [];
+    const [mainState, mainSaw, mainWhere] = mainPhone;
+    if (!wrong.length) add('details-match-everywhere', 'phone', mainState, mainSaw, { where: mainWhere });
+    else {
+      const listed = wrong.map((entry) => `Another listing of the business, "${clean(entry.name)}" (${plural(entry.count ?? 0, 'review')}), gives ${entry.phone}, not ${ours}.`);
+      add('details-match-everywhere', 'phone', 'fail', `${mainSaw} ${listed.join(' ')}`, { where: [...mainWhere, ...wrong.map((entry) => entry.url ?? entry.ftid ?? 'maps')] });
+    }
 
     const siteAddresses = (site.summary.addresses ?? []).map((entry) => entry.address);
     if (!shownAddress) add('details-match-everywhere', 'address', 'pass', `No address is shown on the profile${siteAddresses.length ? `; the site shows "${siteAddresses[0]}"` : ''}.`, { where: ['profile', 'site'] });

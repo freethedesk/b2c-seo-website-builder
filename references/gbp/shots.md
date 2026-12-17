@@ -55,4 +55,5 @@ Leave out a row the panel doesn't show. The report outlines the row each issue s
 
 `note`, rarely: what the caption needs about the business or the page. Never the run's own failures, gaps or timing
 (a picture taken later than the read, a list in another order): those go in `profile.json` `notes`, and the report
-refuses a note that says them. A part that wouldn't take: leave it out, and say why in `profile.json` `notes`.
+refuses a note that says them. Nor that the business's site links to or embeds the listing shown: the audit raises
+the duplicate, not how it was found, and the report refuses that note too. A part that wouldn't take: leave it out, and say why in `profile.json` `notes`.

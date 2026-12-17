@@ -9,7 +9,7 @@ import { promisify } from 'node:util';
 
 import { checks } from './gbp-checks.mjs';
 import { fixture, unclaimed } from './gbp-fixture.mjs';
-import { asksOf, escape, imageData, loadShots, MANAGER_NOTE, markers, median, offers, ordered, parseSteps, pasteHtml, problems, rankBand, reportHtml, rowFor, RUN_TALK, scorecard, scorecardHtml, shotsFor, show, summary, viewerOf } from './gbp-report.mjs';
+import { asksOf, escape, imageData, loadShots, MANAGER_NOTE, markers, median, offers, ordered, parseSteps, pasteHtml, problems, rankBand, reportHtml, rowFor, RUN_TALK, scorecard, SITE_LINK, scorecardHtml, shotsFor, show, summary, viewerOf } from './gbp-report.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const catalogue = JSON.parse(readFileSync(join(root, 'references/catalogue.json'), 'utf8'));
@@ -247,6 +247,15 @@ test("a note about the run, not the business, is refused, in fixes.json and shot
   shots.shots[0].note = 'Taken a day after the read';
   assert.ok(problems(rows, fixes, steps, shots).some((line) => /picture "hours" in data\/shots\.json: .* is about the run/.test(line)));
   assert.deepEqual(problems(rows, fixes, steps, pictures(['hours'])), []);
+});
+
+test("a picture's note that says the site links to or embeds the listing is refused", () => {
+  const { rows, fixes } = judged();
+  for (const note of ["The site's map links to this listing", 'The website embeds this listing', 'Your site points to it']) assert.match(note, SITE_LINK, note);
+  for (const note of ['The profile shows no website link', 'Same name and phone as the main profile', 'The website row is empty']) assert.doesNotMatch(note, SITE_LINK, note);
+  const shots = pictures(['hours']);
+  shots.shots[0].note = "The site's map links to this listing";
+  assert.ok(problems(rows, fixes, steps, shots).some((line) => /picture "hours" in data\/shots\.json: .* says the site links to or embeds the listing/.test(line)));
 });
 
 /** Rivals for two searches, and the business's own figures, as the profile step writes them. */
