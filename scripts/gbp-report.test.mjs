@@ -249,13 +249,12 @@ const field = () => ({
   ],
 });
 const owner = { place: { rating: 4.8, count: 50, categories: ['Plumber'] } };
-const categoriesFix = { id: 'profile-category', part: 'secondaries', title: 'Add Drainage service as a category', paste: [{ label: 'Categories', items: [{ text: 'drainage service' }, { text: 'Water heater installation service' }] }] };
 
-test('the scorecard: the top 5 of each search, their middle figures, and the categories a fix recommends', () => {
+test('the scorecard: where you show in each search, your figures in the You column, the top 5\'s middle figures', () => {
   assert.equal(median([3, 1, 2]), 2);
   assert.equal(median([4, 1, 3, 2]), 2.5);
   assert.equal(median([null, 'x']), null);
-  const card = scorecard(field(), owner, [categoriesFix]);
+  const card = scorecard(field(), owner);
   const [plumber, drains] = card.searches;
   assert.equal(plumber.n, 5, 'the top 5 only, by position');
   assert.deepEqual(plumber.rating, { median: 4.8, min: 4.6, max: 5, n: 5 });
@@ -265,33 +264,43 @@ test('the scorecard: the top 5 of each search, their middle figures, and the cat
   assert.deepEqual(drains.rating, { median: 4.75, min: 4.5, max: 5, n: 2 }, 'fewer than 5: what there is');
   assert.equal(drains.position, null);
   assert.deepEqual(card.me, { rating: 4.8, count: 50, categories: 1 });
-  assert.deepEqual(card.lacking, ['Drainage service'], 'held by the top 5, lacking, and recommended; one no rival holds is left out');
-  assert.deepEqual([plumber.holds['Drainage service'], drains.holds['Drainage service']], [3, 2]);
-  assert.deepEqual(scorecard(field(), owner, []).lacking, [], 'no categories fix, no category rows');
   const html = scorecardHtml(card);
-  assert.match(html, /<p class="hero__label">You against the top businesses<\/p>/, 'the searches differ in size: no count named');
-  assert.match(html, /<span class="sc__rank">4th<\/span><span class="sc__sub">of the first 60<\/span>/);
-  assert.match(html, /<span class="sc__rank sc__rank--none">Not shown<\/span><span class="sc__sub">in the first 40<\/span>/);
+  assert.match(html, /<span class="sc__kicker">Searched on Maps<\/span><span class="sc__label">You against the top businesses<\/span>/, 'the searches differ in size: no count named');
+  assert.match(scorecardHtml(scorecard({ services: [field().services[0], { ...field().services[0], service: 'gas fitter' }] }, owner)), /You against the 5 top businesses/);
+  assert.ok(!/hero__label/.test(html), 'no heading above the tile');
+  assert.match(html, /<span class="sc__kicker">plumber<\/span><\/div>/, 'a search\'s header is its name alone');
+  assert.match(html, /<span class="sc__label">Where you show<\/span><\/div><div class="sc__cell sc__mine"><\/div>/, 'the first row, its You cell empty');
+  assert.match(html, /<span class="sc__place"><span class="sc__rank">4th<\/span><span class="sc__sub">of the first 60<\/span><\/span>/);
+  assert.match(html, /<span class="sc__where">Not in the first 40<\/span>/);
+  assert.ok(html.indexOf('Where you show') < html.indexOf('sc__strip'), 'the label strip comes under the Where you show row');
+  assert.match(html, /<div class="sc__cell sc__mine sc__strip">You<\/div><div class="sc__cell sc__strip">Top 5, typical<\/div><div class="sc__cell sc__strip">Top 2, typical<\/div>/);
+  assert.match(html, /<span class="sc__label">Rating<\/span><\/div><div class="sc__cell sc__mine"><span class="sc__val">4\.8<\/span><\/div>/, 'your figure in the You column, not under the row name');
+  assert.match(html, /<span class="sc__label">Reviews<\/span><\/div><div class="sc__cell sc__mine"><span class="sc__val">50<\/span>/);
+  assert.match(html, /<span class="sc__label">Number of categories<\/span><\/div><div class="sc__cell sc__mine"><span class="sc__val">1<\/span>/);
   assert.match(html, /title="top 5: 4\.6 to 5\.0"><span class="sc__val">4\.8<\/span><span class="tag chip--level">You&#39;re level<\/span>/);
   assert.match(html, /<span class="sc__val">80<\/span><span class="tag chip--behind">/);
   assert.match(html, /<span class="sc__val">4\.8<\/span><span class="tag chip--ahead">/, 'a middle figure of 4.75 shows as 4.8, the comparison on the figure itself');
-  assert.match(html, /<span class="sc__frac">3 of 5<\/span>/);
+  assert.ok(!/dots|sc__frac|not on yours|of 5<\/span>/.test(html), 'no category rows');
+  const ended = field();
+  ended.services[1].end_reached = true;
+  assert.match(scorecardHtml(scorecard(ended, owner)), /<span class="sc__where">Not among the 40 shown<\/span>/, 'Google\'s list ended before the cut-off');
 });
 
 test('the scorecard never makes up a figure: a missing one is left blank, and no rivals at all leaves it out', () => {
   const thin = field();
   thin.services[1].rivals.forEach((entry) => delete entry.rating);
   delete thin.services[1].rows_loaded;
-  const card = scorecard(thin, { place: { rating: null, categories: ['Plumber'] } }, [categoriesFix]);
+  const card = scorecard(thin, { place: { rating: null, categories: ['Plumber'] } });
   assert.equal(card.searches[1].rating, null);
   assert.equal(card.me.rating, null);
   assert.equal(card.me.count, null);
   const html = scorecardHtml(card);
-  assert.ok(!/sc__sub">in the first/.test(html), 'no rows loaded, no "in the first"');
-  assert.ok(!/<span class="sc__you">you /.test(html.split('Rating')[1].split('Reviews')[0]), 'no rating of your own, none shown');
-  assert.ok(!/chip--/.test(html.split('>Reviews<')[1].split('>Categories<')[0]), 'no count of your own, no comparison');
-  assert.equal(scorecard({ services: [{ service: 'plumber', rivals: [] }] }, owner, []), null);
-  assert.equal(scorecard(null, owner, []), null);
+  assert.match(html, /<span class="sc__where">Not shown<\/span>/, 'no rows loaded, no "in the first"');
+  assert.match(html, /<span class="sc__label">Rating<\/span><\/div><div class="sc__cell sc__mine"><\/div>/, 'no rating of your own, an empty You cell');
+  assert.ok(!/sc__you/.test(html.split('>Rating<')[1].split('>Reviews<')[0]), 'and none in the narrow label');
+  assert.ok(!/chip--/.test(html.split('>Reviews<')[1].split('>Number of categories<')[0]), 'no count of your own, no comparison');
+  assert.equal(scorecard({ services: [{ service: 'plumber', rivals: [] }] }, owner), null);
+  assert.equal(scorecard(null, owner), null);
   assert.equal(scorecardHtml(null), '');
   const { rows, fixes } = judged();
   const html2 = reportHtml({ business: 'Harbourline Plumbing', date: '15 December 2026', rows, fixes, steps });

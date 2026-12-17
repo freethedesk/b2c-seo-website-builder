@@ -23,9 +23,9 @@ picture shots.json lacks, a row that is not a pass or unchecked has no fix (noth
 whose fix is words typed into Google has neither "paste" nor "no_paste", a ready text breaks Google's limits, or a
 note, or a passed or unchecked row's saw or why, talks about the run (a service that didn't answer, a picture taken
 later): they describe the business; a row unchecked for the run's own reason carries "gap": true, and only the chat
-says why. report.html's hero: the title, the scorecard against the top 5 unpaid rivals of each search (rivals.json's
-medians; categories only where a categories fix names them) and the maps-panel picture with each issue's row outlined
-from its "region" and "rows" (shots.md); any part with no data is left out.
+says why. report.html's hero: the title, the scorecard against the top 5 unpaid rivals of each search (where the
+business shows in each, and rivals.json's medians beside its own figures) and the maps-panel picture with each issue's
+row outlined from its "region" and "rows" (shots.md); any part with no data is left out.
 fixes.json: { "fixes": [{ "id", "part", "title", "saw", "why", "how", "source": { "title", "url", "strength" },
 "steps": ["merge", ...], "shots": ["hours", ...], "paste": [...], "no_paste": "why none" }] }: saw and why a sentence
 each, how one line or numbered steps a line each. A fix covers every row with its id and part. A paste entry is
@@ -364,68 +364,67 @@ const spread = (values) => {
   const list = values.filter((value) => typeof value === 'number' && Number.isFinite(value));
   return list.length ? { median: median(list), min: Math.min(...list), max: Math.max(...list), n: list.length } : null;
 };
-const same = (a, b) => String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
 const number = (value) => (typeof value === 'number' && Number.isFinite(value) ? value : null);
 
 /**
  * The hero's scorecard: the business against the top 5 unpaid rows of each main search (rivals.json), from the
  * profile's own figures (profile.json). Each figure is the top 5's median; one a search lacks stays null, never made
- * up. The category rows: the categories the top 5 hold that the business lacks and a categories fix recommends (in
- * its paste items or its title). Null where rivals.json has no rival at all.
+ * up. `ended`: Google's list ended within the rows loaded. Null where rivals.json has no rival at all.
  */
-export function scorecard(rivals, profile, fixes = []) {
+export function scorecard(rivals, profile) {
   const searches = (rivals?.services ?? []).map((service) => {
     const top = (service.rivals ?? []).filter((rival) => !rival.paid).sort((a, b) => (a.position ?? Infinity) - (b.position ?? Infinity)).slice(0, 5);
-    const withCats = top.filter((rival) => Array.isArray(rival.categories));
     return {
       service: clean(service.service ?? service.query),
       position: number(service.business_position),
       loaded: number(service.rows_loaded),
-      top,
+      ended: service.end_reached === true,
+      n: top.length,
       rating: spread(top.map((rival) => rival.rating)),
       count: spread(top.map((rival) => rival.count)),
-      categories: spread(withCats.map((rival) => rival.categories.length)),
-      withCats: withCats.length,
+      categories: spread(top.filter((rival) => Array.isArray(rival.categories)).map((rival) => rival.categories.length)),
     };
   });
-  if (!searches.some((search) => search.top.length)) return null;
+  if (!searches.some((search) => search.n)) return null;
   const place = profile?.place ?? {};
-  const mine = Array.isArray(place.categories) ? place.categories : null;
-  const held = new Set(searches.flatMap((search) => search.top.flatMap((rival) => rival.categories ?? [])));
-  const named = fixes.filter((fix) => fix.id === 'profile-category').flatMap((fix) => [...(fix.paste ?? []).flatMap((entry) => (entry.items ?? []).map((item) => clean(item.text))), ...[...held].filter((name) => clean(fix.title).toLowerCase().includes(name.toLowerCase()))]);
-  const lacking = [...new Set(named.map((name) => [...held].find((one) => same(one, name))).filter(Boolean))].filter((name) => !mine?.some((one) => same(one, name)));
-  return {
-    searches: searches.map(({ top, ...search }) => ({ ...search, n: top.length, holds: Object.fromEntries(lacking.map((name) => [name, top.filter((rival) => rival.categories?.some((one) => same(one, name))).length])) })),
-    me: { rating: number(place.rating), count: number(place.count), categories: mine ? mine.length : null },
-    lacking,
-  };
+  return { searches, me: { rating: number(place.rating), count: number(place.count), categories: Array.isArray(place.categories) ? place.categories.length : null } };
 }
 
 const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : { 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] ?? 'th'}`;
 const figure = (value, decimals) => (decimals ? value.toFixed(decimals) : String(Math.round(value * 10) / 10));
 
-/** The scorecard as the hero sets it: a column a search, your figures in the row labels. */
+/**
+ * The scorecard as the hero sets it: a column a search, headed by its name; the first row where the business shows in
+ * it; then a narrow You column of the business's own figures beside the top 5's middle figure for each search.
+ */
 export function scorecardHtml(card) {
   if (!card) return '';
-  const { searches, me, lacking } = card;
+  const { searches, me } = card;
   const most = Math.max(...searches.map((search) => search.n));
   const sizes = new Set(searches.map((search) => search.n));
   const who = sizes.size === 1 ? (most === 1 ? 'the top business' : `the ${most} top businesses`) : 'the top businesses';
-  const cells = [`<div class="sc__cell sc__head sc__side" style="--o:0"><span class="sc__kicker">Your place</span><span class="sc__sub">on Maps, searched from your pin</span></div>`];
+  const cells = [
+    `<div class="sc__cell sc__head sc__side" style="--o:0"><span class="sc__kicker">Searched on Maps</span><span class="sc__label">You against ${who}</span></div>`,
+    '<div class="sc__cell sc__head sc__mine"></div>',
+  ];
   searches.forEach((search, at) => {
-    const shown = search.position !== null;
-    const tone = shown ? (search.position <= 3 ? 'good' : 'warn') : 'fail';
-    const sub = search.loaded ? `<span class="sc__sub">${shown ? 'of' : 'in'} the first ${search.loaded}</span>` : '';
-    const head = shown ? `<span class="sc__rank">${ordinal(search.position)}</span>${sub}` : `<span class="sc__rank sc__rank--none">Not shown</span>${sub}`;
-    cells.push(`<div class="sc__cell sc__head sc--${tone}" style="--o:${(at + 1) * 10}"><span class="sc__kicker">${escape(search.service)}</span>${head}</div>`);
+    const tone = search.position === null ? 'fail' : search.position <= 3 ? 'good' : 'warn';
+    cells.push(`<div class="sc__cell sc__head sc--${tone}" style="--o:${(at + 1) * 10}"><span class="sc__kicker">${escape(search.service)}</span></div>`);
   });
   let r = 0;
-  const row = (label, you, each, bad = false) => {
+  /** One row: its name, the business's own figure in the You column, and a cell for each search. */
+  const row = (label, you, each) => {
     r += 1;
-    const youHtml = you ? `<span class="sc__you${bad ? ' sc__you--bad' : ''}">${escape(you)}</span>` : '';
-    cells.push(`<div class="sc__cell sc__side" style="--o:${r}"><span class="sc__label">${escape(label)}</span>${youHtml}</div>`);
-    searches.forEach((search, at) => cells.push(`<div class="sc__cell" style="--o:${(at + 1) * 10 + r}"><span class="sc__label sc__label--narrow">${escape(label)} ${youHtml}</span>${each(search)}</div>`));
+    const youHtml = you ? ` <span class="sc__you">you ${escape(you)}</span>` : '';
+    cells.push(`<div class="sc__cell sc__side" style="--o:${r}"><span class="sc__label">${escape(label)}</span></div>`, `<div class="sc__cell sc__mine">${you ? `<span class="sc__val">${escape(you)}</span>` : ''}</div>`);
+    searches.forEach((search, at) => cells.push(`<div class="sc__cell" style="--o:${(at + 1) * 10 + r}"><span class="sc__label sc__label--narrow">${escape(label)}${youHtml}</span>${each(search)}</div>`));
   };
+  row('Where you show', '', (search) => {
+    if (search.position !== null) return `<span class="sc__place"><span class="sc__rank">${ordinal(search.position)}</span>${search.loaded ? `<span class="sc__sub">of the first ${search.loaded}</span>` : ''}</span>`;
+    const where = !search.loaded ? 'Not shown' : search.ended ? `Not among the ${search.loaded} shown` : `Not in the first ${search.loaded}`;
+    return `<span class="sc__where">${where}</span>`;
+  });
+  cells.push('<div class="sc__cell sc__side sc__strip"></div>', '<div class="sc__cell sc__mine sc__strip">You</div>', ...searches.map((search) => `<div class="sc__cell sc__strip">${search.n === 1 ? 'Top business' : `Top ${search.n}, typical`}</div>`));
   const chip = (mine, theirs) => (mine === null || theirs === null ? '' : `<span class="tag chip--${mine === theirs ? 'level' : mine > theirs ? 'ahead' : 'behind'}">You&#39;re ${mine === theirs ? 'level' : mine > theirs ? 'ahead' : 'behind'}</span>`);
   const stat = (field, decimals = 0) => (search) => {
     const value = search[field];
@@ -433,18 +432,11 @@ export function scorecardHtml(card) {
     const range = `top ${value.n}: ${figure(value.min, decimals)} to ${figure(value.max, decimals)}`;
     return `<span class="sc__line" title="${escape(range)}"><span class="sc__val">${figure(value.median, decimals)}</span>${chip(me[field], value.median)}</span>`;
   };
-  const youOf = (field, decimals = 0) => (me[field] === null ? '' : `you ${figure(me[field], decimals)}`);
-  if (searches.some((search) => search.rating)) row('Rating', youOf('rating', 1), stat('rating', 1));
-  if (searches.some((search) => search.count)) row('Reviews', youOf('count'), stat('count'));
-  if (searches.some((search) => search.categories)) row('Categories', youOf('categories'), stat('categories'));
-  for (const name of lacking) {
-    row(name, 'not on yours', (search) => {
-      if (!search.withCats) return '';
-      const k = search.holds[name] ?? 0;
-      return `<span class="sc__line"><span class="dots" aria-hidden="true">${Array.from({ length: search.withCats }, (_, i) => `<i${i < k ? ' class="on"' : ''}></i>`).join('')}</span><span class="sc__frac">${k} of ${search.withCats}</span></span>`;
-    }, true);
-  }
-  return `<div class="hero__card"><p class="hero__label">You against ${who}</p><div class="sc" style="--searches:${searches.length}">${cells.join('')}</div></div>`;
+  const mine = (field, decimals = 0) => (me[field] === null ? '' : figure(me[field], decimals));
+  if (searches.some((search) => search.rating)) row('Rating', mine('rating', 1), stat('rating', 1));
+  if (searches.some((search) => search.count)) row('Reviews', mine('count'), stat('count'));
+  if (searches.some((search) => search.categories)) row('Number of categories', mine('categories'), stat('categories'));
+  return `<div class="hero__card"><div class="sc" style="--searches:${searches.length}">${cells.join('')}</div></div>`;
 }
 
 /**
@@ -520,7 +512,7 @@ export function reportHtml({ business, site = null, profileUrl = null, date, row
     ? `What to change on your Business Profile, the most urgent first, as ${who} saw it on <strong>${escape(date)}</strong>.`
     : `Everything that could be checked passed, as ${who} saw it on <strong>${escape(date)}</strong>.`;
   const second = list.length ? `${plural(list.length, 'fix', 'fixes')} for your Google profile` : 'Nothing to fix on your Google profile';
-  const parts = [coverHtml({ business, site, profileUrl, eyebrow: 'Google Business Profile audit', second, meta, card: scorecardHtml(scorecard(rivals, profile, fixes)), shot: heroShot(shown.find((shot) => shot.name === HERO), list) })];
+  const parts = [coverHtml({ business, site, profileUrl, eyebrow: 'Google Business Profile audit', second, meta, card: scorecardHtml(scorecard(rivals, profile)), shot: heroShot(shown.find((shot) => shot.name === HERO), list) })];
   const toc = list.map((fix) => `<li><a href="#issue-${fix.n}"><span class="contents__n">${fix.n}</span><span>${escape(clean(fix.title))}</span></a></li>`).join('');
   parts.push(`<div class="contents-page"><nav class="contents" aria-label="Contents"><h2 class="contents__title">The issues</h2><ol>${toc || '<li>None</li>'}</ol></nav></div>`);
   const notes = [
