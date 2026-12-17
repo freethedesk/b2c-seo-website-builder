@@ -346,7 +346,7 @@ test("a flagged search the profile step called its own is kept, and the category
   });
   const secondaries = row(rows, 'profile-category', 'secondaries')[0];
   assert.deepEqual(secondaries.judged[0].missing[0], { category: 'Remodeler', held: 4 });
-  assert.match(secondaries.judge, /the counts are evidence, not the answer: advise adding the one category of those that best names the work that search is for and is true of the business \(never a broad one, such as "Construction company", only because most hold it\)/);
+  assert.match(secondaries.judge, /the counts are evidence, not the answer: advise the one category that best names that search's work and is true of the business, never a broad one only because most hold it/);
   assert.match(secondaries.judge, /Kept on the profile step's call.*"home renovations" \(2 of 5 share one; it lists renovations.*Remodeler 4, Kitchen remodeler 1, Bathroom remodeler 1\)/);
   assert.match(row(rows, 'profile-category', 'primary')[0].saw, /"Renovations": Remodeler 4/, 'its rivals are compared like any');
   assert.equal(row(rows, 'profile-category', 'primary')[0].judged, undefined, 'the data is on the secondaries row alone');
@@ -424,9 +424,9 @@ test("the primary row carries the main service, services.json's first, and its s
   assert.deepEqual(primary.main.rivals[0].categories, ['Home builder', 'Custom home builder', 'Service establishment'], 'all their categories too');
   assert.deepEqual(primary.main.primaries, [{ category: 'Home builder', held: 3 }, { category: 'Custom home builder', held: 2 }]);
   assert.match(primary.saw, /The main service: Custom homes \(services\.json's first\); the top 5 for "custom home builder" have as their primary: Home builder 3, Custom home builder 2\./);
-  assert.match(primary.judge, /1\. the main service.*2\. the Google categories that truly describe that service; 3\. the most specific true one of those is the primary/);
-  assert.match(primary.judge, /a check only: where most of them differ from your pick, the fix says so as evidence for the owner; they never decide/);
-  assert.match(primary.judge, /keep the old primary as an additional category, and states the reward against the risk/);
+  assert.match(primary.judge, /The main service \(the row's "main"\) picks the primary: the most specific Google category that truly describes it/);
+  assert.match(primary.judge, /a check only: where most differ from your pick, the fix says so; they never decide/);
+  assert.match(primary.judge, /the old primary kept as an additional category/);
   assert.doesNotMatch(primary.judge, /most of the rivals .* hold/);
   for (const part of ['rules', 'secondaries']) assert.equal(row(rows, 'profile-category', part)[0].main, undefined, `only the primary row carries it (${part})`);
 

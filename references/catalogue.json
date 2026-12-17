@@ -442,7 +442,7 @@
   {
    "id": "profile-category",
    "name": "The primary Business Profile category is the most specific one for the main service",
-   "should": "The categories are Google's own names, as the category picker in the profile's editor gives them: the public profile can show a category under another name (\"Website designer\" for the editor's \"Web Designer\") or one Google added that the owner can't set or remove (\"Service establishment\"). The primary is the most specific true one for the main service (the business's first service, by what it earns from and leads with); the rivals' primaries for that service's search only check it, and where most differ the fix says so. A fix that changes the primary keeps the old one as an additional category and says plainly what the change risks against what it gains. Every relevant secondary is a real line of business the site offers too, checked against the categories the business's rivals carry; where its real rivals for one of its main services mostly hold a category it lacks, for work it offers, that one is among them. No category names a feature or is there only as a keyword, and none is the parent of one already chosen. Never a number of categories to reach. A profile holds 10 at most, 1 primary and 9 more: an addition is advised only where one is free; on a full profile, the fix says adding one means dropping one first, without choosing which.",
+   "should": "The categories are Google's own names, as the editor's category picker gives them (the public profile can show another name, or one Google added that the owner can't remove). The primary is the most specific true one for the main service (the business's first service, by what it earns from and leads with); the rivals' primaries for that service's search only check it. A fix that changes the primary keeps the old one as an additional category and weighs what the change risks against what it gains. Every relevant secondary is a real line of business the site offers too; where the business's real rivals for one of its main services mostly hold a category it lacks, for work it offers, that one is among them. No category names a feature, is there only as a keyword, or is the parent of one already chosen. Never a number of categories to reach; a profile holds 10 at most, so an addition is advised only where one is free.",
    "why": "The primary category decides which searches the listing can show for, more than anything else on the profile.",
    "measure": "Map-pack rank for the category's searches on a grid check, and discovery views in Business Profile Performance; no tested size",
    "strength": "medium",
@@ -463,7 +463,7 @@
   {
    "id": "reviews-recent",
    "name": "New Google reviews keep arriving",
-   "should": "The newest Google review is under a month old, and reviews arrive at about the pace of the map-pack competitors'. A warning for customers, never a fail: a large one-off snapshot (Localo, 16,098 profiles) found no link between reviews a month and map-pack rank, against cases that track one business over time.",
+   "should": "The newest Google review is under a month old, and reviews arrive at about the pace of the map-pack competitors'. A warning, never a fail: a large one-off snapshot (Localo, 16,098 profiles) found no link between reviews a month and map-pack rank, against cases that track one business over time.",
    "why": "Google weighs recent reviews more than the lifetime total, and buyers read a listing with stale reviews as a business that's slipping.",
    "measure": "Map-pack rank on a grid check, and the profile's calls and website clicks; no tested size",
    "strength": "medium",
@@ -941,7 +941,7 @@
   {
    "id": "service-area-set",
    "name": "The service area lists the suburbs served, up to 20, within about 2 hours' drive",
-   "should": "A business that serves customers at their location sets its Business Profile service area by suburb, city or postcode, never an old radius: up to Google's 20 areas, nearest first unless there is a good reason, all within about 2 hours' drive of its base, and only places it really serves. Google seldom lists a hidden-address profile's areas publicly, but Maps draws the area as an outline: either shows it is set. Where the address is hidden and fewer than 20 show, or none under an outline, the audit suggests the nearest suburbs to fill Google's 20, keeping those already set. It is for customers: tests show the number of areas doesn't move rank.",
+   "should": "A business that serves customers at their location sets its service area by suburb, city or postcode, never an old radius: up to Google's 20 areas, nearest first unless there is a good reason, all within about 2 hours' drive of its base, and only places it really serves. A public list of areas or Maps' drawn outline shows it is set. Where the address is hidden and fewer than 20 show, or none under an outline, the audit suggests the nearest suburbs to fill Google's 20, keeping those already set. It is for customers: tests show the number of areas doesn't move rank.",
    "why": "The service area shows customers where the business works, and Google asks for it to be as specific and accurate as possible; Google's rules cap it at about 2 hours' drive, and an area set wrongly can get the profile flagged.",
    "measure": null,
    "strength": "medium",
@@ -1297,7 +1297,7 @@
   {
    "id": "negative-reviews-answered",
    "name": "Every recent negative review has a specific reply from the owner",
-   "should": "Each Google review of three stars or fewer from the past year has an owner reply that answers the specific complaint in the owner's own words: the feeling first, the complaint restated, what was done, then an offer to talk it through offline. No reply argues with or attacks the reviewer, gives private details, copies another reply word for word, reads as stiff boilerplate, or offers a deal; a calm, factual rebuttal of a review that looks like a try-on is fine. A health clinic's reply is short and neutral and never confirms the reviewer was a patient. Replies to positive reviews are not expected.",
+   "should": "Each Google review of three stars or fewer from the past year has an owner reply that answers the specific complaint in the owner's own words. No reply argues with or attacks the reviewer, gives private details, copies another reply word for word, reads as stiff boilerplate, or offers a deal; a calm, factual rebuttal of a review that looks like a try-on is fine. A health clinic's reply is short and neutral and never confirms the reviewer was a patient. Replies to positive reviews are not expected.",
    "why": "Owners who reply to complaints gain a better rating and more reviews, and an unanswered complaint beside answered ones does extra harm.",
    "measure": "The Google rating and the review arrival rate; hotels that began replying gained 0.12 stars and 12% more reviews",
    "strength": "high",

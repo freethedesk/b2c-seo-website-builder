@@ -1,22 +1,15 @@
 // Reads a Google Search Business Profile panel (google.com/search?kgmid=<kg>&hl=en, one paced page), for the profile
-// step (agents/profile.md). Paste this whole file with javascript_tool on the panel page; it stores itself as
-// localStorage.gbp_panel, and a later read (a second panel, or the rest of a long one) is one line:
+// step (agents/profile.md). Paste this whole file on the panel page; it stores itself as localStorage.gbp_panel, and
+// a later read (a second panel, or the rest of a long one) is one line:
 //   (0,eval)('(' + localStorage.getItem('gbp_panel') + ')')('json')        the panel, a "key": value line a field
 //   (0,eval)('(' + localStorage.getItem('gbp_panel') + ')')('text', 8000)  the panel's own text from character 8000 on
-// The panel is #rhs on a kgmid page, but in the main column (with #rhs empty) on a pack entry opened by click or on
-// some kgmid pages: the snippet takes #rhs when it holds text, else the page body. get_page_text is refused on
-// google.com. 'json' gives: every [data-attrid] row as shown (address, phone, hours, 'Appointments', 'Profiles' ...);
-// the service areas, which only the data-service-area-description attribute holds (none: not public, as on a
-// hidden-address profile); each outbound link with its real target (an aclk or googleadservices link is the business's
-// own ad, kept apart, never one of its links), its query kept but for tracking tags (a Facebook profile.php?id=...);
-// appointment links, by the row's data-attrid or the "Appointments:" text around the link (they can be on the panel
-// only, never on Maps); the social profiles; the full description (data-long-text when long); whether 'Own this
-// business?' shows; `fields`, the labelled rows read from the panel's text (address, phone, hours, appointments ...),
-// since some panels carry those rows with no data-attrid; and `you_manage` with `manager_signs`, where this Chrome is
-// signed in as a manager and sees the owner's view ("You manage this Business Profile", "Your business on Google",
-// "Edit profile").
-// Output: ? = & @ % come back as <63> <61> <38> <64> <37>: put them back when writing the file. A line over 900
-// characters comes in pieces, each after the first starting "+> ": join it to the line before, "+> " taken off.
+// 'json' gives every [data-attrid] row as shown; the service areas (none: not public, as on a hidden-address
+// profile); each outbound link with its real target (the business's own ad kept apart); appointment links, which can
+// be on the panel only; the social profiles; the full description; whether 'Own this business?' shows; `fields`, the
+// labelled rows read from the panel's text; and `you_manage` with `manager_signs`, where this Chrome sees the owner's
+// view. get_page_text is refused on google.com.
+// ? = & @ % come back as <63> <61> <38> <64> <37>. A line over 900 characters comes in pieces, each after the first
+// starting "+> ".
 (function gbpPanel(MODE, FROM) {
   try { localStorage.setItem('gbp_panel', gbpPanel.toString()); } catch (e) {}
   MODE = MODE || 'json';

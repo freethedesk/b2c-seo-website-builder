@@ -1,23 +1,15 @@
-// Loads and reads a Google Maps results feed, for the profile step (agents/profile.md): a service searched at the
-// business's pin, for its rivals, or a trade at an address, in the listing hunt. The first time in a step, paste this
-// whole file with javascript_tool on any www.google.com page (its last line only stores it); it stores itself as
-// localStorage.gbp_feed, and every later call is one line:
+// Loads and reads a Google Maps results feed, for the profile step (agents/profile.md): a service searched from the
+// business's base, for its rivals, or a trade at an address, in the listing hunt. Paste this whole file once a step
+// on any www.google.com page; it stores itself as localStorage.gbp_feed, and every later call is one line:
 //   (0,eval)('(' + localStorage.getItem('gbp_feed') + ')')('start')                    scroll the feed ~16 s, in the page
 //   (0,eval)('(' + localStorage.getItem('gbp_feed') + ')')('read', 'harbour\\s*plumb')  rows so far, and the business's place
 //   (0,eval)('(' + localStorage.getItem('gbp_feed') + ')')('read', 'harbour', 60)      the rows from 60 on
-// 'start' returns at once (javascript_tool does not await): wait in separate calls (browser_batch waits are 10 s at
-// most), then 'read'. 'read' also reads what is on screen, so it works without 'start' and after a stalled scroller.
-// It waits for div[role=feed] (absent for ~4 s after navigate), then each second scrolls the feed and every
-// div[role=main] .m6QErb that overflows (a Building page's 'View all' list scrolls there, not in the feed), for TICKS
-// seconds or until "You've reached the end of the list". A city-wide feed can stall for good at 6-31 rows: record how
-// many loaded, and try centring on the pin at 13z. A background tab in a busy Chrome can stall too: bring it forward.
-// Rows are de-duplicated by name and rating (the feed is virtualised and repeats rows as it scrolls); a Sponsored row
-// is kept apart and never counted as a position. The name comes from the article's aria-label or its first
-// a[aria-label] ('·Visited link' stripped: a place opened earlier carries it). The category is the first 'X ·' line
-// that is not the name, a rating, or Open/Closed: Maps labels each place with the category matching the search, so a
-// target search can show a hidden category; most service-area rows carry none (left blank, never guessed).
-// Output is lines of at most 700 characters with ? = & @ % written <63> <61> <38> <64> <37>. Rows stay in
-// window.__gbpFeed.rows as {i, name, rating, count, cat, addr, ad, ftid}.
+// 'start' returns at once: wait in separate calls (browser_batch waits are 10 s at most), then 'read', which also
+// works without 'start' and after a stalled scroll. A city-wide feed can stall for good at 6-31 rows: record how many
+// loaded, and search from the base at 13z. A background tab can stall too: bring it forward. A Sponsored row is kept
+// apart and never counted as a position. Most service-area rows carry no category (left blank, never guessed).
+// ? = & @ % come back as <63> <61> <38> <64> <37>. Rows stay in window.__gbpFeed.rows as
+// {i, name, rating, count, cat, addr, ad, ftid}.
 (function gbpFeed(MODE, BIZ, FROM, TICKS) {
   try { localStorage.setItem('gbp_feed', gbpFeed.toString()); } catch (e) {}
   if (!MODE) return 'stored as localStorage.gbp_feed';

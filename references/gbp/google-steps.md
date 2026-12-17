@@ -1,9 +1,8 @@
 # Google's steps
 
-The steps a profile audit's fixes point to. The report links each fix's steps to Google's page, and `gbp-report --show
-steps` prints them in the chat: each section is `## <key>: <title>`, then Google's page and the date the plugin last
-read it, then the steps. A fix names its steps by key (`"steps": ["merge"]`). The business's owner reads the steps:
-never name a key in them. Re-read each page at every release and update its date; nothing here is fetched during a run.
+The steps a fix names by key (`"steps": ["merge"]`): the report links each to Google's page, and `gbp-report --show
+steps` prints them. Each section is `## <key>: <title>`, Google's page and the date it was last read, then the steps,
+for the owner: never name a key in them. Re-read each page at every release and update its date.
 
 ## merge: Ask Google to merge two listings of your business
 

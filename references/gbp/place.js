@@ -1,32 +1,24 @@
 // Reads a Google Maps place page's own record (APP_INITIALIZATION_STATE), for the profile step (agents/profile.md).
-// The first time in a step, paste this whole file with javascript_tool on any www.google.com page (comments and line
-// breaks kept: one line swallows the rest after a `//`); its last line runs 'where'. It stores itself as
-// localStorage.gbp_place, and every later call is one line:
+// Paste this whole file once a step on any www.google.com page (comments and line breaks kept: one line swallows the
+// rest after a `//`); its last line runs 'where'. It stores itself as localStorage.gbp_place, and every later call is
+// one line:
 //   (0,eval)('(' + localStorage.getItem('gbp_place') + ')')('json')      the profile, a "key": value line a field
 //   (0,eval)('(' + localStorage.getItem('gbp_place') + ')')('json', 12)  the lines from 12 on (a long services list)
 //   (0,eval)('(' + localStorage.getItem('gbp_place') + ')')('rival')     one JSON line for a rival or another listing
 //   (0,eval)('(' + localStorage.getItem('gbp_place') + ')')('where')     where a Maps search landed: place, feed or none
-// Open a place as google.com/maps/place/<name>/data=!4m2!3m1!1s<ftid> (no pace): a maps/search/<name> jump page has no
-// record, and its URL carries the 1s<ftid> only 8-10 s after navigate ('where' reads it). A feed entry's !4m7 URL opens
-// an empty place. The record is there as soon as the page loads, even in a tab that renders nothing.
-// Signed out, the record never carries services: an empty list there proves nothing ("signed_in" says which).
-// Paths (checked 2026-10-29 to 11-11): [11] name, [13] categories, [2]/[39]/[18] address, [178] phone, [7][0] website
-// link with its query (UTM tags show there only), [4][7]/[4][8] rating and count ([4] null: no reviews), [9] pin,
-// [10] ftid, [89] kg id, [37][1] photo count including Street View, [75] booking link, [154][0][0] description,
-// [100][1] attributes, [125][0][0][1] services, one group per Google service type, [203][0]/[34] hours (both can be
-// empty while the page shows hours: then the '<Day>, ...' aria-labels are read), [30] timezone.
-// [13] lists the primary category first, the one the Search panel shows under the name (seen to 17 Dec 2026).
-// place_id, the Place ID (ChIJ...) the review link is built from: [78], as open-source readers of this same record
-// map it (added 2026-12-17, not yet seen here). Kept only where it has a Place ID's shape; else the one ChIJ string in
-// the whole record, where there is exactly one; else null, never a guess.
-// 'json' and 'rival' straight after navigate can find no record yet (it comes 3-7 s late, later in a long run): they
-// say "no place record yet": wait 3 s and run again; past 15 s from the page's start they say it is not there.
-// flags.you_manage and manager_signs: this Chrome is signed in as a manager ("You manage this Business Profile", the
-// owner's panel, "Edit profile"), so the page is the owner's view, not a customer's.
-// javascript_tool cuts near 9,000 characters, cuts a line past about 1,000, and blocks text holding ? = & @ %, so
-// those five come back as <63> <61> <38> <64> <37>: put them back when writing the file. A line over 900 characters
-// comes in pieces, each after the first starting "+> ": join it to the line before, "+> " taken off. The whole
-// record stays in window.__place.
+// Open a place as google.com/maps/place/<name>/data=!4m2!3m1!1s<ftid>: a maps/search/<name> jump page has no record,
+// and a feed entry's !4m7 URL opens an empty place. 'json' and 'rival' straight after navigate can say "no place
+// record yet" (it comes 3-7 s late): wait 3 s and run again.
+// Signed out, the record never carries services ("signed_in" says which).
+// Paths (checked 2026-10-29 to 11-11): [11] name, [13] categories (the primary first), [2]/[39]/[18] address, [178]
+// phone, [7][0] website link with its query (UTM tags show there only), [4][7]/[4][8] rating and count ([4] null: no
+// reviews), [9] pin, [10] ftid, [89] kg id, [37][1] photo count including Street View, [75] booking link,
+// [154][0][0] description, [100][1] attributes, [125][0][0][1] services, one group per Google service type,
+// [203][0]/[34] hours (both can be empty while the page shows hours: then the '<Day>, ...' aria-labels are read),
+// [30] timezone. place_id, the Place ID (ChIJ...): [78] where it has a Place ID's shape; else the one ChIJ string in
+// the whole record, where there is exactly one; else null.
+// ? = & @ % come back as <63> <61> <38> <64> <37>. A line over 900 characters comes in pieces, each after the first
+// starting "+> ". The whole record stays in window.__place.
 (function gbpPlace(MODE, FROM) {
   try { localStorage.setItem('gbp_place', gbpPlace.toString()); } catch (e) {}
   MODE = MODE || 'json';

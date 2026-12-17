@@ -1,30 +1,19 @@
 // Loads and reads a Google Maps place's reviews on its Reviews tab (hl=en), for the profile step (agents/profile.md).
-// The first time in a step, paste this whole file with javascript_tool on any www.google.com page (its last line only
-// stores it); it stores itself as localStorage.gbp_reviews, and every later call is one line:
+// Paste this whole file once a step on any www.google.com page; it stores itself as localStorage.gbp_reviews, and
+// every later call is one line:
 //   (0,eval)('(' + localStorage.getItem('gbp_reviews') + ')')('load', 35)  scroll until 35 reviews (the count) are loaded
 //   (0,eval)('(' + localStorage.getItem('gbp_reviews') + ')')('status')    how far loading got
 //   (0,eval)('(' + localStorage.getItem('gbp_reviews') + ')')('more')      open every "More" (after loading)
 //   (0,eval)('(' + localStorage.getItem('gbp_reviews') + ')')('read')      the figures, a "key": value line each
 //   (0,eval)('(' + localStorage.getItem('gbp_reviews') + ')')('low', 0)    the reviews of 3 stars or fewer, a JSON line each
 //   (0,eval)('(' + localStorage.getItem('gbp_reviews') + ')')('newest')    sorts by newest and gives the newest 10's ages
-// 'newest' takes two or three calls: it opens the sort menu, clicks "Newest" (wait 3 s), then returns the ages. Maps
-// never marks the chosen item (aria-checked stays "false"), so the snippet remembers its own click on this page, and
-// also takes the page's "sorted from newest" wording; a list empty after the sort is scrolled once (run it again).
-// A line over 900 characters comes back in pieces: each piece after the first starts with "+> " (three characters);
-// join it to the line before with nothing between, after taking off the "+> ".
 // Open the Reviews tab first with a real click (find, then a left click: a JS .click() on the tab does nothing), and
-// check it is selected. Use a tab of your own, in front: a background Maps tab loads the record but renders no list.
-// 'load' returns at once: wait in separate calls (browser_batch waits are 10 s at most), then 'status'. It scrolls every
-// .m6QErb that overflows, up 400 px then to the bottom (a scroll to a bottom it already sits at loads nothing), every
-// 0.8 s, until the count is reached, 40 ticks pass with no growth, or 400 ticks (about 560 reviews in 2.5 min).
-// 'read' parses each review once (by data-review-id): stars, its age as Google labels it ("3 months ago"; "Edited ..."
-// counted apart), text (the owner's reply is never taken for the review's), the owner's reply, its age and text. It
-// counts what the checks need: stars, replies, replies to 3 stars or fewer, the newest age, reviews in about the last 90
-// days, replies that are the same word for word, replies greeting another name than the reviewer's, reviews that
-// mention a reward, the names and words most repeated across the positive reviews, and Google's review topics (the chips
-// over the list, "topics": [[topic, count]]). Reviewer names come back only
-// in 'low', to find the review again. Output: ? = & @ % come back as <63> <61> <38> <64> <37>: put them back when
-// writing the file. Parsed rows stay in window.__gbpReviews.rows.
+// check it is selected. Use a tab of your own, in front: a background Maps tab renders no list.
+// 'load' returns at once: wait in separate calls (browser_batch waits are 10 s at most), then 'status'. 'newest'
+// takes two or three calls (it opens the sort menu, clicks "Newest", wait 3 s, then returns the ages); run it again
+// until it gives them. Reviewer names come back only in 'low', to find the review again.
+// ? = & @ % come back as <63> <61> <38> <64> <37>. A line over 900 characters comes in pieces, each after the first
+// starting "+> ". Parsed rows stay in window.__gbpReviews.rows.
 (function gbpReviews(MODE, ARG) {
   try { localStorage.setItem('gbp_reviews', gbpReviews.toString()); } catch (e) {}
   if (!MODE) return 'stored as localStorage.gbp_reviews';
