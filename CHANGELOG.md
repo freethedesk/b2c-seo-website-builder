@@ -18,10 +18,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   3, top 10, low or very low, and the rating, reviews and categories against theirs) beside its Maps profile with each issue's row marked and numbered.
   The searches come from the business's services, ranked with the reasons for each (its menu and home page, its Google
   categories and services, what its reviews are for), as `data/services.json`, the same list a website build makes,
-  each searched as its customers would type it. A search whose top businesses are another trade (fewer than 3 of
-  its top 5 share a category with the profile, or fewer than a majority of those whose categories were read; Google's
-  catch-alls such as "Service establishment" never count) is tried with a closer phrase, then swapped for the next service, or left out,
-  so the comparison is only ever with its own trade, and the chat names any search left out;
+  each searched as its customers would type it. Where fewer than 3 of a search's top 5 share a category with the
+  profile (or fewer than a majority of those whose categories were read; Google's catch-alls such as "Service
+  establishment" never count), the audit looks at who they are and asks whether the business's own customers would
+  hire them: yes, the search is kept, and where those rivals hold a category the profile lacks for work it offers
+  (a home builder's renovation rivals listed as remodelers), the category fix says to add it; no, it is another
+  trade, tried with a closer phrase, then swapped for the next service, or left out, so the comparison is only ever
+  with the business's real rivals, up to five searches, and the chat names any search left out;
   then the issues only, most urgent first, each a card with what was seen and why, how to fix it, a link to its
   source, a picture of that part of Google's page as a customer sees it, and, where the fix is words typed into
   Google (a description, categories, services, hours, service-area suburbs, replies to bad reviews), those words

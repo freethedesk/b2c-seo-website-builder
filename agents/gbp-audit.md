@@ -37,6 +37,11 @@ yours; the rest are a build's.
      A rival set `rivals.json` notes as another trade (`note`) says little about this business's categories: lean on
      the others. A search left out as another trade (`rivals.json`'s and `checks.json`'s `dropped`) says nothing of
      them: leave it out, and never mention it in a fix.
+   - A search kept on the profile step's call (the `secondaries` row's `judged`): few of its rivals share a category
+     with the profile, yet they are the business's real rivals for that work, so they hold a category it lacks. Where
+     the business offers that work, advise adding the category its rivals hold most (`most_common`, its count in
+     `missing`) as an additional category, ready to paste like the others, its `note` saying the rivals it competes
+     with for that search hold it ("4 of the top 5 for home renovations hold it").
    - Category slots: a profile holds 10 categories at most, 1 primary and 9 more; the row's `saw` says how many are
      free. Advise adding no more than are free. On a full profile, advise no addition: where one is missing, the fix
      says the profile holds Google's 10 and adding it means dropping one first. Never choose which one to drop.

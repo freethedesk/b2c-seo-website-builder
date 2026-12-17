@@ -134,16 +134,24 @@ with its position, and open each as a place page for `place.js 'rival'` (its cat
 wait 3 s, then `'rival'`, and again after each "no place record yet". For the first search only, also open each of
 its top 3's Reviews tab and run `reviews.js 'newest'`. Write `rivals.json` as you go.
 
-**Another trade.** Once the five are read, run `node "<plugin>/scripts/gbp-checks.mjs" --dir <dir> --trade`. A
-search is another trade where fewer than 3 of its top 5 share a category with any of the profile's (fewer than 5
-with categories read: fewer than a majority of those; catch-alls such as "Service establishment" never match): the
-scorecard would compare the business with firms that don't do its work. `gbp-checks` and the report apply the same rule. For each it
-names: search once with a closer phrase for that service, saying so in the kept search's `note`; still another trade,
-the next service on the list in its place, checked the same way; none that fits, keep fewer searches. In
-`services.json`, a searched service gets `"trade": "own"`, with `search` the phrase kept; one whose phrases were all
-another trade, `"trade": "other"` and `tried`, the phrases searched. Every search left out goes in `rivals.json`'s
-`dropped`, its phrase and why, never in `services`; `services_main` in `profile.json` is the searches kept, in order.
-Run `--check` once more.
+**Another trade.** Once the five are read, run `node "<plugin>/scripts/gbp-checks.mjs" --dir <dir> --trade`. Where at
+least 3 of a search's top 5 share a category with any of the profile's (fewer than 5 with categories read: a majority
+of those; catch-alls such as "Service establishment" never match), it is the business's own trade: kept, no question.
+Fewer is a flag (`flag "<search>": ... decide`), not a verdict: categories can't tell a home builder's renovation
+rivals (remodelers) from a web designer's "business automation" results (factory automation firms). Look at its top
+5's names and categories and ask one question: would this business's own customer, searching this phrase, be happy to
+hire one of these businesses? Yes: its own trade, kept, scorecard column and all. No: another trade, which would
+compare the business with firms that don't do its work: search once with a closer phrase for that service, saying so
+in the kept search's `note`; still another trade, the next service on the list in its place, checked the same way; none
+that fits, keep fewer searches. End with up to 5 searches kept.
+
+Record each call in `services.json`, on the service searched; `gbp-checks` and the report read it and never decide
+again. A searched service gets `"trade": "own"`, with `search` the phrase kept; one whose phrases were all another
+trade, `"trade": "other"` and `tried`, the phrases searched. For a flagged search, add `trade_why`, the reason in a
+line ("it lists home renovations among its Google services; a homeowner renovating would hire these remodelers"), and
+`matched`, the count `--trade` printed (`"2 of 5"`). Every search left out goes in `rivals.json`'s `dropped`, its phrase
+and why, never in `services`; `services_main` in `profile.json` is the searches kept, in order. Run `--trade` again:
+no `flag` line is left, and each search kept shows as kept. Run `--check` once more.
 
 ## Write
 
@@ -157,5 +165,5 @@ Close your tab, then release the lock, whatever happened.
 ## Hand back
 
 In about ten lines: the main profile (name, rating, count); listings found and their relations; the panel read or not;
-reviews loaded of the count; the services listed and the searches kept (any another trade, and what replaced it); the pictures taken; anything unread and why; any
+reviews loaded of the count; the services listed and the searches kept (any kept on your call though flagged, and why; any another trade, and what replaced it); the pictures taken; anything unread and why; any
 block.

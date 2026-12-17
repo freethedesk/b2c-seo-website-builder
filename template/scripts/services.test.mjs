@@ -71,6 +71,12 @@ test('a finished list: its shape, one entry a service, the audit\'s five searche
     'services[2] "B" has the search of services[1]: give each its own',
   ]);
   assert.deepEqual(validate({ services: [{ name: 'A', search: 'a', reasons: ['r'], page: null }] }), [], 'the audit: a service the site has no page for');
+  const call = { name: 'A', search: 'a', reasons: ['r'], page: null, trade: 'own', trade_why: 'its customers would hire these renovators', matched: '2 of 5' };
+  assert.deepEqual(validate({ services: [call] }), [], "the audit's trade call, its reason and its count");
+  assert.deepEqual(validate({ services: [{ ...call, trade_why: ' ', matched: 'two' }] }), [
+    'services[0] "A": "trade_why" is the audit\'s reason for its trade call, in a line',
+    'services[0] "A": "matched" is how many of its search\'s top rows share a category with the profile, as "2 of 5"',
+  ]);
 });
 
 test("the audit's site: its home page's menu in order, short headings, the site's own links only", () => {

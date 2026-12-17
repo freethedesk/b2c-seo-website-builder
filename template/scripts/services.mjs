@@ -49,9 +49,10 @@ category) for the step to judge. A file that is no longer a draft is never overw
 The step then judges it (keeps the real services, merges two names for one, sets "search", ranks by what the business
 earns from and leads with, edits the reasons) and takes "draft" out.
 --check fails: no "services" list; still a draft; a service with no "name", "search" or "reasons"; two with one name or
-one search; "trade" not "own" or "other"; "tried" not a list; on the website, a service with no "page". Then it prints
-the list: the top ${PINNED_MOST} are the website's pinned pages, the top ${SEARCHES} its menu's services and the audit's searches
-(a service whose "search" the audit found another trade, "trade": "other", is skipped).`;
+one search; "trade" not "own" or "other"; "tried" not a list; "trade_why" empty; "matched" not "N of M"; on the
+website, a service with no "page". Then it prints the list: the top ${PINNED_MOST} are the website's pinned pages, the
+top ${SEARCHES} its menu's services and the audit's searches (a service whose "search" the audit found another trade,
+"trade": "other", is skipped).`;
 
 const FILLER = new Set(['and', 'or', 'the', 'a', 'an', 'of', 'for', 'to', 'in', 'on', 'at', 'by', 'with', 'from', 'our', 'your', 'my', 'we', 'you', 'service', 'services', 'solution', 'solutions', 'specialist', 'specialists', 'expert', 'experts', 'professional', 'professionals', 'local', 'best', 'quality', 'affordable']);
 /** A word as a match takes it: plurals and -er, -ers, -ing taken off where four letters or more are left. */
@@ -181,6 +182,8 @@ export function validate(file, { pages = false } = {}) {
     if (service.page !== undefined && service.page !== null && typeof service.page !== 'string') problems.push(`${label}: "page" is a path or an address, or null`);
     if (service.trade !== undefined && service.trade !== null && !['own', 'other'].includes(service.trade)) problems.push(`${label}: "trade" is "own" or "other" (the audit's Maps check of its search)`);
     if (service.tried !== undefined && !(Array.isArray(service.tried) && service.tried.every((phrase) => clean(phrase)))) problems.push(`${label}: "tried" lists the search phrases found another trade`);
+    if (service.trade_why !== undefined && service.trade_why !== null && !clean(service.trade_why)) problems.push(`${label}: "trade_why" is the audit's reason for its trade call, in a line`);
+    if (service.matched !== undefined && service.matched !== null && !/^\d+ of \d+$/.test(clean(service.matched))) problems.push(`${label}: "matched" is how many of its search's top rows share a category with the profile, as "2 of 5"`);
     const name = clean(service.name).toLowerCase();
     const search = clean(service.search).toLowerCase();
     if (name && names.has(name)) problems.push(`${label} has the name of services[${names.get(name)}]: one entry a service`);

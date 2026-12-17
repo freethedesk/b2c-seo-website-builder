@@ -391,6 +391,19 @@ test('a search whose results were another trade: out of the scorecard, its query
   assert.ok(!/left out/.test(summary({ business: 'Harbourline Plumbing', rows, fixes })), 'none left out, no line');
 });
 
+test("a search the profile step kept on its call, though few of its rivals share a category, is a scorecard column; one it called another trade is not", () => {
+  const renovators = { service: 'bathroom renovations', query: 'bathroom renovations', business_position: 9, rivals: [rival(1, 4.9, 40, ['Bathroom remodeler']), rival(2, 4.7, 25, ['Bathroom remodeler', 'Plumber']), rival(3, 4.8, 12, ['Remodeler']), rival(4, 5, 8, ['Bathroom remodeler']), rival(5, 4.6, 30, ['Plumber'])] };
+  const off = { services: [field().services[0], renovators] };
+  const call = (trade) => ({ services: [{ name: 'Bathroom renovations', search: 'bathroom renovations', reasons: ['r'], page: null, trade, trade_why: 'its customers would hire these renovators', matched: '2 of 5' }] });
+  assert.deepEqual(scorecard(off, owner).searches.map((search) => search.service), ['plumber'], 'no call: 2 of 5, left out by the count');
+  const card = scorecard(off, owner, call('own'));
+  assert.deepEqual(card.searches.map((search) => search.service), ['plumber', 'bathroom renovations']);
+  assert.match(scorecardHtml(card), /for 2 queries<\/p>/);
+  assert.deepEqual(scorecard(off, owner, call('other')).searches.map((search) => search.service), ['plumber']);
+  const { rows, fixes } = judged();
+  assert.match(reportHtml({ business: 'Harbourline Plumbing', date: '15 December 2026', rows, fixes, steps, rivals: off, profile: owner, services: call('own') }), /bathroom renovations/);
+});
+
 test('the scorecard takes five searches: five columns, the heading counts them, and a layout of its own beside the panel', () => {
   const one = field().services[0];
   const five = { services: ['plumber', 'hot water system repair', 'blocked drains', 'gas fitting', 'leak detection'].map((service, at) => ({ ...one, service, business_position: [4, 2, null, 14, 7][at] })) };

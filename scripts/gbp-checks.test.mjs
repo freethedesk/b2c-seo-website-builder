@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { execFile } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { fixture, unclaimed } from './gbp-fixture.mjs';
 import { CATCH_ALL } from '../template/scripts/services.mjs';
-import { byTrade, checks, decode, km, OTHER_TRADE } from './gbp-checks.mjs';
+import { byTrade, checks, decode, km, OTHER_TRADE, tradeCall } from './gbp-checks.mjs';
 
 const catalogue = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../references/catalogue.json'), 'utf8'));
 const run = (change = () => {}) => {
@@ -321,4 +323,85 @@ test('another trade: fewer than 5 read, a majority of those read keeps a search'
   assert.deepEqual(byTrade({ services: [search(true, false)] }, profile).dropped.length, 1, '1 of 2 read: no majority, another trade');
   const none = { service: 'blocked drains', rivals: [row('Unread Row', 1), { name: 'Bare Row', position: 2 }] };
   assert.deepEqual(byTrade({ services: [none] }, profile).dropped, [], 'none read: kept');
+});
+
+// A home builder whose "home renovations" search brings up mostly renovation firms: 2 of 5 share "Home builder".
+const builder = { place: { categories: ['Home builder'] } };
+const tradeRow = (name, position, ...categories) => ({ name, ftid: name, categories, position });
+const renovations = () => ({ service: 'Renovations', query: 'home renovations', rivals: [tradeRow('Example Renovate Co', 1, 'Remodeler'), tradeRow('Example Renovations', 2, 'Remodeler', 'Kitchen remodeler'), tradeRow('Example Homes and Renovations', 3, 'Home builder', 'Remodeler'), tradeRow('Example Bath Co', 4, 'Bathroom remodeler', 'Remodeler', 'Service establishment'), tradeRow('Example Builders', 5, 'Home builder')] });
+const customHomes = () => ({ service: 'Custom homes', query: 'custom home builder', rivals: [1, 2, 3, 4, 5].map((position) => tradeRow(`Example Homes ${position}`, position, position < 4 ? 'Home builder' : 'Custom home builder')) });
+const calls = (renovationsCall = {}, customCall = {}) => ({ services: [{ name: 'Custom homes', search: 'custom home builder', reasons: ['r'], page: null, ...customCall }, { name: 'Renovations', search: 'home renovations', reasons: ['r'], page: null, ...renovationsCall }] });
+const OWN = { trade: 'own', trade_why: 'it lists renovations among its Google services; a homeowner renovating would hire these firms', matched: '2 of 5' };
+
+test("a flagged search the profile step called its own is kept, and the category advice gets its rivals' most common missing category", () => {
+  const { rivals, dropped, judged, searches } = byTrade({ services: [customHomes(), renovations()] }, builder, calls(OWN));
+  assert.deepEqual(rivals.services.map((set) => set.service), ['Custom homes', 'Renovations'], 'kept, a search like any');
+  assert.deepEqual(dropped, []);
+  assert.deepEqual(searches.map((search) => [search.service, search.by]), [['Custom homes', 'count'], ['Renovations', 'call']]);
+  assert.deepEqual(judged, [{ service: 'Renovations', search: 'home renovations', matched: '2 of 5', why: OWN.trade_why, missing: [{ category: 'Remodeler', held: 4 }, { category: 'Kitchen remodeler', held: 1 }, { category: 'Bathroom remodeler', held: 1 }], most_common: 'Remodeler' }], 'catch-alls never counted');
+  const rows = run((input) => {
+    input.profile.place.categories = ['Home builder'];
+    input.rivals.services = [customHomes(), renovations()];
+    input.services = calls(OWN);
+  });
+  const secondaries = row(rows, 'profile-category', 'secondaries')[0];
+  assert.equal(secondaries.judged[0].most_common, 'Remodeler');
+  assert.match(secondaries.judge, /Kept on the profile step's call.*"home renovations" \(2 of 5 share one; it lists renovations.*Remodeler 4, Kitchen remodeler 1, Bathroom remodeler 1\)/);
+  assert.match(secondaries.judge, /advise adding the most common of those its rivals hold \("home renovations": Remodeler\) where the business offers that work, saying the rivals it competes with for that search hold it/);
+  assert.match(row(rows, 'profile-category', 'primary')[0].saw, /"Renovations": Remodeler 4/, 'its rivals are compared like any');
+  assert.equal(row(rows, 'profile-category', 'primary')[0].judged, undefined, 'the data is on the secondaries row alone');
+});
+
+test('a flagged search the profile step called another trade is left out, and only the chat names it', () => {
+  const { rivals, dropped, judged, searches } = byTrade({ services: [customHomes(), renovations()] }, builder, calls({ trade: 'other', trade_why: 'kitchen and bathroom fitters', matched: '2 of 5' }));
+  assert.deepEqual(rivals.services.map((set) => set.service), ['Custom homes']);
+  assert.deepEqual(dropped.map((entry) => [entry.service, entry.reason]), [['Renovations', OTHER_TRADE]]);
+  assert.deepEqual(judged, []);
+  assert.deepEqual(searches[1], { service: 'Renovations', kept: false, by: 'call', call: 'other' });
+  const rows = run((input) => {
+    input.profile.place.categories = ['Home builder'];
+    input.rivals.services = [customHomes(), renovations()];
+    input.services = calls({ trade: 'other' });
+  });
+  assert.equal(row(rows, 'profile-category', 'secondaries')[0].judged, undefined);
+  assert.doesNotMatch(row(rows, 'profile-category', 'primary')[0].saw, /Renovations|Remodeler/);
+});
+
+test("the profile step's call stands over the count, either way; a phrase it tried or dropped is another trade", () => {
+  assert.deepEqual(byTrade({ services: [customHomes()] }, builder, calls({}, { trade: 'other' })).dropped.map((entry) => entry.service), ['Custom homes'], '3 of 5, called another trade: left out');
+  const tried = { services: [{ name: 'Renovations', search: 'renovation builder', reasons: ['r'], trade: 'own', tried: ['home renovations'] }] };
+  assert.deepEqual(byTrade({ services: [renovations()] }, builder, tried).searches[0], { service: 'Renovations', kept: false, by: 'call', call: 'other' }, 'a phrase in tried: another trade, though the service is its own');
+  const left = byTrade({ services: [renovations()], dropped: [{ service: 'Renovations', query: 'home renovations', reason: OTHER_TRADE }] }, builder, calls(OWN));
+  assert.equal(left.rivals.services.length, 1, 'kept on the call: the closer search stands');
+  const noQuery = { service: 'home renovations', rivals: renovations().rivals };
+  assert.equal(byTrade({ services: [noQuery] }, builder, calls(OWN)).judged.length, 1, 'a set with no query: matched on its phrase');
+  assert.equal(tradeCall({ service: 'Renovations', query: 'kitchen renovations' }, calls(OWN)), null, 'another phrase of the same service: no call');
+  assert.deepEqual(tradeCall({ service: 'Renovations', query: 'Home  Renovations' }, calls(OWN)), { trade: 'own', why: OWN.trade_why });
+});
+
+test('no call recorded: the count decides, as before; 3 of 5 needs no call', () => {
+  for (const services of [null, calls(), { services: [] }]) {
+    const { rivals, dropped, judged, searches } = byTrade({ services: [customHomes(), renovations()] }, builder, services);
+    assert.deepEqual(rivals.services.map((set) => set.service), ['Custom homes'], 'the flagged search left out by the count');
+    assert.deepEqual(dropped.map((entry) => entry.service), ['Renovations']);
+    assert.deepEqual(judged, []);
+    assert.deepEqual(searches.map((search) => search.by), ['count', 'flag']);
+  }
+  const { judged, searches } = byTrade({ services: [customHomes()] }, builder, calls());
+  assert.deepEqual([judged, searches[0].by], [[], 'count'], '3 of 5 with no call: kept, nothing to advise');
+});
+
+test('--trade prints each search kept, why, and each flag to decide', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'gbp-trade-'));
+  mkdirSync(join(dir, 'data'));
+  writeFileSync(join(dir, 'data/profile.json'), JSON.stringify(builder));
+  writeFileSync(join(dir, 'data/rivals.json'), JSON.stringify({ services: [customHomes(), renovations()] }));
+  const trade = () => new Promise((done, fail) => execFile('node', [join(dirname(fileURLToPath(import.meta.url)), 'gbp-checks.mjs'), '--dir', dir, '--trade'], (error, stdout) => (error ? fail(error) : done(stdout))));
+  try {
+    assert.match(await trade(), /kept "Custom homes": 3 of 5 rows share a category: home builder\nflag "Renovations": 2 of 5 rows share a category: decide; its rows are Remodeler, Kitchen remodeler, Home builder, Bathroom remodeler, Service establishment\n/);
+    writeFileSync(join(dir, 'data/services.json'), JSON.stringify(calls(OWN)));
+    assert.match(await trade(), /kept "Renovations" on the profile step's call: 2 of 5 rows share a category; it lists renovations[^;]*; a homeowner[^;]*; its rivals hold, the profile lacks: Remodeler 4, Kitchen remodeler 1, Bathroom remodeler 1\n/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

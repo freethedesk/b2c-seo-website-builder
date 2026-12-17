@@ -30,7 +30,7 @@ Each answers `--help`. `<dir>` is the audit's folder, `gbp-audit/<business>/`.
 | `node "<plugin>/scripts/gbp-urls.mjs" ...` | The Maps searches for the listing hunt and the rivals, centred on the city or the base; `--batch <tabId>` as a `browser_batch` list |
 | `node "<plugin>/template/scripts/chrome-lock.mjs" ...` | The one lock on Chrome (`references/chrome.md`) |
 | `node "<plugin>/template/scripts/services.mjs" --audit <dir>` | Drafts the business's services (`data/services.json`, below), best first with the reasons for each, from the site's menu and headings, the profile's categories and services, and the reviews' topics; `--check` checks the finished list. The website build makes the same file, the same way (`--help`) |
-| `node "<plugin>/scripts/gbp-checks.mjs" --dir <dir>` | The checks from the data files. Writes `data/checks.json`. `--trade` only prints which rival searches are another trade: fewer than 3 of their top 5 share a category with the profile (`--help` gives the rule) |
+| `node "<plugin>/scripts/gbp-checks.mjs" --dir <dir>` | The checks from the data files. Writes `data/checks.json`. `--trade` only prints each rival search kept, and why; each flagged, where fewer than 3 of its top 5 share a category with the profile (`flag "<search>": ... decide`: the profile step decides); and each left out (`--help` gives the rule) |
 | `node "<plugin>/template/scripts/nearest-areas.mjs" --audit <dir>` | Ranks the suburbs in `data/area.json` by distance from the base (`data/base.json`, else the profile's pin; `--at <lat,lng>` above both), 20 at most. Writes `data/areas.json`. OpenStreetMap failing (Overpass is asked once more after 5 s): exit 1, nothing ranked |
 | `node "<plugin>/scripts/gbp-report.mjs" --dir <dir>` | Writes `report.html` (the issues only, each with its pictures and the text to paste) and prints the chat's menu; `--show fixes`, `paste`, `steps` or `checked` (what passed, what couldn't be checked) prints a part. The reviews card gets the business's own review link from the Place ID (below), ready to copy, in the report and in `--show paste`. Its stylesheet and fonts are in `report/` (the fonts under the SIL Open Font License, `report/OFL.txt`) |
 
@@ -76,11 +76,15 @@ All in `data/`. A field not seen is `null`, never guessed; a file not written le
   pin is then the middle of the service area; no address on the site, or none found within 100 km of the pin, the pin
   (`address` null), and `why`. `from` null: no pin and no site address, the searches centred on the city.
 - `services.json`: the business's services, best first, the same file the website build makes (in its project folder):
-  `{ "made_by": "profile", "made_at", "services": [{ "name", "search", "reasons", "page", "trade"?, "tried"? }],
-  "notes" }`. `name` is the business's own name for it, `search` the phrase its customer would type on Maps, `reasons`
+  `{ "made_by": "profile", "made_at", "services": [{ "name", "search", "reasons", "page", "trade"?, "trade_why"?,
+  "matched"?, "tried"? }], "notes" }`. `name` is the business's own name for it, `search` the phrase its customer would type on Maps, `reasons`
   why it ranks where it does ("first in the menu", "named in 5 reviews", "the profile's primary Google category"),
-  `page` the site's page about it or `null`. The top 5 are the rival searches; `trade` is what the search found:
-  `own`, or `other` where every phrase tried (`tried`) was another trade, so the next service was searched instead.
+  `page` the site's page about it or `null`. The top 5 are the rival searches; `trade` is the profile step's call on
+  what the search found: `own`, or `other` where every phrase tried (`tried`) was another trade, so the next service
+  was searched instead. For a search `--trade` flagged (fewer than 3 of its top 5 share a category with the profile),
+  `trade_why` is the reason in a line, and `matched` the count (`"2 of 5"`). This call is the one trade decision:
+  `gbp-checks` and `gbp-report` read it and never decide again; only where an older audit recorded none do they fall
+  back to the count.
   `services.mjs --audit <dir>` drafts it (`"draft": true`) and the profile step judges it.
 - `listings.json`: `{ "searches": [{ "query", "url", "landed" }], "listings": [{ "name", "ftid", "url", "phone",
   "website", "address", "rating", "count", "categories", "relation", "note" }] }`. `relation`: `main`, `duplicate`
@@ -93,12 +97,15 @@ All in `data/`. A field not seen is `null`, never guessed; a file not written le
   rows, or `null` where it isn't in the `rows_loaded`. The top 5 unpaid rows for each of the top 5 services' searches
   (`services.json`), the business left out;
   `newest` for the first search's top 3. `note`: where a search's results were another trade, what they were and the
-  closer term searched instead. `dropped`: `[{ "service", "query", "reason", "categories" }]`, each search left out
-  because its results were another trade (`gbp-checks.mjs --help` gives the rule; `--trade` applies it), its term, why
-  (`"its results were another trade"`) and the categories its rows held; it is never in `services`. `gbp-checks` and
-  `gbp-report` apply the same test to `services` and leave out any search that fails it, so the checks and the
-  scorecard compare only searches of the business's own trade, and the scorecard's heading counts only those; the
-  chat's summary names each search left out and why, the report never does. `checks.json` lists them in `dropped`.
+  closer term searched instead. `dropped`: `[{ "service", "query", "reason", "categories" }]`, each search the profile
+  step called another trade, its term, why (`"its results were another trade"`) and the categories its rows held; it
+  is never in `services`. `gbp-checks` and `gbp-report` leave out of `services` any search called `other` in
+  `services.json` (or, with no call recorded, failing the count), so the checks and the scorecard compare only
+  searches of the business's own trade, and the scorecard's heading counts only those; a search kept on the call
+  though flagged is a column like any. The chat's summary names each search left out and why, the report never does.
+  `checks.json` lists them in `dropped`; its `profile-category`/`secondaries` row's `judged` lists each search kept on
+  the call though flagged: `[{ "service", "search", "matched", "why", "missing": [{ "category", "held" }],
+  "most_common" }]`, the categories its top rows hold that the profile lacks, most held first, for the category advice.
 - `reviews.json`: `{ "read": <reviews.js read>, "low": [<reviews.js low lines>], "complete": true | false, "note" }`.
 - `shots.json`: the pictures, as `shots.md` gives it.
 - `photos.json`: `{ "by_owner", "total", "owner_newest_days", "logo_only", "outside", "inside", "work", "team",

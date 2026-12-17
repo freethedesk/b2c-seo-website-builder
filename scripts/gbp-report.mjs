@@ -25,7 +25,8 @@ note, or a passed or unchecked row's saw or why, talks about the run (a service 
 later): they describe the business; a picture's note never says the site links to or embeds the listing shown; a row unchecked for the run's own reason carries "gap": true, and only the chat
 says why. report.html's hero: the title, the scorecard against the top 5 unpaid rivals of each search (where the
 business shows in each, up to 5 searches, and rivals.json's medians beside its own figures; a search of another trade,
-by gbp-checks' rule (byTrade, --help there), is left out like rivals.json's "dropped", and only the chat names it) and
+by the profile step's call in services.json, else gbp-checks' count (byTrade, --help there), is left out like
+rivals.json's "dropped", and only the chat names it) and
 the maps-panel picture with each issue's
 row outlined from its "region" and "rows" (shots.md); any part with no data is left out.
 fixes.json: { "fixes": [{ "id", "part", "title", "saw", "why", "how", "source": { "title", "url", "strength" },
@@ -407,11 +408,12 @@ const number = (value) => (typeof value === 'number' && Number.isFinite(value) ?
 /**
  * The hero's scorecard: the business against the top 5 unpaid rows of each main search (rivals.json), from the
  * profile's own figures (profile.json). Each figure is the top 5's median; one a search lacks stays null, never made
- * up. A search whose results were another trade (byTrade) is left out, so the heading's count follows. Null where
+ * up. A search whose results were another trade (byTrade: the profile step's call in services.json, else the count)
+ * is left out, so the heading's count follows; one kept on the profile step's call is a search like any. Null where
  * rivals.json has no rival at all.
  */
-export function scorecard(rivals, profile) {
-  const searches = (byTrade(rivals, profile).rivals?.services ?? []).map((service) => {
+export function scorecard(rivals, profile, services = null) {
+  const searches = (byTrade(rivals, profile, services).rivals?.services ?? []).map((service) => {
     const top = topRivals(service);
     return {
       service: clean(service.service ?? service.query),
@@ -554,7 +556,7 @@ function coverHtml({ business, site, profileUrl, eyebrow, second, meta, card = '
 const section = (n, kicker, heading, html, id = `section-${n}`) => `<section class="section" id="${id}"><header class="section__open"><span class="section__num">${String(n).padStart(2, '0')}</span><span class="section__kicker">${escape(kicker)}</span></header><h2>${escape(heading)}</h2>${html}</section>`;
 
 /** report.html: the issues only, most urgent first. What passed is shown in the chat alone. */
-export function reportHtml({ business, site = null, profileUrl = null, date, rows, fixes, steps, viewer = null, shots = null, rivals = null, profile = null }) {
+export function reportHtml({ business, site = null, profileUrl = null, date, rows, fixes, steps, viewer = null, shots = null, rivals = null, profile = null, services = null }) {
   ids = 0;
   const list = ordered(rows, fixes);
   const shown = shots?.viewer === 'manager' ? [] : (shots?.shots ?? []).filter((shot) => shot.data);
@@ -563,7 +565,7 @@ export function reportHtml({ business, site = null, profileUrl = null, date, row
     ? `What to change on your Business Profile, the most urgent first, as ${who} saw it on <strong>${escape(date)}</strong>.`
     : `Everything that could be checked passed, as ${who} saw it on <strong>${escape(date)}</strong>.`;
   const second = list.length ? `${plural(list.length, 'fix', 'fixes')} for your Google profile` : 'Nothing to fix on your Google profile';
-  const card = scorecard(rivals, profile);
+  const card = scorecard(rivals, profile, services);
   const parts = [coverHtml({ business, site, profileUrl, eyebrow: 'Google Business Profile audit', second, meta, card: scorecardHtml(card), many: (card?.searches.length ?? 0) > 3, shot: heroShot(shown.find((shot) => shot.name === HERO), list) })];
   const toc = list.map((fix) => `<li><a href="#issue-${fix.n}"><span class="contents__n">${fix.n}</span><span>${escape(clean(fix.title))}</span></a></li>`).join('');
   parts.push(`<div class="contents-page"><nav class="contents" aria-label="Contents"><h2 class="contents__title">The issues</h2><ol>${toc || '<li>None</li>'}</ol></nav></div>`);
@@ -673,7 +675,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const catalogue = JSON.parse(readFileSync(join(here, '../references/catalogue.json'), 'utf8'));
   const site = readJson(join(dir, 'data/site.json'));
   const rivals = readJson(join(dir, 'data/rivals.json'));
-  const { dropped } = byTrade(rivals, profile);
+  const services = readJson(join(dir, 'data/services.json'));
+  const { dropped } = byTrade(rivals, profile, services);
   const input = { business: checked.business ?? 'The business', rows: checked.rows ?? [], fixes, steps, catalogue, dropped, site: site?.servedAt ?? site?.site ?? null, profileUrl: profile?.url ?? null, viewer: viewerOf(profile), date: longDate(checked.checked_at ?? Date.now()) };
   const at = args.indexOf('--show');
   if (at !== -1) {
@@ -691,6 +694,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     for (const line of wrong) console.error(`gbp-report: ${line}`);
     process.exit(1);
   }
-  writeFileSync(join(dir, 'report.html'), reportHtml({ ...input, shots, rivals, profile }));
+  writeFileSync(join(dir, 'report.html'), reportHtml({ ...input, shots, rivals, profile, services }));
   console.log(summary(input));
 }
