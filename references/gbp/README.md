@@ -26,10 +26,11 @@ Each answers `--help`. `<dir>` is the audit's folder, `gbp-audit/<business>/`.
 | Script | Does |
 |---|---|
 | `node "<plugin>/scripts/site-nap.mjs" --dir <dir> <address>` | Reads the business's own site (home, contact, about: 8 pages at most): its phones, addresses, names, hours (as shown, and its JSON-LD's apart, `hours_ld`), areas, socials, map place ids, how it asks for reviews. Writes `data/site.json` |
-| `node "<plugin>/scripts/gbp-urls.mjs" ...` | The Maps searches for the listing hunt and the rivals, centred on the city or the pin; `--batch <tabId>` as a `browser_batch` list |
+| `node "<plugin>/scripts/gbp-base.mjs" --dir <dir>` | Where the business is based: the profile's pin, except where the profile hides its address (Google's pin is then the middle of the service area), where the site's address is found on OpenStreetMap instead; with none on the site, the pin. Writes `data/base.json` and prints the `--centre` to search from |
+| `node "<plugin>/scripts/gbp-urls.mjs" ...` | The Maps searches for the listing hunt and the rivals, centred on the city or the base; `--batch <tabId>` as a `browser_batch` list |
 | `node "<plugin>/template/scripts/chrome-lock.mjs" ...` | The one lock on Chrome (`references/chrome.md`) |
 | `node "<plugin>/scripts/gbp-checks.mjs" --dir <dir>` | The checks from the data files. Writes `data/checks.json` |
-| `node "<plugin>/template/scripts/nearest-areas.mjs" --audit <dir>` | Ranks the suburbs in `data/area.json` by distance from the profile's pin, 20 at most. Writes `data/areas.json` |
+| `node "<plugin>/template/scripts/nearest-areas.mjs" --audit <dir>` | Ranks the suburbs in `data/area.json` by distance from the base (`data/base.json`, else the profile's pin; `--at <lat,lng>` above both), 20 at most. Writes `data/areas.json`. OpenStreetMap failing (Overpass is asked once more after 5 s): exit 1, nothing ranked |
 | `node "<plugin>/scripts/gbp-report.mjs" --dir <dir>` | Writes `report.html` (the issues only, each with its pictures and the text to paste) and prints the chat's menu; `--show fixes`, `paste`, `steps` or `checked` (what passed, what couldn't be checked) prints a part. Its stylesheet and fonts are in `report/` (the fonts under the SIL Open Font License, `report/OFL.txt`) |
 
 ## The audit's folder
@@ -39,8 +40,8 @@ gbp-audit/<business>/
   report.html         the report, for the business's owner: the issues only, most urgent first, each with
                       Google's page as a customer sees it and the text to paste; one file, pictures inlined
   data/               what each step read and decided: site.json, profile.json, listings.json, rivals.json,
-                      reviews.json, photos.json, shots.json, checks.json, fixes.json; area.json and areas.json
-                      for a service area
+                      reviews.json, photos.json, shots.json, base.json, checks.json, fixes.json; area.json and
+                      areas.json for a service area
   data/pages/         the site's pages as read
   shots/              the pictures the profile step took (shots.md)
   .handoff/           problems.md: the problems each step met with its instructions or tools
@@ -62,6 +63,12 @@ All in `data/`. A field not seen is `null`, never guessed; a file not written le
   own list is `panel.service_areas`), else `null`. `kind`: service-area where the profile shows no address, hybrid
   where it shows one and a service area. `clinic`: a registered health practitioner's practice (GP, dentist, physio,
   chiropractor, psychologist and the like).
+- `base.json`: `{ "lat", "lng", "from": "site" | "pin" | null, "address", "page", "why", "km_from_pin" }`, written by
+  `gbp-base.mjs`: where the business is based, the centre of the rival searches and the point the service-area suburbs
+  are ranked from. A profile that shows its address: its pin (`"from": "pin"`, `address` the profile's). One that
+  hides it: the address on its site (`"from": "site"`, `address` as the site gives it, `page` where), since Google's
+  pin is then the middle of the service area; no address on the site, or none found within 100 km of the pin, the pin
+  (`address` null), and `why`. `from` null: no pin and no site address, the searches centred on the city.
 - `listings.json`: `{ "searches": [{ "query", "url", "landed" }], "listings": [{ "name", "ftid", "url", "phone",
   "website", "address", "rating", "count", "categories", "relation", "note" }] }`. `relation`: `main`, `duplicate`
   (the same business again), `second-service` (a real second listing Google allows, such as another location),

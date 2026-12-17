@@ -47,7 +47,8 @@ checks each shows.
 
 `data/shots.json`: `{ "taken_at": "<YYYY-MM-DD>", "viewer": "customer", "shots": [{ "name", "file":
 "shots/<name>.png", "where" (as the report captions it: "Google Maps", "Google Maps, Street View", "Google Search",
-"Google Maps, \"<service>\" near your pin"), "url", "shows" (what it shows, a line), "note" }] }`.
+"Google Maps, \"<service>\" near <suburb>", the suburb of `data/base.json`'s `address`; with none, "near your
+service area"), "url", "shows" (what it shows, a line), "note" }] }`.
 
 For `maps-panel`, also `"region"`, the `zoom` region, and `"rows"`, each row's box in the same screen pixels, as
 `[x0, y0, x1, y1]`: `photo` (the cover photo), `name`, `rating`, `category`, `address`, `hours`, `website`, `phone`.

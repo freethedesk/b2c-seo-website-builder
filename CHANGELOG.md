@@ -12,8 +12,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - A Google Business Profile audit: `/b2c-seo-website-builder:audit-gbp`, given a business's website, Maps link, or name
   and suburb. It runs from any folder, with nothing to install, and reads Google in your Chrome as any customer sees
   it: every listing of the business, the profile, its photos and reviews, and the top rivals for each of its three
-  main services. It writes `gbp-audit/<business>/report.html`, one page for the owner that works on a phone and
-  prints: at the top, the business against the 5 top businesses for each of its main searches (where it ranks, as top
+  main services, searched from where the business is based (for a business that hides its address, the address on its
+  site, since Google's pin is then the middle of its service area; with none, the pin). It writes
+  `gbp-audit/<business>/report.html`, one page for the owner that works on a phone and prints: at the top, the business against the 5 top businesses for each of its main searches (where it ranks, as top
   3, top 10, low or very low, and the rating, reviews and categories against theirs) beside its Maps profile with each issue's row marked and numbered
   (a search whose top businesses share no category with the profile, another trade, is swapped for the business's next
   service or left out, so the comparison is only ever with its own trade, and the chat names any search left out);
@@ -22,7 +23,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   Google (a description, categories, services, hours, service-area suburbs, replies to bad reviews), those words
   written from the business's own site and profile, ready to copy. A business that hides its address, whose service
   area Google shows only as an outline on the map or lists with fewer than 20 suburbs, is offered the suburbs it
-  serves, nearest first, to fill Google's 20. It carries a "Software by freethedesk" line under
+  serves, nearest first from where it is based, to fill Google's 20. It carries a "Software by freethedesk" line under
   the title, and says nothing about the run itself: one date, the day Google was read, and what the run couldn't
   settle is said in the chat. In the chat it rewrites any ready text, drafts what the run left out (such as merge
   requests) and shows everything that passed and what couldn't be checked. It changes nothing on Google.
@@ -54,6 +55,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- The home page's service-area suburbs no longer come out short without a word when OpenStreetMap's place search is
+  busy. `npm run areas` used to carry on without it, naming only the suburbs it could look up one by one and none of
+  the nearest others; it now asks again once, a few seconds later, then stops with a clear error, so the plan names
+  the business's region and says why.
 - A built site no longer uploads the same picture several times over. A photo narrower than a screen size used to get
   a "copy" at each larger size that was the photo again; now no copy is wider than its photo, and a page's list of
   sizes stops at the photo's own width. On a typical site this is about half of the picture copies and their size

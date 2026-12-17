@@ -49,6 +49,13 @@ Any snippet's line that starts `+> ` is the rest of the line before it: join the
 writing it down. "No place record yet": wait 3 s and run it again; the record can come 7 s or more after the page.
 With no listing that matches, write `profile.json` with `"place": null` and why in `notes`, and hand back.
 
+**The base.** Once you know whether the profile shows its street address, write `profile.json` with its `place` and
+`kind` so far, and run `node "<plugin>/scripts/gbp-base.mjs" --dir <dir>`. Where the profile hides its address, Google's
+pin is the middle of the service area, not where the business is: the script takes the address on its site (found on
+OpenStreetMap) instead, else the pin, and writes `data/base.json`. Where the site names the suburb it is based in but
+the script found no address, run it again with `--address "<suburb> <state> <postcode>"` as the site gives it. It
+prints the `--centre` to search from: use it for every search from here on.
+
 `place.signed_in` says whether this Chrome is signed in to Google. Signed out, the record never carries services:
 record it, and move on.
 
@@ -104,7 +111,8 @@ its "run newest again" answers (3 or 4 calls, with the waits it names), until it
 (`plumber`, `hot water repairs`, `blocked drains`), from the site's own words and the profile's categories and
 services. A term another trade shares means rivals from that trade: a small business's "business automation" brings
 up industrial automation firms; "workflow automation for small business" or the service the site sells is closer.
-For each, open `gbp-urls.mjs --centre <the pin>,13 --service "<service>"`, then `feed.js 'start'`, wait, and
+For each, open `gbp-urls.mjs --centre <the base>,13 --service "<service>"` (the centre `gbp-base.mjs` printed:
+`data/base.json` `lat,lng`), then `feed.js 'start'`, wait, and
 `'read'`. Note the business's own place among the unpaid rows (`business_position`, `null` where it isn't there),
 and how many rows loaded (`rows_loaded`). Keep the top 3 to 5 unpaid rows, the business itself left out, each with its
 position, and open each as a place page for `place.js 'rival'` (its categories, count and pin): navigate, wait 3 s,

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * The Google addresses the profile audit's listing hunt and rival searches open (agents/profile.md): every form of a
- * phone number, each name, a trade at an address, each main service at the business's pin, place pages, and the
+ * phone number, each name, a trade at an address, each main service at the business's base, place pages, and the
  * Search panel. Node's own modules only. `--help` gives the rules.
  */
 import { resolve } from 'node:path';
@@ -19,8 +19,8 @@ place.js's 'where' (stored as gbp_place) to say where each search landed. Keep a
              read the tab's title before calling it not found.
   --centre   searches carry /@lat,lng,zoom: with none, Maps centres on this Chrome's own location, so a business
              elsewhere gets the wrong feed and a wrong "can't find". --city knows Australia's capitals and some
-             regional centres, and Auckland and Wellington; --centre takes any pin (the business's own, at 13z,
-             loads more of a stalled city-wide feed).
+             regional centres, and Auckland and Wellington; --centre takes any point (the business's base, from
+             data/base.json, at 13z, loads more of a stalled city-wide feed).
   --trade    "<trade>" at the centre, and with --address, "<trade> <address>" at 18z: the same trade's listings at
              that address (a shared office or a building), since a bare-address search lists only some places.
   --service  one of the business's main services, searched at the centre at 13z: its rivals for that service.

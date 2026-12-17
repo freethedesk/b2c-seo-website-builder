@@ -23,8 +23,8 @@ builds the searches; keep each `browser_batch` to 3 or 4 of them. Give it everyt
 5. **Old addresses**: any the site, its comments, the person, or the reviews and the owner's replies mention ("since
    we moved from Fremantle"), searched as the business's name with that old suburb.
 
-Centre every search on the business's city (`--city`), or its pin once known (`--centre`): with no centre, Maps uses
-this Chrome's location and can miss a listing elsewhere.
+Centre every search on the business's city (`--city`), or its base once known (`--centre`, from `data/base.json`): with
+no centre, Maps uses this Chrome's location and can miss a listing elsewhere.
 
 ## Where a search lands
 
