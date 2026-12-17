@@ -68,7 +68,7 @@ test('the claim comes first, then fails, warnings and advice', () => {
 
 /** A tiny PNG: the picture's bytes don't matter to the report, only that it is one. */
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
-const pictures = (names) => ({ taken_at: '2026-12-16', viewer: 'customer', shots: names.map((name) => ({ name, file: `shots/${name}.png`, where: name === 'search-panel' ? 'On Google Search' : 'Google Maps', data: imageData(PNG) })) });
+const pictures = (names) => ({ taken_at: '2026-12-16', viewer: 'customer', shots: names.map((name) => ({ name, file: `shots/${name}.png`, where: 'Google Maps', data: imageData(PNG) })) });
 
 test('the report is the issues only, one file, escaped, links only http(s) sources, and prints', () => {
   const { input, rows, fixes } = judged();
@@ -130,12 +130,12 @@ test('a fix that is words typed into Google has them, or says why not, and a des
 
 test('pictures: the hero shows the Maps panel, a card the pictures of its check, and none from a manager\'s view', () => {
   const { rows, fixes } = judged();
-  const shots = pictures(['maps-panel', 'search-panel', 'maps-details', 'hours', 'listing-1', 'photos']);
+  const shots = pictures(['maps-panel', 'maps-details', 'hours', 'listing-1', 'photos']);
   assert.deepEqual(shotsFor({ id: 'profile-real', part: 'duplicates' }, shots.shots).map((shot) => shot.name), ['listing-1']);
   assert.deepEqual(shotsFor({ id: 'profile-hours', part: '24-hours' }, shots.shots).map((shot) => shot.name), ['hours']);
   assert.deepEqual(shotsFor({ id: 'profile-real', part: 'address' }, shots.shots).map((shot) => shot.name), ['maps-details']);
   assert.deepEqual(shotsFor({ id: 'profile-real', part: 'address', shots: ['photos', 'hours'] }, shots.shots).map((shot) => shot.name), ['photos', 'hours'], 'a fix may name its own');
-  assert.deepEqual(shotsFor({ id: 'review-count', part: null }, shots.shots), [], 'the cover\'s pictures are not repeated on a card');
+  assert.deepEqual(shotsFor({ id: 'review-count', part: null }, shots.shots), [], 'the hero\'s picture is not repeated on a card');
   const html = reportHtml({ business: 'Harbourline Plumbing', date: '15 December 2026', rows, fixes, steps, shots });
   assert.equal((html.match(/<figure class="frame">/g) ?? []).length, 1, 'one on the merge card');
   assert.match(html, /<div class="cover hero hero--shot"><div class="hero__text"><header class="masthead">.*<\/header><\/div><figure class="frame hero__shot">.*<\/div><\/div><\/figure><\/div><footer class="credits">/s, 'the Maps panel beside the title, the byline under');

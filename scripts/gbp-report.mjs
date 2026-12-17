@@ -112,11 +112,9 @@ export const SHOT_FOR = [
   [/^description$/, ['profile-description']],
   [/^services$/, ['profile-services-attributes']],
   [/^listing-/, ['profile-real/duplicates', 'profile-real/moves', 'no-listing-filter']],
-  [/^claim$/, ['profile-claimed']],
 ];
-/** The hero's picture, the Maps panel with each issue's row marked; it and the whole page are never a card's own pick. */
+/** The hero's picture, the Maps panel with each issue's row marked; never a card's own pick (SHOT_FOR names it for no check). */
 export const HERO = 'maps-panel';
-export const COVER = ['maps-page', 'maps-panel', 'search-panel'];
 /**
  * The drafts the menu can still offer, for a fix that came without its words. `rows`: the rows (id, and part where it
  * matters) whose issue brings the offer; `words`: what a fix's "Ask me to draft ..." names for it.
@@ -278,8 +276,8 @@ export function offers(rows, fixes = []) {
 /** The pictures a fix's card shows: those it names, else up to 2 whose check it is, in shots.json's order. */
 export function shotsFor(fix, shots = []) {
   if (fix.shots?.length) return fix.shots.map((name) => shots.find((shot) => shot.name === name)).filter(Boolean);
-  const shows = (shot) => SHOT_FOR.find(([pattern]) => pattern.test(shot.name))?.[1] ?? shot.checks ?? [];
-  return shots.filter((shot) => !COVER.includes(shot.name) && shows(shot).some((entry) => entry === fix.id || entry === key(fix).replace(/\/$/, ''))).slice(0, 2);
+  const shows = (shot) => SHOT_FOR.find(([pattern]) => pattern.test(shot.name))?.[1] ?? [];
+  return shots.filter((shot) => shows(shot).some((entry) => entry === fix.id || entry === key(fix).replace(/\/$/, ''))).slice(0, 2);
 }
 
 const fontFace = (file, family) => (existsSync(join(ASSETS, file)) ? `@font-face{font-family:"${family}";font-style:normal;font-weight:200 900;font-display:block;src:url(data:font/woff2;base64,${readFileSync(join(ASSETS, file)).toString('base64')}) format("woff2")}` : '');
@@ -325,7 +323,7 @@ export const MANAGER_NOTE = "Read in a Chrome signed in as one of the profile's 
 /** A picture in its browser frame, captioned with where it was taken. No date: the report gives one, the read's. */
 export function frameHtml(shot, { caption = true } = {}) {
   if (!shot?.data) return '';
-  const where = clean(shot.where) || (/search/i.test(shot.name) ? 'Google Search' : 'Google Maps');
+  const where = clean(shot.where) || 'Google Maps';
   const bar = host(shot.url) || (/search/i.test(where) ? 'google.com/search' : 'google.com/maps');
   return `<figure class="frame"><div class="frame__box"><div class="frame__bar"><i></i><i></i><i></i><span>${escape(bar)}</span></div><img src="${shot.data}" alt="${escape(clean(shot.shows) || `${where}, as a customer sees it`)}"></div>${caption ? `<figcaption><b>${escape(where)}</b>${clean(shot.note) ? `. ${escape(clean(shot.note))}` : ''}</figcaption>` : ''}</figure>`;
 }
@@ -620,7 +618,7 @@ export function show(part, { rows, fixes, steps, catalogue = null }) {
   const names = Object.fromEntries((catalogue?.checks ?? []).map((check) => [check.id, check.name]));
   const name = (row) => `${names[row.id] ?? row.id}${row.part ? ` (${partName(row.part).toLowerCase()})` : ''}`;
   if (part === 'fixes') return ordered(rows, fixes).map((fix) => [`${fix.n}. ${clean(fix.title)} [${LABEL[fix.state]}]`, `   ${clean(fix.saw)} ${clean(fix.why)}`, `   Fix: ${String(fix.how ?? '').trim().split('\n').map((line) => line.trim()).filter(Boolean).join('\n        ')}`, ...(fix.paste ?? []).map((entry) => pasteText(entry).replace(/^/gm, '   ')), `   Source: ${clean(fix.source?.title)}${safeUrl(fix.source?.url) ? ` ${fix.source.url}` : ''}`].join('\n')).join('\n\n') || 'No issues.';
-  if (part === 'paste' || part === 'drafts') return ordered(rows, fixes).filter((fix) => (fix.paste ?? []).length).map((fix) => [`${fix.n}. ${clean(fix.title)}`, ...fix.paste.map(pasteText)].join('\n')).join('\n\n') || 'No ready-to-paste texts.';
+  if (part === 'paste') return ordered(rows, fixes).filter((fix) => (fix.paste ?? []).length).map((fix) => [`${fix.n}. ${clean(fix.title)}`, ...fix.paste.map(pasteText)].join('\n')).join('\n\n') || 'No ready-to-paste texts.';
   if (part === 'steps') return [...new Set(ordered(rows, fixes).flatMap((fix) => fix.steps ?? []))].filter((step) => steps[step]).map((step) => [`${steps[step].title} (${steps[step].pages.map((entry) => entry.url).join(', ')})`, ...steps[step].steps.map((line, index) => `  ${index + 1}. ${line}`)].join('\n')).join('\n\n') || 'No fix needs Google\'s steps.';
   if (part === 'checked') {
     const passed = rows.filter((row) => row.state === 'pass');
