@@ -22,7 +22,7 @@ export const CANDIDATES = 25;
  * place ("Service establishment", "Corporate office"); others name no trade at all. The audit's other-trade rule
  * (scripts/gbp-checks.mjs byTrade) never counts one as a match, and a draft never makes one a service.
  */
-export const CATCH_ALL = ['Service establishment', 'Corporate office', 'Establishment', 'Point of interest', 'Business', 'Company', 'Store', 'Contractor', 'Consultant', 'Business to business service'];
+export const CATCH_ALL = ['Service establishment', 'Corporate office', 'Establishment', 'Point of interest', 'Business', 'Company', 'Store', 'Business to business service'];
 const CATCH = new Set(CATCH_ALL.map((name) => name.toLowerCase()));
 export const isCatchAll = (category) => CATCH.has(String(category ?? '').replace(/\s+/g, ' ').trim().toLowerCase());
 
