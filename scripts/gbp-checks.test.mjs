@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 import { fixture, unclaimed } from './gbp-fixture.mjs';
 import { CATCH_ALL } from '../template/scripts/services.mjs';
-import { byTrade, checks, decode, km, OTHER_TRADE, tradeCall } from './gbp-checks.mjs';
+import { byTrade, checks, decode, km, mainService, OTHER_TRADE, tradeCall } from './gbp-checks.mjs';
 
 const catalogue = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../references/catalogue.json'), 'utf8'));
 const run = (change = () => {}) => {
@@ -333,21 +333,21 @@ const customHomes = () => ({ service: 'Custom homes', query: 'custom home builde
 const calls = (renovationsCall = {}, customCall = {}) => ({ services: [{ name: 'Custom homes', search: 'custom home builder', reasons: ['r'], page: null, ...customCall }, { name: 'Renovations', search: 'home renovations', reasons: ['r'], page: null, ...renovationsCall }] });
 const OWN = { trade: 'own', trade_why: 'it lists renovations among its Google services; a homeowner renovating would hire these firms', matched: '2 of 5' };
 
-test("a flagged search the profile step called its own is kept, and the category advice gets its rivals' most common missing category", () => {
+test("a flagged search the profile step called its own is kept, and the category advice gets the categories its rivals hold that the profile lacks, with counts", () => {
   const { rivals, dropped, judged, searches } = byTrade({ services: [customHomes(), renovations()] }, builder, calls(OWN));
   assert.deepEqual(rivals.services.map((set) => set.service), ['Custom homes', 'Renovations'], 'kept, a search like any');
   assert.deepEqual(dropped, []);
   assert.deepEqual(searches.map((search) => [search.service, search.by]), [['Custom homes', 'count'], ['Renovations', 'call']]);
-  assert.deepEqual(judged, [{ service: 'Renovations', search: 'home renovations', matched: '2 of 5', why: OWN.trade_why, missing: [{ category: 'Remodeler', held: 4 }, { category: 'Kitchen remodeler', held: 1 }, { category: 'Bathroom remodeler', held: 1 }], most_common: 'Remodeler' }], 'catch-alls never counted');
+  assert.deepEqual(judged, [{ service: 'Renovations', search: 'home renovations', matched: '2 of 5', why: OWN.trade_why, missing: [{ category: 'Remodeler', held: 4 }, { category: 'Kitchen remodeler', held: 1 }, { category: 'Bathroom remodeler', held: 1 }] }], 'catch-alls never counted');
   const rows = run((input) => {
     input.profile.place.categories = ['Home builder'];
     input.rivals.services = [customHomes(), renovations()];
     input.services = calls(OWN);
   });
   const secondaries = row(rows, 'profile-category', 'secondaries')[0];
-  assert.equal(secondaries.judged[0].most_common, 'Remodeler');
+  assert.deepEqual(secondaries.judged[0].missing[0], { category: 'Remodeler', held: 4 });
+  assert.match(secondaries.judge, /the counts are evidence, not the answer: advise adding the one category of those that best names the work that search is for and is true of the business \(never a broad one, such as "Construction company", only because most hold it\)/);
   assert.match(secondaries.judge, /Kept on the profile step's call.*"home renovations" \(2 of 5 share one; it lists renovations.*Remodeler 4, Kitchen remodeler 1, Bathroom remodeler 1\)/);
-  assert.match(secondaries.judge, /advise adding the most common of those its rivals hold \("home renovations": Remodeler\) where the business offers that work, saying the rivals it competes with for that search hold it/);
   assert.match(row(rows, 'profile-category', 'primary')[0].saw, /"Renovations": Remodeler 4/, 'its rivals are compared like any');
   assert.equal(row(rows, 'profile-category', 'primary')[0].judged, undefined, 'the data is on the secondaries row alone');
 });
@@ -404,4 +404,37 @@ test('--trade prints each search kept, why, and each flag to decide', async () =
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("the primary row carries the main service, services.json's first, and its search's rivals' primaries: each one's first category", () => {
+  const rivalsOf = (set) => ({ services: [set, renovations()] });
+  const homes = customHomes();
+  homes.rivals[0].categories = ['Home builder', 'Custom home builder', 'Service establishment'];
+  homes.rivals.push({ ...tradeRow('Example Sponsored Homes', 0, 'Custom home builder'), paid: true });
+  const rows = run((input) => {
+    input.profile.place.categories = ['Home builder'];
+    input.rivals = rivalsOf(homes);
+    input.services = calls(OWN);
+  });
+  const primary = row(rows, 'profile-category', 'primary')[0];
+  assert.equal(primary.main.service, 'Custom homes');
+  assert.equal(primary.main.search, 'custom home builder');
+  assert.equal(primary.main.searched, true);
+  assert.deepEqual(primary.main.rivals.map((rival) => rival.primary), ['Home builder', 'Home builder', 'Home builder', 'Custom home builder', 'Custom home builder'], 'the top 5 unpaid, by position');
+  assert.deepEqual(primary.main.rivals[0].categories, ['Home builder', 'Custom home builder', 'Service establishment'], 'all their categories too');
+  assert.deepEqual(primary.main.primaries, [{ category: 'Home builder', held: 3 }, { category: 'Custom home builder', held: 2 }]);
+  assert.match(primary.saw, /The main service: Custom homes \(services\.json's first\); the top 5 for "custom home builder" have as their primary: Home builder 3, Custom home builder 2\./);
+  assert.match(primary.judge, /1\. the main service.*2\. the Google categories that truly describe that service; 3\. the most specific true one of those is the primary/);
+  assert.match(primary.judge, /a check only: where most of them differ from your pick, the fix says so as evidence for the owner; they never decide/);
+  assert.match(primary.judge, /keep the old primary as an additional category, and states the reward against the risk/);
+  assert.doesNotMatch(primary.judge, /most of the rivals .* hold/);
+  for (const part of ['rules', 'secondaries']) assert.equal(row(rows, 'profile-category', part)[0].main, undefined, `only the primary row carries it (${part})`);
+
+  const second = mainService({ services: [{ name: 'Renovations', search: 'home renovations' }] }, rivalsOf(customHomes()));
+  assert.deepEqual([second.service, second.searched, second.primaries], ['Renovations', true, [{ category: 'Remodeler', held: 2 }, { category: 'Home builder', held: 2 }, { category: 'Bathroom remodeler', held: 1 }]], 'matched by the search phrase');
+  assert.deepEqual(mainService(null, rivalsOf(homes)), null, 'no services.json: no main service');
+  assert.deepEqual(mainService({ services: [{ name: 'Granny flats', search: 'granny flat builder' }] }, rivalsOf(homes)), { service: 'Granny flats', search: 'granny flat builder', searched: false, rivals: [], primaries: [] }, 'no search of its own kept');
+  const none = row(run(), 'profile-category', 'primary')[0];
+  assert.equal(none.main, undefined);
+  assert.match(none.saw, /No services list was written/);
 });

@@ -23,7 +23,7 @@ yours; the rest are a build's.
 | Judging and drafting replies | `references/gbp/replies.md` |
 | The pictures the profile step took | `<dir>/data/shots.json`, `references/gbp/shots.md` |
 | Google's steps a fix can name | `references/gbp/google-steps.md` (the `## <key>:` headings) |
-| What the reviews card, the duplicates fix and the service-area suggestion say | `references/gbp/wording.md` |
+| What the reviews card, the duplicates fix, the service-area suggestion and a main-category change say | `references/gbp/wording.md` |
 
 ## Judge
 
@@ -31,17 +31,24 @@ yours; the rest are a build's.
    site's pages (`data/pages/`), the reviews (`data/reviews.json`'s `low`), the rivals. Set `state` (pass, fail, warn,
    advise, or unchecked with `why` where the data can't settle it), rewrite `saw` as what you saw, and remove
    `judge`. Edit `checks.json` in place; never run `gbp-checks` again, which would undo your judgements.
-   - Categories: the profile's primary category should be the one most of the rivals for its main service hold, where
-     it describes this business; secondaries name its other main services in Google's own words. Its services, ranked,
-     are `data/services.json` (the first is its main service). Name the ones to set.
+   - Categories: the primary, in this order: the main service (`data/services.json`'s first, ranked by what the
+     business earns from and leads with: the `primary` row's `main`); the Google categories that truly describe it (one
+     a rival holds, or one you know is in Google's list: never one made up); the most specific of those. The rivals'
+     primaries for its search (`main.primaries`, each rival's first category) only check that pick: where most differ,
+     the fix says so for the owner to weigh; they never decide it. A fix that changes the primary is worded by
+     `wording.md`'s Main category, and keeps the old primary as an additional category: on the `rules` row, that old
+     one is no fault, even as the new one's parent. Secondaries name its other main services in Google's own words.
+     Name the ones to set.
      A rival set `rivals.json` notes as another trade (`note`) says little about this business's categories: lean on
      the others. A search left out as another trade (`rivals.json`'s and `checks.json`'s `dropped`) says nothing of
      them: leave it out, and never mention it in a fix.
    - A search kept on the profile step's call (the `secondaries` row's `judged`): few of its rivals share a category
      with the profile, yet they are the business's real rivals for that work, so they hold a category it lacks. Where
-     the business offers that work, advise adding the category its rivals hold most (`most_common`, its count in
-     `missing`) as an additional category, ready to paste like the others, its `note` saying the rivals it competes
-     with for that search hold it ("4 of the top 5 for home renovations hold it").
+     the business offers that work, `missing` lists the categories they hold that the profile lacks, with how many
+     hold each: evidence, not the answer. Advise the one that best names the work that search is for and is true of
+     the business (a home builder's "home renovations": "Remodeler", not the broad "Construction company" more of them
+     hold), as an additional category, ready to paste like the others, its `note` saying how many of the rivals it
+     competes with for that search hold it ("4 of the top 5 for home renovations hold it").
    - Category slots: a profile holds 10 categories at most, 1 primary and 9 more; the row's `saw` says how many are
      free. Advise adding no more than are free. On a full profile, advise no addition: where one is missing, the fix
      says the profile holds Google's 10 and adding it means dropping one first. Never choose which one to drop.
@@ -67,7 +74,8 @@ yours; the rest are a build's.
    - `why`: one short sentence: why it matters to customers or to Google, from the check's `why`.
    - `how`: one line, or up to 4 numbered steps of a line each (`"1. ...\n2. ..."`), in the owner's words: where in
      the editor, and what to do. No background, no repeating `saw` or `why`. The full detail stays in `checks.json`.
-     The reviews card, the duplicates fix and the service-area suggestion are worded by `wording.md`.
+     The reviews card, the duplicates fix, the service-area suggestion and a main-category change are worded by
+     `wording.md`.
    - `paste`: where the fix is words the owner types into Google, those words, ready to copy, by `paste.md`; else, for
      such a fix, `no_paste`: why the data can't give them, in a sentence. `gbp-report` refuses a typed fix with
      neither. Where a draft the run didn't write would help (the merge or removal requests), end `how` with "Ask me

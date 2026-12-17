@@ -104,8 +104,14 @@ All in `data/`. A field not seen is `null`, never guessed; a file not written le
   searches of the business's own trade, and the scorecard's heading counts only those; a search kept on the call
   though flagged is a column like any. The chat's summary names each search left out and why, the report never does.
   `checks.json` lists them in `dropped`; its `profile-category`/`secondaries` row's `judged` lists each search kept on
-  the call though flagged: `[{ "service", "search", "matched", "why", "missing": [{ "category", "held" }],
-  "most_common" }]`, the categories its top rows hold that the profile lacks, most held first, for the category advice.
+  the call though flagged: `[{ "service", "search", "matched", "why", "missing": [{ "category", "held" }] }]`,
+  the categories its top rows hold that the profile lacks, most held first: evidence for the category advice.
+  `categories`, for a rival as for the profile (`profile.json` `place.categories`) and a listing, are as Maps' own
+  record holds them (`place.js`, path [13]): the primary first, then the rest, alphabetical but for a catch-all Google
+  added. Seen so on every audit read to 17 Dec 2026: each profile's first was the one its Search panel shows under its
+  name, and 42 of 45 rivals with 3 or more had the rest alphabetical (the other 3 only out of order by "Service
+  establishment"). `gbp-checks` reads a row's first as its primary (`checks.json`'s `profile-category`/`primary` row,
+  `main`).
 - `reviews.json`: `{ "read": <reviews.js read>, "low": [<reviews.js low lines>], "complete": true | false, "note" }`.
 - `shots.json`: the pictures, as `shots.md` gives it.
 - `photos.json`: `{ "by_owner", "total", "owner_newest_days", "logo_only", "outside", "inside", "work", "team",

@@ -473,3 +473,28 @@ test("the reviews card: the business's own review link from its Place ID, ready 
   assert.match((await run('--show', 'paste')).stdout, /Your review link:\n  https:\/\/search\.google\.com\/local\/writereview\?placeid=ChIJ/);
   assert.ok(!JSON.parse(readFileSync(join(dir, 'data/fixes.json'), 'utf8')).fixes.some((fix) => fix.paste?.some((entry) => /writereview/.test(entry.text))), 'fixes.json is left as the agent wrote it');
 });
+
+test("a main-category change: the card names the main service it went by, keeps the old one, and weighs the risk against the reward", () => {
+  const { rows, fixes } = judged();
+  const primary = rows.find((entry) => entry.id === 'profile-category' && entry.part === 'primary');
+  Object.assign(primary, { state: 'fail', saw: 'The primary is Plumber; the main service is hot water repairs, and Google has Water heater installation service.' });
+  const wording = readFileSync(join(root, 'references/gbp/wording.md'), 'utf8');
+  const why = wording.match(/"(Profiles with a specific main category[^"]+)"/)[1].replace(/\s+/g, ' ');
+  const fix = {
+    id: 'profile-category',
+    part: 'primary',
+    title: 'Make Water heater installation service your main category',
+    saw: 'Your main category is Plumber; Google has Water heater installation service, and 3 of the top 5 for "hot water repairs" use it.',
+    why,
+    how: '1. Your site leads with hot water repairs, so your main category should be Water heater installation service. If another service matters more to you, choose its category instead.\n2. In your Business Profile, open Edit profile and make Water heater installation service your primary category.\n3. Keep Plumber as an additional category.',
+    paste: [{ label: 'Main category', items: [{ text: 'Water heater installation service', note: 'Your main category' }] }],
+    source: { title: 'Google: manage your business category', url: 'https://support.google.com/business/answer/7249669', strength: "Google's advice" },
+  };
+  assert.deepEqual(problems(rows, [...fixes, fix], steps), []);
+  const html = reportHtml({ business: 'Harbourline Plumbing', date: '17 December 2026', rows, fixes: [...fixes, fix], steps });
+  assert.match(html, /Make Water heater installation service your main category/);
+  assert.match(html, /Your site leads with hot water repairs, so your main category should be Water heater installation service\. If another service matters more to you, choose its category instead\./, 'the main service it went by, for the owner to correct');
+  assert.match(html, /Keep Plumber as an additional category\./, 'the old one stays');
+  assert.match(html, /The risk: your main category counts most, so changing it can shift which searches you show for, and Google may ask you to verify the business again; keeping the old one as an additional category softens that\. On balance, it&#39;s most likely worth it\./, 'the risk against the reward, and the verdict');
+  assert.match(html, /make the top 10 more often than those with a general one, and Google names categories as a ranking input/);
+});

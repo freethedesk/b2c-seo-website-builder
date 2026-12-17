@@ -22,7 +22,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   profile (or fewer than a majority of those whose categories were read; Google's catch-alls such as "Service
   establishment" never count), the audit looks at who they are and asks whether the business's own customers would
   hire them: yes, the search is kept, and where those rivals hold a category the profile lacks for work it offers
-  (a home builder's renovation rivals listed as remodelers), the category fix says to add it; no, it is another
+  (a home builder's renovation rivals listed as remodelers), the category fix names the one that best fits that work,
+  not merely the one most of them hold; no, it is another
   trade, tried with a closer phrase, then swapped for the next service, or left out, so the comparison is only ever
   with the business's real rivals, up to five searches, and the chat names any search left out;
   then the issues only, most urgent first, each a card with what was seen and why, how to fix it, a link to its
@@ -32,7 +33,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   business's own Google review link, ready to copy and send to customers, or, where the profile's Place ID couldn't
   be read, says where in the Business Profile to copy it. A business that hides its address, whose service
   area Google shows only as an outline on the map or lists with fewer than 20 suburbs, is offered the suburbs it
-  serves, nearest first from where it is based, to fill Google's 20. It carries a "Software by freethedesk" line under
+  serves, nearest first from where it is based, to fill Google's 20. The main category is judged from the business's
+  main service, the top of its services list: the most specific Google category that truly describes it, with the
+  main categories of the top 5 for that search only as a check. Where it advises a new main category, the card names
+  the main service it went by (so the owner can pick another), says to keep the old category as an additional one, and
+  sets out plainly what the change could cost (the main category counts most, and Google may ask to verify again)
+  against what it gains, and that it is most likely worth it. It carries a "Software by freethedesk" line under
   the title, and says nothing about the run itself: one date, the day Google was read, and what the run couldn't
   settle is said in the chat. In the chat it rewrites any ready text, drafts what the run left out (such as merge
   requests) and shows everything that passed and what couldn't be checked. It changes nothing on Google.

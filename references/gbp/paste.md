@@ -12,13 +12,13 @@ Each kind, and the fix it goes with:
   what sets it apart, in sentences. No links, prices, offers, calls to action, all-caps or lists of keywords, by
   Google's rules (https://support.google.com/business/answer/3038177). Keep what the current one does well.
 - **Categories** (`profile-category`, primary or secondaries): `items`, one a category, `text` its name as the
-  editor's category picker gives it where you know it, `note` why (how many of the rivals hold it; for a search kept on
-  the profile step's call, how many of that search's top 5 hold it). The audit reads the US English names; where the
-  business's country names it differently ("Tire shop" is "Tyre shop" in Australia) and you don't know the local
-  name, give the US name, and in `note`: "If your editor doesn't list it, search its first word". No more than the
-  profile has free of Google's 10; on a full profile, list what is missing and say in the entry's `note` that adding
-  one means dropping one first, without choosing which. One to remove is a step in `how`, never pasted: "if it shows
-  in your editor, remove it".
+  editor's category picker gives it where you know it, `note` why (a secondary: how many of the rivals hold it; for a
+  search kept on the profile step's call, how many of that search's top 5 hold it; the primary: as `wording.md`'s Main
+  category gives it). The audit reads the US English names; where the business's country names it differently ("Tire
+  shop" is "Tyre shop" in Australia) and you don't know the local name, give the US name, and in `note`: "If your
+  editor doesn't list it, search its first word". No more than the profile has free of Google's 10; on a full
+  profile, list what is missing and say in the entry's `note` that adding one means dropping one first, without
+  choosing which. One to remove is a step in `how`, never pasted: "if it shows in your editor, remove it".
 - **Services** (`profile-services-attributes`, services): `items`, one a service, `text` its name (Google's preset
   name where one fits), `detail` a description of a line or two, up to 300 characters, from the site's own words. No
   prices in the names.

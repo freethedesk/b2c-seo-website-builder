@@ -1,7 +1,7 @@
 # Fixes with set wording
 
-For the `gbp-audit` agent: what the reviews card, the duplicates fix and the service-area suggestion say, on top of
-the usual rules for a fix.
+For the `gbp-audit` agent: what the reviews card, the duplicates fix, the service-area suggestion and a main-category
+change say, on top of the usual rules for a fix.
 Every reason or method they give rests on the sources under it; add none they don't back. Read on 17 Dec 2026.
 
 ## The reviews card (`review-count`)
@@ -124,3 +124,50 @@ Sources:
 - The count doesn't move rank: two tests found adding a service area changed no ranking
   (https://www.sterlingsky.ca/does-the-service-area-in-google-my-business-impact-ranking/,
   https://whitespark.ca/blog/do-service-areas-impact-rankings-in-2024/).
+
+## Main category (`profile-category`, part `primary`)
+
+Written where the row fails: the profile's main (primary) category isn't the most specific true one for its main
+service (`services.json`'s first: the row's `main`). The main service picks the category; the rivals only check it.
+
+- `title`: "Make <category> your main category".
+- `saw`: the main category now, and the more specific one Google has for the main service: "Your main category is
+  Home builder; Google has Custom home builder." Then the rivals' check, from `main.primaries`: where most of the top 5
+  for the main search use your pick as their main category, add it ("3 of the top 5 for "custom home builder" use
+  it"); where most use another, say so for the owner to weigh ("Most of the top 5 for "custom home builder" use Home
+  builder"); never let it change the pick. Fewer than 3 read, or no search of its own: say nothing of the rivals.
+- `why`: the reward, the risk and the verdict, in that order, plainly:
+  "Profiles with a specific main category make the top 10 more often than those with a general one, and Google names
+  categories as a ranking input. The risk: your main category counts most, so changing it can shift which searches
+  you show for, and Google may ask you to verify the business again; keeping the old one as an additional category
+  softens that. On balance, it's most likely worth it."
+- `how`, a line each:
+  1. "Your site leads with <the main service, in its own words>, so your main category should be <category>. If
+     another service matters more to you, choose its category instead."
+  2. "In your Business Profile, open Edit profile and make <category> your primary category."
+  3. "Keep <the old one> as an additional category."
+  On a full profile where the new one isn't among its categories yet, step 3 adds that keeping it means dropping one
+  first, without choosing which.
+- `paste`: the new category by `paste.md`'s Categories entry, its `note` "Your main category".
+- `source`: Google's "Manage your business category" page (https://support.google.com/business/answer/7249669),
+  "Google's advice".
+
+Sources:
+
+- A specific main category: "select a specific category from the list ... instead of "Salon," choose "Nail salon"";
+  "The categories you select affect your local ranking on Google"
+  (https://support.google.com/business/answer/7249669). Profiles with a specific primary category had a 12.5% rate of
+  appearing in the top 10 against 9.2% for a generic one (Whitespark, 1.8 million profiles, counted:
+  https://whitespark.ca/research/study-precision-google-business-profile-category-optimization-from-analyzing-1-8m-listings/).
+- The main category counts most: 47 experts put the primary category first of 187 ranking factors (Whitespark Local
+  Search Ranking Factors 2026, opinion: https://whitespark.ca/local-search-ranking-factors/). That changing it "can
+  shift which searches you show for" follows from that; it is not a finding: no test of a change of main category was
+  read.
+- Verifying again: "If you add or edit an existing category, you might be asked to verify your business again"; how
+  often is not stated (https://support.google.com/business/answer/7249669). An edit usually takes up to 10 minutes to
+  review, sometimes up to 30 days (https://support.google.com/business/answer/3038311). Google treats a sudden swing
+  ("cafe" to "plumber") as suspicious (https://blog.google/products-and-platforms/products/maps/google-business-profiles-ai-fake-reviews/);
+  a more specific category in the same trade is not one.
+- Keeping the old one softens the risk: plain logic, not a finding. Google also says a specific primary can show for
+  the broader searches ("Pizza restaurant" for "Restaurants": https://support.google.com/business/answer/7249669).
+- The main service picks, the rivals only check, and the old one stays: the owner's rulings of 17 Dec 2026.

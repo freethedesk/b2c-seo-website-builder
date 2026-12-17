@@ -15,6 +15,7 @@
 // [10] ftid, [89] kg id, [37][1] photo count including Street View, [75] booking link, [154][0][0] description,
 // [100][1] attributes, [125][0][0][1] services, one group per Google service type, [203][0]/[34] hours (both can be
 // empty while the page shows hours: then the '<Day>, ...' aria-labels are read), [30] timezone.
+// [13] lists the primary category first, the one the Search panel shows under the name (seen to 17 Dec 2026).
 // place_id, the Place ID (ChIJ...) the review link is built from: [78], as open-source readers of this same record
 // map it (added 2026-12-17, not yet seen here). Kept only where it has a Place ID's shape; else the one ChIJ string in
 // the whole record, where there is exactly one; else null, never a guess.
