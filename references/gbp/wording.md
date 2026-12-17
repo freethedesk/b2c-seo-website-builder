@@ -88,7 +88,7 @@ than 20.
 - `why`: the service area tells customers where you work, and Google asks for it to be as specific as you can make
   it. Never a promise of ranking or traffic.
 - `how`, a line each:
-  1. In your Business Profile, open Edit profile, then Location, then Service area.
+  1. In your Business Profile, open Edit profile, then Location, then Edit next to "Service area".
   2. Keep the suburbs you already have, and add from this list, nearest first, until you have 20.
   3. Only suburbs you actually serve: skip any you don't.
 - `paste`: the suburbs by `paste.md`'s Service area entry.
