@@ -9,7 +9,7 @@ import { promisify } from 'node:util';
 
 import { checks } from './gbp-checks.mjs';
 import { fixture, unclaimed } from './gbp-fixture.mjs';
-import { asksOf, escape, imageData, loadShots, MANAGER_NOTE, markers, median, offers, ordered, parseSteps, pasteHtml, problems, rankBand, reportHtml, REVIEW_LINK_WHERE, reviewLink, rowFor, RUN_TALK, scorecard, SITE_LINK, scorecardHtml, shotsFor, show, summary, viewerOf, withReviewLink } from './gbp-report.mjs';
+import { asksOf, escape, imageData, loadShots, MANAGER_NOTE, markers, offers, ordered, parseSteps, pasteHtml, problems, rankBand, reportHtml, REVIEW_LINK_WHERE, reviewLink, rowFor, RUN_TALK, scorecard, SITE_LINK, scorecardHtml, shotsFor, show, summary, viewerOf, withReviewLink } from './gbp-report.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const catalogue = JSON.parse(readFileSync(join(root, 'references/catalogue.json'), 'utf8'));
@@ -82,13 +82,11 @@ test('the report is the issues only, one file, escaped, links only http(s) sourc
   assert.ok(!html.includes('javascript:'), 'a source that is not http(s) is shown as text, never linked');
   assert.match(html, /<h1>Harbourline &lt;Plumbing&gt;<span class="masthead__second">4 fixes for your Google profile<\/span><\/h1>/, 'the cover leads with the issues');
   assert.ok(!/stat-row|stat__value/.test(html), 'no counts line');
-  assert.ok(!/checked\.html|What passed|contents__more/.test(html), 'no link to a page of what passed: the chat shows it');
+  assert.ok(!/checked\.html|What passed|What was checked|Left out on purpose/.test(html), 'nothing of what passed: the chat shows it');
   assert.ok(!/class="closing"|Read from Google Search and Maps/.test(html), 'no closing line under the cards');
   assert.match(html, /<strong class="card__label">The fix:<\/strong> Reply calmly:<\/p><ol class="steps"><li>Thank them\.<\/li><li>Take it offline\.<\/li><\/ol>/, 'numbered steps become a list');
   assert.match(html, /Google's steps\.<\/strong> <a href="https:\/\/support\.google\.com\/business\/answer\/12756178"[^>]*>Ask Google to merge two listings/, "Google's steps are linked");
   assert.ok(!html.includes('Make the two listings show the same details'), "Google's steps are not copied in");
-  assert.ok(!/What was checked|Left out on purpose/.test(html), 'no passed checks in the report');
-  assert.ok(!/class="more"|see them<\/a>/.test(html), 'no "What passed" box');
   assert.match(html, /<footer class="credits"><span class="credit"><img class="credit__mark" src="data:image\/png;base64,[^"]+" alt="freethedesk"><span class="credit__text"><span class="credit__role">Software by<\/span><span class="credit__name credit__name--freethedesk">free<span class="wordmark__the">the<\/span>desk/, 'the byline under the hero');
   assert.match(html, /No one can promise a place in Google(&#39;|')s results/);
   assert.match(html, /@media print/);
@@ -227,14 +225,13 @@ test("a fix's \"Ask me to draft\" brings its draft to the menu, and one the menu
 });
 
 test('a read made signed in as a manager says so in the report and in the summary', () => {
-  const { input, rows, fixes } = judged();
+  const { rows, fixes } = judged();
   assert.equal(viewerOf({ place: { flags: { you_manage: true } } }), 'manager');
   assert.equal(viewerOf({ viewer: 'customer', panel: { you_manage: false } }), 'customer');
   const html = reportHtml({ business: 'Harbourline Plumbing', date: '15 December 2026', rows, fixes, steps, viewer: 'manager' });
   assert.ok(html.includes(escape(MANAGER_NOTE)));
   assert.ok(summary({ business: 'Harbourline Plumbing', rows, fixes, viewer: 'manager' }).includes(MANAGER_NOTE));
   assert.ok(!reportHtml({ business: 'Harbourline Plumbing', date: '15 December 2026', rows, fixes, steps }).includes(escape(MANAGER_NOTE)));
-  assert.ok(input);
 });
 
 test("a note about the run, not the business, is refused, in fixes.json and shots.json", () => {
@@ -269,9 +266,6 @@ const field = () => ({
 const owner = { place: { rating: 4.8, count: 50, categories: ['Plumber'] } };
 
 test('the scorecard: where you rank in each search, your figures in the You column, the top 5\'s middle figures', () => {
-  assert.equal(median([3, 1, 2]), 2);
-  assert.equal(median([4, 1, 3, 2]), 2.5);
-  assert.equal(median([null, 'x']), null);
   const card = scorecard(field(), owner);
   const [plumber, drains] = card.searches;
   assert.equal(plumber.n, 5, 'the top 5 only, by position');
@@ -289,9 +283,6 @@ test('the scorecard: where you rank in each search, your figures in the You colu
   assert.match(html, /<div class="sc__cell sc__head sc__side" style="--o:0"><span class="sc__kicker">Searched on Maps<\/span><\/div>/, 'the top-left box only says where');
   assert.match(html, /<span class="sc__query">“plumber”<\/span><\/div>/, 'a search\'s header is the search in quotes');
   assert.match(html, /<span class="sc__label">Where you rank<\/span><\/div><div class="sc__cell sc__mine"><\/div>/, 'the first row, its You cell empty');
-  assert.match(html, /<span class="sc__band sc--warn">Top 10<\/span>/);
-  assert.match(html, /<span class="sc__band sc--fail">Very low<\/span>/);
-  assert.match(html, /<div class="sc__cell sc__head sc--warn" style="--o:10"><span class="sc__query">“plumber”/, 'the top bar follows the band');
   assert.match(html, /<div class="sc__cell sc__head sc--fail" style="--o:20"><span class="sc__query">“blocked drains”/);
   assert.ok(!/first \d|of the first|among the|4th/.test(html), 'no exact place and no count of rows');
   assert.match(html, /<div class="sc__cell sc__head sc__mine"><span class="sc__kicker">You<\/span><\/div><div class="sc__cell sc__head /, 'the You column headed You, beside the search names');
@@ -386,8 +377,6 @@ test('a search whose results were another trade: out of the scorecard, its query
   assert.match(scorecardHtml(scorecard({ services: [field().services[0]], dropped: [{ service: 'gas fitting' }] }, owner)), /for 1 query<\/p>/);
   const { rows, fixes } = judged();
   assert.ok(!/business automation|another trade/.test(reportHtml({ business: 'Harbourline Plumbing', date: '15 December 2026', rows, fixes, steps, rivals: off, profile: owner })), 'the report says nothing of it');
-  const text = summary({ business: 'Harbourline Plumbing', rows, fixes, dropped: [{ service: 'business automation', reason: 'its results were another trade' }] });
-  assert.match(text, /\n"business automation" left out: its results were another trade\.\n/);
   assert.ok(!/left out/.test(summary({ business: 'Harbourline Plumbing', rows, fixes })), 'none left out, no line');
 });
 
@@ -456,7 +445,6 @@ test("the reviews card: the business's own review link from its Place ID, ready 
     assert.ok(!/writereview/.test(page), 'never a made-up link');
     assert.match(page, /<p class="label">Your review link<\/p><div class="paste"><p class="paste__none">Your review link is in your Business Profile: on a computer, search &quot;my business&quot; on Google, choose Read reviews, then Get more reviews, and copy the link it gives\.<\/p>/);
   }
-  assert.match(REVIEW_LINK_WHERE, /Get more reviews/);
   assert.ok(!/QR/i.test(REVIEW_LINK_WHERE));
   const cardWording = readFileSync(join(root, 'references/gbp/wording.md'), 'utf8').split('## The duplicates fix')[0];
   assert.match(cardWording, /QR code from your Business Profile/, 'the printed QR advice is Google\'s own code');

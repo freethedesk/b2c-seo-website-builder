@@ -166,11 +166,9 @@ test('the command reads the plan and the capture, writes capture/areas.json, and
   const written = JSON.parse(readFileSync(join(project, 'capture/areas.json'), 'utf8'));
   assert.equal(written.named.length, 10);
   assert.match(execFileSync(process.execPath, [script, '--help'], { encoding: 'utf8' }), /^usage: npm run -s areas/);
-  // --at=<lat,lng> is --at <lat,lng>: the place given, not the profile's pin.
-  for (const at of [['--at=-31.9,115.8'], ['--at', '-31.9,115.8']]) {
-    execFileSync(process.execPath, [script, '--project', project, ...at], { encoding: 'utf8' });
-    assert.equal(JSON.parse(readFileSync(join(project, 'capture/areas.json'), 'utf8')).origin.from, 'given (--at)');
-  }
+  // --at: the place given, not the profile's pin (both spellings: optionOf, below).
+  execFileSync(process.execPath, [script, '--project', project, '--at=-31.9,115.8'], { encoding: 'utf8' });
+  assert.equal(JSON.parse(readFileSync(join(project, 'capture/areas.json'), 'utf8')).origin.from, 'given (--at)');
   rmSync(project, { recursive: true, force: true });
 });
 

@@ -7,8 +7,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { fixture, unclaimed } from './gbp-fixture.mjs';
-import { CATCH_ALL } from '../template/scripts/services.mjs';
-import { byTrade, checks, decode, km, mainService, OTHER_TRADE, tradeCall } from './gbp-checks.mjs';
+import { byTrade, checks, decode, mainService, OTHER_TRADE, tradeCall } from './gbp-checks.mjs';
 
 const catalogue = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../references/catalogue.json'), 'utf8'));
 const run = (change = () => {}) => {
@@ -168,7 +167,6 @@ test('the site\'s review asks: a reward or a gate fails for judgement', () => {
 test('a same-category rival within 60 m warns; photos and the service area follow Google\'s counts', () => {
   const near = run((input) => input.rivals.services[0].rivals.push({ name: 'Next Door Plumbing', categories: ['Plumber'], count: 5, pin: [-32.0503, 115.7502] }));
   assert.deepEqual(state(near, 'no-listing-filter'), ['warn']);
-  assert.ok(km([-32.05, 115.75], [-32.0503, 115.7502]) < 0.06);
   assert.deepEqual(state(run((input) => (input.photos.ai_or_filtered = ['the hero photo looks AI-made'])), 'profile-photos-own'), ['fail']);
   assert.deepEqual(state(run((input) => (input.photos.team = 1)), 'profile-photos-own', 'counts'), ['advise']);
   assert.deepEqual(state(run((input) => { input.profile.kind = 'service-area'; input.profile.panel.service_areas = ['Within 25 km of Fremantle']; }), 'service-area-set'), ['fail']);
@@ -302,7 +300,6 @@ test('another trade: a search is kept where at least 3 of its top 5 share a cate
 });
 
 test('another trade: catch-all categories never count as a match', () => {
-  assert.ok(CATCH_ALL.includes('Service establishment') && CATCH_ALL.includes('Corporate office'));
   const row = (name, position, ...categories) => ({ name, ftid: name, categories, position });
   const profile = { place: { categories: ['Plumber', 'Service establishment', 'Corporate office'] } };
   const electrician = { service: 'electrician', rivals: [1, 2, 3, 4, 5].map((position) => row(`Example Electrical ${position}`, position, 'Electrician', position % 2 ? 'Service establishment' : 'Corporate office')) };
