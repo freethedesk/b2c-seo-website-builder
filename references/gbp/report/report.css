@@ -76,7 +76,6 @@ a { color: var(--accent); }
 .hero .masthead h1 { margin-top: 40px; }
 .hero__card { max-width: 760px; margin: 34px 0 0; }
 .hero__label { margin: 0 0 10px; font: 600 11px/1.2 var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--slate-600); }
-.hero__label span { letter-spacing: 0.02em; text-transform: none; font-weight: 400; }
 .hero__shot .frame__box { box-shadow: 20px 20px 0 var(--slate-100); }
 .hero__shot .hero__stage img { max-height: none; }
 .hero__shot figcaption { margin-top: 12px; }

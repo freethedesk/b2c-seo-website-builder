@@ -269,7 +269,7 @@ test('the scorecard: the top 5 of each search, their middle figures, and the cat
   assert.deepEqual([plumber.holds['Drainage service'], drains.holds['Drainage service']], [3, 2]);
   assert.deepEqual(scorecard(field(), owner, []).lacking, [], 'no categories fix, no category rows');
   const html = scorecardHtml(card);
-  assert.match(html, /You against the top businesses<span>, their middle figure, for your two main searches/, 'the searches differ in size: no count named');
+  assert.match(html, /<p class="hero__label">You against the top businesses<\/p>/, 'the searches differ in size: no count named');
   assert.match(html, /<span class="sc__rank">4th<\/span><span class="sc__sub">of the first 60<\/span>/);
   assert.match(html, /<span class="sc__rank sc__rank--none">Not shown<\/span><span class="sc__sub">in the first 40<\/span>/);
   assert.match(html, /title="top 5: 4\.6 to 5\.0"><span class="sc__val">4\.8<\/span><span class="tag chip--level">You&#39;re level<\/span>/);

@@ -402,7 +402,6 @@ export function scorecard(rivals, profile, fixes = []) {
 }
 
 const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : { 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] ?? 'th'}`;
-const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six'];
 const figure = (value, decimals) => (decimals ? value.toFixed(decimals) : String(Math.round(value * 10) / 10));
 
 /** The scorecard as the hero sets it: a column a search, your figures in the row labels. */
@@ -445,8 +444,7 @@ export function scorecardHtml(card) {
       return `<span class="sc__line"><span class="dots" aria-hidden="true">${Array.from({ length: search.withCats }, (_, i) => `<i${i < k ? ' class="on"' : ''}></i>`).join('')}</span><span class="sc__frac">${k} of ${search.withCats}</span></span>`;
     }, true);
   }
-  const many = searches.length === 1 ? 'your main search' : `your ${WORDS[searches.length] ?? searches.length} main searches`;
-  return `<div class="hero__card"><p class="hero__label">You against ${who}<span>, their middle figure, for ${many}</span></p><div class="sc" style="--searches:${searches.length}">${cells.join('')}</div></div>`;
+  return `<div class="hero__card"><p class="hero__label">You against ${who}</p><div class="sc" style="--searches:${searches.length}">${cells.join('')}</div></div>`;
 }
 
 /**
