@@ -42,6 +42,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   the title, and says nothing about the run itself: one date, the day Google was read, and what the run couldn't
   settle is said in the chat. In the chat it rewrites any ready text, drafts what the run left out (such as merge
   requests) and shows everything that passed and what couldn't be checked. It changes nothing on Google.
+  Google's steps it gives follow Google's help as read on 17 December 2026: removing a duplicate keeps its reviews,
+  and only a report on Maps, which anyone can make, takes it off Maps.
   Two new agents, `profile` and `gbp-audit`, take the model and effort settings by those names.
 - Six new checks in the catalogue, from a round of reading on Google Business Profiles: the profile is claimed, its
   description says what and where with no links, prices or offers, its website and booking links are the business's

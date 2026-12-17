@@ -9,22 +9,18 @@ A short playbook for the owner, in plain words: what to do, never a list of what
 
 - `why`: reviews are the biggest thing the business can keep improving on its profile: they count toward where it
   shows, and weigh on whether people who find it get in touch. Never "the no. 1 thing", and no promise of rank.
-- `how`: up to 5 numbered steps, a line each, in this order:
-  1. Ask every customer, as the job ends.
+- `how`: these 5 numbered steps, in this order:
+  1. Ask every customer, as the job or visit ends.
   2. Send them your review link by text and by email.
   3. One reminder about a week later.
-  4. Put the link on invoices, receipts and thank-you emails.
-  5. Print the QR code from your Business Profile (Read reviews, then Get more reviews; made on a computer) where
-     customers will see it.
+  4. Put the link on invoices, receipts, and booking and thank-you emails.
+  5. Print the QR code from your Business Profile (Read reviews, then Get more reviews; made on a computer): on the
+     back of your business cards, and on an A4 sheet for the front desk, the waiting room and the back of the toilet
+     doors.
 - The link: never write it. `gbp-report` puts the business's own review link on the card from its Place ID; with
   none, it says where to copy it. So step 2 says "your review link, below" where `profile.json` has
   `place.place_id`, else "your review link, from your Business Profile (Read reviews, then Get more reviews)". The
   report never makes a QR code itself: the owner gets theirs from Google, beside the link.
-- Fit the steps to the business (`profile.json` `kind`): a trade that goes to the customer asks at the end of the
-  job, texts the link that day, hands over business cards with the QR code on the back, and puts it on invoices and
-  receipts; a shop or clinic asks as they pay or as the appointment ends, puts the link on receipts, invoices and its
-  booking and thank-you emails, and prints an A4 sheet with the QR code for the front desk, the waiting room and the
-  back of the toilet doors.
 - `source`: Google's "Get more reviews" page (https://support.google.com/business/answer/16816815), "Google's advice".
 
 Sources:
@@ -74,8 +70,9 @@ Sources:
   (https://support.google.com/business/answer/3038177, https://support.google.com/business/answer/13762416,
   https://www.sterlingsky.ca/top-reasons-google-my-business-suspended-your-listing/).
 - Remove: a duplicate made by mistake can be removed "without affecting your verified listing"
-  (https://support.google.com/business/answer/12756178); it can still show on Maps afterwards
-  (https://support.google.com/business/answer/4669092).
+  (https://support.google.com/business/answer/12756178); its reviews stay and it can still show on Maps afterwards
+  (https://support.google.com/business/answer/4669092), until reported there
+  (https://support.google.com/business/answer/16043467).
 - The merge warning: "Listings cannot be unmerged" (https://www.sterlingsky.ca/google-business-profile-flagged-duplicate/);
   one owner's merge went the wrong way, dropped the photos and took 5 months
   (https://localsearchforum.com/threads/need-advice-on-how-to-remove-a-pesky-duplicate-listing.60228/).

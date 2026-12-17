@@ -22,7 +22,7 @@ yours; the rest are a build's.
 | The text to paste, kind by kind | `references/gbp/paste.md` |
 | Judging and drafting replies | `references/gbp/replies.md` |
 | The pictures the profile step took | `<dir>/data/shots.json`, `references/gbp/shots.md` |
-| Google's steps a fix can name | `references/gbp/google-steps.md` (the `## <key>:` headings) |
+| Google's steps a fix can name, and its editor's menus | `references/gbp/google-steps.md` |
 | How the reviews card, the duplicates fix, the service-area suggestion and a main-category change are worded | `references/gbp/wording.md` |
 
 ## Judge
@@ -55,8 +55,8 @@ yours; the rest are a build's.
    - `title`: the fix in a few plain words, as an instruction ("Ask Google to merge your second listing").
    - `saw`: one short sentence: what we saw, with the one or two figures or names that show it.
    - `why`: one short sentence: why it matters to customers or to Google, from the check's `why`.
-   - `how`: one line, or up to 4 numbered steps of a line each (`"1. ...\n2. ..."`): where in the editor, and what to
-     do. No background, no repeating `saw` or `why`.
+   - `how`: one line, or up to 4 numbered steps of a line each (`"1. ...\n2. ..."`): where in the editor (by
+     `google-steps.md`'s menus), and what to do. No background, no repeating `saw` or `why`.
    - `paste`: where the fix is words the owner types into Google, those words, by `paste.md`; where the data can't
      give them, `no_paste`: why, in a sentence. Where a draft would help instead (the merge or removal requests), end
      `how` with "Ask me to draft ..." naming it; never on a fix that has `paste`.
