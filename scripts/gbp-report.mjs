@@ -405,7 +405,7 @@ export function scorecardHtml(card) {
   const who = sizes.size === 1 ? (most === 1 ? 'the top business' : `the ${most} top businesses`) : 'the top businesses';
   const cells = [
     `<div class="sc__cell sc__head sc__side" style="--o:0"><span class="sc__kicker">Searched on Maps</span><span class="sc__label">You against ${who}</span></div>`,
-    '<div class="sc__cell sc__head sc__mine"></div>',
+    '<div class="sc__cell sc__head sc__mine"><span class="sc__kicker">You</span></div>',
   ];
   searches.forEach((search, at) => {
     const tone = search.position === null ? 'fail' : search.position <= 3 ? 'good' : 'warn';
@@ -424,8 +424,12 @@ export function scorecardHtml(card) {
     const where = !search.loaded ? 'Not shown' : search.ended ? `Not among the ${search.loaded} shown` : `Not in the first ${search.loaded}`;
     return `<span class="sc__where">${where}</span>`;
   });
-  cells.push('<div class="sc__cell sc__side sc__strip"></div>', '<div class="sc__cell sc__mine sc__strip">You</div>', ...searches.map((search) => `<div class="sc__cell sc__strip">${search.n === 1 ? 'Top business' : `Top ${search.n}, typical`}</div>`));
-  const chip = (mine, theirs) => (mine === null || theirs === null ? '' : `<span class="tag chip--${mine === theirs ? 'level' : mine > theirs ? 'ahead' : 'behind'}">You&#39;re ${mine === theirs ? 'level' : mine > theirs ? 'ahead' : 'behind'}</span>`);
+  /** A short pill beside the top 5's figure, short enough to sit on its line; the You column says whose figure leads. */
+  const chip = (mine, theirs) => {
+    if (mine === null || theirs === null) return '';
+    const [tone, word] = mine === theirs ? ['level', 'Level'] : mine > theirs ? ['ahead', 'Ahead'] : ['behind', 'Behind'];
+    return `<span class="tag chip--${tone}">${word}</span>`;
+  };
   const stat = (field, decimals = 0) => (search) => {
     const value = search[field];
     if (!value) return '';
@@ -483,7 +487,7 @@ export function markers(shot, list) {
 export function heroShot(shot, list) {
   if (!shot?.data) return '';
   const bar = host(shot.url) || 'google.com/maps';
-  return `<figure class="frame hero__shot"><div class="frame__box"><div class="frame__bar"><i></i><i></i><i></i><span>${escape(bar)}</span></div><div class="hero__stage"><img src="${shot.data}" alt="${escape(clean(shot.shows) || 'The profile on Google Maps, as a customer sees it')}">${markers(shot, list).join('')}</div></div><figcaption><b>${escape(clean(shot.where) || 'Google Maps')}</b>, as any customer sees it</figcaption></figure>`;
+  return `<figure class="frame hero__shot"><div class="frame__box"><div class="frame__bar"><i></i><i></i><i></i><span>${escape(bar)}</span></div><div class="hero__stage"><img src="${shot.data}" alt="${escape(clean(shot.shows) || 'The profile on Google Maps, as a customer sees it')}">${markers(shot, list).join('')}</div></div></figure>`;
 }
 
 /** freethedesk's mark, inlined, read once. */

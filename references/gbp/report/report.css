@@ -77,8 +77,6 @@ a { color: var(--accent); }
 .hero__card { max-width: 760px; margin: 34px 0 0; }
 .hero__shot .frame__box { box-shadow: 20px 20px 0 var(--slate-100); }
 .hero__shot .hero__stage img { max-height: none; }
-.hero__shot figcaption { margin-top: 12px; }
-.hero__shot figcaption b { font-weight: 600; }
 .hero__stage { position: relative; }
 .hero__box { position: absolute; border: 2px solid var(--accent); border-radius: 7px; background: rgba(36, 115, 198, 0.07); pointer-events: none; }
 .hero__pin { position: absolute; display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: var(--accent); color: #fff; font: 800 0.85rem/1 var(--display); text-decoration: none; box-shadow: 0 0 0 3px #fff, 0 2px 8px rgba(9, 18, 27, 0.3); font-variant-numeric: tabular-nums; }
@@ -98,8 +96,6 @@ a { color: var(--accent); }
 .sc__side.sc__head .sc__label { font-size: 0.78rem; }
 .sc__mine { background: rgba(36, 115, 198, 0.06); }
 .sc__head.sc__mine { border-top-color: var(--accent); }
-.sc__strip { padding-top: 5px; padding-bottom: 5px; background: var(--surface-2); border-top: 1px solid var(--rule); font: 700 0.58rem/1.2 var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--slate-500); }
-.sc__strip.sc__mine { background: rgba(36, 115, 198, 0.1); color: var(--accent); }
 .sc__rank { font-size: 2.2rem; font-weight: 900; line-height: 1; letter-spacing: -0.05em; color: #000; font-variant-numeric: tabular-nums; }
 .sc__place { display: flex; flex-direction: column; gap: 2px; }
 .sc__where { text-wrap: balance; font-size: 0.98rem; font-weight: 900; line-height: 1.15; letter-spacing: -0.02em; color: var(--fail); }
@@ -231,7 +227,7 @@ a { color: var(--accent); }
   .hero__shot { max-width: 380px; }
   .sc { grid-template-columns: minmax(0, 1fr); box-shadow: 8px 8px 0 var(--slate-100); }
   .sc__cell { order: var(--o); border-left: 0; }
-  .sc__side:not(.sc__head), .sc__mine, .sc__strip { display: none; }
+  .sc__side:not(.sc__head), .sc__mine { display: none; }
   .sc__cell:not(.sc__head) { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
   .sc .sc__label--narrow { display: block; }
   .sc__label--narrow .sc__you { display: block; }
