@@ -55,7 +55,7 @@ yours; the rest are a build's.
    - `title`: the fix in a few plain words, as an instruction ("Ask Google to merge your second listing").
    - `saw`: one short sentence: what we saw, with the one or two figures or names that show it.
    - `why`: one short sentence: why it matters to customers or to Google, from the check's `why`.
-   - `how`: one line, or up to 4 numbered steps of a line each (`"1. ...\n2. ..."`): where in the editor (by
+   - `how`: one line, or up to 4 numbered steps of a line each (5 for the reviews card, as wording.md gives them) (`"1. ...\n2. ..."`): where in the editor (by
      `google-steps.md`'s menus), and what to do. No background, no repeating `saw` or `why`.
    - `paste`: where the fix is words the owner types into Google, those words, by `paste.md`; where the data can't
      give them, `no_paste`: why, in a sentence. Where a draft would help instead (the merge or removal requests), end
