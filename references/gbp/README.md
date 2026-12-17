@@ -30,7 +30,7 @@ Each answers `--help`. `<dir>` is the audit's folder, `gbp-audit/<business>/`.
 | `node "<plugin>/template/scripts/chrome-lock.mjs" ...` | The one lock on Chrome (`references/chrome.md`) |
 | `node "<plugin>/scripts/gbp-checks.mjs" --dir <dir>` | The checks from the data files. Writes `data/checks.json` |
 | `node "<plugin>/template/scripts/nearest-areas.mjs" --audit <dir>` | Ranks the suburbs in `data/area.json` by distance from the profile's pin, 20 at most. Writes `data/areas.json` |
-| `node "<plugin>/scripts/gbp-report.mjs" --dir <dir>` | Writes `report.html` (the issues only, each with its pictures and the text to paste) and `checked.html` (what passed, what couldn't be checked) and prints the chat's menu; `--show fixes`, `paste`, `steps` or `checked` prints a part. Its stylesheet and fonts are in `report/` (the fonts under the SIL Open Font License, `report/OFL.txt`) |
+| `node "<plugin>/scripts/gbp-report.mjs" --dir <dir>` | Writes `report.html` (the issues only, each with its pictures and the text to paste) and prints the chat's menu; `--show fixes`, `paste`, `steps` or `checked` (what passed, what couldn't be checked) prints a part. Its stylesheet and fonts are in `report/` (the fonts under the SIL Open Font License, `report/OFL.txt`) |
 
 ## The audit's folder
 
@@ -38,7 +38,6 @@ Each answers `--help`. `<dir>` is the audit's folder, `gbp-audit/<business>/`.
 gbp-audit/<business>/
   report.html         the report, for the business's owner: the issues only, most urgent first, each with
                       Google's page as a customer sees it and the text to paste; one file, pictures inlined
-  checked.html        what passed, what couldn't be checked, and what the audit leaves out
   data/               what each step read and decided: site.json, profile.json, listings.json, rivals.json,
                       reviews.json, photos.json, shots.json, checks.json, fixes.json; area.json and areas.json
                       for a service area

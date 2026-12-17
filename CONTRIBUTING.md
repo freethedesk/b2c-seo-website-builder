@@ -138,8 +138,7 @@ Follow what is there. The template's own guide is [template/docs/components.md](
 3. Grade the evidence behind it in `strength`: `high`, `medium` or `low`.
 4. `where` is `site`, `live` or `outside`, as `fields` defines them.
 5. `"audit": "gbp"` where the Google Business Profile audit runs it: then `scripts/gbp-checks.mjs` must give it a row
-   (its test fails a check marked for the audit that has none), and the report groups it (`GROUPS` in
-   `scripts/gbp-report.mjs`).
+   (its test fails a check marked for the audit that has none).
 6. Update the check and source counts in `README.md`. A plan names checks by `id`, and `npm run check:plan` fails one
    the catalogue lacks.
 

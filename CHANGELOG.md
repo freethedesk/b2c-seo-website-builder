@@ -18,11 +18,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   then the issues only, most urgent first, each a card with what was seen and why, how to fix it, a link to its
   source, a picture of that part of Google's page as a customer sees it, and, where the fix is words typed into
   Google (a description, categories, services, hours, service-area suburbs, replies to bad reviews), those words
-  written from the business's own site and profile, ready to copy. What passed and what couldn't be checked go in
-  `checked.html` beside it. Both carry a "Software by freethedesk" line under the title, and neither says anything
-  about the run itself: one date, the day Google was read, and what the run couldn't settle is said in the chat. In
-  the chat it rewrites any ready text, drafts what the run left out (such as merge requests) and shows everything that
-  passed. It changes nothing on Google.
+  written from the business's own site and profile, ready to copy. It carries a "Software by freethedesk" line under
+  the title, and says nothing about the run itself: one date, the day Google was read, and what the run couldn't
+  settle is said in the chat. In the chat it rewrites any ready text, drafts what the run left out (such as merge
+  requests) and shows everything that passed and what couldn't be checked. It changes nothing on Google.
   Two new agents, `profile` and `gbp-audit`, take the model and effort settings by those names.
 - Six new checks in the catalogue, from a round of reading on Google Business Profiles: the profile is claimed, its
   description says what and where with no links, prices or offers, its website and booking links are the business's

@@ -78,7 +78,7 @@ yours; the rest are a build's.
    taken a day later): take those out, and say them in your hand-back. A row unchecked for the run's own reason gets
    `"gap": true`; the report then gives no reason for it.
 4. **Check it.** `node "<plugin>/scripts/gbp-report.mjs" --dir <dir>`. Where it refuses, fix what it names and run it
-   again. It writes `report.html` (the issues) and `checked.html` (what passed) when all is well.
+   again. It writes `report.html` (the issues) when all is well; what passed is shown in the chat only.
 
 ## Rewrite or draft
 

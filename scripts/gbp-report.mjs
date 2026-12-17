@@ -2,9 +2,9 @@
 /**
  * The profile audit's report (commands/audit-gbp.md, step 7): gbp-audit/<business>/report.html for the business's
  * owner, the issues only, most urgent first, each a card with Google's page as a customer saw it and, where the fix is
- * words typed into Google, those words ready to copy; checked.html beside it, what passed and what couldn't be
- * checked; and the chat's summary and numbered menu. Both pages are one file each (fonts and pictures inlined), open
- * from disk, work on a phone and print. Everything in them comes from the run's own files: data/checks.json,
+ * words typed into Google, those words ready to copy; and the chat's summary and numbered menu, whose --show checked
+ * prints what passed and what couldn't be checked. The page is one file (fonts and pictures inlined), opens from disk,
+ * works on a phone and prints. Everything in them comes from the run's own files: data/checks.json,
  * data/fixes.json, data/shots.json and shots/, the profile step's data, the catalogue and
  * references/gbp/google-steps.md, and data/rivals.json for the hero's scorecard. Node's own modules only. `--help` gives the rules.
  */
@@ -15,9 +15,9 @@ import { fileURLToPath } from 'node:url';
 import { decode } from './gbp-checks.mjs';
 
 export const HELP = `usage: node scripts/gbp-report.mjs --dir <audit folder> [--show fixes|paste|steps|checked]
-Writes <dir>/report.html (the issues only) and <dir>/checked.html (what passed, what couldn't be checked) from
-data/checks.json, data/fixes.json and data/shots.json, and prints the chat's summary and menu. With --show, prints
-that part as plain text for the chat instead, and writes nothing.
+Writes <dir>/report.html (the issues only) from data/checks.json, data/fixes.json and data/shots.json, and prints
+the chat's summary and menu. With --show, prints that part as plain text for the chat instead, and writes nothing:
+--show checked is what passed and what couldn't be checked, which no page holds.
 It refuses (exit 1) while a row still carries "judge", a fix names a check that passed, a step Google's steps lack or a
 picture shots.json lacks, a row that is not a pass or unchecked has no fix (nothing found is ever dropped), a fix
 whose fix is words typed into Google has neither "paste" nor "no_paste", a ready text breaks Google's limits, or a
@@ -39,18 +39,6 @@ const here = dirname(fileURLToPath(import.meta.url));
 const ASSETS = join(here, '../references/gbp/report');
 export const RANK = { fail: 0, warn: 1, advise: 2 };
 export const LABEL = { fail: 'Fix first', warn: 'Worth fixing', advise: 'Suggestion', pass: 'Fine', unchecked: "Couldn't check" };
-export const GROUPS = [
-  ['Listings', ['profile-claimed', 'profile-real', 'no-listing-filter']],
-  ['Details against your website', ['details-match-everywhere', 'profile-local-number']],
-  ['Categories', ['profile-category']],
-  ['Services and description', ['profile-services-attributes', 'profile-description']],
-  ['Hours', ['profile-hours', 'profile-opening-date']],
-  ['Links', ['profile-links-own', 'profile-link-tagged', 'socials-match']],
-  ['Service area', ['service-area-set']],
-  ['Photos', ['profile-photos-own']],
-  ['Reviews', ['rating-threshold', 'review-count', 'reviews-clean', 'negative-reviews-answered', 'reviews-recent']],
-  ['Your website', ['reviews-ask-allowed']],
-];
 /** What the audit leaves alone, and why: shown so nothing is silently skipped. */
 export const NOT_CHECKED = [
   ['Questions and answers', 'Google replaced them on Maps with its own AI answers in 2025: there is nothing to fill in.'],
@@ -159,7 +147,8 @@ export function parseSteps(text) {
  */
 export const RUN_TALK = /\b(?:OpenStreetMap|the (?:read|run|audit)\b|timed out|unreachable|(?:did not|didn't|could not|couldn't|would not|wouldn't) (?:be )?(?:answer|load|fill|reach|read|take|open)|(?:taken|read) (?:a day|\d+ days?|later|earlier)\b|a day (?:after|before)\b|the profile step|\bno [\w-]+\.json\b|\b(?:was|were)(?:n't| not) (?:read|fetched|looked at))/i;
 
-/** The text the two pages show that an agent or a script wrote: notes, and the passed and unchecked rows' words. */
+/** The text the report and the chat's list of what passed show that an agent or a script wrote: notes, and the
+ * passed and unchecked rows' words. */
 export function notesOf(fixes = [], shots = null, rows = []) {
   const out = [];
   for (const row of rows.filter((entry) => (entry.state === 'pass' || entry.state === 'unchecked') && !entry.gap)) for (const field of ['saw', 'why']) out.push([`${key(row)} in data/checks.json, its ${field}`, row[field]]);
@@ -274,7 +263,7 @@ const SCRIPT = `document.addEventListener('click', function (event) {
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, select); else select();
 });`;
 
-const page = (title, body, script = false) => `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<meta name="robots" content="noindex">\n<title>${escape(title)}</title>\n<style>\n${style()}\n</style>\n</head>\n<body>\n<div class="report-grid">\n${body.join('\n')}\n</div>\n${script ? `<script>\n${SCRIPT}\n</script>\n` : ''}</body>\n</html>\n`;
+const page = (title, body) => `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<meta name="robots" content="noindex">\n<title>${escape(title)}</title>\n<style>\n${style()}\n</style>\n</head>\n<body>\n<div class="report-grid">\n${body.join('\n')}\n</div>\n<script>\n${SCRIPT}\n</script>\n</body>\n</html>\n`;
 const link = (url, text) => (safeUrl(url) ? `<a href="${escape(url)}" target="_blank" rel="noopener">${escape(text)}</a>` : escape(text));
 const counts = (list) => Object.fromEntries(Object.keys(RANK).map((state) => [state, list.filter((fix) => fix.state === state).length]));
 /** "1 to fix first, 2 worth fixing, 4 suggestions", the states with none left out. */
@@ -293,7 +282,6 @@ function howHtml(how) {
 
 /** Said wherever the read was made signed in as one of the profile's managers: the owner's view is not a customer's. */
 export const MANAGER_NOTE = "Read in a Chrome signed in as one of the profile's managers: Google shows its managers more than a customer sees, so a customer's view may differ a little.";
-const readAs = (viewer) => (viewer === 'manager' ? "signed in as one of the profile's managers" : 'as any customer sees it');
 
 /** A picture in its browser frame, captioned with where it was taken. No date: the report gives one, the read's. */
 export function frameHtml(shot, { caption = true } = {}) {
@@ -524,11 +512,10 @@ function coverHtml({ business, site, profileUrl, eyebrow, second, meta, card = '
 
 const section = (n, kicker, heading, html, id = `section-${n}`) => `<section class="section" id="${id}"><header class="section__open"><span class="section__num">${String(n).padStart(2, '0')}</span><span class="section__kicker">${escape(kicker)}</span></header><h2>${escape(heading)}</h2>${html}</section>`;
 
-/** report.html: the issues only, most urgent first. What passed is in checked.html. */
+/** report.html: the issues only, most urgent first. What passed is shown in the chat alone. */
 export function reportHtml({ business, site = null, profileUrl = null, date, rows, fixes, steps, viewer = null, shots = null, rivals = null, profile = null }) {
   ids = 0;
   const list = ordered(rows, fixes);
-  const passed = rows.filter((row) => row.state === 'pass').length;
   const shown = shots?.viewer === 'manager' ? [] : (shots?.shots ?? []).filter((shot) => shot.data);
   const who = viewer === 'manager' ? "the profile's manager" : 'any customer';
   const meta = list.length
@@ -537,46 +524,15 @@ export function reportHtml({ business, site = null, profileUrl = null, date, row
   const second = list.length ? `${plural(list.length, 'fix', 'fixes')} for your Google profile` : 'Nothing to fix on your Google profile';
   const parts = [coverHtml({ business, site, profileUrl, eyebrow: 'Google Business Profile audit', second, meta, card: scorecardHtml(scorecard(rivals, profile, fixes)), shot: heroShot(shown.find((shot) => shot.name === HERO), list) })];
   const toc = list.map((fix) => `<li><a href="#issue-${fix.n}"><span class="contents__n">${fix.n}</span><span>${escape(clean(fix.title))}</span></a></li>`).join('');
-  parts.push(`<div class="contents-page"><nav class="contents" aria-label="Contents"><h2 class="contents__title">The issues</h2><ol>${toc || '<li>None</li>'}</ol><ol class="contents__more"><li><a href="checked.html"><span class="contents__n">+</span><span>What passed (${passed})</span></a></li></ol></nav></div>`);
+  parts.push(`<div class="contents-page"><nav class="contents" aria-label="Contents"><h2 class="contents__title">The issues</h2><ol>${toc || '<li>None</li>'}</ol></nav></div>`);
   const notes = [
     "Each card is one issue: what we saw, why it matters and the fix. Where the fix is words you type into your Business Profile, they are written out from your own site and profile, ready to copy.",
     `Nothing was changed on Google: each fix is yours to make. No one can promise a place in Google's results.${viewer === 'manager' ? ` ${MANAGER_NOTE}` : ''}`,
   ];
   const cards = list.length ? `<ol class="cards">\n${list.map((fix) => cardHtml(fix, steps, shown)).join('\n')}\n</ol>` : '<p>No issues: everything that could be checked passed.</p>';
   const body = section(1, 'The issues', list.length ? 'What to fix, most urgent first' : 'Nothing to fix', `<div class="intro">${notes.map((line) => `<p>${escape(line)}</p>`).join('')}</div>${cards}`);
-  parts.push(`<article class="report">${body}<p class="closing">Read from Google Search and Maps on ${escape(date)}, ${readAs(viewer)}. Nothing on Google was changed.</p></article>`);
-  return page(`${business}: Google Business Profile audit`, parts, true);
-}
-
-/** checked.html: what passed, what couldn't be seen, and what the audit leaves alone. */
-export function checkedHtml({ business, site = null, profileUrl = null, date, rows, catalogue = null, viewer = null }) {
-  const names = Object.fromEntries((catalogue?.checks ?? []).map((check) => [check.id, check.name]));
-  const name = (row) => `${escape(names[row.id] ?? row.id)}${row.part ? `<span class="part">${escape(partName(row.part))}</span>` : ''}`;
-  const passed = rows.filter((row) => row.state === 'pass');
-  const unseen = rows.filter((row) => row.state === 'unchecked');
-  const parts = [coverHtml({ business, site, profileUrl, eyebrow: 'Google Business Profile audit', second: 'What passed', meta: `Every check that passed, and what couldn't be checked, read on <strong>${escape(date)}</strong>. The issues are in <a href="report.html">the report</a>.` })];
-  const sections = [];
-  if (passed.length) {
-    const table = ['<table class="rows"><tbody>'];
-    const placed = new Set();
-    for (const [title, idList] of [...GROUPS, ['Other', null]]) {
-      const mine = passed.filter((row) => (idList ? idList.includes(row.id) : !placed.has(row)));
-      if (!mine.length) continue;
-      table.push(`<tr><td colspan="2" class="group">${escape(title)}</td></tr>`);
-      for (const row of mine) {
-        placed.add(row);
-        table.push(`<tr><td>${name(row)}</td><td>${escape(clean(row.saw) || clean(row.why))}</td></tr>`);
-      }
-    }
-    table.push('</tbody></table>');
-    sections.push(['Passed', `${passed.length} checks passed`, `<p class="intro">Distance from the person searching is about half of how Google orders the map results: no fix changes that part.</p>${table.join('')}`]);
-  }
-  const reason = (row) => (row.gap ? '' : clean(row.why));
-  if (unseen.length) sections.push(["Couldn't check", `${unseen.length} couldn't be checked`, `<table class="rows"><tbody>${unseen.map((row) => `<tr><td>${name(row)}</td><td>${escape(reason(row) || clean(row.saw))}${reason(row) && row.saw ? `<span class="part">${escape(clean(row.saw))}</span>` : ''}</td></tr>`).join('')}</tbody></table>`]);
-  sections.push(['Left out', 'Left out on purpose', `<ul class="plain">${NOT_CHECKED.map(([what, why]) => `<li>${escape(what)}: <span class="why">${escape(why)}</span></li>`).join('')}</ul>`]);
-  parts.push(`<div class="contents-page"><nav class="contents" aria-label="Contents"><h2 class="contents__title">What passed</h2><ol>${sections.map(([, heading], at) => `<li><a href="#section-${at + 1}"><span class="contents__n">${String(at + 1).padStart(2, '0')}</span><span>${escape(heading)}</span></a></li>`).join('')}</ol><ol class="contents__more"><li><a href="report.html"><span class="contents__n">&larr;</span><span>The issues</span></a></li></ol></nav></div>`);
-  parts.push(`<article class="report">${sections.map(([kicker, heading, html], at) => section(at + 1, kicker, heading, html)).join('\n')}<p class="closing">Read from Google Search and Maps on ${escape(date)}, ${readAs(viewer)}. Every check and its sources are in the plugin's catalogue.</p></article>`);
-  return page(`${business}: what passed`, parts);
+  parts.push(`<article class="report">${body}</article>`);
+  return page(`${business}: Google Business Profile audit`, parts);
 }
 
 /** The chat's summary and menu. */
@@ -691,6 +647,5 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     process.exit(1);
   }
   writeFileSync(join(dir, 'report.html'), reportHtml({ ...input, shots, rivals, profile }));
-  writeFileSync(join(dir, 'checked.html'), checkedHtml(input));
   console.log(summary(input));
 }

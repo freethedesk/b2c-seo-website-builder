@@ -153,7 +153,6 @@ a { color: var(--accent); }
 .contents a:hover span:last-child { text-decoration: underline; }
 .contents__n { flex: none; min-width: 1.4em; font-weight: 800; color: var(--accent-bright); font-variant-numeric: tabular-nums; }
 .contents .dot { flex: none; width: 7px; height: 7px; margin-top: 0.45em; border-radius: 50%; background: var(--tone, var(--slate-400)); }
-.contents__more { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--rule-2); }
 
 @media screen and (min-width: 1024px) {
   .report-grid { display: grid; grid-template-columns: minmax(var(--gutter), 1fr) var(--menu) var(--menu-gap) minmax(0, calc(var(--shell) - 2 * var(--gutter) - var(--menu) - var(--menu-gap))) minmax(var(--gutter), 1fr); }
@@ -223,18 +222,6 @@ a { color: var(--accent); }
 
 .sources { clear: both; margin: 6px 0 0; font-size: 0.78rem; color: var(--ink-3); }
 .sources a { color: inherit; }
-
-/* checked.html: what passed, as a table. */
-table.rows { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
-table.rows td { padding: 9px 10px 9px 0; border-bottom: 1px solid var(--rule-2); vertical-align: top; }
-table.rows td:first-child { width: 34%; font-family: var(--display); font-weight: 600; font-size: 0.86rem; }
-table.rows td.group { padding-top: 22px; font: 600 0.7rem/1.2 var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent-bright); }
-.part { display: block; font-weight: 400; color: var(--ink-3); }
-ul.plain { padding-left: 1.1em; }
-ul.plain li { margin: 6px 0; }
-.why { color: var(--ink-3); }
-
-.closing { margin: 36px 0 0; padding-top: 14px; border-top: 1px solid var(--rule); font: 0.82rem/1.5 var(--display); color: var(--ink-3); }
 
 /* -- a phone ------------------------------------------------------------- */
 

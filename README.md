@@ -334,9 +334,9 @@ It writes `gbp-audit/<business>/report.html`, one page for the owner that opens 
 prints: the issues only, most urgent first, each a card with what was seen and why in a sentence or two, how to fix
 it, a link to its source, the part of Google's page it is about as a customer sees it, and, where the fix is words
 typed into Google (a description, categories, services, hours, service-area suburbs, replies to bad reviews), those
-words written from the business's own site and profile, with a copy button. What passed, and what couldn't be
-checked, is in `checked.html` beside it. The data behind both stays in `data/`, the pictures in `shots/`. In the chat,
-a numbered menu rewrites any ready text, drafts what the run left out, and shows everything that passed. Nothing on
+words written from the business's own site and profile, with a copy button. The data behind it stays in `data/`, the
+pictures in `shots/`. In the chat, a numbered menu rewrites any ready text, drafts what the run left out, and shows
+everything that passed and what couldn't be checked. Nothing on
 Google is changed: every fix is made by hand.
 
 ### What's in the plugin's repo

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, test } from 'node:test';
@@ -9,7 +9,7 @@ import { promisify } from 'node:util';
 
 import { checks } from './gbp-checks.mjs';
 import { fixture, unclaimed } from './gbp-fixture.mjs';
-import { asksOf, checkedHtml, escape, imageData, loadShots, MANAGER_NOTE, markers, median, offers, ordered, parseSteps, pasteHtml, problems, reportHtml, rowFor, RUN_TALK, scorecard, scorecardHtml, shotsFor, show, summary, viewerOf } from './gbp-report.mjs';
+import { asksOf, escape, imageData, loadShots, MANAGER_NOTE, markers, median, offers, ordered, parseSteps, pasteHtml, problems, reportHtml, rowFor, RUN_TALK, scorecard, scorecardHtml, shotsFor, show, summary, viewerOf } from './gbp-report.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const catalogue = JSON.parse(readFileSync(join(root, 'references/catalogue.json'), 'utf8'));
@@ -80,12 +80,13 @@ test('the report is the issues only, one file, escaped, links only http(s) sourc
   assert.ok(!html.includes('javascript:'), 'a source that is not http(s) is shown as text, never linked');
   assert.match(html, /<h1>Harbourline &lt;Plumbing&gt;<span class="masthead__second">4 fixes for your Google profile<\/span><\/h1>/, 'the cover leads with the issues');
   assert.ok(!/stat-row|stat__value/.test(html), 'no counts line');
-  assert.match(html, /<a href="checked\.html"><span class="contents__n">\+<\/span><span>What passed \(\d+\)<\/span><\/a>/, 'what passed is in the contents');
+  assert.ok(!/checked\.html|What passed|contents__more/.test(html), 'no link to a page of what passed: the chat shows it');
+  assert.ok(!/class="closing"|Read from Google Search and Maps/.test(html), 'no closing line under the cards');
   assert.match(html, /<strong class="card__label">The fix:<\/strong> Reply calmly:<\/p><ol class="steps"><li>Thank them\.<\/li><li>Take it offline\.<\/li><\/ol>/, 'numbered steps become a list');
   assert.match(html, /Google's steps\.<\/strong> <a href="https:\/\/support\.google\.com\/business\/answer\/12756178"[^>]*>Ask Google to merge two listings/, "Google's steps are linked");
   assert.ok(!html.includes('First make the two listings'), "Google's steps are not copied in");
   assert.ok(!/What was checked|Left out on purpose/.test(html), 'no passed checks in the report');
-  assert.ok(!/class="more"|see them<\/a>/.test(html), 'no "What passed" box: the contents link to it');
+  assert.ok(!/class="more"|see them<\/a>/.test(html), 'no "What passed" box');
   assert.match(html, /<footer class="credits"><span class="credit"><img class="credit__mark" src="data:image\/png;base64,[^"]+" alt="freethedesk"><span class="credit__text"><span class="credit__role">Software by<\/span><span class="credit__name credit__name--freethedesk">free<span class="wordmark__the">the<\/span>desk/, 'the byline under the hero');
   assert.match(html, /No one can promise a place in Google(&#39;|')s results/);
   assert.match(html, /@media print/);
@@ -164,19 +165,6 @@ test('a picture file is read as PNG, JPEG or WebP, and one missing or outside th
   assert.equal(said.length, 2);
 });
 
-test('checked.html has what passed, what could not be checked and what is left out, and no issues', () => {
-  const { input, rows } = judged();
-  const all = [...rows.filter((row) => row.id !== 'profile-opening-date'), { id: 'profile-opening-date', part: null, state: 'unchecked', saw: '', why: 'the public profile shows no opening date' }];
-  const html = checkedHtml({ business: 'Harbourline Plumbing', site: input.site.servedAt, date: '15 December 2026', rows: all, catalogue });
-  assert.ok(!/<script|<link|@import/i.test(html));
-  assert.match(html, new RegExp(`${all.filter((row) => row.state === 'pass').length} checks passed`));
-  assert.match(html, /\d+ couldn(&#39;|')t be checked/);
-  assert.match(html, /the public profile shows no opening date/);
-  assert.match(html, /Left out on purpose/);
-  assert.match(html, /<a href="report\.html">the report<\/a>/);
-  assert.ok(!html.includes('Claim your profile'), 'no issues on the passed page');
-});
-
 test('the summary lists the issues, and the menu offers what has no ready text, then what passed', () => {
   const { rows, fixes } = judged();
   assert.deepEqual(offers(rows, fixes).map((offer) => offer.key), ['merges'], 'the replies and the description are ready in the report');
@@ -194,7 +182,7 @@ test('the summary lists the issues, and the menu offers what has no ready text, 
   assert.equal(escape(`"a" & 'b'`), '&quot;a&quot; &amp; &#39;b&#39;');
 });
 
-test('run on a folder: it writes report.html and checked.html and prints the menu, and refuses rows still to judge', async () => {
+test('run on a folder: it writes report.html alone and prints the menu, what passed is shown in the chat, and it refuses rows still to judge', async () => {
   const { input, rows, fixes } = judged();
   const dir = join(work, 'harbourline');
   mkdirSync(join(dir, 'data'), { recursive: true });
@@ -207,8 +195,10 @@ test('run on a folder: it writes report.html and checked.html and prints the men
   assert.match(stdout, /4 issues/);
   assert.match(stdout, /\d\. See everything that passed/);
   assert.match(readFileSync(join(dir, 'report.html'), 'utf8'), /Harbourline Plumbing: Google Business Profile audit/);
-  assert.match(readFileSync(join(dir, 'checked.html'), 'utf8'), /Harbourline Plumbing: what passed/);
-  assert.match((await run('--show', 'checked')).stdout, /Left out on purpose:/);
+  assert.ok(!existsSync(join(dir, 'checked.html')), 'no page of what passed');
+  const passed = (await run('--show', 'checked')).stdout;
+  assert.match(passed, /^Passed \(\d+\):\n- /);
+  assert.match(passed, /Left out on purpose:/);
   writeFileSync(join(dir, 'data/checks.json'), JSON.stringify({ business: 'Harbourline Plumbing', rows: [...rows, { id: 'profile-hours', part: 'x', state: 'warn', saw: '', judge: 'decide' }] }));
   await assert.rejects(run(), /still has "judge"/);
 });
@@ -227,13 +217,12 @@ test("a fix's \"Ask me to draft\" brings its draft to the menu, and one the menu
   assert.deepEqual(problems(rows, ask, steps), [], '"Ask me to draft it" under a complaint is the replies draft');
 });
 
-test('a read made signed in as a manager says so in the report, on the passed page and in the summary', () => {
+test('a read made signed in as a manager says so in the report and in the summary', () => {
   const { input, rows, fixes } = judged();
   assert.equal(viewerOf({ place: { flags: { you_manage: true } } }), 'manager');
   assert.equal(viewerOf({ viewer: 'customer', panel: { you_manage: false } }), 'customer');
   const html = reportHtml({ business: 'Harbourline Plumbing', date: '15 December 2026', rows, fixes, steps, viewer: 'manager' });
   assert.ok(html.includes(escape(MANAGER_NOTE)));
-  assert.match(checkedHtml({ business: 'Harbourline Plumbing', date: '15 December 2026', rows, catalogue, viewer: 'manager' }), /signed in as one of the profile&#39;s managers|signed in as one of the profile's managers/);
   assert.ok(summary({ business: 'Harbourline Plumbing', rows, fixes, viewer: 'manager' }).includes(MANAGER_NOTE));
   assert.ok(!reportHtml({ business: 'Harbourline Plumbing', date: '15 December 2026', rows, fixes, steps }).includes(escape(MANAGER_NOTE)));
   assert.ok(input);
@@ -326,11 +315,9 @@ test("the markers: each issue's row on the Maps panel outlined and numbered, fro
   assert.deepEqual(markers({ rows: shot.rows }, list), [], 'no region, no markers');
 });
 
-test("checked.html says nothing about the run: a row unchecked for the run's reason shows none, and the chat names it", () => {
+test("a row unchecked for the run's reason: the chat names it, and a passed or unchecked row's words never talk about the run", () => {
   const { rows } = judged();
   const all = [...rows.filter((row) => row.id !== 'socials-match'), { id: 'socials-match', part: 'profile', state: 'unchecked', saw: '', why: 'the Search panel was not read', gap: true }];
-  const html = checkedHtml({ business: 'Harbourline Plumbing', date: '15 December 2026', rows: all, catalogue });
-  assert.ok(!html.includes('was not read'));
   assert.match(summary({ business: 'Harbourline Plumbing', rows: all, fixes: [] }), /Not settled by this run, and not said in the report: socials-match\/profile \(the Search panel was not read\)\./);
   const said = all.map((row) => (row.id === 'socials-match' ? { ...row, gap: undefined, why: 'the read kept the Facebook link without its page id' } : row));
   assert.ok(problems(said, [], steps).some((line) => /socials-match\/profile in data\/checks\.json, its why: .* is about the run/.test(line)));

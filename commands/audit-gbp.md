@@ -60,7 +60,8 @@ The business: `$ARGUMENTS`.
 The person answers by number or in their own words.
 
 - **See everything that passed**: `node "${CLAUDE_PLUGIN_ROOT}/scripts/gbp-report.mjs" --dir gbp-audit/<business>
-  --show checked`, and show it; and give the full path of `checked.html` beside the report, the same as a page.
+  --show checked`, and show what it printed, as it is: what passed, what couldn't be checked and what the audit
+  leaves out. It is shown in the chat only; no page holds it.
 - **Google's steps**: the same with `--show steps`. Asked to go through the issues in the chat: `--show fixes`; for
   the texts to paste alone, `--show paste`.
 - **A rewrite or a draft** (a ready text changed, or a draft the menu offers: replies to bad reviews, the service
