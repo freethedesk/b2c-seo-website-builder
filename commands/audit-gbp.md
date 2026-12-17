@@ -65,9 +65,9 @@ The person answers by number or in their own words.
 - **Google's steps**: the same with `--show steps`. Asked to go through the issues in the chat: `--show fixes`; for
   the texts to paste alone, `--show paste`.
 - **A rewrite or a draft** (a ready text changed, or a draft the menu offers: replies to bad reviews, the service
-  area's suburbs, a description, categories, merge requests): start the `gbp-audit` agent in **draft** mode, with
-  the ask in the person's words. It puts the words on that issue in the report. Show them, and say: nothing has been
-  posted; paste or set it by hand.
+  area's suburbs, a description, categories, merge or removal requests): start the `gbp-audit` agent in **draft**
+  mode, with the ask in the person's words. It puts the words on that issue in the report. Show them, and say: nothing
+  has been posted; paste or set it by hand.
 - Show the menu again after each answer, until the person is done.
 
 ## Finish

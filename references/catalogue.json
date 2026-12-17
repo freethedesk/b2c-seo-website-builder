@@ -584,8 +584,8 @@
   {
    "id": "profile-real",
    "name": "One Business Profile, at the real address, with the real name",
-   "should": "The business has one Business Profile: no duplicates, no second profile for another service at the same base, and no practitioner profile per specialty; duplicates are merged through Google, never deleted while they hold reviews. After a move, a trade or clinic updates the address in place; a venue asks Google's support to move its reviews. A shown address is a staffed place with signage, never a PO Box, Locked Bag, virtual office or mailbox, and a service-area business hides a home address. The name is the real trading name, with no added keywords or suburbs, and no \"Pty Ltd\" unless the signage shows it.",
-   "why": "Google hides duplicate profiles, ranks a hidden storefront address lower and suspends keyword-stuffed names.",
+   "should": "The business has one Business Profile: no duplicates, no second profile for another service at the same base, and no practitioner profile per specialty; a duplicate holding reviews worth keeping is merged into the main profile, and one with very few reviews or a low rating is removed. After a move, a trade or clinic updates the address in place; a venue asks Google's support to move its reviews. A shown address is a staffed place with signage, never a PO Box, Locked Bag, virtual office or mailbox, and a service-area business hides a home address. The name is the real trading name, with no added keywords or suburbs, and no \"Pty Ltd\" unless the signage shows it.",
+   "why": "A duplicate most likely costs the business, a little or a lot: Google shows one listing per search and can hide the one with the reviews, and duplicates break its rules, which risks suspension; it also ranks a hidden storefront address lower and suspends keyword-stuffed names.",
    "measure": "Map-pack rank where a duplicate or hidden address was holding the listing back; otherwise, avoiding suspension",
    "strength": "high",
    "where": "outside",
@@ -599,7 +599,15 @@
     "https://support.google.com/business/answer/13762416",
     "https://support.google.com/business/answer/2853879",
     "https://support.google.com/business/answer/3098204",
-    "https://whitespark.ca/blog/can-you-hide-your-gbp-gmb-address-without-losing-your-local-rankings/"
+    "https://whitespark.ca/blog/can-you-hide-your-gbp-gmb-address-without-losing-your-local-rankings/",
+    "https://www.sterlingsky.ca/can-you-merge-two-google-my-business-listings/",
+    "https://www.sterlingsky.ca/does-merging-google-my-business-listings-help-ranking/",
+    "https://www.sterlingsky.ca/google-local-filter/",
+    "https://whitespark.ca/blog/google-my-business-duplicates/",
+    "https://www.sterlingsky.ca/top-reasons-google-my-business-suspended-your-listing/",
+    "https://support.google.com/business/answer/4669092",
+    "https://www.sterlingsky.ca/google-business-profile-flagged-duplicate/",
+    "https://localsearchforum.com/threads/need-advice-on-how-to-remove-a-pesky-duplicate-listing.60228/"
    ]
   },
   {
@@ -831,7 +839,7 @@
    "id": "review-count",
    "name": "The review count isn't far behind the map-pack leaders",
    "should": "The Google review count is close to the rivals' counts: the top unpaid map results for each of the business's main services.",
-   "why": "Google says the number of reviews feeds local prominence, and the listings ranking highest carry the most reviews.",
+   "why": "Reviews are the biggest thing a business can keep improving on its profile: Google says their number feeds local prominence, the listings ranking highest carry the most reviews, and they weigh on whether people who find it get in touch.",
    "measure": "Map-pack rank on a grid check; no tested size",
    "strength": "medium",
    "where": "outside",
@@ -841,7 +849,15 @@
     "https://www.semrush.com/blog/local-seo-rankings/",
     "https://www.sterlingsky.ca/number-of-reviews-impact-ranking/",
     "https://support.google.com/business/answer/7091",
-    "https://localo.com/blog/whitespark-localo-data"
+    "https://localo.com/blog/whitespark-localo-data",
+    "https://support.google.com/business/answer/16816815",
+    "https://support.google.com/business/answer/3474122",
+    "https://carlsonschool-d8.prd.umn.edu/sites/carlsonschool.umn.edu/files/2018-10/burtch_hong_bapna_griskevicius_2018_1.pdf",
+    "https://conference.nber.org/conf_papers/f133019/f133019.pdf",
+    "https://doi.org/10.1177/00222429221143329",
+    "https://www.searchenginejournal.com/new-study-finds-that-review-requests-should-be-treated-like-customer-service/527158/",
+    "https://whitespark.ca/blog/the-best-strategy-to-get-more-google-reviews/",
+    "https://whitespark.ca/local-search-ranking-factors/"
    ]
   },
   {

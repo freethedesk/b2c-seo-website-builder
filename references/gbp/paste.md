@@ -35,8 +35,8 @@ Each kind, and the fix it goes with:
   so in the hand-back, not the note. Never a radius.
 - **Replies** (`negative-reviews-answered`): one entry a review, `quote` the reviewer's name as shown, the stars, the
   date as Google shows it and the review's first words, `text` the reply, by `replies.md`.
-- **A message to Google's support** (a merge or a move that `google-steps.md` sends to support): one `text`, naming
-  both listings by name and address.
+- **A message to Google's support** (a merge, a removal or a move that `google-steps.md` sends to support): one
+  `text`, naming both listings by name and address.
 
 `label` says what the words are for, in a few words ("Description", "Additional categories to add", "Reply to
 K. Example"). A `note` on an entry is for what applies to all of it (where to paste it, what was left out).

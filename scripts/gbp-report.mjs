@@ -95,7 +95,7 @@ const OFFERS = [
   { key: 'service-area', label: 'Write your 20 service-area suburbs, nearest first', rows: [['service-area-set'], ['profile-real', 'address'], ['details-match-everywhere', 'address']], words: /service.?areas?|suburbs?/i },
   { key: 'description', label: 'Write a description for the profile', rows: [['profile-description']], words: /description/i },
   { key: 'categories', label: 'List the categories to set', rows: [['profile-category']], words: /categor/i },
-  { key: 'merges', label: 'Draft the merge and ownership requests', rows: [['profile-real', 'duplicates'], ['profile-real', 'moves']], states: ['fail'], words: /merge|ownership|request|message|Google.s support/i },
+  { key: 'merges', label: 'Draft the merge, removal and ownership requests', rows: [['profile-real', 'duplicates'], ['profile-real', 'moves']], states: ['fail'], words: /merge|remov|ownership|request|message|Google.s support/i },
 ];
 const ISSUE = ['fail', 'warn', 'advise'];
 const offerHas = (offer, entry) => offer.rows.some(([id, part]) => entry.id === id && (part === undefined || entry.part === part));
@@ -211,7 +211,7 @@ export function problems(rows, fixes, steps, shots = null) {
   }
   for (const row of open) if (!fixes.some((fix) => key(fix) === key(row))) out.push(`${key(row)} is ${row.state} but no fix covers it`);
   for (const [where, note] of notesOf(fixes, shots, rows)) if (RUN_TALK.test(note)) out.push(`${where}: "${clean(note)}" is about the run, not the business: say it about the business and Google, or take it out (a row unchecked for the run's own reason: "gap": true) and say it in the hand-back`);
-  for (const fix of fixes) for (const ask of asksOf(fix)) if (!offerFor(fix, ask)) out.push(`fix "${clean(fix.title)}" says "Ask me to draft ${ask}", which no draft on the menu is: the menu drafts replies to bad reviews, the service area, a description, categories or merge requests`);
+  for (const fix of fixes) for (const ask of asksOf(fix)) if (!offerFor(fix, ask)) out.push(`fix "${clean(fix.title)}" says "Ask me to draft ${ask}", which no draft on the menu is: the menu drafts replies to bad reviews, the service area, a description, categories or merge or removal requests`);
   return [...new Set(out)];
 }
 
@@ -549,7 +549,7 @@ export function summary({ business, rows, fixes, viewer = null, dropped = [] }) 
   const menu = [
     ...offers(rows, fixes).map((offer) => offer.label),
     ...(ready ? ['Rewrite one of the ready-to-paste texts (say which, and how)'] : []),
-    ...(list.some((fix) => (fix.steps ?? []).length) ? ['Show Google\'s steps for your merges and moves'] : []),
+    ...(list.some((fix) => (fix.steps ?? []).length) ? ['Show Google\'s steps for your merges, removals and moves'] : []),
     `See everything that passed (${plural(passed, 'check')})${unseen ? `, and the ${unseen} that couldn't be checked` : ''}`,
   ];
   return [

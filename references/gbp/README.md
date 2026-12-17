@@ -84,4 +84,5 @@ All in `data/`. A field not seen is `null`, never guessed; a file not written le
 The snippets and scripts are this plugin's ports of the research tools the checks were tested with. Every check, its
 strength and its sources are in `references/catalogue.json` (`"audit": "gbp"`). Google's steps for merges, moves and
 ownership: `google-steps.md`. Judging and drafting replies: `replies.md`. The text a fix gives to paste:
-`paste.md`. The pictures: `shots.md`. Finding every listing: `find-profile.md`.
+`paste.md`. What the reviews card and the duplicates fix say, and their sources: `wording.md`. The pictures:
+`shots.md`. Finding every listing: `find-profile.md`.

@@ -1,0 +1,85 @@
+# Two fixes with set wording
+
+For the `gbp-audit` agent: what the reviews card and the duplicates fix say, on top of the usual rules for a fix.
+Every reason or method they give rests on the sources under it; add none they don't back. Read on 17 Dec 2026.
+
+## The reviews card (`review-count`)
+
+Written where the check warns, as now. A short playbook for the owner, in plain words: what to do, never a list of
+what not to do, and no rules.
+
+- `why`: reviews are the biggest thing the business can keep improving on its profile: they count toward where it
+  shows, and weigh on whether people who find it get in touch. Never "the no. 1 thing", and no promise of rank.
+- `how`: up to 5 numbered steps, a line each, in this order:
+  1. Ask every customer, as the job ends.
+  2. Use Google's own review link and QR code, from the Business Profile ("Get more reviews"; the QR code is made
+     on a computer).
+  3. Send the link by text and by email.
+  4. One reminder about a week later.
+  5. Put the QR code where customers will see it.
+- Fit the steps to the business (`profile.json` `kind`): a trade that goes to the customer asks at the end of the
+  job, hands over business cards with the QR code on the back, and puts it on invoices and receipts; a shop or clinic
+  customers visit asks as they pay or as the appointment ends, puts it on receipts and invoices, and prints an A4
+  sheet with the QR code for the front desk, the waiting room and the back of the toilet doors.
+- `source`: Google's QR page, "Google's advice".
+
+Sources:
+
+- Asking works: a plain text ask got more reviews than no ask in a randomised test (Burtch, Hong, Bapna and
+  Griskevicius, Management Science 2018, 2,000 buyers:
+  https://carlsonschool-d8.prd.umn.edu/sites/carlsonschool.umn.edu/files/2018-10/burtch_hong_bapna_griskevicius_2018_1.pdf).
+  Google's policy allows asking for genuine reviews with no reward (https://support.google.com/business/answer/7400114).
+- Ask early: a first request the day after did best, falling with each day's wait (Brandes, Godes and Mayzlin, NBER
+  2019, 189,842 bookings randomised: https://conference.nber.org/conf_papers/f133019/f133019.pdf).
+- Google's link and QR code: on receipts, in thank-you emails, printed and shown in the shop
+  (https://support.google.com/business/answer/16816815); tips (https://support.google.com/business/answer/3474122).
+- Text and email: 26 reviews a 100 requests by both, against 15 by email and 20 by text (GatherUp, 23,000
+  locations, a vendor's count: https://www.searchenginejournal.com/new-study-finds-that-review-requests-should-be-treated-like-customer-service/527158/).
+- One reminder, after a week: a reminder the next day halved reviews, a later one helped (Jung, Ryu, Han and Cho,
+  Journal of Marketing 2023, over 300,000 people randomised: https://doi.org/10.1177/00222429221143329;
+  https://knowledge.wpcarey.asu.edu/20230302-seeking-reviews-online-buyers-ask-later).
+- Business cards: the QR code on the back, handed over in person (Whitespark:
+  https://whitespark.ca/blog/the-best-strategy-to-get-more-google-reviews/).
+- The biggest thing to keep improving: experts rank the rating and the review count among what turns a view into a
+  call, and count, rating and recency among the ranking factors (Whitespark Local Search Ranking Factors 2026:
+  https://whitespark.ca/local-search-ranking-factors/); more reviews and good ratings can help local ranking, Google
+  says (https://support.google.com/business/answer/7091).
+
+## The duplicates fix (`profile-real`, part `duplicates`)
+
+- `saw`: the other listing, by name, with its review count and rating. Where the data shows which listing Google
+  showed for a search (`listings.json`'s searches, `rivals.json`), say so: "Searching your name showed the listing
+  with 2 reviews, not your main one."
+- `why`: a duplicate is most likely hurting the business, by a little or a lot: Google shows one listing per search
+  and can hide the main one, the one with the reviews; and duplicates break Google's rules, which risks suspension.
+  Say "can" and "risks", never "will".
+- `how`, for each duplicate:
+  - Very few reviews, or a low rating (under 4 stars): ask Google to remove it (`"steps": ["remove"]`).
+  - Reviews worth keeping: merge it into the main profile (`"steps": ["merge"]`), with one line of warning: a merge
+    can't be undone, can go the wrong way, can lose photos and can take months.
+  - Someone else manages it: ask for it first (add `"ownership"`).
+  - End with "Ask me to draft the merge or removal requests."
+- Never that the business's website links to, or its map shows, a duplicate: the listing hunt uses the site's place
+  ids to find listings, but the site's link is not this fix's issue.
+
+Sources:
+
+- Hidden: "If a profile is considered a duplicate, it won't show on Google Search or Maps"
+  (https://support.google.com/business/answer/12756178). Google picks which to show, "and it's not always the one you
+  want" (Sterling Sky: https://www.sterlingsky.ca/does-merging-google-my-business-listings-help-ranking/); the common
+  case is a blank listing shown while "the listing that has tons of reviews" is filtered out
+  (https://www.sterlingsky.ca/can-you-merge-two-google-my-business-listings/); the filter works search by search
+  (https://www.sterlingsky.ca/google-local-filter/); duplicates can "outrank or hide the owned listing"
+  (https://whitespark.ca/blog/google-my-business-duplicates/).
+- Against the rules, risking suspension: "Do not create more than one page for each location", and Google may
+  suspend profiles that break its guidelines (https://support.google.com/business/answer/3038177); a pattern of
+  breaches can suspend every profile on the account (https://support.google.com/business/answer/13762416); duplicates
+  are among the common suspension causes (https://www.sterlingsky.ca/top-reasons-google-my-business-suspended-your-listing/).
+- Remove: a duplicate made by mistake can be removed "without affecting your verified listing", and removing one
+  removes all its content (https://support.google.com/business/answer/12756178); it can still show on Maps afterwards
+  (https://support.google.com/business/answer/4669092).
+- The merge warning: "Listings cannot be unmerged"
+  (https://www.sterlingsky.ca/google-business-profile-flagged-duplicate/); in one owner's case Google marked the main
+  profile a duplicate of the duplicate, the merge that followed dropped the photos, and it all took 5 months
+  (https://localsearchforum.com/threads/need-advice-on-how-to-remove-a-pesky-duplicate-listing.60228/,
+  https://localsearchforum.com/threads/need-advice-on-how-to-remove-a-pesky-duplicate-listing.60228/page-2).

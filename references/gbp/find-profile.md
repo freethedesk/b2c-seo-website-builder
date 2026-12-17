@@ -19,6 +19,7 @@ builds the searches; keep each `browser_batch` to 3 or 4 of them. Give it everyt
    listings at that address, such as a practitioner's own listing at a clinic, or another business in a shared office.
 4. **Each place id** the site's map embeds (`summary.placeIds`, `0x...:0x...`): open each as a place page
    (`--place "<name>=<ftid>"`). A map embed that points at a listing other than the main one is a common duplicate.
+   The site's link is only how it was found: the audit raises the duplicate, not the link, so leave it out of `note`.
 5. **Old addresses**: any the site, its comments, the person, or the reviews and the owner's replies mention ("since
    we moved from Fremantle"), searched as the business's name with that old suburb.
 

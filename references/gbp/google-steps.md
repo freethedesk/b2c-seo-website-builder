@@ -7,16 +7,18 @@ never name a key in them. Re-read each page at every release and update its date
 
 ## merge: Ask Google to merge two listings of your business
 
-Google's page: [Duplicate Business Profiles](https://support.google.com/business/answer/12756178) (read 15 Dec 2026)
+Google's page: [Duplicate Business Profiles](https://support.google.com/business/answer/12756178) (read 17 Dec 2026)
 
-1. First make the two listings show the same details where you can (name, phone, website): Google merges only
-   listings that show the same business with the same information.
-2. On Google Maps, open the listing to fold in, the one that is not your main profile.
-3. Choose "Suggest an edit", then "Place closed or not here", then "Duplicate of another place", and pick your main
+1. Merge a listing that holds reviews worth keeping. One with very few reviews or a low rating is better removed,
+   with the remove steps.
+2. A merge can't be undone, can go the wrong way, can lose photos and can take months: save copies of your photos
+   first.
+3. Make the two listings show the same details where you can (name, phone, website): Google merges only listings
+   that show the same business with the same information.
+4. On Google Maps, open the listing to fold in, the one that is not your main profile.
+5. Choose "Suggest an edit", then "Place closed or not here", then "Duplicate of another place", and pick your main
    profile.
-4. Google reviews every request, and the worst it says is no. When it merges them, the reviews of both are combined;
-   your replies to reviews may be lost.
-5. Never delete a listing that holds reviews to get rid of it: its reviews go with it.
+6. When Google merges them, the reviews of both are combined; your replies to reviews may be lost.
 
 ## ownership: Ask for a listing someone else manages
 
@@ -27,15 +29,20 @@ Google's page: [Request ownership of a Business Profile](https://support.google.
 2. Google asks whoever manages it now. They have three days to approve or deny.
 3. No answer after three days: Google may let you claim it yourself. The option is not always offered.
 4. Denied: you can appeal from the same request.
-5. Once it is yours, ask Google to merge it into your main profile, with the merge steps.
+5. Once it is yours, merge it into your main profile or remove it, with the merge or remove steps.
 
-## remove: Remove a duplicate you manage that holds no reviews
+## remove: Ask Google to remove a duplicate with few reviews or a low rating
 
-Google's page: [Remove a Business Profile](https://support.google.com/business/answer/4669092) (read 15 Dec 2026)
+Google's page: [Remove a Business Profile](https://support.google.com/business/answer/4669092), and [Duplicate
+Business Profiles](https://support.google.com/business/answer/12756178) (read 15 and 17 Dec 2026)
 
-1. Only for a listing you manage that has no reviews. One with reviews is merged instead, with the merge steps.
-2. Removing it removes all its content and every manager. Check it is the right listing first.
-3. The listing can still show on Maps afterwards. If it does, ask Google to merge it, with the merge steps.
+1. For a duplicate with very few reviews or a low rating. One that holds reviews worth keeping is merged instead,
+   with the merge steps.
+2. If someone else manages it, ask for it first, with the ownership steps.
+3. Once you manage it, remove it. Removing it removes all its content, its reviews and every manager: check it is the
+   right listing first.
+4. The listing can still show on Maps afterwards. If it does, ask Business Profile support to remove it, naming both
+   listings; it can take months.
 
 ## update-address: Move your business without losing its reviews
 

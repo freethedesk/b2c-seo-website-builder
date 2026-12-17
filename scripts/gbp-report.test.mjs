@@ -43,7 +43,9 @@ test("Google's steps parse, and every step has its page and the date it was read
     assert.match(steps[key].read, /\d{1,2} \w+ \d{4}/, key);
     assert.ok(steps[key].steps.length >= 2, key);
   }
-  assert.match(steps.merge.steps[2], /"Duplicate of another place", and pick your main profile\.$/, 'a wrapped step is joined');
+  assert.match(steps.merge.steps[4], /"Duplicate of another place", and pick your main profile\.$/, 'a wrapped step is joined');
+  assert.match(steps.merge.steps[1], /can't be undone, can go the wrong way, can lose photos and can take months/, 'a merge carries its warning');
+  assert.match(steps.remove.title, /few reviews or a low rating/, 'a duplicate with few reviews or a low rating is removed');
 });
 
 test('the report refuses while a row waits for judgement, or a row has no fix', () => {
@@ -84,7 +86,7 @@ test('the report is the issues only, one file, escaped, links only http(s) sourc
   assert.ok(!/class="closing"|Read from Google Search and Maps/.test(html), 'no closing line under the cards');
   assert.match(html, /<strong class="card__label">The fix:<\/strong> Reply calmly:<\/p><ol class="steps"><li>Thank them\.<\/li><li>Take it offline\.<\/li><\/ol>/, 'numbered steps become a list');
   assert.match(html, /Google's steps\.<\/strong> <a href="https:\/\/support\.google\.com\/business\/answer\/12756178"[^>]*>Ask Google to merge two listings/, "Google's steps are linked");
-  assert.ok(!html.includes('First make the two listings'), "Google's steps are not copied in");
+  assert.ok(!html.includes('Make the two listings show the same details'), "Google's steps are not copied in");
   assert.ok(!/What was checked|Left out on purpose/.test(html), 'no passed checks in the report');
   assert.ok(!/class="more"|see them<\/a>/.test(html), 'no "What passed" box');
   assert.match(html, /<footer class="credits"><span class="credit"><img class="credit__mark" src="data:image\/png;base64,[^"]+" alt="freethedesk"><span class="credit__text"><span class="credit__role">Software by<\/span><span class="credit__name credit__name--freethedesk">free<span class="wordmark__the">the<\/span>desk/, 'the byline under the hero');
@@ -173,7 +175,7 @@ test('the summary lists the issues, and the menu offers what has no ready text, 
   const text = summary({ business: 'Harbourline Plumbing', rows, fixes });
   assert.match(text, /^Harbourline Plumbing's Google profile: 4 issues \(3 to fix first, 1 worth fixing\)\. Nothing was changed on Google\.\n- Claim your profile \[Fix first\]\n/);
   assert.match(text, /- Add a description \[Worth fixing\] \(text ready to paste\)/);
-  assert.match(text, /\nWhat next\?\n1\. Draft the merge and ownership requests\n2\. Rewrite one of the ready-to-paste texts \(say which, and how\)\n3\. Show Google's steps for your merges and moves\n4\. See everything that passed \(\d+ checks\)/);
+  assert.match(text, /\nWhat next\?\n1\. Draft the merge, removal and ownership requests\n2\. Rewrite one of the ready-to-paste texts \(say which, and how\)\n3\. Show Google's steps for your merges, removals and moves\n4\. See everything that passed \(\d+ checks\)/);
   assert.match(show('fixes', { rows, fixes, steps }), /^1\. Claim your profile \[Fix first\]/);
   assert.match(show('paste', { rows, fixes, steps }), /Description:\n  Harbourline Plumbing fixes leaks/);
   assert.match(show('steps', { rows, fixes, steps }), /Ask Google to merge two listings/);
@@ -219,6 +221,9 @@ test("a fix's \"Ask me to draft\" brings its draft to the menu, and one the menu
   assert.ok(problems([...rows, address], [...fixes, odd], steps).some((line) => /a press release", which no draft on the menu is/.test(line)));
   const ask = fixes.map((fix) => (fix.id === 'negative-reviews-answered' ? { ...fix, paste: undefined, no_paste: 'Asked for on the menu.', how: 'Reply calmly. Ask me to draft it.' } : fix));
   assert.deepEqual(problems(rows, ask, steps), [], '"Ask me to draft it" under a complaint is the replies draft');
+  const removal = fixes.map((fix) => (fix.id === 'profile-real' ? { ...fix, how: 'Ask Google to remove it. Ask me to draft the merge or removal requests.' } : fix));
+  assert.deepEqual(problems(rows, removal, steps), [], 'the duplicates fix asks for the merge or removal requests');
+  assert.deepEqual(offers(rows, removal).map((offer) => offer.key), ['merges']);
 });
 
 test('a read made signed in as a manager says so in the report and in the summary', () => {
