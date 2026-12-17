@@ -446,7 +446,8 @@ test("the reviews card: the business's own review link from its Place ID, ready 
   assert.match(REVIEW_LINK_WHERE, /Get more reviews/);
   assert.ok(!/QR/i.test(REVIEW_LINK_WHERE));
   const cardWording = readFileSync(join(root, 'references/gbp/wording.md'), 'utf8').split('## The duplicates fix')[0];
-  assert.deepEqual(cardWording.split(/(?<=\.)\s/).filter((line) => /QR/.test(line) && !/^Never a QR code/.test(line.trim())), [], 'the reviews card never asks for a QR code');
+  assert.match(cardWording, /QR code from your Business Profile/, 'the printed QR advice is Google\'s own code');
+  assert.match(cardWording, /never makes a QR code itself/);
 
   const dir = join(work, 'review-link');
   mkdirSync(join(dir, 'data'), { recursive: true });

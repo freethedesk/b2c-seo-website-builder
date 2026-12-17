@@ -11,19 +11,24 @@ what not to do, and no rules.
 
 - `why`: reviews are the biggest thing the business can keep improving on its profile: they count toward where it
   shows, and weigh on whether people who find it get in touch. Never "the no. 1 thing", and no promise of rank.
-- `how`: up to 4 numbered steps, a line each, in this order:
+- `how`: up to 5 numbered steps, a line each, in this order:
   1. Ask every customer, as the job ends.
   2. Send them your review link by text and by email.
   3. One reminder about a week later.
   4. Put the link on invoices, receipts and thank-you emails.
+  5. Print the QR code from your Business Profile (Read reviews, then Get more reviews; made on a computer) where
+     customers will see it.
 - The link: never write it, in `how` or `paste`. `gbp-report` puts the business's own review link on the card, ready
   to copy, built from the Place ID (`profile.json` `place.place_id`); with no Place ID it gives none and says where to
   copy it instead (in the Business Profile, Read reviews, then Get more reviews). So step 2 says "your review link,
   below" where there is a Place ID, and "your review link, from your Business Profile (Read reviews, then Get more
-  reviews)" where there is none. Never a QR code: don't tell the owner to make, print or show one.
+  reviews)" where there is none. The report never makes a QR code itself: the owner gets theirs from Google, beside
+  the link.
 - Fit the steps to the business (`profile.json` `kind`): a trade that goes to the customer asks at the end of the
-  job and texts the link that day, and puts it on invoices and receipts; a shop or clinic customers visit asks as
-  they pay or as the appointment ends, and puts the link on receipts, invoices and its booking and thank-you emails.
+  job and texts the link that day, hands over business cards with the QR code on the back, and puts it on invoices
+  and receipts; a shop or clinic customers visit asks as they pay or as the appointment ends, puts the link on
+  receipts, invoices and its booking and thank-you emails, and prints an A4 sheet with the QR code for the front desk,
+  the waiting room and the back of the toilet doors.
 - `source`: Google's "Get more reviews" page (https://support.google.com/business/answer/16816815), "Google's advice".
 
 Sources:
@@ -38,6 +43,9 @@ Sources:
   (https://support.google.com/business/answer/16816815); tips (https://support.google.com/business/answer/3474122).
   The report's link, `https://search.google.com/local/writereview?placeid=<Place ID>`, is Google's long-standing
   address for the same review box; Google's page names no address, so a profile with no Place ID read gets none.
+- Google's QR code: made beside the link in Get more reviews, on a computer
+  (https://support.google.com/business/answer/16816815). Business cards with the QR code on the back, handed over in
+  person (Whitespark: https://whitespark.ca/blog/the-best-strategy-to-get-more-google-reviews/).
 - Text and email: 26 reviews a 100 requests by both, against 15 by email and 20 by text (GatherUp, 23,000
   locations, a vendor's count: https://www.searchenginejournal.com/new-study-finds-that-review-requests-should-be-treated-like-customer-service/527158/).
 - One reminder, after a week: a reminder the next day halved reviews, a later one helped (Jung, Ryu, Han and Cho,
