@@ -9,7 +9,7 @@ import { promisify } from 'node:util';
 
 import { checks } from './gbp-checks.mjs';
 import { fixture, unclaimed } from './gbp-fixture.mjs';
-import { asksOf, escape, imageData, loadShots, MANAGER_NOTE, markers, median, offers, ordered, parseSteps, pasteHtml, problems, rankBand, reportHtml, rowFor, RUN_TALK, scorecard, SITE_LINK, scorecardHtml, shotsFor, show, summary, viewerOf } from './gbp-report.mjs';
+import { asksOf, escape, imageData, loadShots, MANAGER_NOTE, markers, median, offers, ordered, parseSteps, pasteHtml, problems, rankBand, reportHtml, REVIEW_LINK_WHERE, reviewLink, rowFor, RUN_TALK, scorecard, SITE_LINK, scorecardHtml, shotsFor, show, summary, viewerOf, withReviewLink } from './gbp-report.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const catalogue = JSON.parse(readFileSync(join(root, 'references/catalogue.json'), 'utf8'));
@@ -410,4 +410,52 @@ test('the scorecard takes five searches: five columns, the heading counts them, 
   assert.match(css, /@media screen and \(min-width: 701px\) \{\n {2}\.sc--many \{ grid-template-columns:/, 'narrower side columns beside the panel');
   assert.match(css, /@media screen and \(min-width: 1024px\) and \(max-width: 1279px\) \{\n {2}\.hero--shot\.hero--many \{ grid-template-columns: minmax\(0, 1fr\)/, 'a laptop too narrow for five beside the panel puts the panel under them');
   assert.match(css, /\.hero--many \.hero__card \{ grid-column: 1 \/ -1; \}/, 'in print, five go across the sheet');
+});
+
+test("the reviews card: the business's own review link from its Place ID, ready to copy; none without one, and where to copy it instead", async () => {
+  const id = 'ChIJN1t_tDeuEmsRUsoyG83frY4';
+  const link = `https://search.google.com/local/writereview?placeid=${id}`;
+  assert.equal(reviewLink(id), link);
+  for (const none of [null, undefined, '', '0x1:0x2', 'not a place id', 'ChIJ<script>']) assert.equal(reviewLink(none), null, `no link from ${none}`);
+  const { input, rows: judgedRows, fixes: judgedFixes } = judged();
+  const rows = [...judgedRows.filter((row) => row.id !== 'review-count'), { id: 'review-count', part: null, state: 'warn', saw: '5 reviews.', why: 'Reviews count.' }];
+  const card = { id: 'review-count', part: null, title: 'Ask every customer for a Google review', saw: '5 reviews, against 80 for the top plumbers.', why: 'Reviews count toward where you show.', how: '1. Ask every customer as the job ends.\n2. Send your review link by text and by email.', source: { title: 'Google: get more reviews', url: 'https://support.google.com/business/answer/16816815', strength: "Google's advice" } };
+  const fixes = [...judgedFixes, card];
+  const profile = { ...input.profile, place: { ...input.profile.place, place_id: id } };
+
+  const linked = withReviewLink(fixes, profile).find((fix) => fix.id === 'review-count');
+  assert.deepEqual(linked.paste.map((entry) => [entry.label, entry.text]), [['Your review link', link]]);
+  assert.equal(withReviewLink(withReviewLink(fixes, profile), profile).find((fix) => fix.id === 'review-count').paste.length, 1, 'added once');
+  assert.deepEqual(withReviewLink(fixes, profile).filter((fix) => fix.id !== 'review-count'), judgedFixes, 'no other card changes');
+  const html = reportHtml({ business: 'Harbourline Plumbing', date: '15 December 2026', rows, fixes: withReviewLink(fixes, profile), steps });
+  assert.match(html, new RegExp(`<p class="label">Ready to copy</p><div class="paste"><div class="paste__head"><p class="label">Your review link</p><button type="button" class="copy" data-copy="(paste-\\d+)">Copy</button></div><p class="paste__text" id="\\1">${link.replace(/[.?]/g, '\\$&')}</p>`));
+  assert.deepEqual(problems(rows, withReviewLink(fixes, profile), steps), []);
+  assert.match(show('paste', { rows, fixes: withReviewLink(fixes, profile), steps }), new RegExp(`Your review link:\n  ${link.replace(/[.?]/g, '\\$&')}`));
+  const chat = summary({ business: 'Harbourline Plumbing', rows, fixes: withReviewLink(fixes, profile) });
+  assert.match(chat, /- Ask every customer for a Google review \[Worth fixing\] \(your review link, ready to copy\)/);
+  assert.equal(chat.match(/Rewrite one of the ready-to-paste texts/g)?.length, 1, 'the link alone brings no rewrite offer; the other texts still do');
+
+  for (const without of [input.profile, { ...input.profile, place: { ...input.profile.place, place_id: null } }, { ...input.profile, place: { ...input.profile.place, place_id: '0x1:0x2' } }, null]) {
+    const plain = withReviewLink(fixes, without).find((fix) => fix.id === 'review-count');
+    assert.deepEqual(plain.paste, [], 'no Place ID, no link');
+    assert.equal(plain.no_paste, REVIEW_LINK_WHERE);
+    const page = reportHtml({ business: 'Harbourline Plumbing', date: '15 December 2026', rows, fixes: withReviewLink(fixes, without), steps });
+    assert.ok(!/writereview/.test(page), 'never a made-up link');
+    assert.match(page, /<p class="label">Your review link<\/p><div class="paste"><p class="paste__none">Your review link is in your Business Profile: on a computer, search &quot;my business&quot; on Google, choose Read reviews, then Get more reviews, and copy the link it gives\.<\/p>/);
+  }
+  assert.match(REVIEW_LINK_WHERE, /Get more reviews/);
+  assert.ok(!/QR/i.test(REVIEW_LINK_WHERE));
+  const cardWording = readFileSync(join(root, 'references/gbp/wording.md'), 'utf8').split('## The duplicates fix')[0];
+  assert.deepEqual(cardWording.split(/(?<=\.)\s/).filter((line) => /QR/.test(line) && !/^Never a QR code/.test(line.trim())), [], 'the reviews card never asks for a QR code');
+
+  const dir = join(work, 'review-link');
+  mkdirSync(join(dir, 'data'), { recursive: true });
+  writeFileSync(join(dir, 'data/checks.json'), JSON.stringify({ checked_at: '2026-12-15T02:00:00Z', business: 'Harbourline Plumbing', rows }));
+  writeFileSync(join(dir, 'data/fixes.json'), JSON.stringify({ fixes }));
+  writeFileSync(join(dir, 'data/profile.json'), JSON.stringify(profile));
+  const run = (...args) => promisify(execFile)('node', [join(root, 'scripts/gbp-report.mjs'), '--dir', dir, ...args]);
+  await run();
+  assert.ok(readFileSync(join(dir, 'report.html'), 'utf8').includes(`>${link}</p>`), 'the run puts the link on the card');
+  assert.match((await run('--show', 'paste')).stdout, /Your review link:\n  https:\/\/search\.google\.com\/local\/writereview\?placeid=ChIJ/);
+  assert.ok(!JSON.parse(readFileSync(join(dir, 'data/fixes.json'), 'utf8')).fixes.some((fix) => fix.paste?.some((entry) => /writereview/.test(entry.text))), 'fixes.json is left as the agent wrote it');
 });

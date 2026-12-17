@@ -15,6 +15,9 @@
 // [10] ftid, [89] kg id, [37][1] photo count including Street View, [75] booking link, [154][0][0] description,
 // [100][1] attributes, [125][0][0][1] services, one group per Google service type, [203][0]/[34] hours (both can be
 // empty while the page shows hours: then the '<Day>, ...' aria-labels are read), [30] timezone.
+// place_id, the Place ID (ChIJ...) the review link is built from: [78], as open-source readers of this same record
+// map it (added 2026-12-17, not yet seen here). Kept only where it has a Place ID's shape; else the one ChIJ string in
+// the whole record, where there is exactly one; else null, never a guess.
 // 'json' and 'rival' straight after navigate can find no record yet (it comes 3-7 s late, later in a long run): they
 // say "no place record yet": wait 3 s and run again; past 15 s from the page's start they say it is not there.
 // flags.you_manage and manager_signs: this Chrome is signed in as a manager ("You manage this Business Profile", the
@@ -98,6 +101,15 @@
   var bookingUrl = null;
   (function walk(v) { if (!bookingUrl) { if (typeof v === 'string' && /^https?:\/\//.test(v)) bookingUrl = v; else if (Array.isArray(v)) v.forEach(walk); } })(booking);
   var tabs = Array.prototype.map.call(document.querySelectorAll('[role=tab]'), function (e) { return (e.innerText || e.getAttribute('aria-label') || '').trim(); }).filter(Boolean);
+  var PLACE_ID = /^ChIJ[\w-]{10,}$/;
+  var placeId = (function () {
+    var own = at([78]);
+    if (typeof own === 'string' && PLACE_ID.test(own)) return own;
+    var found = {};
+    (function walk(v) { if (typeof v === 'string') { if (PLACE_ID.test(v)) found[v] = 1; } else if (Array.isArray(v)) v.forEach(walk); })(place);
+    var all = Object.keys(found);
+    return all.length === 1 ? all[0] : null;
+  })();
   var address = at([39]) || (at([2]) || []).join(', ') || at([18]) || null;
   var pin = at([9]);
   if (MODE === 'rival') {
@@ -124,6 +136,7 @@
     count: at([4, 8]) || 0,
     pin: pin ? [pin[2], pin[3]] : null,
     ftid: at([10]),
+    place_id: placeId,
     kg: at([89]),
     timezone: at([30]),
     photo_count: at([37, 1]),

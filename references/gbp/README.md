@@ -14,7 +14,7 @@ between, the `+> ` taken off.
 
 | Snippet | Reads |
 |---|---|
-| `place.js` | A Maps place page's own record: name, categories, address, phone, links, rating, count, pin, hours, attributes, services, the claim link, a manager's view and Google's notices (`json`); one line for a rival (`rival`); where a search landed (`where`). Straight after navigate the record can be late: "no place record yet" means wait 3 s and run it again |
+| `place.js` | A Maps place page's own record: name, categories, address, phone, links, rating, count, pin, the Place ID, hours, attributes, services, the claim link, a manager's view and Google's notices (`json`); one line for a rival (`rival`); where a search landed (`where`). Straight after navigate the record can be late: "no place record yet" means wait 3 s and run it again |
 | `feed.js` | A Maps results list: scrolls it (`start`), then its rows in order, sponsored rows apart (`read`) |
 | `panel.js` | The Search panel (`google.com/search?kgmid=<kg>&hl=en`): its rows, and the labelled ones from its text (`fields`), service areas, links, appointment links, social profiles, description, "Own this business?", a manager's view |
 | `reviews.js` | The Reviews tab: loads them (`load`), opens each "More" (`more`), the figures (`read`), each review of 3 stars or fewer (`low`), the newest 10's ages (`newest`, run again until it gives them) |
@@ -32,7 +32,7 @@ Each answers `--help`. `<dir>` is the audit's folder, `gbp-audit/<business>/`.
 | `node "<plugin>/template/scripts/services.mjs" --audit <dir>` | Drafts the business's services (`data/services.json`, below), best first with the reasons for each, from the site's menu and headings, the profile's categories and services, and the reviews' topics; `--check` checks the finished list. The website build makes the same file, the same way (`--help`) |
 | `node "<plugin>/scripts/gbp-checks.mjs" --dir <dir>` | The checks from the data files. Writes `data/checks.json`. `--trade` only prints which rival searches are another trade: fewer than 3 of their top 5 share a category with the profile (`--help` gives the rule) |
 | `node "<plugin>/template/scripts/nearest-areas.mjs" --audit <dir>` | Ranks the suburbs in `data/area.json` by distance from the base (`data/base.json`, else the profile's pin; `--at <lat,lng>` above both), 20 at most. Writes `data/areas.json`. OpenStreetMap failing (Overpass is asked once more after 5 s): exit 1, nothing ranked |
-| `node "<plugin>/scripts/gbp-report.mjs" --dir <dir>` | Writes `report.html` (the issues only, each with its pictures and the text to paste) and prints the chat's menu; `--show fixes`, `paste`, `steps` or `checked` (what passed, what couldn't be checked) prints a part. Its stylesheet and fonts are in `report/` (the fonts under the SIL Open Font License, `report/OFL.txt`) |
+| `node "<plugin>/scripts/gbp-report.mjs" --dir <dir>` | Writes `report.html` (the issues only, each with its pictures and the text to paste) and prints the chat's menu; `--show fixes`, `paste`, `steps` or `checked` (what passed, what couldn't be checked) prints a part. The reviews card gets the business's own review link from the Place ID (below), ready to copy, in the report and in `--show paste`. Its stylesheet and fonts are in `report/` (the fonts under the SIL Open Font License, `report/OFL.txt`) |
 
 ## The audit's folder
 
@@ -57,6 +57,11 @@ All in `data/`. A field not seen is `null`, never guessed; a file not written le
   "viewer": "manager" | "customer" | "unknown", "kind":
   "storefront" | "service-area" | "hybrid", "clinic": true | false, "appointment_only": true | false,
   "services_main": [the searches kept, five at most, in order, as searched], "notes": [...], "unread": [{ "what", "why" }] }`.
+  `place.place_id`: the Place ID (`ChIJ...`), which the review link is built from
+  (`https://search.google.com/local/writereview?placeid=<Place ID>`, the box to write a review); `place.js` reads it
+  from the record's [78], kept only in a Place ID's shape, else the one Place ID the record holds; `null` where it
+  finds none, and then the report gives no link but says where in the Business Profile to copy it (Read reviews, then
+  Get more reviews). It is not the `ftid` (`0x...:0x...`), which no review link takes.
   `viewer`: whose view the read was; `manager` where this Chrome is signed in as one of the profile's managers (the
   owner's view, which the report names). `service_area`, for a profile that shows no street address: `drawn`, true
   where the Maps place page draws the service area as a shaded outline on the map, false where it draws none, `null`

@@ -25,7 +25,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   then the issues only, most urgent first, each a card with what was seen and why, how to fix it, a link to its
   source, a picture of that part of Google's page as a customer sees it, and, where the fix is words typed into
   Google (a description, categories, services, hours, service-area suburbs, replies to bad reviews), those words
-  written from the business's own site and profile, ready to copy. A business that hides its address, whose service
+  written from the business's own site and profile, ready to copy. The card asking for more reviews gives the
+  business's own Google review link, ready to copy and send to customers, or, where the profile's Place ID couldn't
+  be read, says where in the Business Profile to copy it. A business that hides its address, whose service
   area Google shows only as an outline on the map or lists with fewer than 20 suburbs, is offered the suburbs it
   serves, nearest first from where it is based, to fill Google's 20. It carries a "Software by freethedesk" line under
   the title, and says nothing about the run itself: one date, the day Google was read, and what the run couldn't

@@ -34,7 +34,9 @@ each, how one line or numbered steps a line each. A fix covers every row with it
 { "label", "text", "limit", "note", "quote" } (one block with a copy button), { "label", "items": [{ "text", "detail",
 "note" }] } (a copy button each: categories, services), or { "label", "hours": [{ "day", "opens", "closes" } or
 { "day", "closed": true }] } (hours as the editor asks for them). The order: the claim first where it fails, then
-fails, warnings and advice, each in the order fixes.json gives. shots.json: { "taken_at", "viewer", "shots": [{ "name",
+fails, warnings and advice, each in the order fixes.json gives. The reviews card (review-count) gets the business's own
+review link, built from profile.json's place.place_id, as its first ready-to-copy entry; with no Place ID, no link,
+and the card says where in the Business Profile to copy it. shots.json: { "taken_at", "viewer", "shots": [{ "name",
 "file", "where", "url", "note" }] }: a card shows the pictures its fix names, else those its check is shown by.`;
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -65,6 +67,33 @@ export const TYPED = [
   ['profile-hours', 'holiday'], ['details-match-everywhere', 'hours'], ['negative-reviews-answered', 'unanswered'],
   ['negative-reviews-answered', 'replies'], ['service-area-set'],
 ];
+/** The reviews card, and the business's own review link: Google's review box for its Place ID (ChIJ...). */
+export const REVIEW_FIX = 'review-count';
+export const PLACE_ID = /^ChIJ[\w-]{10,}$/;
+export const REVIEW_LINK_LABEL = 'Your review link';
+/** Where the owner copies the link when the read found no Place ID: Google's "Get more reviews" (answer/16816815). */
+export const REVIEW_LINK_WHERE = 'Your review link is in your Business Profile: on a computer, search "my business" on Google, choose Read reviews, then Get more reviews, and copy the link it gives.';
+/** The link that opens the box to write a review of the business, or null where there is no Place ID. */
+export const reviewLink = (placeId) => (PLACE_ID.test(String(placeId ?? '').trim()) ? `https://search.google.com/local/writereview?placeid=${String(placeId).trim()}` : null);
+const isReviewLink = (entry) => entry?.kind === 'review-link';
+/**
+ * The fixes with the review link on the reviews card: its first ready-to-copy entry, from the profile's Place ID. With
+ * none, no link, never a made-up one: the card says where in the Business Profile to copy it (its no_paste).
+ */
+export function withReviewLink(fixes = [], profile = null) {
+  const url = reviewLink(profile?.place?.place_id);
+  return fixes.map((fix) => {
+    if (fix.id !== REVIEW_FIX) return fix;
+    const paste = (Array.isArray(fix.paste) ? fix.paste : []).filter((entry) => !isReviewLink(entry) && !(url && clean(entry?.text) === url));
+    if (url) {
+      const rest = { ...fix };
+      delete rest.no_paste;
+      return { ...rest, paste: [{ kind: 'review-link', label: REVIEW_LINK_LABEL, text: url, note: 'Send it to each customer by text and by email: it opens the box to write a review of your business.' }, ...paste] };
+    }
+    return { ...fix, paste, ...(paste.length || clean(fix.no_paste) ? {} : { no_paste: REVIEW_LINK_WHERE }) };
+  });
+}
+
 /** Google's limit on a description, and what its rules ban in one. */
 export const DESCRIPTION_MOST = 750;
 /**
@@ -344,9 +373,9 @@ function cardHtml(fix, steps, shots) {
   if (named.length) sources.push(`<strong>Google's steps.</strong> ${named.map((step) => link(steps[step].pages[0]?.url, steps[step].title)).join(', ')}`);
   const pictures = shotsFor(fix, shots).map((shot) => frameHtml(shot)).filter(Boolean);
   const paste = (fix.paste ?? []).map((entry) => pasteHtml(entry, fix));
-  let words = paste.length ? 'Ready to paste' : null;
+  let words = paste.length ? ((fix.paste ?? []).every(isReviewLink) ? 'Ready to copy' : 'Ready to paste') : null;
   if (!paste.length && clean(fix.no_paste)) {
-    words = 'What to enter';
+    words = fix.id === REVIEW_FIX ? REVIEW_LINK_LABEL : 'What to enter';
     paste.push(`<div class="paste"><p class="paste__none">${escape(clean(fix.no_paste))}</p></div>`);
   }
   return [
@@ -553,7 +582,8 @@ export function summary({ business, rows, fixes, viewer = null, dropped = [] }) 
   const list = ordered(rows, fixes);
   const passed = rows.filter((row) => row.state === 'pass').length;
   const unseen = rows.filter((row) => row.state === 'unchecked').length;
-  const ready = list.filter((fix) => (fix.paste ?? []).length).length;
+  const texts = (fix) => (fix.paste ?? []).filter((entry) => !isReviewLink(entry)).length;
+  const ready = list.filter(texts).length;
   const gaps = rows.filter((row) => row.state === 'unchecked' && row.gap);
   const menu = [
     ...offers(rows, fixes).map((offer) => offer.label),
@@ -563,7 +593,7 @@ export function summary({ business, rows, fixes, viewer = null, dropped = [] }) 
   ];
   return [
     `${business}'s Google profile: ${list.length ? `${plural(list.length, 'issue')} (${tallyText(counts(list))})` : 'no issues'}. Nothing was changed on Google.`,
-    ...list.map((fix) => `- ${clean(fix.title)} [${LABEL[fix.state]}]${(fix.paste ?? []).length ? ' (text ready to paste)' : ''}`),
+    ...list.map((fix) => `- ${clean(fix.title)} [${LABEL[fix.state]}]${texts(fix) ? ' (text ready to paste)' : (fix.paste ?? []).length ? ' (your review link, ready to copy)' : ''}`),
     ...(viewer === 'manager' ? [MANAGER_NOTE] : []),
     ...dropped.map((entry) => `"${clean(entry.service)}" left out: ${clean(entry.reason)}.`),
     ...(gaps.length ? [`Not settled by this run, and not said in the report: ${gaps.map((row) => `${key(row).replace(/\/$/, '')} (${clean(row.why)})`).join('; ')}.`] : []),
@@ -637,10 +667,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     console.error(`gbp-report: no data/checks.json in ${dir}: run gbp-checks first`);
     process.exit(2);
   }
-  const fixes = readJson(join(dir, 'data/fixes.json'))?.fixes ?? [];
+  const profile = readJson(join(dir, 'data/profile.json'));
+  const fixes = withReviewLink(readJson(join(dir, 'data/fixes.json'))?.fixes ?? [], profile);
   const steps = parseSteps(readFileSync(join(here, '../references/gbp/google-steps.md'), 'utf8'));
   const catalogue = JSON.parse(readFileSync(join(here, '../references/catalogue.json'), 'utf8'));
-  const profile = readJson(join(dir, 'data/profile.json'));
   const site = readJson(join(dir, 'data/site.json'));
   const rivals = readJson(join(dir, 'data/rivals.json'));
   const { dropped } = byTrade(rivals, profile);

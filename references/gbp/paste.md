@@ -40,6 +40,8 @@ Each kind, and the fix it goes with:
   unranked, and say in the hand-back that they couldn't be ranked, not in the note. Never a radius.
 - **Replies** (`negative-reviews-answered`): one entry a review, `quote` the reviewer's name as shown, the stars, the
   date as Google shows it and the review's first words, `text` the reply, by `replies.md`.
+- **Your review link** (`review-count`): never written here. `gbp-report` adds it to the reviews card, ready to copy,
+  from the Place ID the profile step read, or, with none, says where in the Business Profile to copy it (`wording.md`).
 - **A message to Google's support** (a merge, a removal or a move that `google-steps.md` sends to support): one
   `text`, naming both listings by name and address.
 

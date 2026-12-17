@@ -11,18 +11,20 @@ what not to do, and no rules.
 
 - `why`: reviews are the biggest thing the business can keep improving on its profile: they count toward where it
   shows, and weigh on whether people who find it get in touch. Never "the no. 1 thing", and no promise of rank.
-- `how`: up to 5 numbered steps, a line each, in this order:
+- `how`: up to 4 numbered steps, a line each, in this order:
   1. Ask every customer, as the job ends.
-  2. Use Google's own review link and QR code, from the Business Profile ("Get more reviews"; the QR code is made
-     on a computer).
-  3. Send the link by text and by email.
-  4. One reminder about a week later.
-  5. Put the QR code where customers will see it.
+  2. Send them your review link by text and by email.
+  3. One reminder about a week later.
+  4. Put the link on invoices, receipts and thank-you emails.
+- The link: never write it, in `how` or `paste`. `gbp-report` puts the business's own review link on the card, ready
+  to copy, built from the Place ID (`profile.json` `place.place_id`); with no Place ID it gives none and says where to
+  copy it instead (in the Business Profile, Read reviews, then Get more reviews). So step 2 says "your review link,
+  below" where there is a Place ID, and "your review link, from your Business Profile (Read reviews, then Get more
+  reviews)" where there is none. Never a QR code: don't tell the owner to make, print or show one.
 - Fit the steps to the business (`profile.json` `kind`): a trade that goes to the customer asks at the end of the
-  job, hands over business cards with the QR code on the back, and puts it on invoices and receipts; a shop or clinic
-  customers visit asks as they pay or as the appointment ends, puts it on receipts and invoices, and prints an A4
-  sheet with the QR code for the front desk, the waiting room and the back of the toilet doors.
-- `source`: Google's QR page, "Google's advice".
+  job and texts the link that day, and puts it on invoices and receipts; a shop or clinic customers visit asks as
+  they pay or as the appointment ends, and puts the link on receipts, invoices and its booking and thank-you emails.
+- `source`: Google's "Get more reviews" page (https://support.google.com/business/answer/16816815), "Google's advice".
 
 Sources:
 
@@ -32,15 +34,15 @@ Sources:
   Google's policy allows asking for genuine reviews with no reward (https://support.google.com/business/answer/7400114).
 - Ask early: a first request the day after did best, falling with each day's wait (Brandes, Godes and Mayzlin, NBER
   2019, 189,842 bookings randomised: https://conference.nber.org/conf_papers/f133019/f133019.pdf).
-- Google's link and QR code: on receipts, in thank-you emails, printed and shown in the shop
+- Google's review link: from the Business Profile's Read reviews, then Get more reviews, shared by email and messages
   (https://support.google.com/business/answer/16816815); tips (https://support.google.com/business/answer/3474122).
+  The report's link, `https://search.google.com/local/writereview?placeid=<Place ID>`, is Google's long-standing
+  address for the same review box; Google's page names no address, so a profile with no Place ID read gets none.
 - Text and email: 26 reviews a 100 requests by both, against 15 by email and 20 by text (GatherUp, 23,000
   locations, a vendor's count: https://www.searchenginejournal.com/new-study-finds-that-review-requests-should-be-treated-like-customer-service/527158/).
 - One reminder, after a week: a reminder the next day halved reviews, a later one helped (Jung, Ryu, Han and Cho,
   Journal of Marketing 2023, over 300,000 people randomised: https://doi.org/10.1177/00222429221143329;
   https://knowledge.wpcarey.asu.edu/20230302-seeking-reviews-online-buyers-ask-later).
-- Business cards: the QR code on the back, handed over in person (Whitespark:
-  https://whitespark.ca/blog/the-best-strategy-to-get-more-google-reviews/).
 - The biggest thing to keep improving: experts rank the rating and the review count among what turns a view into a
   call, and count, rating and recency among the ranking factors (Whitespark Local Search Ranking Factors 2026:
   https://whitespark.ca/local-search-ranking-factors/); more reviews and good ratings can help local ranking, Google
