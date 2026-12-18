@@ -1,6 +1,6 @@
 {
   "name": "b2c-seo-website-builder",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "description": "Redesign any website for SEO from its URL, or build one for a business with none: ask Claude to redesign your site, or run build-site. Builds it in React, with every SEO and UX change backed by a cited study, and fact-checks every claim against the business's own words.",
   "license": "MIT",
   "author": {

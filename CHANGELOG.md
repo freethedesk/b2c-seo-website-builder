@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-18
+
+Shop listing pages put their products first, a site with a chat has one floating button on a phone, "Get a quote"
+stays on a page with its own form, and built sites carry about half the picture copies and lighter review cards. The
+art step no longer skips illustrations its plan lists.
+
 ### Changed
 
 - A shop's category and listing pages now show their products straight after the hero. The page's text, which used to
