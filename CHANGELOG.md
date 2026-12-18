@@ -7,6 +7,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+Feature release: a Google Business Profile audit, `/b2c-seo-website-builder:audit-gbp`, that reads a business's
+profile and its rivals in Chrome and writes a report for the owner; and a redesign's services become one ranked list,
+`services.json`, shared by the plan and the audit.
+
+### After updating, check these
+
+- **A plan now needs `services.json`.** `check:plan` holds the plan to it. A project planned on an older version gets
+  it at its full plan; to draft it by hand, run `npm run services` in the project.
+- **Two new steps take settings.** `profile` and `gbp-audit` read `step_models` and `step_efforts` by those names.
+
 ### Added
 
 - A Google Business Profile audit: `/b2c-seo-website-builder:audit-gbp`, given a business's website, Maps link, or name
