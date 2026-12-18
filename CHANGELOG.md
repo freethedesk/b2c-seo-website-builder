@@ -41,8 +41,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Documentation
 
-- The README's scene of the six agents filling in a page is headed "Six agents, one site", no longer "Each agent at its
-  own station".
+- The README's scene of the six agents filling in a page has no heading line; it read "Each agent at its own station".
 
 ## [0.6.1] - 2026-12-14
 
