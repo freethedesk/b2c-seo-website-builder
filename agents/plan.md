@@ -24,7 +24,8 @@ Carry the original site's content and functions over to a better site; don't aud
 | What the site does (the forms, maps and chat its scripts draw included) | `capture/inventory.json` |
 | The logo (`chosen`) and its colours; the original site's colours | `capture/logo.json`, `capture/colours.json` |
 | What each of the original's images shows | `photos.txt`, where the run wrote it. Pick from it; do not open the images |
-| Google reviews, where the run collected them | `reviews.json` |
+| Google reviews, where the run collected them (and Google's review topics) | `reviews.json` |
+| What the Google profile says (its categories) | `capture/gbp.txt`, where the run read it |
 | What the photos and reviews steps found | the `.handoff/` files you are handed |
 | The checks | `npm run -s checks` lists them; `npm run -s checks -- <id>` gives one in full |
 | The region's rules | `references/legal/<region>.md`, the index for the region you decide (below), then the sections that apply, in `references/legal/<region>/` |
@@ -39,12 +40,37 @@ unfilled), `plan-carry-on.md` or `plan-new-site.md`.
 Read every one-off page's text and each group's saved pages before deciding. The text lists a table's cells without
 their columns: where a table matters (a timetable, a price list), read the page in `capture/html/`.
 
+## The services, first
+
+One list of the business's services, ranked, in `services.json`: the profile audit makes the same file the same way
+(`npm run -s services -- --help`). Draft it before anything else: `npm run -s services`. It lists the candidates, best
+first, each with its reasons, from the site's menus, headings and lists (`inventory.json`'s `named_services`, and
+whether the home page names each), the profile's categories (`capture/gbp.txt`), and the reviews (Google's review
+topics and each kept review's `about`), and prints what matched none. It is a draft to judge, not a verdict:
+
+- Keep every service the business really offers (the service gap below), however small; drop what is a page, a
+  place, an audience or a slogan ("Residential", "Why choose us"). Merge two names for one service into one entry.
+  A service the reviews or the profile show that the draft missed goes in. A shop's main product lines are its
+  services.
+- `name`: the business's own name for it, which its page uses. `search`: the phrase its own customer would type
+  (`hot water repairs`, `blocked drains`), which its page's `metaTitle` and question headings carry. Where a Google
+  category or service fits, prefer its wording, unless the business's own phrase is what customers say. Avoid a
+  phrase another trade shares ("business automation" brings up industrial firms): the build can't check it on Maps,
+  so `search` is your judgement, and an entry may say so in its `note`.
+- Rank by what the business earns from and leads with: its main Google category, the top of its menu and home page,
+  what most reviews are for, how much the site says about it. `reasons` says why, a few words each ("first in the
+  menu", "named in 5 reviews", "a Google category on the profile", "a page of its own").
+- `page`: the plan's path for its page (its own, or the new one the gap gives it), set once the pages are decided.
+
+Then take `"draft"` out. `check:plan` holds the plan to it: every service has a page of its own; the top one or two are
+`pinned`; the top five, in order, are `navServices`.
+
 ## What to decide
 
 - **The service gap.** Every service or job type the business names anywhere (menus, lists, footers, "we also offer"
-  lines), and whether it has a page of its own. `inventory.json`'s `named_services` is a start, not a verdict: check
-  the pages. Each service the business really offers has a full page of its own, however little the site says of
-  it: a new one where it has none (`serviceGap`), and none merged away.
+  lines), and whether it has a page of its own: the services in `services.json`. Each service the business really
+  offers has a full page of its own, however little the site says of it: a new one where it has none (`serviceGap`),
+  and none merged away.
 - **What to merge.** The inventory's thin, duplicate and empty pages are the candidates, except a service's own
   page. You decide.
 - **Everything a visitor can do on the original, they can do on the new site, in the same place.** Each form (field
@@ -105,8 +131,9 @@ their columns: where a table matters (a timetable, a price list), read the page 
   `sample`: undecided, so plan only its saved pages and say so in `owner`.
 - **Drop drafts, test pages and former staff**, as redirects. An empty index or a page that only lists links (an
   HTML sitemap) redirects to the nearest page that does its job, not to the home page.
-- **Pick the money pages:** one or two `pinned` pages (the main services the business earns from), first in every
-  page's related cards, and up to five services for the menu's Services list (`navServices`), pinned first.
+- **The money pages** follow `services.json`: its top one or two services' pages are `pinned`, first in every page's
+  related cards, and its top five's, in its order, are the menu's Services list (`navServices`). To change them,
+  change the ranking.
 - **The enquiry form** (`enquiryForm` in `business.ts`) is at the foot of every service page and on the contact
   page: the original contact page's form as the capture read it (`inventory.json`'s `forms`, one its script draws
   included), field for field, in its order, with its labels, required marks and consent wording. The new site has
@@ -304,5 +331,6 @@ Your hand-off files, for the steps after you:
 
 Your hand-back gives the region, and how it was settled (from the site or a guess); the page count as `check:plan`
 prints it (for a preview, the pages built; carrying on, the pages carried, revised and new), and the new service
-pages; the brand direction and the main button, a line each; each fact you could not find; and the few decisions the
+pages; the top five services in `services.json`, in order, with the one or two pinned; the brand direction and the
+main button, a line each; each fact you could not find; and the few decisions the
 owner most needs to see (the rest are in `owner`).

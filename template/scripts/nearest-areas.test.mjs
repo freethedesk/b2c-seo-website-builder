@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { CREDIT, countryOf, km, nearestAreas, optionOf, parseAt, pinIn, placesIn } from './nearest-areas.mjs';
 
@@ -36,7 +36,7 @@ function osm(answers) {
   return { ask, asked };
 }
 const nominatim = (url) => (new URL(url).searchParams.get('q') === 'Outer Reach, WA' ? [{ lat: String(north(30).lat), lon: '115.8', addresstype: 'suburb' }, { lat: '-20', lon: '120', addresstype: 'suburb' }] : []);
-const ranked = (options) => nearestAreas({ area, region: 'au', gbp, pause: async () => {}, ...options });
+const ranked = (options) => nearestAreas({ area, region: 'au', gbp, pause: async () => {}, retry: async () => {}, ...options });
 
 test("the base comes first, then the nearest claimed suburbs, ten in all; a suburb OpenStreetMap lacks is unplaced, never guessed", async () => {
   const { ask, asked } = osm({ 'overpass-api.de': OVERPASS, 'nominatim.openstreetmap.org': nominatim });
@@ -107,19 +107,30 @@ test('offline: a clear reason, nothing ranked, and the plan goes on with the sta
   assert.equal(result.ranked, false);
   assert.equal(result.offline, true);
   assert.deepEqual(result.named, []);
-  assert.match(result.why, /^OpenStreetMap could not be reached \(nominatim\.openstreetmap\.org: ENOTFOUND\).*stated region/);
+  assert.match(result.why, /^OpenStreetMap could not be reached \(overpass-api\.de: ENOTFOUND, twice\).*stated region/);
 });
 
-test('Overpass down: each suburb is looked up with Nominatim instead', async () => {
-  const each = (url) => {
-    const q = new URL(url).searchParams.get('q').split(',')[0];
-    const place = OVERPASS.elements.find((element) => element.tags.name === q);
-    return place ? [{ lat: String(place.lat), lon: String(place.lon), addresstype: place.tags.place }] : [];
+test('Overpass down: asked once more after a wait, then a loud failure, never a short list', async () => {
+  let waits = 0;
+  const retry = async () => {
+    waits += 1;
   };
-  const { ask } = osm({ 'overpass-api.de': () => { throw new Error('status 504'); }, 'nominatim.openstreetmap.org': each });
-  const result = await ranked({ ask, area: { base: 'Homeport', within: 'WA', claimed: claimed.slice(0, 3) } });
-  assert.deepEqual(result.named, ['Homeport', 'Northbay', 'Eastvale', 'Westhaven']);
-  assert.match(result.notes[0], /^Overpass failed \(overpass-api\.de: status 504\)/);
+  const down = osm({ 'overpass-api.de': () => { throw new Error('status 502'); }, 'nominatim.openstreetmap.org': nominatim });
+  const result = await ranked({ ask: down.ask, retry });
+  assert.equal(waits, 1);
+  assert.equal(down.asked.filter((line) => line.includes('overpass-api.de')).length, 2, 'asked twice, no more');
+  assert.equal(result.ranked, false);
+  assert.equal(result.offline, true);
+  assert.deepEqual(result.named, []);
+  assert.equal(result.error, 'overpass-api.de: status 502, twice');
+  assert.match(result.why, /^OpenStreetMap could not be reached \(overpass-api\.de: status 502, twice\)/);
+  // Busy once, then answering: ranked as ever.
+  let calls = 0;
+  const flaky = osm({ 'overpass-api.de': () => (calls++ ? OVERPASS : (() => { throw new Error('status 504'); })()), 'nominatim.openstreetmap.org': nominatim });
+  const again = await ranked({ ask: flaky.ask, retry });
+  assert.equal(again.ranked, true);
+  assert.equal(again.named.length, 10);
+  assert.match(again.notes[0], /^Overpass failed \(overpass-api\.de: status 504\): asked once more/);
 });
 
 test('exactly ten stated: those, nearest first, and no other', async () => {
@@ -155,12 +166,74 @@ test('the command reads the plan and the capture, writes capture/areas.json, and
   const written = JSON.parse(readFileSync(join(project, 'capture/areas.json'), 'utf8'));
   assert.equal(written.named.length, 10);
   assert.match(execFileSync(process.execPath, [script, '--help'], { encoding: 'utf8' }), /^usage: npm run -s areas/);
-  // --at=<lat,lng> is --at <lat,lng>: the place given, not the profile's pin.
-  for (const at of [['--at=-31.9,115.8'], ['--at', '-31.9,115.8']]) {
-    execFileSync(process.execPath, [script, '--project', project, ...at], { encoding: 'utf8' });
-    assert.equal(JSON.parse(readFileSync(join(project, 'capture/areas.json'), 'utf8')).origin.from, 'given (--at)');
-  }
+  // --at: the place given, not the profile's pin (both spellings: optionOf, below).
+  execFileSync(process.execPath, [script, '--project', project, '--at=-31.9,115.8'], { encoding: 'utf8' });
+  assert.equal(JSON.parse(readFileSync(join(project, 'capture/areas.json'), 'utf8')).origin.from, 'given (--at)');
   rmSync(project, { recursive: true, force: true });
+});
+
+test("the profile audit's run: up to 20, from the profile's pin, in the audit's own folder", async () => {
+  const { ask } = osm({ 'overpass-api.de': OVERPASS, 'nominatim.openstreetmap.org': nominatim });
+  const result = await nearestAreas({ area, region: 'au', at: shop, most: 20, keep: 20, ask, pause: async () => {} });
+  assert.deepEqual(result.named.slice(-3), ['Illustration Bay', 'Outer Reach', 'Farfield'], 'all 12 placed, past the ten');
+  const few = await nearestAreas({ area: { base: 'Homeport', within: 'WA', claimed: claimed.slice(0, 2) }, region: 'au', at: shop, most: 20, keep: 20, ask, pause: async () => {} });
+  assert.equal(few.named.length, 11, 'the nearest others fill towards 20, as many as are known');
+  assert.match(few.notes.at(-1), /fewer than 20/);
+  const dir = mkdtempSync(join(tmpdir(), 'audit-'));
+  mkdirSync(join(dir, 'data'));
+  writeFileSync(join(dir, 'data/area.json'), JSON.stringify({ ...area, region: 'au' }));
+  writeFileSync(join(dir, 'data/profile.json'), JSON.stringify({ place: { pin: [shop.lat, shop.lng], address: '1 Example Street, Homeport WA 6000' } }));
+  writeFileSync(join(dir, 'data/osm-cache.json'), JSON.stringify({ credit: CREDIT, answers: { 'overpass:-31.9000,115.8000,80000': placesIn(OVERPASS), 'nominatim:Outer Reach, WA|au': [], 'nominatim:Nowhere Flats, WA|au': [] } }));
+  const out = execFileSync(process.execPath, [script, '--audit', dir], { encoding: 'utf8' });
+  assert.match(out, /areas: 11, nearest first: Homeport, Northbay, .*Farfield -> data\/areas\.json/);
+  const written = JSON.parse(readFileSync(join(dir, 'data/areas.json'), 'utf8'));
+  assert.equal(written.origin.from, "the Google profile's pin");
+  rmSync(dir, { recursive: true, force: true });
+});
+
+test("the profile audit ranks from data/base.json (the site's address for a hidden-address profile), and --at above it", () => {
+  const dir = mkdtempSync(join(tmpdir(), 'audit-'));
+  mkdirSync(join(dir, 'data'));
+  const base = north(5); // Testville, 5 km north of the pin.
+  writeFileSync(join(dir, 'data/area.json'), JSON.stringify({ base: 'Testville', within: 'WA', claimed: claimed.slice(0, 10), region: 'au' }));
+  writeFileSync(join(dir, 'data/profile.json'), JSON.stringify({ kind: 'service-area', place: { pin: [shop.lat, shop.lng] } }));
+  writeFileSync(join(dir, 'data/base.json'), JSON.stringify({ lat: base.lat, lng: base.lng, from: 'site', address: '5 Example Road, Testville WA 6000' }));
+  const key = (at) => `overpass:${at.lat.toFixed(4)},${at.lng.toFixed(4)},80000`;
+  writeFileSync(join(dir, 'data/osm-cache.json'), JSON.stringify({ credit: CREDIT, answers: { [key(base)]: placesIn(OVERPASS), [key(shop)]: placesIn(OVERPASS) } }));
+  execFileSync(process.execPath, [script, '--audit', dir], { encoding: 'utf8' });
+  let written = JSON.parse(readFileSync(join(dir, 'data/areas.json'), 'utf8'));
+  assert.equal(written.origin.from, 'the business\'s address on its site, "5 Example Road, Testville WA 6000"');
+  assert.equal(written.origin.lat, base.lat);
+  assert.deepEqual(written.named.slice(0, 4), ['Testville', 'Demo Heights', 'Mockford', 'Sampleton'], 'nearest the base, not the pin');
+  assert.equal(written.suburbs.find((row) => row.name === 'Northbay').km, 3.8);
+  // --at is honoured, above the base.
+  execFileSync(process.execPath, [script, '--audit', dir, '--at', `${shop.lat},${shop.lng}`], { encoding: 'utf8' });
+  written = JSON.parse(readFileSync(join(dir, 'data/areas.json'), 'utf8'));
+  assert.equal(written.origin.from, 'given (--at)');
+  assert.equal(written.suburbs.find((row) => row.name === 'Northbay').km, 1.2);
+  // A base that is the pin says so.
+  writeFileSync(join(dir, 'data/base.json'), JSON.stringify({ lat: shop.lat, lng: shop.lng, from: 'pin', address: null }));
+  execFileSync(process.execPath, [script, '--audit', dir], { encoding: 'utf8' });
+  assert.equal(JSON.parse(readFileSync(join(dir, 'data/areas.json'), 'utf8')).origin.from, "the Google profile's pin");
+  rmSync(dir, { recursive: true, force: true });
+});
+
+test('Overpass down twice: the command exits 1 with a clear message, after one retry', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'audit-'));
+  mkdirSync(join(dir, 'data'));
+  writeFileSync(join(dir, 'data/area.json'), JSON.stringify({ ...area, region: 'au' }));
+  writeFileSync(join(dir, 'data/profile.json'), JSON.stringify({ place: { pin: [shop.lat, shop.lng] } }));
+  // fetch stubbed before the script loads: every request answers 502, and is counted on stderr. Nothing is sent.
+  const stub = join(dir, 'stub.mjs');
+  writeFileSync(stub, "globalThis.fetch = async (url) => { process.stderr.write(`fetch ${new URL(url).hostname}\\n`); return new Response('Bad Gateway', { status: 502 }); };\n");
+  const run = spawnSync(process.execPath, ['--import', pathToFileURL(stub).href, script, '--audit', dir], { encoding: 'utf8' });
+  assert.equal(run.status, 1, run.stderr);
+  assert.equal(run.stderr.match(/^fetch overpass-api\.de$/gm)?.length, 2);
+  assert.match(run.stderr, /areas: OpenStreetMap could not be reached \(overpass-api\.de: status 502, twice\)\. Nothing is ranked: run this again in a few minutes/);
+  const written = JSON.parse(readFileSync(join(dir, 'data/areas.json'), 'utf8'));
+  assert.equal(written.ranked, false);
+  assert.equal(written.offline, true);
+  rmSync(dir, { recursive: true, force: true });
 });
 
 test('an option is read as --name value or --name=value', () => {

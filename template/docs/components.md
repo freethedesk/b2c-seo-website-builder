@@ -584,9 +584,10 @@ our 5-star Google reviews"), since the ones that fill a carousel out are not abo
 fails the build.
 
 Collected reviews are kept in `reviews.json` in the project folder:
-`{ "rating": 4.8, "count": 115, "url": "<all reviews on Google>", "fiveStar": [{ "author", "date", "text", "about"? }] }`,
+`{ "rating": 4.8, "count": 115, "url": "<all reviews on Google>", "topics"?: [{ "topic", "count" }], "fiveStar": [{ "author", "date", "text", "about"? }] }`,
 newest first: up to 40, so each service has reviews of its own to lead with. There, `about` is what the review is
-about in its own words; the plan makes it pages in `business.ts`.
+about in its own words; the plan makes it pages in `business.ts`. `topics` are Google's review topics, which the plan's
+services list (`services.json`) ranks by.
 What was read from the profile is saved as `capture/gbp.txt`, so the fact check can cite it.
 
 ## Preview or live
@@ -687,6 +688,7 @@ options and rules with `npm run <name> -- --help`: that, and these docs, are the
 | File | Written by | Holds |
 |---|---|---|
 | `capture/` | `npm run capture`, `npm run inventory` | the original site ([capture.md](capture.md)) |
+| `services.json` | `npm run services`, then the plan | the business's services, best first: `{ "services": [{ "name", "search", "reasons", "page" }], "notes" }`. `name` is the business's own name for one, `search` what its customers type (its page's `metaTitle` and question headings carry it), `reasons` why it ranks where it does, `page` its page of the plan. Every service has a page; the top one or two are `plan.json`'s `pinned`, the top five its `navServices` (`npm run check:plan`). The profile audit makes the same file. `npm run services -- --help` |
 | `plan.json` | the plan | pages, redirects, jobs, brand, the business's country (`region`), and the sections of its rules that apply (`legal`, in `references/legal/<region>/`). `npm run check:plan` fails one that loses a page or a job |
 | `src/content/dates.json` | `npm run build` (`scripts/page-dates.mjs`) | the day each page's text last changed, by a digest of its file: the sitemap's `lastmod` and the page markup's `dateModified`. Commit it with the pages |
 | `src/content/redirects.json`, `public/images/`, `public/resources/` | `npm run assemble` | the plan's redirects, and each photo and document the site names, copied from the capture |

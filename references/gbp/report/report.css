@@ -1,0 +1,309 @@
+/* The profile audit's report (scripts/gbp-report.mjs): a cover with the profile as a customer sees it, the issues as
+ * numbered cards, most urgent first, each with Google's page as it showed and the text ready to paste, and the
+ * contents beside them on a desktop. One file: the fonts and pictures are inlined by the script. */
+
+:root {
+  --slate-50: #f6f7f9;
+  --slate-100: #eaedf1;
+  --slate-200: #d3dbe4;
+  --slate-400: #97a8ba;
+  --slate-500: #718498;
+  --slate-600: #5c7084;
+  --slate-700: #405164;
+  --blue-500: #3d85d1;
+  --blue-600: #2473c6;
+  --blue-800: #1a5fa8;
+  --blue-950: #133458;
+  --ink: #09121b;
+  --ink-2: var(--slate-700);
+  --ink-3: var(--slate-500);
+  --rule: var(--slate-200);
+  --rule-2: var(--slate-100);
+  --paper: #fff;
+  --surface-2: var(--slate-50);
+  --accent: var(--blue-600);
+  --accent-bright: var(--blue-500);
+  --accent-deep: var(--blue-800);
+  --fail: #c43a3a;
+  --warn: #c46a12;
+  --advise: #2f8a55;
+  --good-fill: #1f9d57;
+  --warn-fill: #e3aa24;
+  --crit-fill: #d45b5b;
+  --display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
+  --gutter: 24px;
+  --shell: 1240px;
+  --menu: 280px;
+  --menu-gap: 40px;
+  --measure: 800px;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+html { overflow-x: clip; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.6 var(--serif); overflow-x: clip; -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; }
+h2 { font-size: clamp(1.5rem, 3vw, 1.95rem); line-height: 1.14; letter-spacing: -0.02em; margin: 0 0 14px; }
+p { margin: 0 0 14px; }
+a { color: var(--accent); }
+
+/* -- the cover ------------------------------------------------------------ */
+
+.cover-page {
+  background:
+    linear-gradient(rgba(19, 52, 88, 0.045) 1px, transparent 1px) 0 0 / 34px 34px,
+    linear-gradient(90deg, rgba(19, 52, 88, 0.045) 1px, transparent 1px) 0 0 / 34px 34px,
+    var(--paper);
+  border-bottom: 1px solid var(--rule);
+}
+.cover { max-width: calc(var(--shell)); margin: 0 auto; padding: 56px var(--gutter) 44px; }
+.masthead__top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 16px; }
+.masthead__eyebrow { display: inline-flex; align-items: center; font: 700 0.66rem/1.2 var(--display); letter-spacing: 0.22em; text-transform: uppercase; color: var(--accent); white-space: nowrap; }
+.masthead__dot { width: 7px; height: 7px; margin-right: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px rgba(36, 115, 198, 0.18); }
+.masthead__host { font: 700 0.8rem/1.2 var(--display); color: var(--ink); text-decoration: none; }
+.masthead__host:hover { text-decoration: underline; }
+.masthead h1 { margin: 44px 0 0; font-size: clamp(2.6rem, 7vw, 4.4rem); font-weight: 900; line-height: 1; letter-spacing: -0.05em; color: #000; }
+.masthead__second { display: block; color: var(--accent-bright); }
+.masthead__meta { max-width: 40rem; margin: 20px 0 0; font: 1.05rem/1.5 var(--display); color: var(--slate-600); }
+.masthead__meta strong { color: var(--ink); font-weight: 600; }
+
+/* report.html's hero: the title and the scorecard on the left, the Maps panel on the right with each issue's row
+ * outlined and numbered as its card. Without the panel, the left side alone. */
+.hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 64px; align-items: start; padding-top: 48px; padding-bottom: 48px; }
+.hero--shot { grid-template-columns: minmax(0, 1fr) minmax(0, 380px); }
+.hero .masthead h1 { margin-top: 40px; }
+.hero__card { max-width: 760px; margin: 34px 0 0; }
+.hero__label { margin: 0 0 10px; font: 600 11px/1.2 var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--slate-600); }
+.hero__shot .frame__box { box-shadow: 20px 20px 0 var(--slate-100); }
+.hero__shot .hero__stage img { max-height: none; }
+.hero__stage { position: relative; }
+.hero__box { position: absolute; border: 2px solid var(--accent); border-radius: 7px; background: rgba(36, 115, 198, 0.07); pointer-events: none; }
+.hero__pin { position: absolute; display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: var(--accent); color: #fff; font: 800 0.85rem/1 var(--display); text-decoration: none; box-shadow: 0 0 0 3px #fff, 0 2px 8px rgba(9, 18, 27, 0.3); font-variant-numeric: tabular-nums; }
+
+/* The scorecard: a column a search, headed by its name; the first row where the business ranks in it; then the
+ * business's own figures in a narrow You column, and the top 5's middle figures in each search's; the ranges on hover. */
+.sc { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.5fr) repeat(var(--searches, 3), minmax(0, 1fr)); background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; box-shadow: 16px 16px 0 var(--slate-100); font-family: var(--display); }
+.sc__cell { min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 9px 12px; border-top: 1px solid var(--rule-2); border-left: 1px solid var(--rule); }
+.sc__side { border-left: 0; background: var(--surface-2); }
+.sc__head { --sc-tone: var(--accent); justify-content: flex-end; padding-top: 11px; padding-bottom: 11px; border-top: 5px solid var(--sc-tone); }
+.sc--warn { --sc-tone: var(--warn); }
+.sc--good { --sc-tone: var(--advise); }
+.sc--fail { --sc-tone: var(--fail); }
+.sc__kicker { font: 700 0.6rem/1.25 var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--sc-tone); }
+.sc__side .sc__kicker { color: var(--accent); }
+.sc__head:not(.sc__side) .sc__kicker { font-size: 0.66rem; }
+.sc__query { font-size: 0.86rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.005em; color: var(--sc-tone); }
+.sc__mine { background: rgba(36, 115, 198, 0.06); }
+.sc__head.sc__mine { border-top-color: var(--accent); }
+/* Where the business ranks: a word or two in the pills' green, amber or red, as the column's top bar. */
+.sc__band { font-size: 1.3rem; font-weight: 900; line-height: 1.1; letter-spacing: -0.03em; color: var(--sc-tone); white-space: nowrap; }
+.sc__label { font-size: 0.82rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.005em; color: var(--ink); }
+.sc__label--narrow { display: none; }
+.sc__you { font-size: 0.74rem; font-weight: 600; line-height: 1.25; color: var(--slate-600); font-variant-numeric: tabular-nums; }
+.sc__line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.sc__val { font-size: 1.1rem; font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; color: #000; font-variant-numeric: tabular-nums; }
+.sc .tag { margin-left: 0; padding: 2px 8px; font-size: 0.58rem; vertical-align: 0; }
+.chip--ahead { --tone: var(--advise); }
+.chip--level { --tone: var(--slate-500); }
+.chip--behind { --tone: var(--fail); }
+/* Four or five searches: the same table, its side columns narrower and its figures a size down, so each search's
+ * figure and pill keep to one line beside the panel. A phone stacks the searches as ever. */
+@media screen and (min-width: 701px) {
+  .sc--many { grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.45fr) repeat(var(--searches), minmax(0, 1fr)); }
+  .sc--many .sc__cell { padding-left: 10px; padding-right: 10px; }
+  .sc--many .sc__query { font-size: 0.8rem; }
+  .sc--many .sc__band { font-size: 1.08rem; }
+  .sc--many .sc__val { font-size: 1.02rem; }
+  .sc--many .sc__line { flex-wrap: nowrap; gap: 6px; }
+  .sc--many .tag { padding: 2px 6px; font-size: 0.55rem; }
+}
+
+/* The row under the hero, as the companion report's credits, inside the content's edges with freethedesk at the right:
+ * its mark and its wordmark, as the site's header sets it (Arial at its heaviest, tracked tight, "the" in blue-800,
+ * the full stop in blue-600). */
+.credits { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px 28px; width: calc(100% - 2 * var(--gutter)); max-width: calc(var(--shell) - 2 * var(--gutter)); margin: 0 auto; padding: 18px 0; border-top: 1px solid var(--rule); }
+.credit { display: inline-flex; align-items: center; gap: 11px; }
+.credit__mark { width: 34px; height: 34px; border-radius: 7px; }
+.credit__text { display: flex; flex-direction: column; gap: 3px; font-family: var(--display); }
+.credit__role { font-size: 0.56rem; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--slate-400); }
+.credit__name { font-size: 0.82rem; font-weight: 700; letter-spacing: -0.01em; color: var(--ink); }
+.credit__name--freethedesk { font-family: Arial, Helvetica, sans-serif; font-size: 1rem; font-weight: 900; letter-spacing: -0.085em; line-height: 1; color: #000; }
+.wordmark__the { color: var(--accent-deep); }
+.wordmark__dot { color: var(--accent); }
+
+/* -- frames: a screenshot in its browser window, captioned with where it was taken --------------------------------- */
+
+.frame { margin: 0; }
+.frame__box { border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; background: var(--paper); box-shadow: 11px 11px 0 var(--slate-100); }
+.frame__bar { display: flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; background: var(--surface-2); border-bottom: 1px solid var(--rule); }
+.frame__bar i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--crit-fill); }
+.frame__bar i + i { background: var(--warn-fill); }
+.frame__bar i + i + i { background: var(--good-fill); }
+.frame__bar span { min-width: 0; margin: 0 auto; padding: 1px 10px; overflow: hidden; border: 1px solid var(--rule); border-radius: 4px; background: var(--paper); font: 0.6rem/1.4 var(--display); white-space: nowrap; text-overflow: ellipsis; color: var(--ink-3); }
+.frame img { display: block; width: 100%; height: auto; max-height: 620px; object-fit: cover; object-position: top; }
+.frame figcaption { margin: 14px 0 0; font: 0.74rem/1.4 var(--display); color: var(--ink-3); }
+.frame figcaption b { color: var(--ink-2); font-weight: 600; }
+.label { margin: 0 0 8px; font: 600 11px/1.2 var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--slate-600); }
+
+/* -- the page: contents beside the report on a desktop ------------------------------------------------------------ */
+
+.report { max-width: calc(var(--measure) + 2 * var(--gutter)); margin: 0 auto; padding: 0 var(--gutter) 72px; }
+.contents-page { max-width: calc(var(--measure) + 2 * var(--gutter)); margin: 0 auto; padding: 32px var(--gutter) 0; }
+.contents { font-family: var(--display); }
+.contents__title { margin: 0 0 12px; font-size: 1rem; }
+.contents ol { list-style: none; margin: 0; padding: 0; }
+.contents li { margin: 0; }
+.contents a { display: flex; gap: 10px; padding: 4px 0; color: var(--ink-2); text-decoration: none; font-size: 0.86rem; line-height: 1.35; }
+.contents a:hover span:last-child { text-decoration: underline; }
+.contents__n { flex: none; min-width: 1.4em; font-weight: 800; color: var(--accent-bright); font-variant-numeric: tabular-nums; }
+.contents .dot { flex: none; width: 7px; height: 7px; margin-top: 0.45em; border-radius: 50%; background: var(--tone, var(--slate-400)); }
+
+@media screen and (min-width: 1024px) {
+  .report-grid { display: grid; grid-template-columns: minmax(var(--gutter), 1fr) var(--menu) var(--menu-gap) minmax(0, calc(var(--shell) - 2 * var(--gutter) - var(--menu) - var(--menu-gap))) minmax(var(--gutter), 1fr); }
+  .report-grid > .cover-page { grid-column: 1 / -1; grid-row: 1; }
+  .report-grid > .contents-page { grid-column: 2; grid-row: 2; position: sticky; top: 24px; align-self: start; margin: 0; padding: 40px 0 24px; max-height: 100vh; overflow-y: auto; scrollbar-width: none; }
+  .report-grid > .report { grid-column: 4; grid-row: 2; max-width: var(--measure); margin: 0; padding-left: 0; padding-right: 0; }
+  .contents { padding: 14px 16px 12px; border: 1px solid var(--rule); border-radius: 10px; }
+  .contents__title { padding-bottom: 9px; border-bottom: 1px solid var(--rule); font-size: 0.86rem; }
+  [id] { scroll-margin-top: 24px; }
+}
+
+/* -- sections and cards -------------------------------------------------- */
+
+.section { padding: 40px 0 8px; }
+.section__open { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 14px; margin: 0 0 16px; padding-bottom: 10px; border-bottom: 1px solid var(--rule); }
+.section__num { display: flex; align-items: center; justify-content: center; min-width: 38px; height: 38px; padding: 0 8px; border-radius: 5px; background: var(--blue-950); color: #fff; font: 700 1.12rem/1 var(--display); font-variant-numeric: tabular-nums; }
+.section__kicker { font: 600 0.72rem/1.2 var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent-bright); }
+.intro { color: var(--ink-2); }
+
+.cards { list-style: none; counter-reset: card; margin: 22px 0 0; padding: 0; }
+.card { position: relative; counter-increment: card; margin: 0 0 14px; padding: 18px 22px 18px 60px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); display: flow-root; }
+.card::before { content: counter(card); position: absolute; left: 20px; top: 18px; font: 800 1.5rem/1 var(--display); letter-spacing: -0.02em; color: var(--accent-bright); font-variant-numeric: tabular-nums; }
+/* The badge trails the title's last word, glued to it, so it never takes a line of its own. */
+.card__title { margin: 0 0 10px; font-size: 1.3rem; line-height: 1.25; letter-spacing: -0.015em; text-wrap: pretty; }
+.card__end { white-space: nowrap; }
+/* A pill, as the companion report's +UX and +SEARCH: solid, rounded, white sans type; the colour is the urgency. */
+.tag { display: inline-block; margin-left: 2px; padding: 3px 10px; border-radius: 999px; background: var(--tone, var(--slate-600)); color: #fff; font: 700 0.68rem/1.4 var(--display); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; vertical-align: 0.22em; }
+.tone-fail { --tone: var(--fail); }
+.tone-warn { --tone: var(--warn); }
+.tone-advise { --tone: var(--advise); }
+.card__label { display: block; margin-bottom: 2px; font-weight: 700; }
+.steps { list-style: none; counter-reset: step; margin: 0 0 14px; padding: 0; }
+.steps > li { position: relative; margin: 0 0 5px; padding-left: 26px; counter-increment: step; }
+.steps > li::before { content: counter(step, lower-alpha) ")"; position: absolute; left: 0; width: 20px; font: 800 1em/inherit var(--display); color: var(--accent); }
+
+/* Google's page as it showed, in the card's right half, the words wrapping on its left; more than one stack there.
+ * The text to paste goes under both, across the card. */
+.card__shots { float: right; width: 48%; margin: 4px 0 18px 26px; }
+.card__shots .frame + .frame { margin-top: 22px; }
+/* A tall picture (a results list, the photos) is cut from the top, about its first three rows, so it doesn't run far
+ * past the words beside it. */
+.card__shots .frame img { max-height: 460px; }
+.card__paste { clear: both; margin: 8px 0 18px; }
+
+.paste { border: 1px solid var(--rule); border-radius: 8px; background: var(--surface-2); overflow: hidden; font-family: var(--display); }
+.paste + .paste { margin-top: 14px; }
+.paste__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px 8px 14px; border-bottom: 1px solid var(--rule); background: var(--paper); }
+.paste__head .label { margin: 0; }
+.paste__count { font: 0.72rem/1.2 var(--display); color: var(--ink-3); white-space: nowrap; }
+.paste__text { margin: 0; padding: 12px 14px; font: 0.92rem/1.55 var(--display); color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+.paste__note { margin: 0; padding: 0 14px 12px; font: 0.78rem/1.45 var(--display); color: var(--ink-3); }
+.paste__quote { margin: 0; padding: 10px 14px 0; font: italic 0.84rem/1.45 var(--serif); color: var(--ink-2); }
+.paste__items { list-style: none; margin: 0; padding: 4px 0; }
+.paste__items li { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 8px 10px 8px 14px; border-top: 1px solid var(--rule-2); }
+.paste__items li:first-child { border-top: 0; }
+.paste__items .item { font-size: 0.95rem; font-weight: 600; overflow-wrap: anywhere; }
+.paste__items .detail, .paste__items .note { grid-column: 1; font-size: 0.8rem; line-height: 1.45; color: var(--ink-2); }
+.paste__items .note { color: var(--ink-3); }
+.paste table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.paste th, .paste td { padding: 7px 14px; border-top: 1px solid var(--rule-2); text-align: left; font-weight: 400; }
+.paste th { font-weight: 600; width: 34%; }
+.paste tr:first-child th, .paste tr:first-child td { border-top: 0; }
+.paste__none { padding: 12px 14px; font-size: 0.86rem; color: var(--ink-2); }
+.copy { flex: none; align-self: start; padding: 4px 12px; border: 1px solid var(--accent); border-radius: 999px; background: var(--paper); color: var(--accent); font: 700 0.72rem/1.3 var(--display); cursor: pointer; }
+.copy:hover { background: var(--accent); color: #fff; }
+.copy.is-done { border-color: var(--good-fill); background: var(--good-fill); color: #fff; }
+
+.sources { clear: both; margin: 6px 0 0; font-size: 0.78rem; color: var(--ink-3); }
+.sources a { color: inherit; }
+
+/* A tablet, or a laptop too narrow for four or five searches beside the panel: the title and the scorecard across,
+ * the panel under them, as on a phone, the scorecard still a table. */
+@media screen and (min-width: 701px) and (max-width: 1023px) {
+  .hero--shot { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+  .hero__shot { max-width: 380px; }
+}
+@media screen and (min-width: 1024px) and (max-width: 1279px) {
+  .hero--shot.hero--many { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+  .hero--many .hero__shot { max-width: 380px; }
+}
+
+/* -- a phone ------------------------------------------------------------- */
+
+/* A narrow screen: the panel under the title and scorecard, and each search its own block of rows. */
+@media screen and (max-width: 700px) {
+  .hero, .hero--shot { grid-template-columns: minmax(0, 1fr); gap: 40px; padding-top: 28px; padding-bottom: 32px; }
+  .hero__shot { max-width: 380px; }
+  .sc { grid-template-columns: minmax(0, 1fr); box-shadow: 8px 8px 0 var(--slate-100); }
+  .sc__cell { order: var(--o); border-left: 0; }
+  .sc__side:not(.sc__head), .sc__mine { display: none; }
+  .sc__cell:not(.sc__head) { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
+  .sc .sc__label--narrow { display: block; }
+  .sc__label--narrow .sc__you { display: block; }
+}
+
+@media screen and (max-width: 640px) {
+  :root { --gutter: 18px; }
+  body { font-size: 16px; overflow-wrap: break-word; }
+  .cover { padding-top: 28px; padding-bottom: 32px; }
+  .masthead h1 { margin-top: 30px; }
+  .masthead__meta { font-size: 0.98rem; }
+  .credits { padding: 12px 0; }
+  .cards { margin-left: calc(-1 * var(--gutter)); margin-right: calc(-1 * var(--gutter)); }
+  .card { padding: 16px var(--gutter) 14px; border-width: 0 0 1px; border-radius: 0; }
+  .card::before { content: none; }
+  .card__title { display: block; }
+  .card__title::before { content: counter(card); margin-right: 8px; font-weight: 800; color: var(--accent-bright); }
+  .card__title .tag { display: table; margin: 7px 0 0; }
+  /* No float on a phone: the picture goes across the card, under the fix. */
+  .card.has-shots { display: flex; flex-direction: column; }
+  .card__shots { order: 1; float: none; width: auto; margin: 4px 0 18px; }
+  .card__paste { order: 2; }
+  .card .sources { order: 3; }
+  .frame__box { box-shadow: 7px 7px 0 var(--slate-100); }
+}
+
+@media print {
+  @page { size: A4; margin: 14mm 12mm; }
+  body { font-size: 10.3pt; }
+  .report-grid { display: block; }
+  .contents-page, .copy { display: none; }
+  .cover-page { break-after: page; }
+  .card { break-inside: avoid; }
+  .frame img, .card__shots .frame img { max-height: 90mm; }
+  .cover-page, .section__num, .tag, .sc, .hero__pin, .hero__box { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  /* The hero on its sheet: the title across, the scorecard under it, the panel narrow beside the scorecard. */
+  .hero, .hero--shot { grid-template-columns: minmax(0, 1fr) 50mm; gap: 0 7mm; padding-top: 0; padding-bottom: 8mm; }
+  .hero:not(.hero--shot) { grid-template-columns: minmax(0, 1fr); }
+  .hero__text { display: contents; }
+  .hero .masthead { grid-column: 1 / -1; }
+  .hero__card { grid-column: 1; grid-row: 2; margin-top: 8mm; }
+  .hero__shot { grid-column: 2; grid-row: 2; margin-top: 8mm; }
+  .hero__shot .frame__box, .sc { box-shadow: none; }
+  .sc__cell { padding: 6px 9px; }
+  .sc__band { font-size: 1.1rem; }
+  .hero__pin { width: 18px; height: 18px; margin: -9px 0 0 -9px; font-size: 0.66rem; box-shadow: 0 0 0 2px #fff; }
+  /* Four or five searches: the scorecard across the sheet, the panel under it. */
+  .hero--many .hero__card { grid-column: 1 / -1; }
+  .hero--many .hero__shot { grid-column: 1; grid-row: 3; width: 50mm; }
+  .sc--many { grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.45fr) repeat(var(--searches), minmax(0, 1fr)); }
+  .sc--many .sc__cell { padding-left: 7px; padding-right: 7px; }
+  .sc--many .sc__query { font-size: 0.8rem; }
+  .sc--many .sc__band { font-size: 1rem; }
+  .sc--many .sc__val { font-size: 1rem; }
+  .sc--many .sc__line { flex-wrap: nowrap; gap: 5px; }
+  .sc--many .tag { padding: 2px 5px; font-size: 0.52rem; }
+  a { text-decoration: none; }
+}

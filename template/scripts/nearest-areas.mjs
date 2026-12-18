@@ -13,14 +13,18 @@ import { fileURLToPath } from 'node:url';
 
 /** Ten suburbs in the sentence at most: the base, the stated suburbs nearest first, then the nearest others. */
 export const KEEP = 10;
+/** The most a profile audit lists: Google takes up to 20 service areas. */
+export const AUDIT_MOST = 20;
 /** The places searched around the business: 80 km covers a city and its edges. */
 export const RADIUS = 80_000;
 /** Nominatim's usage policy: an absolute maximum of one request a second, and a User-Agent naming the application. */
 export const PACE = 1_100;
+/** Overpass busy or down (a 502 or 504): asked once more after this wait, then a loud failure. */
+export const RETRY = 5_000;
 export const USER_AGENT = 'b2c-seo-website-builder (+https://github.com/freethedesk/b2c-seo-website-builder)';
 export const CREDIT = 'Places from OpenStreetMap, © OpenStreetMap contributors, available under the Open Database Licence: https://www.openstreetmap.org/copyright';
 const OVERPASS = 'https://overpass-api.de/api/interpreter';
-const NOMINATIM = 'https://nominatim.openstreetmap.org/search';
+export const NOMINATIM = 'https://nominatim.openstreetmap.org/search';
 const PLACES = ['city', 'town', 'village', 'hamlet', 'suburb', 'quarter', 'neighbourhood', 'locality'];
 /** Nominatim lookups in one run at most, at a second each. */
 const LOOKUPS = 100;
@@ -28,6 +32,7 @@ const LOOKUPS = 100;
 const FILL = ['suburb', 'town', 'village', 'quarter', 'neighbourhood'];
 
 export const HELP = `usage: npm run -s areas [-- --at <lat,lng>] [--address "<street address>"] [--keep <n>]
+       node <plugin>/template/scripts/nearest-areas.mjs --audit <audit folder> [--keep <n>]
 Ranks the suburbs the business itself claims (plan.json "serviceArea") by straight-line distance from it, and writes
 capture/areas.json: each suburb with its km and "stated", and "named", the ones the home page's map sentence names.
   Where it is   --at, else the pin in the Google profile's link in capture/gbp.txt (!3d<lat>!4d<lng>; else the
@@ -43,8 +48,15 @@ capture/areas.json: each suburb with its km and "stated", and "named", the ones 
                 fewer than ${KEEP} are claimed, the nearest other suburbs fill the ${KEEP} ("stated": false), except
                 where the business names only project places ("states": "projects"). Less any the region's own
                 words ("region" claims) already name, so the sentence names each place once.
-  Offline       OpenStreetMap unreachable: a clear error, exit 1, and areas.json says nothing was ranked. The plan
-                goes on with the business's stated region, and says so in "owner". Run it again later.
+  --audit <dir> For the profile audit (commands/audit-gbp.md), run from the plugin's own copy: reads
+                <dir>/data/area.json ({ base, within, claimed, region }, the plan's serviceArea shape) and where the
+                business is: --at, else data/base.json (scripts/gbp-base.mjs: the site's address where the profile
+                hides its own, else the pin), else the profile's pin (data/profile.json place.pin) or address. Writes
+                <dir>/data/areas.json, up to ${AUDIT_MOST} suburbs (Google takes up to ${AUDIT_MOST} service areas), cached in
+                data/osm-cache.json.
+  Offline       OpenStreetMap unreachable, or Overpass failing twice (asked again once, ${RETRY / 1000} s on): a clear
+                error, exit 1, and areas.json says nothing was ranked. The plan goes on with the business's stated
+                region, and says so in "owner". Run it again later.
 Sends the business's address (only where gbp.txt has no pin) and the suburbs' names to OpenStreetMap, and nothing
 else. Every answer is cached in capture/osm-cache.json. Data from OpenStreetMap, © OpenStreetMap contributors, ODbL.`;
 
@@ -110,7 +122,7 @@ class Unreachable extends Error {}
  * The ranking, network and cache passed in, so a test sends nothing. `ask(url, form?)` returns the parsed answer or
  * throws; `cache` is the answers so far, by request, added to as it goes.
  */
-export async function nearestAreas({ area, region = '', gbp = '', inventory = null, at = null, address = null, keep = KEEP, cache = {}, ask, pause = () => wait(PACE), saved = () => {} }) {
+export async function nearestAreas({ area, region = '', gbp = '', inventory = null, at = null, address = null, keep = KEEP, most = KEEP, cache = {}, ask, pause = () => wait(PACE), retry = () => wait(RETRY), saved = () => {} }) {
   const country = countryOf(region);
   const within = String(area.within ?? '').trim();
   const base = String(area.base ?? '').trim() || null;
@@ -169,13 +181,23 @@ export async function nearestAreas({ area, region = '', gbp = '', inventory = nu
     }
     result.origin = { lat: origin.lat, lng: origin.lng, from: origin.from };
 
-    // 2. Every place around it, once.
-    let places = [];
+    // 2. Every place around it, once. Overpass busy or down: asked once more after a wait, then a loud failure, since
+    // without it no other suburb can fill the list.
+    let places;
     const query = `[out:json][timeout:60];node["place"~"^(${PLACES.join('|')})$"](around:${RADIUS},${origin.lat.toFixed(5)},${origin.lng.toFixed(5)});out;`;
+    const overpass = () => request(`overpass:${origin.lat.toFixed(4)},${origin.lng.toFixed(4)},${RADIUS}`, OVERPASS, { data: query }, placesIn);
     try {
-      places = await request(`overpass:${origin.lat.toFixed(4)},${origin.lng.toFixed(4)},${RADIUS}`, OVERPASS, { data: query }, placesIn);
+      places = await overpass();
     } catch (error) {
-      notes.push(`Overpass failed (${error.message}): each suburb was looked up with Nominatim instead.`);
+      if (!(error instanceof Unreachable)) throw error;
+      notes.push(`Overpass failed (${error.message}): asked once more.`);
+      await retry();
+      try {
+        places = await overpass();
+      } catch (again) {
+        if (again instanceof Unreachable) again.message = `${again.message}, twice`;
+        throw again;
+      }
     }
     const nearest = new Map();
     for (const place of places) {
@@ -210,7 +232,7 @@ export async function nearestAreas({ area, region = '', gbp = '', inventory = nu
     rows.sort((a, b) => a.km - b.km);
 
     // 4. The base first, then the nearest stated, to `keep` in all.
-    const limit = Math.max(1, Math.min(KEEP, Math.floor(keep) || KEEP));
+    const limit = Math.max(1, Math.min(most, Math.floor(keep) || most));
     // A name looked up as another (Perth CBD as Perth) is the same place, named once.
     const named = base ? [base] : [];
     const seen = new Set(base ? [norm(wanted.find((entry) => norm(entry.name) === norm(base))?.lookup || base)] : []);
@@ -224,7 +246,7 @@ export async function nearestAreas({ area, region = '', gbp = '', inventory = nu
       seen.add(row.place);
     }
     // 5. Fewer than ten stated: the nearest other suburbs fill the ten. Never for project places only.
-    if (claimed.length < KEEP && named.length < limit && area.states !== 'projects') {
+    if (claimed.length < most && named.length < limit && area.states !== 'projects') {
       const stated = new Set(wanted.flatMap((entry) => [norm(entry.name), norm(entry.lookup)]).filter(Boolean));
       const others = [...nearest.values()].filter((place) => FILL.includes(place.place) && !stated.has(norm(place.name)) && !seen.has(norm(place.name)) && !mentions(regionWords, place.name)).sort((a, b) => a.km - b.km);
       const before = named.length;
@@ -233,7 +255,7 @@ export async function nearestAreas({ area, region = '', gbp = '', inventory = nu
         seen.add(norm(place.name));
         rows.push({ name: place.name, source: 'nearest', km: Math.round(place.km * 10) / 10, found: `Overpass, place=${place.place}`, stated: false, place: norm(place.name) });
       }
-      notes.push(named.length > before ? `${claimed.length} suburbs stated, fewer than ${KEEP}: the nearest ${named.length - before} others fill the rest ("stated": false).` : `${claimed.length} suburbs stated, fewer than ${KEEP}, and no other places known around it to fill the rest.`);
+      notes.push(named.length > before ? `${claimed.length} suburbs stated, fewer than ${most}: the nearest ${named.length - before} others fill the rest ("stated": false).` : `${claimed.length} suburbs stated, fewer than ${most}, and no other places known around it to fill the rest.`);
     }
     result.named = named;
     result.suburbs = rows.map(({ place, ...row }) => ({ ...row, named: named.includes(row.name) }));
@@ -248,11 +270,13 @@ export async function nearestAreas({ area, region = '', gbp = '', inventory = nu
     result.unplaced = claimed.map(({ name, source }) => ({ name, source, why: 'not ranked: OpenStreetMap unreachable' }));
     result.why = `OpenStreetMap could not be reached (${error.message}). Nothing is ranked: name the business's stated region, with no suburbs, say so in "owner", and run npm run areas again later.`;
     result.offline = true;
+    result.error = error.message;
     return result;
   }
 }
 
-async function askOsm(url, form) {
+/** One request to OpenStreetMap: the parsed answer, or an error naming what failed. */
+export async function askOsm(url, form) {
   const res = await fetch(url, {
     method: form ? 'POST' : 'GET',
     body: form ? new URLSearchParams(form) : undefined,
@@ -272,8 +296,53 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     process.exit(0);
   }
   const option = (name) => optionOf(args, name);
-  const project = resolve(option('--project') ?? fileURLToPath(new URL('..', import.meta.url)));
   const readJson = (file) => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null);
+  if (option('--audit')) {
+    const dir = resolve(option('--audit'));
+    const area = readJson(join(dir, 'data/area.json'));
+    if (!area) {
+      console.error(`areas: no data/area.json in ${dir}: write the suburbs the business claims first`);
+      process.exit(2);
+    }
+    const place = readJson(join(dir, 'data/profile.json'))?.place ?? {};
+    const pin = Array.isArray(place.pin) ? parseAt(place.pin.join(',')) : null;
+    // Where it is: --at, else the base gbp-base.mjs found (the site's address where the profile hides its own), else
+    // the pin.
+    const given = option('--at') ? parseAt(option('--at')) : null;
+    if (option('--at') && !given) {
+      console.error('areas: --at is "<lat>,<lng>", such as -31.95,115.86');
+      process.exit(2);
+    }
+    const base = readJson(join(dir, 'data/base.json'));
+    const based = base && base.lat != null && base.lng != null ? parseAt(`${base.lat},${base.lng}`) : null;
+    const at = given ?? based ?? pin;
+    const from = given ? 'given (--at)' : based ? (base.from === 'site' ? `the business's address on its site, "${base.address}"` : "the Google profile's pin") : pin ? "the Google profile's pin" : null;
+    const cacheFile = join(dir, 'data/osm-cache.json');
+    console.log('areas: asking OpenStreetMap for what is not cached yet (Overpass can take a minute)');
+    const result = await nearestAreas({
+      area,
+      region: area.region ?? '',
+      at,
+      address: option('--address') ?? place.address ?? null,
+      keep: Number(option('--keep') ?? AUDIT_MOST),
+      most: AUDIT_MOST,
+      cache: readJson(cacheFile)?.answers ?? {},
+      ask: askOsm,
+      saved: (answers) => writeFileSync(cacheFile, `${JSON.stringify({ credit: CREDIT, answers }, null, 1)}\n`),
+    });
+    if (result.origin && from) result.origin.from = from;
+    if (result.offline) result.why = `OpenStreetMap could not be reached (${result.error}). Nothing is ranked: run this again in a few minutes; still failing, list the suburbs the business names, unranked (references/gbp/paste.md).`;
+    writeFileSync(join(dir, 'data/areas.json'), `${JSON.stringify(result, null, 1)}\n`);
+    if (result.origin) console.log(`areas: from ${result.origin.from} (${result.origin.lat}, ${result.origin.lng})`);
+    for (const note of result.notes) console.log(`areas: ${note}`);
+    if (!result.ranked) {
+      console.error(`areas: ${result.why}`);
+      process.exit(result.offline ? 1 : 0);
+    }
+    console.log(`areas: ${result.named.length}, nearest first: ${result.named.join(', ') || 'none'} -> data/areas.json. ${CREDIT}`);
+    process.exit(0);
+  }
+  const project = resolve(option('--project') ?? fileURLToPath(new URL('..', import.meta.url)));
   const plan = readJson(join(project, 'plan.json'));
   if (!plan?.serviceArea) {
     console.error('areas: plan.json has no "serviceArea" yet: record what the business claims first (agents/plan.md, "The service area")');

@@ -1,6 +1,7 @@
 // Reads a place's newest Google reviews for agents/reviews.md: on its Google Maps Reviews tab (hl=en), run this whole
 // file with the browser's JavaScript tool. That tool returns only about 1,000 characters, so the reviews stay in
-// `window.reviewsRead` and it returns a summary { sorted, loaded, read, blank, cut, fiveStar, parts, stars }: `cut`
+// `window.reviewsRead` and it returns a summary { sorted, loaded, read, blank, cut, fiveStar, parts, stars, topics }:
+// `topics` is Google's review topics, [topic, count] each (the first 12; all in `window.reviewsRead.topics`); `cut`
 // texts still end in "…" beside a "More" (one ending in "…" with no "More" is whole), `blank` reviews lack a name, date
 // or stars. Read the five-star texts with
 // `window.reviewsRead.part(1)` up to `part(parts)`; a long review runs on into the next part, so join them exactly.
@@ -74,6 +75,14 @@ await (async () => {
   const blank = reviews.filter((review) => !review.name || !review.date || !review.stars).length;
   if (blank === reviews.length) throw new Error(`reviews-extract: found ${reviews.length} reviews, but no name, date or stars in any. ${changed}`);
 
+  // Google's review topics, the chips over the list ("hot water, mentioned in 12 reviews"): what customers say they
+  // hired the business for. [] where the tab shows none.
+  const topics = [];
+  for (const chip of document.querySelectorAll('button[aria-label], [role="radio"][aria-label]')) {
+    const match = /^(.+?),\s*mentioned in ([\d,]+) reviews?$/i.exec((chip.getAttribute('aria-label') ?? '').trim());
+    if (match && !topics.some(([topic]) => topic.toLowerCase() === match[1].trim().toLowerCase())) topics.push([match[1].trim(), Number(match[2].replace(/,/g, ''))]);
+  }
+
   const parts = [];
   let part = '';
   reviews.forEach((review, at) => {
@@ -95,6 +104,7 @@ await (async () => {
     loaded: cards().length,
     blank,
     reviews,
+    topics,
     part: (k) => (parts[k - 1] === undefined ? `no part ${k}: there are ${parts.length}` : `part ${k} of ${parts.length}\n${parts[k - 1]}`),
   };
   return JSON.stringify({
@@ -106,5 +116,6 @@ await (async () => {
     fiveStar: reviews.filter((review) => review.stars === 5 && review.text).length,
     parts: parts.length,
     stars: reviews.map((review) => review.stars ?? '-').join(' '),
+    topics: topics.slice(0, 12),
   });
 })();

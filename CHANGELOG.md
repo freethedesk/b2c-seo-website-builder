@@ -7,6 +7,102 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- A Google Business Profile audit: `/b2c-seo-website-builder:audit-gbp`, given a business's website, Maps link, or name
+  and suburb. It runs from any folder, with nothing to install, and reads Google in your Chrome as any customer sees
+  it: every listing of the business, the profile, its photos and reviews, and the top rivals for each of its five
+  main services, searched from where the business is based (for a business that hides its address, the address on its
+  site, since Google's pin is then the middle of its service area; with none, the pin). It writes
+  `gbp-audit/<business>/report.html`, one page for the owner that works on a phone and prints: at the top, the business against the 5 top businesses for each of its main searches, up to five (where it ranks, as top
+  3, top 10, low or very low, and the rating, reviews and categories against theirs) beside its Maps profile with each issue's row marked and numbered.
+  The searches come from the business's services, ranked with the reasons for each (its menu and home page, its Google
+  categories and services, what its reviews are for), as `data/services.json`, the same list a website build makes,
+  each searched as its customers would type it. Where fewer than 3 of a search's top 5 share a category with the
+  profile (or fewer than a majority of those whose categories were read; Google's catch-alls such as "Service
+  establishment" never count), the audit looks at who they are and asks whether the business's own customers would
+  hire them: yes, the search is kept, and where those rivals hold a category the profile lacks for work it offers
+  (a home builder's renovation rivals listed as remodelers), the category fix names the one that best fits that work,
+  not merely the one most of them hold; no, it is another
+  trade, tried with a closer phrase, then swapped for the next service, or left out, so the comparison is only ever
+  with the business's real rivals, up to five searches, and the chat names any search left out;
+  then the issues only, most urgent first, each a card with what was seen and why, its risk (none, low or medium, set by the kind of fix from one fixed
+  table so a level means the same in every report, and, above none, a sentence on what could go wrong), how to fix it, a link to its
+  source, a picture of that part of Google's page as a customer sees it, and, where the fix is words typed into
+  Google (a description, categories, services, hours, service-area suburbs, replies to bad reviews), those words
+  written from the business's own site and profile, ready to copy. The card asking for more reviews gives the
+  business's own Google review link, ready to copy and send to customers, or, where the profile's Place ID couldn't
+  be read, says where in the Business Profile to copy it. A business that hides its address, whose service
+  area Google shows only as an outline on the map or lists with fewer than 20 suburbs, is offered the suburbs it
+  serves, nearest first from where it is based, to fill Google's 20. The main category is judged from the business's
+  main service, the top of its services list: the most specific Google category that truly describes it, with the
+  main categories of the top 5 for that search only as a check. Where it advises a new main category, the card names
+  the main service it went by (so the owner can pick another), says to keep the old category as an additional one, and
+  gives what the change gains as its why and what it could cost as its risk (medium: the main category counts most,
+  and Google may ask to verify again). It carries a "Software by freethedesk" line under
+  the title, and says nothing about the run itself: one date, the day Google was read, and what the run couldn't
+  settle is said in the chat. In the chat it rewrites any ready text, drafts what the run left out (such as merge
+  requests) and shows everything that passed and what couldn't be checked. It changes nothing on Google.
+  Google's steps it gives follow Google's help as read on 17 December 2026: removing a duplicate keeps its reviews,
+  and only a report on Maps, which anyone can make, takes it off Maps.
+  Two new agents, `profile` and `gbp-audit`, take the model and effort settings by those names.
+- Six new checks in the catalogue, from a round of reading on Google Business Profiles: the profile is claimed, its
+  description says what and where with no links, prices or offers, its website and booking links are the business's
+  own and work, its phone is a local number, its opening date is set, and the website asks for reviews the way Google
+  allows (no reward, no "happy? review us; not happy? tell us" gate). Each cites Google's own pages. Checks the new
+  profile audit runs say so in a new `audit` field.
+
+### Changed
+
+- A redesign's services are now one ranked list, `services.json` in the project, which the plan drafts first
+  (`npm run services`) from four places: the site's menus, headings and lists, the Google profile's categories, the
+  reviews (Google's review topics, now read with them, and what each kept review was for), and how much the site
+  makes of each. Each service has the business's own name for it, the phrase its customers would search, and the
+  reasons it ranks where it does. Every service still gets a page of its own; the top one or two are the pinned pages
+  and the top five, in order, the menu's services, and `check:plan` holds the plan to the list. Each service page's
+  title and question headings carry the phrase customers search, not only the business's own name for it. A project
+  carried on from an older preview gets the list at its full plan.
+- Thirteen Business Profile checks in the catalogue are sharper, with new sources from Google's help pages and recent
+  studies: 4.5 stars is now named as the level most map-pack winners hold; hours fail "Temporarily closed" and
+  Google's "hours might differ" warning; duplicates, moves, PO Boxes and "Pty Ltd" in the name are spelled out;
+  categories are Google's own names, the most specific primary and every relevant secondary; the service area lists
+  up to 20 suburbs, nearest first; review replies are judged by Google's advice, and a clinic's stay short and neutral;
+  photos follow Google's counts; Google's fake-review notice or paused-reviews banner fails.
+
+- A shop's category and listing pages now show their products straight after the hero. The page's text, which used to
+  sit as a wall of words between the hero and the products, goes under the products, under a heading of its own
+  ("About <category>"); the hero's short lead still says what's listed. The plan and the writers do this for every
+  listing page, and the page check fails one that puts its text first.
+- A site that keeps the original's chat now has one floating button on a phone, not two stacked: the chat button,
+  with its own words ("Chat"), where the "Get a quote" or "Book" button used to float. It looks like that button and,
+  like it, steps out of the way over the hero, the enquiry form and the contact block, but never while the chat window
+  is open. The main action stays in the header and the hero. Sites without a chat are unchanged, and on a desktop the
+  chat button stays in the corner as before.
+
+### Fixed
+
+- The home page's service-area suburbs no longer come out short without a word when OpenStreetMap's place search is
+  busy. `npm run areas` used to carry on without it, naming only the suburbs it could look up one by one and none of
+  the nearest others; it now asks again once, a few seconds later, then stops with a clear error, so the plan names
+  the business's region and says why.
+- A built site no longer uploads the same picture several times over. A photo narrower than a screen size used to get
+  a "copy" at each larger size that was the photo again; now no copy is wider than its photo, and a page's list of
+  sizes stops at the photo's own width. On a typical site this is about half of the picture copies and their size
+  (one test site went from 46 MB to 20 MB of copies). Pages look the same, and every picture a page names is there.
+- A page with the Google reviews carousel is much lighter. Each review card drew its five stars and the Google mark as
+  full pictures of their own in the page; now the site's stylesheet draws them once for every card. A test home page
+  with twelve reviews went from 309 KB to 175 KB. The stars and the mark look the same, and screen readers still hear
+  "5 out of 5 stars".
+- A build no longer skips the illustrations its plan asks for. Whether the art step runs used to rest on the plan
+  step's own yes or no, and twice it said no to a plan that listed art, so the build stopped on missing pictures. Now
+  the run counts, from the plan itself, the illustrations not drawn yet (`npm run art -- --left`), and draws them
+  whenever any are left.
+- "Get a quote" (or "Book") no longer sends a visitor away from a page that has its own enquiry form. On a service
+  page, for one, the hero's button, the one beside the page's text and the phone's floating button used to go to the
+  contact page's form; now they scroll down to the form at the foot of the same page, already set to that service.
+  Pages without a form keep the link to the contact page, and a booking link to an outside booking system opens it as
+  before. The header's button is the same on every page and still goes to the contact page.
+
 ## [0.6.2] - 2026-12-18
 
 Shop listing pages put their products first, a site with a chat has one floating button on a phone, "Get a quote"

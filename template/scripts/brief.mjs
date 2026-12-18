@@ -73,6 +73,12 @@ export function writerBrief({ project, batch, references = referencesOf(project)
   const add = (text) => blocks.push(wrap(text.trimEnd()));
 
   const services = (plan.pages ?? []).filter((page) => page.kind === 'service' && !page.stub).map((page) => pathOf(page.path));
+  let listed = [];
+  try {
+    listed = JSON.parse(readIf(at('services.json')) ?? '{}').services ?? [];
+  } catch {
+    /* An unreadable list: check:plan says so; the brief goes on without it. */
+  }
   add(
     [
       `==== Writer batch ${batch} of ${batches.length}: ${want.join(', ')} ====`,
@@ -86,7 +92,9 @@ export function writerBrief({ project, batch, references = referencesOf(project)
       continue;
     }
     const order = page.kind === 'service' ? ` (\`order\`: ${services.indexOf(pathOf(page.path)) + 1})` : '';
-    add(`== ${page.path}${order} ==\n\n${JSON.stringify(page, null, 2)}`);
+    const ranked = listed.find((entry) => typeof entry?.page === 'string' && pathOf(entry.page) === pathOf(page.path));
+    const search = ranked ? `\n\nThe service (services.json, ranked ${listed.indexOf(ranked) + 1} of ${listed.length}): its name "${ranked.name}"; what its customers search, "${ranked.search}", which the metaTitle and the question headings carry.` : '';
+    add(`== ${page.path}${order} ==${search}\n\n${JSON.stringify(page, null, 2)}`);
   }
   const custom = (plan.custom ?? []).filter((entry) => (entry.pages ?? []).some((path) => want.includes(pathOf(path))));
   if (custom.length) add(`== The custom blocks these pages place ==\n\n${custom.map((entry) => JSON.stringify(entry)).join('\n')}`);

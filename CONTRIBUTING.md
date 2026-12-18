@@ -137,7 +137,9 @@ Follow what is there. The template's own guide is [template/docs/components.md](
 2. Cite at least one source a reader can open: a study, a split test or the search engine's own documentation.
 3. Grade the evidence behind it in `strength`: `high`, `medium` or `low`.
 4. `where` is `site`, `live` or `outside`, as `fields` defines them.
-5. Update the check and source counts in `README.md`. A plan names checks by `id`, and `npm run check:plan` fails one
+5. `"audit": "gbp"` where the Google Business Profile audit runs it: then `scripts/gbp-checks.mjs` must give it a row
+   (its test fails a check marked for the audit that has none).
+6. Update the check and source counts in `README.md`. A plan names checks by `id`, and `npm run check:plan` fails one
    the catalogue lacks.
 
 ## Contributors

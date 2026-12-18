@@ -3,8 +3,10 @@
 Told the run carries on from a preview, extend the preview's plan (`plan-preview.json`) into the full plan, by the
 rules of your instructions. Don't start again.
 
-- Keep the brand, the built pages' entries, the jobs, `pinned` and `navServices`. Drop `preview`. Mark each page
-  the preview built `"carried": true`.
+- Keep the brand, the built pages' entries, the jobs, `services.json`, `pinned` and `navServices`. Drop `preview`.
+  Mark each page the preview built `"carried": true`. Where the preview stopped `navServices` short, it lists the
+  top five services' pages now. A preview made before `services.json` has none: make it as your instructions say,
+  ranked so its top services are the preview's `pinned` and `navServices` where those still hold.
 - Make each stub a full page entry, or a redirect with its reason. Read each stub's sources now.
 - Plan what the preview left, by those rules: the redirects, each group's `plan` (and `redirectTo`), and any
   service the preview's gap missed.

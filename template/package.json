@@ -25,6 +25,7 @@
     "check:plan": "node scripts/check-plan.mjs",
     "check:page": "node scripts/check-page.mjs",
     "areas": "node scripts/nearest-areas.mjs",
+    "services": "node scripts/services.mjs",
     "assemble": "node scripts/assemble.mjs",
     "foundation": "node scripts/foundation.mjs",
     "brief": "node scripts/brief.mjs",

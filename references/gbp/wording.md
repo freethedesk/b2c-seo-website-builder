@@ -1,0 +1,177 @@
+# Fixes with set wording
+
+For the `gbp-audit` agent: every fix's risk, and what the reviews card, the duplicates fix, the service-area
+suggestion and a main-category change say. Every reason or method they give rests on the sources under it; add none
+they don't back.
+
+## Every fix's risk (`risk`)
+
+Every fix says what could go wrong in making it: `"risk": { "level", "text" }`. The level comes from this table, by
+the fix's rows, so "low" means the same in every report; `text` is the table's sentence, fitted to the fix where it
+needs it. Set a level higher only where this fix carries more than its kind, saying why in the sentence (a new name
+that adds keywords). There is no high: a fix that carries one isn't advised. At none, no text: the card says "None".
+The `why` carries only the reward; the card being in the report says it's worth doing.
+
+| Kind of fix | Rows | Level | What could go wrong |
+|---|---|---|---|
+| A new main category | `profile-category/primary` | medium | Your main category counts most, so you may show for different searches for a while, and Google may ask you to verify the business again; keeping the old one as an additional category softens that. |
+| The name, address or service area | `profile-real/name`, `profile-real/name-length`, `profile-real/address`, `details-match-everywhere/name`, `details-match-everywhere/address`, `service-area-set`, `no-listing-filter` | medium | These change where or for what Google shows you, and a new name or address may need verifying again. |
+| Merging or removing a listing | `profile-real/duplicates`, `profile-real/moves` | medium | If the wrong listing goes, its reviews go with it; a merge can't be undone and can lose photos. |
+| A category that fits, added | `profile-category/secondaries` | low | Google may ask you to verify the business again after a category edit; extra categories that fit don't hurt. |
+| A category that breaks the rules, removed | `profile-category/rules` | low | Google may ask you to verify the business again after a category edit. |
+| The description | `profile-description` | low | Google reviews each edit before it shows, so the new one can take a while to appear. |
+| Asking for reviews | `review-count`, `reviews-recent`, `rating-threshold` | low | Asking everyone brings the odd lower rating, which is also what makes the reviews look real. |
+| The phone number | `profile-local-number`, `details-match-everywhere/phone` | low | Until your site and other listings show the same number, your details disagree. |
+| Photos, link tagging, attributes, hours, services, opening date, review replies, the website and booking links, claiming, the site's review ask, social profiles | `profile-photos-own`, `profile-link-tagged`, `profile-services-attributes`, `profile-hours`, `details-match-everywhere/hours`, `profile-opening-date`, `negative-reviews-answered`, `profile-links-own`, `profile-claimed`, `reviews-ask-allowed`, `reviews-clean`, `socials-match` | none | |
+
+A row with no part (`profile-hours`) is every part of it. `gbp-report` refuses a fix whose level is below its row's.
+
+Sources:
+
+- The levels: the owner's table of 18 Dec 2026; a fix the table didn't name was set to the nearest kind.
+- Verifying again: a new name "might need" it and a new address "must" (https://support.google.com/business/answer/3039617);
+  a category edit "might" (https://support.google.com/business/answer/7249669).
+- Edits reviewed first: "We review your changes before we update them live on your profile"
+  (https://support.google.com/business/answer/3039617).
+- A lower rating now and then reads as real: a mix reads as more trustworthy, and a 4.9 makes the top 3 more often than
+  a 5.0 (the report's note on a perfect 5.0, and the `rating-threshold` check's sources in `references/catalogue.json`).
+- A merge's losses: as under the duplicates fix below.
+
+## The reviews card (`review-count`)
+
+A short playbook for the owner, in plain words: what to do, never a list of what not to do.
+
+- `why`: reviews are the biggest thing the business can keep improving on its profile: they count toward where it
+  shows, and weigh on whether people who find it get in touch. Never "the no. 1 thing", and no promise of rank.
+- `how`: these 5 numbered steps, in this order:
+  1. Ask every customer, as the job or visit ends.
+  2. Send them your review link by text and by email.
+  3. One reminder about a week later.
+  4. Put the link on invoices, receipts, and booking and thank-you emails.
+  5. Print the QR code from your Business Profile (Read reviews, then Get more reviews; made on a computer): on the
+     back of your business cards, and on an A4 sheet for the front desk, the waiting room and the back of the toilet
+     doors.
+- The link: never write it. `gbp-report` puts the business's own review link on the card from its Place ID; with
+  none, it says where to copy it. So step 2 says "your review link, below" where `profile.json` has
+  `place.place_id`, else "your review link, from your Business Profile (Read reviews, then Get more reviews)". The
+  report never makes a QR code itself: the owner gets theirs from Google, beside the link.
+- `source`: Google's "Get more reviews" page (https://support.google.com/business/answer/16816815), "Google's advice".
+
+Sources:
+
+- Asking works: a plain text ask got more reviews than none in a randomised test (Burtch et al., Management Science
+  2018: https://carlsonschool-d8.prd.umn.edu/sites/carlsonschool.umn.edu/files/2018-10/burtch_hong_bapna_griskevicius_2018_1.pdf).
+  Google allows asking for genuine reviews with no reward (https://support.google.com/business/answer/7400114).
+- Ask early: a first request the day after did best (Brandes, Godes and Mayzlin, NBER 2019, 189,842 bookings
+  randomised: https://conference.nber.org/conf_papers/f133019/f133019.pdf).
+- Google's review link and QR code: from Read reviews, then Get more reviews, on a computer
+  (https://support.google.com/business/answer/16816815; tips: https://support.google.com/business/answer/3474122).
+  The report's link, `https://search.google.com/local/writereview?placeid=<Place ID>`, is Google's long-standing
+  address for the same review box. Business cards with the QR code on the back (Whitespark:
+  https://whitespark.ca/blog/the-best-strategy-to-get-more-google-reviews/).
+- Text and email: 26 reviews a 100 requests by both, against 15 by email and 20 by text (GatherUp, 23,000
+  locations, a vendor's count: https://www.searchenginejournal.com/new-study-finds-that-review-requests-should-be-treated-like-customer-service/527158/).
+- One reminder, after a week: a reminder the next day halved reviews, a later one helped (Jung et al., Journal of
+  Marketing 2023, over 300,000 people randomised: https://doi.org/10.1177/00222429221143329).
+- The biggest thing to keep improving: experts rank rating, count and recency among the ranking and conversion
+  factors (Whitespark 2026: https://whitespark.ca/local-search-ranking-factors/); Google says more reviews and good
+  ratings can help local ranking (https://support.google.com/business/answer/7091).
+
+## The duplicates fix (`profile-real`, part `duplicates`)
+
+- `saw`: the other listing, by name, with its review count and rating. Where the data shows which listing Google
+  showed for a search, say so: "Searching your name showed the listing with 2 reviews, not your main one."
+- `why`: a duplicate is most likely hurting the business, by a little or a lot: Google shows one listing per search
+  and can hide the main one, the one with the reviews; and duplicates break Google's rules, which risks suspension.
+  Say "can" and "risks", never "will".
+- `how`, for each duplicate:
+  - Very few reviews, or a low rating (under 4 stars): ask Google to remove it (`"steps": ["remove"]`).
+  - Reviews worth keeping: merge it into the main profile (`"steps": ["merge"]`). The warning (a merge can't be
+    undone, can go the wrong way, can lose photos and can take months) is the fix's `risk`.
+  - Someone else manages it: ask for it first (add `"ownership"`).
+  - End with "Ask me to draft the merge or removal requests."
+- Never that the business's website links to, or its map shows, a duplicate.
+
+Sources:
+
+- Hidden: "If a profile is considered a duplicate, it won't show on Google Search or Maps"
+  (https://support.google.com/business/answer/12756178); Google picks which to show, "and it's not always the one you
+  want", often a blank one over "the listing that has tons of reviews", search by search
+  (https://www.sterlingsky.ca/does-merging-google-my-business-listings-help-ranking/,
+  https://www.sterlingsky.ca/can-you-merge-two-google-my-business-listings/, https://www.sterlingsky.ca/google-local-filter/,
+  https://whitespark.ca/blog/google-my-business-duplicates/).
+- Against the rules, risking suspension: "Do not create more than one page for each location"
+  (https://support.google.com/business/answer/3038177, https://support.google.com/business/answer/13762416,
+  https://www.sterlingsky.ca/top-reasons-google-my-business-suspended-your-listing/).
+- Remove: a duplicate made by mistake can be removed "without affecting your verified listing"
+  (https://support.google.com/business/answer/12756178); its reviews stay and it can still show on Maps afterwards
+  (https://support.google.com/business/answer/4669092), until reported there
+  (https://support.google.com/business/answer/16043467).
+- The merge warning: "Listings cannot be unmerged" (https://www.sterlingsky.ca/google-business-profile-flagged-duplicate/);
+  one owner's merge went the wrong way, dropped the photos and took 5 months
+  (https://localsearchforum.com/threads/need-advice-on-how-to-remove-a-pesky-duplicate-listing.60228/).
+
+## The service-area suggestion (`service-area-set`, part `suburbs`)
+
+Written where the row advises: a profile that hides its address, whose suburbs Google doesn't list or lists fewer
+than 20.
+
+- `title`: "List the suburbs you serve, up to 20".
+- `saw`: where Google lists none, that Maps shows the area as an outline but no suburbs, so how many are set can't be
+  seen; where it lists some, how many, and the room left of Google's 20.
+- `why`: the service area tells customers where you work, and Google asks for it to be as specific as you can make
+  it. Never a promise of ranking or traffic.
+- `how`, a line each:
+  1. In your Business Profile, open Edit profile, then Location, then Edit next to "Service area".
+  2. Keep the suburbs you already have, and add from this list, nearest first, until you have 20.
+  3. Only suburbs you actually serve: skip any you don't.
+- `paste`: the suburbs by `paste.md`'s Service area entry.
+- `source`: Google's service-area page, "Google's advice".
+
+Sources:
+
+- Up to 20, as specific as possible, for customers: "You can set up to 20 service areas"; "be as specific and
+  accurate as possible" (https://support.google.com/business/answer/9157481).
+- No farther than about 2 hours' drive from the base (https://support.google.com/business/answer/3038177).
+- The count doesn't move rank (https://www.sterlingsky.ca/does-the-service-area-in-google-my-business-impact-ranking/,
+  https://whitespark.ca/blog/do-service-areas-impact-rankings-in-2024/).
+
+## Main category (`profile-category`, part `primary`)
+
+Written where the row fails: the main category isn't the most specific true one for the main service (the row's
+`main`). The main service picks the category; the rivals only check it.
+
+- `title`: "Make <category> your main category".
+- `saw`: the main category now, and the more specific one Google has for the main service: "Your main category is
+  Home builder; Google has Custom home builder." Then the rivals' check (`main.primaries`): where most of the top 5
+  for the main search use your pick, add it ("3 of the top 5 for "custom home builder" use it"); where most use
+  another, say so for the owner to weigh. Fewer than 3 read, or no search of its own: say nothing of the rivals.
+- `why`: the reward, plainly:
+  "Profiles with a specific main category make the top 10 more often than those with a general one, and Google names
+  categories as a ranking input."
+- `risk`: medium, with the table's sentence for a new main category.
+- `how`, a line each:
+  1. "Your site leads with <the main service, in its own words>, so your main category should be <category>. If
+     another service matters more to you, choose its category instead."
+  2. "In your Business Profile, open Edit profile and make <category> your primary category."
+  3. "Keep <the old one> as an additional category." On a full profile where the new one isn't among its categories,
+     add that keeping it means dropping one first, without choosing which.
+- `paste`: the new category by `paste.md`'s Categories entry.
+- `source`: Google's "Manage your business category" page (https://support.google.com/business/answer/7249669),
+  "Google's advice".
+
+Sources:
+
+- A specific main category: "instead of "Salon," choose "Nail salon""; "The categories you select affect your local
+  ranking on Google" (https://support.google.com/business/answer/7249669). Specific primaries made the top 10 12.5% of
+  the time against 9.2% for generic ones (Whitespark, 1.8 million profiles:
+  https://whitespark.ca/research/study-precision-google-business-profile-category-optimization-from-analyzing-1-8m-listings/).
+- The main category counts most: experts put it first of 187 ranking factors (Whitespark 2026, opinion:
+  https://whitespark.ca/local-search-ranking-factors/). That changing it can shift searches follows from that; no test
+  of a change was read.
+- Verifying again: "If you add or edit an existing category, you might be asked to verify your business again"
+  (https://support.google.com/business/answer/7249669). Google treats a sudden swing ("cafe" to "plumber") as
+  suspicious (https://blog.google/products-and-platforms/products/maps/google-business-profiles-ai-fake-reviews/); a
+  more specific category in the same trade is not one.
+- Keeping the old one softens the risk: plain logic, not a finding.
+- The main service picks, the rivals only check, and the old one stays: the owner's rulings of 17 Dec 2026.

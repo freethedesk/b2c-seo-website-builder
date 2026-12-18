@@ -7,6 +7,7 @@
   "measure": "How to tell it worked, where there is a way.",
   "strength": "high, medium or low: how strong the evidence is.",
   "where": "site: decided by how the site is planned, written and built. live: holds only once the site is on its own domain (hosting, indexing, analytics). outside: about the business's listings, reviews and reputation, not its website.",
+  "audit": "gbp: the Google Business Profile audit (the audit-gbp command) runs this check. Absent: only a build reads it.",
   "sources": "The studies and documentation the check rests on."
  },
  "checks": [
@@ -422,43 +423,56 @@
   {
    "id": "profile-hours",
    "name": "Business Profile hours and holiday hours are set and true",
-   "should": "The Business Profile shows regular hours, upcoming public holidays are set or confirmed, and the hours, phone and services match the website; never \"open 24 hours\" unless it's true.",
+   "should": "The Business Profile shows regular hours (an appointment-only business may list none), upcoming public holidays are set so Google shows no \"hours might differ\" warning, a business that is trading is never marked \"Temporarily closed\", and it is never \"Open 24 hours\" unless that is true.",
    "why": "Google ranks a listing higher while it's open, and a business shown as open when it's shut collects bad reviews.",
    "measure": "Map-pack rank during open hours, on a grid check; listings ranked about 2 places higher while open in a 50-listing comparison",
    "strength": "high",
    "where": "outside",
+   "audit": "gbp",
    "sources": [
     "https://www.brightlocal.com/research/study-business-opening-hours-and-local-rankings/",
     "https://www.sterlingsky.ca/is-listing-business-hours-crucial-for-rankings/",
-    "https://support.google.com/business/answer/6303076"
+    "https://support.google.com/business/answer/6303076",
+    "https://support.google.com/business/answer/15300196",
+    "https://support.google.com/business/answer/6333474",
+    "https://whitespark.ca/blog/does-setting-your-google-business-profile-as-temporarily-closed-impact-local-seo-rankings/",
+    "https://www.seroundtable.com/google-confirms-local-search-algorithm-open-signal-36565.html"
    ]
   },
   {
    "id": "profile-category",
    "name": "The primary Business Profile category is the most specific one for the main service",
-   "should": "The primary category is the most specific one for the thing the business most wants to be found for, and the secondaries cover its other real services.",
+   "should": "The categories are Google's own names, as the editor's category picker gives them (the public profile can show another name, or one Google added that the owner can't remove). The primary is the most specific true one for the main service (the business's first service, by what it earns from and leads with); the rivals' primaries for that service's search only check it. A fix that changes the primary keeps the old one as an additional category and weighs what the change risks against what it gains. Every relevant secondary is a real line of business the site offers too; where the business's real rivals for one of its main services mostly hold a category it lacks, for work it offers, that one is among them. No category names a feature, is there only as a keyword, or is the parent of one already chosen. Never a number of categories to reach; a profile holds 10 at most, so an addition is advised only where one is free.",
    "why": "The primary category decides which searches the listing can show for, more than anything else on the profile.",
    "measure": "Map-pack rank for the category's searches on a grid check, and discovery views in Business Profile Performance; no tested size",
    "strength": "medium",
    "where": "outside",
+   "audit": "gbp",
    "sources": [
     "https://www.brightlocal.com/research/study-do-additional-gbp-categories-boost-local-rankings/",
     "https://www.sterlingsky.ca/category-google-business-profile/",
     "https://www.sterlingsky.ca/99-problems-but-gmb-category-dilution-aint-one/",
-    "https://support.google.com/business/answer/3038177"
+    "https://support.google.com/business/answer/3038177",
+    "https://support.google.com/business/answer/7249669",
+    "https://whitespark.ca/research/study-precision-google-business-profile-category-optimization-from-analyzing-1-8m-listings/",
+    "https://localo.com/blog/whitespark-localo-data",
+    "https://pleper.com/index.php?do=tools&sdo=gmb_categories&go=1&lang=en&country=13",
+    "https://services.google.com/fh/files/helpcenter/services_gbp_best_practices_playbook_2026.pdf"
    ]
   },
   {
    "id": "reviews-recent",
    "name": "New Google reviews keep arriving",
-   "should": "The newest Google review is under a month old, and reviews arrive at about the pace of the map-pack competitors'.",
+   "should": "The newest Google review is under a month old, and reviews arrive at about the pace of the map-pack competitors'. A warning, never a fail: a large one-off snapshot (Localo, 16,098 profiles) found no link between reviews a month and map-pack rank, against cases that track one business over time.",
    "why": "Google weighs recent reviews more than the lifetime total, and buyers read a listing with stale reviews as a business that's slipping.",
    "measure": "Map-pack rank on a grid check, and the profile's calls and website clicks; no tested size",
    "strength": "medium",
    "where": "outside",
+   "audit": "gbp",
    "sources": [
     "https://www.sterlingsky.ca/what-gets-you-ranking-for-near-me-2025/",
-    "https://www.brightlocal.com/research/local-consumer-review-survey/"
+    "https://www.brightlocal.com/research/local-consumer-review-survey/",
+    "https://localo.com/blog/whitespark-localo-data"
    ]
   },
   {
@@ -510,6 +524,7 @@
    "measure": null,
    "strength": "high",
    "where": "outside",
+   "audit": "gbp",
    "sources": [
     "https://www.brightlocal.com/research/google-analytics-for-local-businesses-study/",
     "https://www.sterlingsky.ca/search-console-vs-google-my-business/",
@@ -569,31 +584,48 @@
   {
    "id": "profile-real",
    "name": "One Business Profile, at the real address, with the real name",
-   "should": "The business has one Business Profile, with no duplicates or per-practitioner extras that don't qualify. It shows its address where customers visit, that address is a staffed place with signage rather than a virtual office or mailbox, and the name is the real trading name with no added keywords or suburbs.",
-   "why": "Google hides duplicate profiles, ranks a hidden storefront address lower and suspends keyword-stuffed names.",
+   "should": "The business has one Business Profile: no duplicates, no second profile for another service at the same base, and no practitioner profile per specialty; a duplicate holding reviews worth keeping is merged into the main profile, and one with very few reviews or a low rating is removed. After a move, the business updates the address in place; where the reviews don't follow (Google names hotels, golf courses and scenic attractions), it asks Google's support to move them. A shown address is a staffed place with signage, never a PO Box, Locked Bag, virtual office or mailbox, and a service-area business hides a home address. The name is the real trading name, with no added keywords or suburbs, and no \"Pty Ltd\" unless the signage shows it.",
+   "why": "A duplicate most likely costs the business, a little or a lot: Google shows one listing per search and can hide the one with the reviews, and duplicates break its rules, which risks suspension; it also ranks a hidden storefront address lower and suspends keyword-stuffed names.",
    "measure": "Map-pack rank where a duplicate or hidden address was holding the listing back; otherwise, avoiding suspension",
    "strength": "high",
    "where": "outside",
+   "audit": "gbp",
    "sources": [
     "https://support.google.com/business/answer/12756178",
     "https://support.google.com/business/answer/3038177",
     "https://www.brightlocal.com/research/vicinity-gbp-spam-impact/",
     "https://www.sterlingsky.ca/hiding-address-google-business-ranking/",
-    "https://www.sterlingsky.ca/extra-google-listings-hurting-your-rankings/"
+    "https://www.sterlingsky.ca/extra-google-listings-hurting-your-rankings/",
+    "https://support.google.com/business/answer/13762416",
+    "https://support.google.com/business/answer/2853879",
+    "https://support.google.com/business/answer/3098204",
+    "https://whitespark.ca/blog/can-you-hide-your-gbp-gmb-address-without-losing-your-local-rankings/",
+    "https://www.sterlingsky.ca/can-you-merge-two-google-my-business-listings/",
+    "https://www.sterlingsky.ca/does-merging-google-my-business-listings-help-ranking/",
+    "https://www.sterlingsky.ca/google-local-filter/",
+    "https://whitespark.ca/blog/google-my-business-duplicates/",
+    "https://www.sterlingsky.ca/top-reasons-google-my-business-suspended-your-listing/",
+    "https://support.google.com/business/answer/4669092",
+    "https://www.sterlingsky.ca/google-business-profile-flagged-duplicate/",
+    "https://localsearchforum.com/threads/need-advice-on-how-to-remove-a-pesky-duplicate-listing.60228/"
    ]
   },
   {
    "id": "reviews-clean",
    "name": "The reviews show no sign of asks Google bans",
-   "should": "The listing's reviews show no sign of a banned ask: no bursts of many in a day, no mention of a reward, and no run of reviews repeating the same keyword or staff name.",
-   "why": "Google deletes reviews and blocks new ones when it spots these patterns.",
+   "should": "The profile shows no Google notice that fake reviews were removed and no banner saying reviews are paused, and its reviews show no sign of a banned ask: no mention of a reward, and no run of reviews repeating the same keyword or staff name.",
+   "why": "Google deletes reviews, pauses new ones and warns every buyer when it spots these patterns.",
    "measure": "The review count holds, with no deletions or blocks; no tested size",
    "strength": "high",
    "where": "outside",
+   "audit": "gbp",
    "sources": [
     "https://support.google.com/business/answer/7400114",
     "https://www.sterlingsky.ca/review-posting-blocks-are-surging-heres-the-data-plus-the-patterns-behind-them/",
-    "https://www.sterlingsky.ca/does-the-text-of-a-google-review-affect-map-pack-rankings/"
+    "https://www.sterlingsky.ca/does-the-text-of-a-google-review-affect-map-pack-rankings/",
+    "https://support.google.com/business/answer/14114287",
+    "https://blog.google/products-and-platforms/products/maps/google-business-profiles-ai-fake-reviews/",
+    "https://blog.google/products-and-platforms/products/maps/new-ways-were-protecting-businesses-on-maps/"
    ]
   },
   {
@@ -806,31 +838,45 @@
   {
    "id": "review-count",
    "name": "The review count isn't far behind the map-pack leaders",
-   "should": "The Google review count is close to the top three map-pack competitors' counts.",
-   "why": "Google says the number of reviews feeds local prominence, and the listings ranking highest carry the most reviews.",
+   "should": "The Google review count is close to the rivals' counts: the top unpaid map results for each of the business's main services.",
+   "why": "Reviews are the biggest thing a business can keep improving on its profile: Google says their number feeds local prominence, the listings ranking highest carry the most reviews, and they weigh on whether people who find it get in touch.",
    "measure": "Map-pack rank on a grid check; no tested size",
    "strength": "medium",
    "where": "outside",
+   "audit": "gbp",
    "sources": [
     "https://www.brightlocal.com/research/google-reviews-study/",
     "https://www.semrush.com/blog/local-seo-rankings/",
     "https://www.sterlingsky.ca/number-of-reviews-impact-ranking/",
-    "https://support.google.com/business/answer/7091"
+    "https://support.google.com/business/answer/7091",
+    "https://localo.com/blog/whitespark-localo-data",
+    "https://support.google.com/business/answer/16816815",
+    "https://support.google.com/business/answer/3474122",
+    "https://carlsonschool-d8.prd.umn.edu/sites/carlsonschool.umn.edu/files/2018-10/burtch_hong_bapna_griskevicius_2018_1.pdf",
+    "https://conference.nber.org/conf_papers/f133019/f133019.pdf",
+    "https://doi.org/10.1177/00222429221143329",
+    "https://www.searchenginejournal.com/new-study-finds-that-review-requests-should-be-treated-like-customer-service/527158/",
+    "https://whitespark.ca/blog/the-best-strategy-to-get-more-google-reviews/",
+    "https://whitespark.ca/local-search-ranking-factors/"
    ]
   },
   {
    "id": "rating-threshold",
-   "name": "The listing holds 4+ stars and a review count in line with its trade",
-   "should": "The Google rating is 4 stars or more, and the review count is at least the median of the map-pack businesses in the same trade and area.",
-   "why": "Searchers choose between listings on rating and review count, and what counts as enough reviews runs from about 20 in some trades to several hundred in others.",
+   "name": "The listing holds 4+ stars, and ideally 4.5",
+   "should": "The Google rating is 4.0 or more, and ideally 4.5 or more, the level most map-pack winners hold. A 5.0 from a handful of reviews is a review-count matter, not a rating one, and a perfect 5.0 is not a goal.",
+   "why": "Searchers choose between listings on rating, and few listings under 4.3 make the map pack; one more star on Yelp gave independent restaurants 5–9% more revenue.",
    "measure": "Business Profile calls and website clicks; in a simulated test 4★ listings got 59% of clicks and 3★ 44%",
    "strength": "medium",
    "where": "outside",
+   "audit": "gbp",
    "sources": [
     "https://www.brightlocal.com/research/review-search-click-through-study/",
     "https://www.brightlocal.com/research/local-consumer-review-survey/",
     "https://www.localfalcon.com/research/whitepaper-google-reviews-ratings--location-what-50-million-search-results-reveal-about-ranking-in-the-local-3pack",
-    "https://www.yext.com/research/articles/profiles-performance-good-profiles-are-graded-on-a-curve"
+    "https://www.yext.com/research/articles/profiles-performance-good-profiles-are-graded-on-a-curve",
+    "https://localo.com/blog/whitespark-localo-data",
+    "https://ideas.repec.org/p/hbs/wpaper/12-016.html",
+    "https://doi.org/10.1111/j.1468-0297.2012.02512.x"
    ]
   },
   {
@@ -854,6 +900,7 @@
    "measure": "Map-pack rank on a grid check, which shows as gaps where the listing is filtered; no tested size",
    "strength": "low",
    "where": "outside",
+   "audit": "gbp",
    "sources": [
     "https://www.sterlingsky.ca/google-local-filter/",
     "https://www.sterlingsky.ca/physical-vs-mailing-address/",
@@ -864,15 +911,18 @@
   {
    "id": "profile-services-attributes",
    "name": "The Business Profile's services and attributes are filled in",
-   "should": "The profile lists its services using Google's preset names where they fit, and every attribute that genuinely applies, such as accessibility or women-led.",
+   "should": "The profile lists its services using Google's preset names where they fit, with no prices or phone numbers in a service's name, and every attribute that genuinely applies, such as accessibility or women-led.",
    "why": "Google shows listings with matching attributes for searches that ask for them, and highlights matching services on the profile.",
    "measure": "Map-pack rank for the service and attribute searches; no tested size",
    "strength": "medium",
    "where": "outside",
+   "audit": "gbp",
    "sources": [
     "https://www.sterlingsky.ca/services-in-google-business-profile-impact-ranking/",
     "https://www.sterlingsky.ca/do-google-my-business-identity-attributes-impact-ranking/",
-    "https://support.google.com/business/answer/9049526"
+    "https://support.google.com/business/answer/9049526",
+    "https://support.google.com/business/answer/9455399",
+    "https://whitespark.ca/blog/how-to-easily-boost-local-rankings-with-googles-predefined-services/"
    ]
   },
   {
@@ -890,14 +940,18 @@
   },
   {
    "id": "service-area-set",
-   "name": "The service area is set by suburb or postcode, within about 2 hours' drive",
-   "should": "A business that serves customers at their location sets its Business Profile service area by suburb, city or postcode, up to 20 areas, all within about 2 hours' drive of its base.",
-   "why": "Google's rules cap the service area at about 2 hours' drive, and an area set wrongly can get the profile flagged.",
+   "name": "The service area lists the suburbs served, up to 20, within about 2 hours' drive",
+   "should": "A business that serves customers at their location sets its service area by suburb, city or postcode, never an old radius: up to Google's 20 areas, nearest first unless there is a good reason, all within about 2 hours' drive of its base, and only places it really serves. A public list of areas or Maps' drawn outline shows it is set. Where the address is hidden and fewer than 20 show, or none under an outline, the audit suggests the nearest suburbs to fill Google's 20, keeping those already set. It is for customers: tests show the number of areas doesn't move rank.",
+   "why": "The service area shows customers where the business works, and Google asks for it to be as specific and accurate as possible; Google's rules cap it at about 2 hours' drive, and an area set wrongly can get the profile flagged.",
    "measure": null,
    "strength": "medium",
    "where": "outside",
+   "audit": "gbp",
    "sources": [
-    "https://support.google.com/business/answer/9157481"
+    "https://support.google.com/business/answer/9157481",
+    "https://support.google.com/business/answer/3038177",
+    "https://www.sterlingsky.ca/does-the-service-area-in-google-my-business-impact-ranking/",
+    "https://whitespark.ca/blog/do-service-areas-impact-rankings-in-2024/"
    ]
   },
   {
@@ -931,29 +985,33 @@
   {
    "id": "socials-match",
    "name": "Every social profile carries the same, accurate details",
-   "should": "Each social profile the business runs (Facebook, Instagram, LinkedIn, YouTube and any other) carries the same name, phone, address, hours and website as the site and Business Profile, and describes what the business does accurately.",
+   "should": "Each social profile the business runs (Facebook, Instagram, LinkedIn, YouTube and any other) carries the same name, phone, address, hours and website as the site and Business Profile, and describes what the business does accurately; the social links Google shows on the Business Profile are the business's own, current accounts.",
    "why": "AI answers about a brand draw on these profiles, so they describe the business before its own site does.",
    "measure": null,
    "strength": "low",
    "where": "outside",
+   "audit": "gbp",
    "sources": [
     "https://ahrefs.com/blog/ai-overviews-on-branded-searches/",
     "https://www.semrush.com/blog/linkedin-ai-visibility-study/",
-    "https://www.brightlocal.com/research/local-ai-visibility-study/"
+    "https://www.brightlocal.com/research/local-ai-visibility-study/",
+    "https://support.google.com/business/answer/13580646"
    ]
   },
   {
    "id": "details-match-everywhere",
    "name": "The hours, phone and address agree on the site and every listing",
    "should": "The trading hours, phone number and street address read the same on the website, the Business Profile and every listing and social profile the business holds; one number, one address, one set of hours.",
-   "why": "Google's guidance asks that a profile's details match the website, and a buyer who meets two phone numbers or two sets of hours rings neither.",
+   "why": "Google's guidance asks that a profile's details match the website, Google may publish a stranger's suggested edit after 4 days when the website backs it, and a buyer who meets two phone numbers or two sets of hours rings neither.",
    "measure": "Calls and direction requests from the profile; no tested size",
    "strength": "medium",
    "where": "outside",
+   "audit": "gbp",
    "sources": [
     "https://support.google.com/business/answer/3038177",
     "https://www.brightlocal.com/research/seo-citations-study/",
-    "https://www.brightlocal.com/research/business-listings-trust-report/"
+    "https://www.brightlocal.com/research/business-listings-trust-report/",
+    "https://support.google.com/business/answer/3480441"
    ]
   },
   {
@@ -1239,32 +1297,127 @@
   {
    "id": "negative-reviews-answered",
    "name": "Every recent negative review has a specific reply from the owner",
-   "should": "Each Google review of three stars or fewer from the past year has an owner reply, within days of the review, that answers the specific complaint in the owner's own words. Replies to positive reviews are not expected: nothing shows they help, and templated thanks read as advertising.",
+   "should": "Each Google review of three stars or fewer from the past year has an owner reply that answers the specific complaint in the owner's own words. No reply argues with or attacks the reviewer, gives private details, copies another reply word for word, reads as stiff boilerplate, or offers a deal; a calm, factual rebuttal of a review that looks like a try-on is fine. A health clinic's reply is short and neutral and never confirms the reviewer was a patient. Replies to positive reviews are not expected.",
    "why": "Owners who reply to complaints gain a better rating and more reviews, and an unanswered complaint beside answered ones does extra harm.",
    "measure": "The Google rating and the review arrival rate; hotels that began replying gained 0.12 stars and 12% more reviews",
    "strength": "high",
    "where": "outside",
+   "audit": "gbp",
    "sources": [
     "https://doi.org/10.1287/mksc.2017.1043",
     "https://doi.org/10.1509/jmr.15.0511",
     "https://doi.org/10.1111/poms.12043",
     "https://doi.org/10.1287/mksc.2018.1090",
-    "https://support.google.com/business/answer/3474122"
+    "https://support.google.com/business/answer/3474122",
+    "https://support.google.com/business/answer/7035772",
+    "https://www.mdanational.com.au/advice-and-support/library/articles-and-case-studies/2019/11/managing-negative-reviews",
+    "https://avant.org.au/resources/responding-to-negative-feedback-online",
+    "https://www1.racgp.org.au/ajgp/2022/august/managing-negative-online-reviews"
    ]
   },
   {
    "id": "profile-photos-own",
    "name": "The Business Profile shows the business's own recent photos, not a logo",
-   "should": "The Business Profile carries the business's own photos from the past year: the outside and inside of the premises, the work or the products, and the people; not a logo alone and not stock.",
+   "should": "The Business Profile carries the business's own photos from the past year, not a logo alone and not stock, AI-made or heavily filtered: by Google's counts, a storefront at least 3 outside and 3 inside, and every business at least 3 of its work and 3 of its team.",
    "why": "Better photos measurably lift demand on listing platforms, and a logo or no photo gives the buyer nothing to choose on.",
    "measure": "The profile's calls, direction requests and website clicks; professionally photographed listings had 9% higher occupancy on Airbnb",
    "strength": "medium",
    "where": "outside",
+   "audit": "gbp",
    "sources": [
     "https://doi.org/10.1287/mnsc.2021.4175",
     "https://www.sterlingsky.ca/photos-ranking-google-my-business/",
     "https://www.yext.com/research/articles/best-practices-will-only-take-you-so-far",
-    "https://support.google.com/business/answer/7091"
+    "https://support.google.com/business/answer/7091",
+    "https://support.google.com/business/answer/6123536",
+    "https://services.google.com/fh/files/helpcenter/services_gbp_best_practices_playbook_2026.pdf"
+   ]
+  },
+  {
+   "id": "profile-claimed",
+   "name": "The Business Profile is claimed",
+   "should": "The public Business Profile shows no \"Own this business?\" link: the business has claimed and verified it.",
+   "why": "Google says a verified profile is more likely to show in results, and owner photos and replies appear only once it is verified; claimed profiles averaged rank 45 against 55 for unclaimed ones.",
+   "measure": "The profile's views, calls and website clicks in Business Profile Performance, once claimed",
+   "strength": "medium",
+   "where": "outside",
+   "audit": "gbp",
+   "sources": [
+    "https://support.google.com/business/answer/7091",
+    "https://support.google.com/business/answer/2911778",
+    "https://whitespark.ca/research/study-precision-google-business-profile-category-optimization-from-analyzing-1-8m-listings/"
+   ]
+  },
+  {
+   "id": "profile-description",
+   "name": "The Business Profile description says what and where, cleanly",
+   "should": "The profile has a description (\"From the business\") under 750 characters that says plainly what the business does and where, naming its services and suburbs without stuffing them, with no links, prices, offers or \"call now\".",
+   "why": "Google's rules ban links, prices, offers and calls to action in the description, and about 75% of top-3 profiles have one, against under 40% at positions 11–20.",
+   "measure": null,
+   "strength": "high",
+   "where": "outside",
+   "audit": "gbp",
+   "sources": [
+    "https://support.google.com/business/answer/3038177",
+    "https://support.google.com/business/answer/7400114",
+    "https://support.google.com/business/answer/3039617",
+    "https://localo.com/blog/leaders-strategies-analysis-of-2-million-google-business-profiles"
+   ]
+  },
+  {
+   "id": "profile-links-own",
+   "name": "The profile's website and booking links are the business's own, and work",
+   "should": "The Business Profile's website button opens the business's own site, which loads, never a social page, a directory or an agency's page; a booking link opens a page where this location can really be booked, never a contact page, social page, messaging link or link shortener.",
+   "why": "Google's rules require the business's own site and action links that complete the action, and Google removes links its checker can't load.",
+   "measure": null,
+   "strength": "high",
+   "where": "outside",
+   "audit": "gbp",
+   "sources": [
+    "https://support.google.com/business/answer/3038177",
+    "https://support.google.com/business/answer/13763036",
+    "https://support.google.com/business/answer/13769188"
+   ]
+  },
+  {
+   "id": "profile-local-number",
+   "name": "The Business Profile shows a local phone number",
+   "should": "The Business Profile's main phone number is a local number the business answers, rather than a 13, 1300, 1800 or call-centre line.",
+   "why": "Google advises a local number instead of a central call-centre line wherever possible.",
+   "measure": null,
+   "strength": "low",
+   "where": "outside",
+   "audit": "gbp",
+   "sources": [
+    "https://support.google.com/business/answer/3038177?hl=en"
+   ]
+  },
+  {
+   "id": "profile-opening-date",
+   "name": "The Business Profile has its opening date set",
+   "should": "The Business Profile has the date the business opened set.",
+   "why": "Google may use the opening date to tell customers how many years the business has been trading.",
+   "measure": null,
+   "strength": "low",
+   "where": "outside",
+   "audit": "gbp",
+   "sources": [
+    "https://support.google.com/business/answer/3039617?hl=en"
+   ]
+  },
+  {
+   "id": "reviews-ask-allowed",
+   "name": "The website asks for reviews the way Google allows",
+   "should": "The website asks every customer for an honest review, if it asks at all: no reward, discount or prize draw for a review, and no \"Happy? Review us on Google. Not happy? Tell us\" gate that steers only happy customers to Google.",
+   "why": "Google bans both and can remove reviews, restrict the profile and show a public warning; in Australia the ACCC treats steering only happy customers to reviews as misleading.",
+   "measure": null,
+   "strength": "high",
+   "where": "site",
+   "audit": "gbp",
+   "sources": [
+    "https://support.google.com/business/answer/7400114",
+    "https://support.google.com/business/answer/10515606",
+    "https://www.accc.gov.au/business/advertising-and-promotions/online-reviews-for-product-and-services"
    ]
   },
   {
