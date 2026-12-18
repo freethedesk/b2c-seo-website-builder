@@ -20,7 +20,8 @@ the chat's summary and menu. With --show, prints that part as plain text for the
 --show checked is what passed and what couldn't be checked, which no page holds.
 It refuses (exit 1) while a row still carries "judge", a fix names a check that passed, a step Google's steps lack or a
 picture shots.json lacks, a row that is not a pass or unchecked has no fix (nothing found is ever dropped), a fix
-whose fix is words typed into Google has neither "paste" nor "no_paste", a ready text breaks Google's limits, or a
+whose fix is words typed into Google has neither "paste" nor "no_paste", a fix's risk is missing, unknown or below
+its kind's level (RISK, references/gbp/wording.md's risk table), a ready text breaks Google's limits, or a
 note, or a passed or unchecked row's saw or why, talks about the run (a service that didn't answer, a picture taken
 later): they describe the business; a picture's note never says the site links to or embeds the listing shown; a row unchecked for the run's own reason carries "gap": true, and only the chat
 says why. report.html's hero: the title, the scorecard against the top 5 unpaid rivals of each search (where the
@@ -29,9 +30,10 @@ by the profile step's call in services.json, else gbp-checks' count (byTrade, --
 rivals.json's "dropped", and only the chat names it) and
 the maps-panel picture with each issue's
 row outlined from its "region" and "rows" (shots.md); any part with no data is left out.
-fixes.json: { "fixes": [{ "id", "part", "title", "saw", "why", "how", "source": { "title", "url", "strength" },
-"steps": ["merge", ...], "shots": ["hours", ...], "paste": [...], "no_paste": "why none" }] }: saw and why a sentence
-each, how one line or numbered steps a line each. A fix covers every row with its id and part. A paste entry is
+fixes.json: { "fixes": [{ "id", "part", "title", "saw", "why", "risk": { "level", "text" }, "how", "source": { "title",
+"url", "strength" }, "steps": ["merge", ...], "shots": ["hours", ...], "paste": [...], "no_paste": "why none" }] }: saw
+and why a sentence each, how one line or numbered steps a line each. risk's level is none, low or medium, never below
+its kind's; text is one sentence, what could go wrong, and none has none (the card says "None"). A fix covers every row with its id and part. A paste entry is
 { "label", "text", "limit", "note", "quote" } (one block with a copy button), { "label", "items": [{ "text", "detail",
 "note" }] } (a copy button each: categories, services), or { "label", "hours": [{ "day", "opens", "closes" } or
 { "day", "closed": true }] } (hours as the editor asks for them). The order: the claim first where it fails, then
@@ -58,6 +60,29 @@ export const NOT_CHECKED = [
   ['A perfect 5.0 rating', 'A mix reads as more trustworthy, and a 4.9 makes the top 3 more often than a 5.0.'],
   ['Reporting fair bad reviews', 'Google does not remove a review because the owner dislikes it; a reply does more.'],
 ];
+/** A fix's risk, lowest first. No high: the report never advises a fix that carries one. */
+export const RISK_LEVELS = ['none', 'low', 'medium'];
+/**
+ * Each kind of fix's risk level, as references/gbp/wording.md's risk table gives it, so a level means the same in every
+ * report. [id, part, level]: part undefined is any part of the check. A fix may go higher, never lower.
+ */
+export const RISK = [
+  ['profile-category', 'primary', 'medium'], ['profile-real', 'name', 'medium'], ['profile-real', 'name-length', 'medium'],
+  ['profile-real', 'address', 'medium'], ['details-match-everywhere', 'name', 'medium'], ['details-match-everywhere', 'address', 'medium'],
+  ['service-area-set', undefined, 'medium'], ['no-listing-filter', undefined, 'medium'], ['profile-real', 'duplicates', 'medium'],
+  ['profile-real', 'moves', 'medium'], ['profile-category', 'secondaries', 'low'], ['profile-category', 'rules', 'low'],
+  ['profile-description', undefined, 'low'], ['review-count', undefined, 'low'], ['reviews-recent', undefined, 'low'],
+  ['rating-threshold', undefined, 'low'], ['profile-local-number', undefined, 'low'], ['details-match-everywhere', 'phone', 'low'],
+  ['profile-photos-own', undefined, 'none'], ['profile-link-tagged', undefined, 'none'], ['profile-services-attributes', undefined, 'none'],
+  ['profile-hours', undefined, 'none'], ['details-match-everywhere', 'hours', 'none'], ['profile-opening-date', undefined, 'none'],
+  ['negative-reviews-answered', undefined, 'none'], ['profile-links-own', undefined, 'none'], ['profile-claimed', undefined, 'none'],
+  ['reviews-ask-allowed', undefined, 'none'], ['reviews-clean', undefined, 'none'], ['socials-match', undefined, 'none'],
+];
+/** The level a fix's kind takes, or null for a kind the table lacks. */
+export const riskOf = (fix) => RISK.find(([id, part]) => fix.id === id && (part === undefined || (fix.part ?? null) === part))?.[2] ?? null;
+/** The card's risk line: "None", or the level and its sentence. */
+export const riskText = (risk) => (risk?.level === 'none' ? 'None' : `${risk.level[0].toUpperCase()}${risk.level.slice(1)}. ${clean(risk.text)}`);
+
 /**
  * The fixes that are words the owner types into Google: each carries the words ready to paste ("paste"), or says why
  * the data can't give them ("no_paste"). [id, part]: part undefined is any part of the check.
@@ -228,6 +253,19 @@ export function pasteProblems(fix) {
   return out;
 }
 
+/** A fix's risk: a known level, no lower than its kind's, with one sentence unless it is none. */
+export function riskProblems(fix) {
+  const risk = fix.risk;
+  const name = `fix "${clean(fix.title)}"`;
+  if (!RISK_LEVELS.includes(risk?.level)) return [`${name} has no risk: give "risk": { "level": "none", "low" or "medium", "text" } by wording.md's risk table`];
+  const out = [];
+  const floor = riskOf(fix);
+  if (floor && RISK_LEVELS.indexOf(risk.level) < RISK_LEVELS.indexOf(floor)) out.push(`${name} has risk ${risk.level}, below ${floor}, wording.md's level for its kind: never lower`);
+  if (risk.level !== 'none' && !clean(risk.text)) out.push(`${name} has a ${risk.level} risk with no text: say in one sentence what could go wrong`);
+  if (risk.level === 'none' && clean(risk.text)) out.push(`${name} has risk none, which says "None" and nothing more: take out its text, or raise the level and say why`);
+  return out;
+}
+
 /** Problems that stop the report: rows to judge, fixes that don't tie to a row, rows with no fix, missing words. */
 export function problems(rows, fixes, steps, shots = null) {
   const out = [];
@@ -238,6 +276,7 @@ export function problems(rows, fixes, steps, shots = null) {
     if (!open.some((row) => key(row) === key(fix))) out.push(`fix "${clean(fix.title)}" names ${key(fix)}, which has no fail, warning or advice`);
     for (const step of fix.steps ?? []) if (!steps[step]) out.push(`fix "${clean(fix.title)}" names step "${step}", which google-steps.md lacks`);
     for (const field of ['title', 'saw', 'why', 'how']) if (!clean(fix[field])) out.push(`fix for ${key(fix)} has no ${field}`);
+    out.push(...riskProblems(fix));
     for (const name of fix.shots ?? []) if (!names.has(name)) out.push(`fix "${clean(fix.title)}" shows picture "${name}", which data/shots.json lacks`);
     out.push(...pasteProblems(fix));
     const hasPaste = (fix.paste ?? []).length > 0;
@@ -383,6 +422,7 @@ function cardHtml(fix, steps, shots) {
     pictures.length ? `<div class="card__shots"><p class="label">On Google now</p>${pictures.join('')}</div>` : '',
     `<div class="card__words"><p><strong class="card__label">What we saw:</strong> ${escape(clean(fix.saw))}</p>`,
     `<p><strong class="card__label">Why it matters:</strong> ${escape(clean(fix.why))}</p>`,
+    RISK_LEVELS.includes(fix.risk?.level) ? `<p><strong class="card__label">Risk:</strong> ${escape(riskText(fix.risk))}</p>` : '',
     `${howHtml(fix.how)}</div>`,
     paste.length ? `<div class="card__paste"><p class="label">${words}</p>${paste.join('')}</div>` : '',
     sources.length ? `<p class="sources">${sources.join(' · ')}</p>` : '',
@@ -568,7 +608,7 @@ export function reportHtml({ business, site = null, profileUrl = null, date, row
   const toc = list.map((fix) => `<li><a href="#issue-${fix.n}"><span class="contents__n">${fix.n}</span><span>${escape(clean(fix.title))}</span></a></li>`).join('');
   parts.push(`<div class="contents-page"><nav class="contents" aria-label="Contents"><h2 class="contents__title">The issues</h2><ol>${toc || '<li>None</li>'}</ol></nav></div>`);
   const notes = [
-    "Each card is one issue: what we saw, why it matters and the fix. Where the fix is words you type into your Business Profile, they are written out from your own site and profile, ready to copy.",
+    "Each card is one issue: what we saw, why it matters, the risk and the fix. Where the fix is words you type into your Business Profile, they are written out from your own site and profile, ready to copy.",
     `Nothing was changed on Google: each fix is yours to make. No one can promise a place in Google's results.${viewer === 'manager' ? ` ${MANAGER_NOTE}` : ''}`,
   ];
   const cards = list.length ? `<ol class="cards">\n${list.map((fix) => cardHtml(fix, steps, shown)).join('\n')}\n</ol>` : '<p>No issues: everything that could be checked passed.</p>';
@@ -617,7 +657,7 @@ const pasteText = (entry) => {
 export function show(part, { rows, fixes, steps, catalogue = null }) {
   const names = Object.fromEntries((catalogue?.checks ?? []).map((check) => [check.id, check.name]));
   const name = (row) => `${names[row.id] ?? row.id}${row.part ? ` (${partName(row.part).toLowerCase()})` : ''}`;
-  if (part === 'fixes') return ordered(rows, fixes).map((fix) => [`${fix.n}. ${clean(fix.title)} [${LABEL[fix.state]}]`, `   ${clean(fix.saw)} ${clean(fix.why)}`, `   Fix: ${String(fix.how ?? '').trim().split('\n').map((line) => line.trim()).filter(Boolean).join('\n        ')}`, ...(fix.paste ?? []).map((entry) => pasteText(entry).replace(/^/gm, '   ')), `   Source: ${clean(fix.source?.title)}${safeUrl(fix.source?.url) ? ` ${fix.source.url}` : ''}`].join('\n')).join('\n\n') || 'No issues.';
+  if (part === 'fixes') return ordered(rows, fixes).map((fix) => [`${fix.n}. ${clean(fix.title)} [${LABEL[fix.state]}]`, `   ${clean(fix.saw)} ${clean(fix.why)}`, ...(RISK_LEVELS.includes(fix.risk?.level) ? [`   Risk: ${riskText(fix.risk)}`] : []), `   Fix: ${String(fix.how ?? '').trim().split('\n').map((line) => line.trim()).filter(Boolean).join('\n        ')}`, ...(fix.paste ?? []).map((entry) => pasteText(entry).replace(/^/gm, '   ')), `   Source: ${clean(fix.source?.title)}${safeUrl(fix.source?.url) ? ` ${fix.source.url}` : ''}`].join('\n')).join('\n\n') || 'No issues.';
   if (part === 'paste') return ordered(rows, fixes).filter((fix) => (fix.paste ?? []).length).map((fix) => [`${fix.n}. ${clean(fix.title)}`, ...fix.paste.map(pasteText)].join('\n')).join('\n\n') || 'No ready-to-paste texts.';
   if (part === 'steps') return [...new Set(ordered(rows, fixes).flatMap((fix) => fix.steps ?? []))].filter((step) => steps[step]).map((step) => [`${steps[step].title} (${steps[step].pages.map((entry) => entry.url).join(', ')})`, ...steps[step].steps.map((line, index) => `  ${index + 1}. ${line}`)].join('\n')).join('\n\n') || 'No fix needs Google\'s steps.';
   if (part === 'checked') {

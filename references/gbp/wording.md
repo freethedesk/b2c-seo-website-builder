@@ -1,7 +1,41 @@
 # Fixes with set wording
 
-For the `gbp-audit` agent: what the reviews card, the duplicates fix, the service-area suggestion and a main-category
-change say. Every reason or method they give rests on the sources under it; add none they don't back.
+For the `gbp-audit` agent: every fix's risk, and what the reviews card, the duplicates fix, the service-area
+suggestion and a main-category change say. Every reason or method they give rests on the sources under it; add none
+they don't back.
+
+## Every fix's risk (`risk`)
+
+Every fix says what could go wrong in making it: `"risk": { "level", "text" }`. The level comes from this table, by
+the fix's rows, so "low" means the same in every report; `text` is the table's sentence, fitted to the fix where it
+needs it. Set a level higher only where this fix carries more than its kind, saying why in the sentence (a new name
+that adds keywords). There is no high: a fix that carries one isn't advised. At none, no text: the card says "None".
+The `why` carries only the reward; the card being in the report says it's worth doing.
+
+| Kind of fix | Rows | Level | What could go wrong |
+|---|---|---|---|
+| A new main category | `profile-category/primary` | medium | Your main category counts most, so you may show for different searches for a while, and Google may ask you to verify the business again; keeping the old one as an additional category softens that. |
+| The name, address or service area | `profile-real/name`, `profile-real/name-length`, `profile-real/address`, `details-match-everywhere/name`, `details-match-everywhere/address`, `service-area-set`, `no-listing-filter` | medium | These change where or for what Google shows you, and a new name or address may need verifying again. |
+| Merging or removing a listing | `profile-real/duplicates`, `profile-real/moves` | medium | If the wrong listing goes, its reviews go with it; a merge can't be undone and can lose photos. |
+| A category that fits, added | `profile-category/secondaries` | low | Google may ask you to verify the business again after a category edit; extra categories that fit don't hurt. |
+| A category that breaks the rules, removed | `profile-category/rules` | low | Google may ask you to verify the business again after a category edit. |
+| The description | `profile-description` | low | Google reviews each edit before it shows, so the new one can take a while to appear. |
+| Asking for reviews | `review-count`, `reviews-recent`, `rating-threshold` | low | Asking everyone brings the odd lower rating, which is also what makes the reviews look real. |
+| The phone number | `profile-local-number`, `details-match-everywhere/phone` | low | Until your site and other listings show the same number, your details disagree. |
+| Photos, link tagging, attributes, hours, services, opening date, review replies, the website and booking links, claiming, the site's review ask, social profiles | `profile-photos-own`, `profile-link-tagged`, `profile-services-attributes`, `profile-hours`, `details-match-everywhere/hours`, `profile-opening-date`, `negative-reviews-answered`, `profile-links-own`, `profile-claimed`, `reviews-ask-allowed`, `reviews-clean`, `socials-match` | none | |
+
+A row with no part (`profile-hours`) is every part of it. `gbp-report` refuses a fix whose level is below its row's.
+
+Sources:
+
+- The levels: the owner's table of 18 Dec 2026; a fix the table didn't name was set to the nearest kind.
+- Verifying again: a new name "might need" it and a new address "must" (https://support.google.com/business/answer/3039617);
+  a category edit "might" (https://support.google.com/business/answer/7249669).
+- Edits reviewed first: "We review your changes before we update them live on your profile"
+  (https://support.google.com/business/answer/3039617).
+- A lower rating now and then reads as real: a mix reads as more trustworthy, and a 4.9 makes the top 3 more often than
+  a 5.0 (the report's note on a perfect 5.0, and the `rating-threshold` check's sources in `references/catalogue.json`).
+- A merge's losses: as under the duplicates fix below.
 
 ## The reviews card (`review-count`)
 
@@ -52,8 +86,8 @@ Sources:
   Say "can" and "risks", never "will".
 - `how`, for each duplicate:
   - Very few reviews, or a low rating (under 4 stars): ask Google to remove it (`"steps": ["remove"]`).
-  - Reviews worth keeping: merge it into the main profile (`"steps": ["merge"]`), with one line of warning: a merge
-    can't be undone, can go the wrong way, can lose photos and can take months.
+  - Reviews worth keeping: merge it into the main profile (`"steps": ["merge"]`). The warning (a merge can't be
+    undone, can go the wrong way, can lose photos and can take months) is the fix's `risk`.
   - Someone else manages it: ask for it first (add `"ownership"`).
   - End with "Ask me to draft the merge or removal requests."
 - Never that the business's website links to, or its map shows, a duplicate.
@@ -112,11 +146,10 @@ Written where the row fails: the main category isn't the most specific true one 
   Home builder; Google has Custom home builder." Then the rivals' check (`main.primaries`): where most of the top 5
   for the main search use your pick, add it ("3 of the top 5 for "custom home builder" use it"); where most use
   another, say so for the owner to weigh. Fewer than 3 read, or no search of its own: say nothing of the rivals.
-- `why`: the reward, the risk and the verdict, in that order, plainly:
+- `why`: the reward, plainly:
   "Profiles with a specific main category make the top 10 more often than those with a general one, and Google names
-  categories as a ranking input. The risk: your main category counts most, so changing it can shift which searches
-  you show for, and Google may ask you to verify the business again; keeping the old one as an additional category
-  softens that. On balance, it's most likely worth it."
+  categories as a ranking input."
+- `risk`: medium, with the table's sentence for a new main category.
 - `how`, a line each:
   1. "Your site leads with <the main service, in its own words>, so your main category should be <category>. If
      another service matters more to you, choose its category instead."

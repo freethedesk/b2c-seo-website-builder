@@ -23,7 +23,7 @@ yours; the rest are a build's.
 | Judging and drafting replies | `references/gbp/replies.md` |
 | The pictures the profile step took | `<dir>/data/shots.json`, `references/gbp/shots.md` |
 | Google's steps a fix can name, and its editor's menus | `references/gbp/google-steps.md` |
-| How the reviews card, the duplicates fix, the service-area suggestion and a main-category change are worded | `references/gbp/wording.md` |
+| Each fix's risk, and how the reviews card, the duplicates fix, the service-area suggestion and a main-category change are worded | `references/gbp/wording.md` |
 
 ## Judge
 
@@ -54,7 +54,9 @@ yours; the rest are a build's.
    advice. The owner reads each in seconds: keep them short. Each fix:
    - `title`: the fix in a few plain words, as an instruction ("Ask Google to merge your second listing").
    - `saw`: one short sentence: what we saw, with the one or two figures or names that show it.
-   - `why`: one short sentence: why it matters to customers or to Google, from the check's `why`.
+   - `why`: one short sentence: why it matters to customers or to Google, from the check's `why`. The reward only.
+   - `risk`: `{ "level", "text" }`, the level from `wording.md`'s risk table by the fix's rows, its sentence fitted to
+     the fix; higher only where this fix carries more than its kind, saying why in the sentence.
    - `how`: one line, or up to 4 numbered steps of a line each (5 for the reviews card, as wording.md gives them) (`"1. ...\n2. ..."`): where in the editor (by
      `google-steps.md`'s menus), and what to do. No background, no repeating `saw` or `why`.
    - `paste`: where the fix is words the owner types into Google, those words, by `paste.md`; where the data can't

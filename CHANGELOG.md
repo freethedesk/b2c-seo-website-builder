@@ -26,7 +26,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   not merely the one most of them hold; no, it is another
   trade, tried with a closer phrase, then swapped for the next service, or left out, so the comparison is only ever
   with the business's real rivals, up to five searches, and the chat names any search left out;
-  then the issues only, most urgent first, each a card with what was seen and why, how to fix it, a link to its
+  then the issues only, most urgent first, each a card with what was seen and why, its risk (none, low or medium, set by the kind of fix from one fixed
+  table so a level means the same in every report, and, above none, a sentence on what could go wrong), how to fix it, a link to its
   source, a picture of that part of Google's page as a customer sees it, and, where the fix is words typed into
   Google (a description, categories, services, hours, service-area suburbs, replies to bad reviews), those words
   written from the business's own site and profile, ready to copy. The card asking for more reviews gives the
@@ -37,8 +38,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   main service, the top of its services list: the most specific Google category that truly describes it, with the
   main categories of the top 5 for that search only as a check. Where it advises a new main category, the card names
   the main service it went by (so the owner can pick another), says to keep the old category as an additional one, and
-  sets out plainly what the change could cost (the main category counts most, and Google may ask to verify again)
-  against what it gains, and that it is most likely worth it. It carries a "Software by freethedesk" line under
+  gives what the change gains as its why and what it could cost as its risk (medium: the main category counts most,
+  and Google may ask to verify again). It carries a "Software by freethedesk" line under
   the title, and says nothing about the run itself: one date, the day Google was read, and what the run couldn't
   settle is said in the chat. In the chat it rewrites any ready text, drafts what the run left out (such as merge
   requests) and shows everything that passed and what couldn't be checked. It changes nothing on Google.
