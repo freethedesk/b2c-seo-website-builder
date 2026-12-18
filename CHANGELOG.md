@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-18
+
 Feature release: a Google Business Profile audit, `/b2c-seo-website-builder:audit-gbp`, that reads a business's
 profile and its rivals in Chrome and writes a report for the owner; and a redesign's services become one ranked list,
 `services.json`, shared by the plan and the audit.
