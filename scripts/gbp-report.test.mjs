@@ -7,9 +7,9 @@ import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
-import { checks } from './gbp-checks.mjs';
+import { checks, SITE_ONLY } from './gbp-checks.mjs';
 import { fixture, unclaimed } from './gbp-fixture.mjs';
-import { asksOf, escape, RISK, riskOf, imageData, loadShots, MANAGER_NOTE, markers, offers, ordered, parseSteps, pasteHtml, problems, rankBand, reportHtml, REVIEW_LINK_WHERE, reviewLink, rowFor, RUN_TALK, scorecard, SITE_LINK, scorecardHtml, shotsFor, show, summary, viewerOf, withReviewLink } from './gbp-report.mjs';
+import { asksOf, escape, LABEL, RISK, riskOf, imageData, loadShots, MANAGER_NOTE, markers, offers, ordered, parseSteps, pasteHtml, problems, rankBand, reportHtml, REVIEW_LINK_WHERE, reviewLink, rowFor, RUN_TALK, scorecard, SITE_LINK, scorecardHtml, shotsFor, show, summary, viewerOf, withReviewLink } from './gbp-report.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const catalogue = JSON.parse(readFileSync(join(root, 'references/catalogue.json'), 'utf8'));
@@ -28,7 +28,7 @@ function judged() {
     return { ...rest, state: rest.state === 'unchecked' ? 'pass' : rest.state === 'warn' && row.id === 'details-match-everywhere' ? 'pass' : rest.state };
   });
   const fixes = [
-    { id: 'profile-description', part: null, title: 'Add a description', saw: 'None.', why: 'Most top profiles have one.', risk: { level: 'low', text: 'Google reviews each edit before it shows.' }, how: 'Paste this in Edit profile, then Description.', paste: [{ label: 'Description', text: 'Harbourline Plumbing fixes leaks, blocked drains and hot water systems for homes in Fremantle and nearby suburbs.' }], source: { title: 'Google: profile guidelines', url: 'https://support.google.com/business/answer/3038177', strength: 'Google policy' } },
+    { id: 'profile-description', part: null, title: 'Add a description', saw: 'None.', why: 'Most top profiles have one.', risk: { level: 'none' }, how: 'Paste this in Edit profile, then Description.', paste: [{ label: 'Description', text: 'Harbourline Plumbing fixes leaks, blocked drains and hot water systems for homes in Fremantle and nearby suburbs.' }], source: { title: 'Google: profile guidelines', url: 'https://support.google.com/business/answer/3038177', strength: 'Google policy' } },
     { id: 'profile-real', part: 'duplicates', title: 'Ask Google to merge your second listing', saw: 'A second listing with 3 reviews.', why: 'Google hides duplicates.', risk: { level: 'medium', text: 'If the wrong listing goes, its reviews go with it.' }, how: 'Ask for a merge.', source: { title: 'Duplicate profiles', url: 'https://support.google.com/business/answer/12756178', strength: 'Google policy' }, steps: ['merge', 'ownership'] },
     { id: 'negative-reviews-answered', part: 'unanswered', title: 'Reply to the complaint from a month ago', saw: '1 star: "Leak came back <again>."', why: 'Readers trust a business that answers.', risk: { level: 'none' }, how: 'Reply calmly:\n1. Thank them.\n2. Take it offline.', paste: [{ label: 'Reply to K. Example', quote: '1 star, a month ago: "Leak came back <again>."', text: 'Sorry the leak came back. Please call us on 0412 345 678 so we can look at it again.' }], source: { title: 'Google: tips for replying', url: 'https://support.google.com/business/answer/3474122', strength: 'Google advice' } },
     { id: 'profile-claimed', part: null, title: 'Claim your profile', saw: 'The profile shows "Claim this business".', why: 'Only a claimed profile shows your replies and photos.', risk: { level: 'none' }, how: 'Claim and verify it.', source: { title: 'Google: verify', url: 'javascript:alert(1)', strength: 'Google statement' } },
@@ -54,16 +54,44 @@ test('the report refuses while a row waits for judgement, or a row has no fix', 
   const waiting = [...rows, { id: 'profile-hours', part: '24-hours', state: 'warn', saw: '', judge: 'decide' }];
   assert.ok(problems(waiting, fixes, steps).some((line) => /still has "judge"/.test(line)));
   assert.ok(problems(waiting, fixes, steps).some((line) => /profile-hours\/24-hours is warn but no fix covers it/.test(line)));
-  assert.ok(problems(rows, [...fixes, { id: 'rating-threshold', part: null, title: 'x', saw: 'x', why: 'x', how: 'x' }], steps).some((line) => /no fail, warning or advice/.test(line)));
+  assert.ok(problems(rows, [...fixes, { id: 'rating-threshold', part: null, title: 'x', saw: 'x', why: 'x', how: 'x' }], steps).some((line) => /no fail or warning/.test(line)));
   assert.ok(problems(rows, [{ ...fixes[1], steps: ['teleport'] }, ...fixes.slice(2), fixes[0]], steps).some((line) => /step "teleport"/.test(line)));
 });
 
-test('the claim comes first, then fails, warnings and advice', () => {
+test('the claim comes first, then fails, then warnings', () => {
   const { rows, fixes } = judged();
   const list = ordered(rows, fixes);
   assert.deepEqual(list.map((fix) => fix.id), ['profile-claimed', 'profile-real', 'negative-reviews-answered', 'profile-description']);
   assert.deepEqual(list.map((fix) => fix.n), [1, 2, 3, 4]);
   assert.deepEqual(list.map((fix) => fix.state), ['fail', 'fail', 'fail', 'warn']);
+});
+
+test('a card is Fix first or Worth fixing: no other level, and a row in another state is refused', () => {
+  const { rows, fixes } = judged();
+  assert.deepEqual(Object.keys(LABEL).filter((state) => !['pass', 'unchecked'].includes(state)), ['fail', 'warn']);
+  const photos = { id: 'profile-photos-own', part: 'counts', state: 'warn', saw: 'Fewer than 3 of the team.' };
+  const fix = { id: 'profile-photos-own', part: 'counts', title: 'Add photos of your team', saw: 'x', why: 'x', risk: { level: 'none' }, how: 'Add 3.' };
+  assert.deepEqual(problems([...rows, photos], [...fixes, fix], steps), []);
+  const html = reportHtml({ business: 'Harbourline Plumbing', date: '19 December 2026', rows: [...rows, photos], fixes: [...fixes, fix], steps });
+  assert.ok(html.includes('Add photos of your <span class="card__end">team <span class="tag tone-warn">Worth fixing</span>'), 'a warning shows as Worth fixing');
+  assert.ok(!/suggestion/i.test(html.replace(/<style>[\s\S]*?<\/style>/, '') + summary({ business: 'Harbourline Plumbing', rows: [...rows, photos], fixes: [...fixes, fix] })), 'no suggestions');
+  assert.ok(problems([...rows, { ...photos, state: 'advise' }], fixes, steps).some((line) => /profile-photos-own\/counts is "advise", which is no state/.test(line)));
+});
+
+test('a card is a change made in the Google profile: a fix on the website alone is refused, and the chat lists it as a site note', () => {
+  const { rows, fixes } = judged();
+  const address = { id: 'details-match-everywhere', part: 'address', state: 'warn', saw: 'The profile shows 12 Wharf St; the site shows no street address.', site_only: true };
+  const ask = { id: 'reviews-ask-allowed', part: null, state: 'fail', saw: 'The site offers a free coffee for a review.' };
+  const all = [...rows.filter((row) => !['details-match-everywhere/address', 'reviews-ask-allowed/'].includes(`${row.id}/${row.part ?? ''}`)), address, ask];
+  assert.deepEqual(problems(all, fixes, steps), [], 'a site note needs no fix');
+  const card = (row) => ({ id: row.id, part: row.part, title: 'Put your street address on your website', saw: 'x', why: 'x', risk: { level: 'none' }, how: 'Add it to the footer.' });
+  for (const row of [address, ask]) assert.ok(problems(all, [...fixes, card(row)], steps).some((line) => /whose fix is on the website, not in the Google profile/.test(line)), `${row.id} is refused`);
+  assert.equal(ordered(all, fixes).length, fixes.length, 'no card for either');
+  const chat = summary({ business: 'Harbourline Plumbing', rows: all, fixes });
+  assert.match(chat, /^Harbourline Plumbing's Google profile: 4 issues /, 'the tally counts the profile\'s issues only');
+  assert.match(chat, /\nFor the website, not the Google profile, so not in the report: The profile shows 12 Wharf St; the site shows no street address\. The site offers a free coffee for a review\.\n/);
+  assert.match(show('checked', { rows: all, fixes, steps }), /\nFor the website, not the Google profile \(2\):\n- details-match-everywhere \(address\): The profile shows 12 Wharf St/);
+  assert.ok(!offers([...all, { ...address, id: 'profile-real' }], fixes).some((offer) => offer.key === 'service-area'), 'a site note brings no draft');
 });
 
 /** A tiny PNG: the picture's bytes don't matter to the report, only that it is one. */
@@ -209,7 +237,7 @@ test('run on a folder: it writes report.html alone and prints the menu, what pas
 
 test("a fix's \"Ask me to draft\" brings its draft to the menu, and one the menu can't draft is refused", () => {
   const { rows, fixes } = judged();
-  const address = { id: 'profile-real', part: 'address', state: 'advise', saw: 'x' };
+  const address = { id: 'profile-real', part: 'address', state: 'warn', saw: 'x' };
   const fix = { id: 'profile-real', part: 'address', title: 'Show your street or your suburbs', saw: 'x', why: 'x', risk: { level: 'medium', text: 'x' }, how: 'Remove the address and set the suburbs you serve. Ask me to draft the service area.' };
   assert.deepEqual(asksOf(fix), ['the service area']);
   assert.ok(offers([...rows, address], [...fixes, fix]).some((offer) => offer.key === 'service-area'), 'an address issue offers the service area');
@@ -421,7 +449,7 @@ test("the reviews card: the business's own review link from its Place ID, ready 
   for (const none of [null, undefined, '', '0x1:0x2', 'not a place id', 'ChIJ<script>']) assert.equal(reviewLink(none), null, `no link from ${none}`);
   const { input, rows: judgedRows, fixes: judgedFixes } = judged();
   const rows = [...judgedRows.filter((row) => row.id !== 'review-count'), { id: 'review-count', part: null, state: 'warn', saw: '5 reviews.', why: 'Reviews count.' }];
-  const card = { id: 'review-count', part: null, title: 'Ask every customer for a Google review', saw: '5 reviews, against 80 for the top plumbers.', why: 'Reviews count toward where you show.', risk: { level: 'low', text: 'Asking everyone brings the odd lower rating.' }, how: '1. Ask every customer as the job ends.\n2. Send your review link by text and by email.', source: { title: 'Google: get more reviews', url: 'https://support.google.com/business/answer/16816815', strength: "Google's advice" } };
+  const card = { id: 'review-count', part: null, title: 'Ask every customer for a Google review', saw: '5 reviews, against 80 for the top plumbers.', why: 'Reviews count toward where you show.', risk: { level: 'none' }, how: '1. Ask every customer as the job ends.\n2. Send your review link by text and by email.', source: { title: 'Google: get more reviews', url: 'https://support.google.com/business/answer/16816815', strength: "Google's advice" } };
   const fixes = [...judgedFixes, card];
   const profile = { ...input.profile, place: { ...input.profile.place, place_id: id } };
 
@@ -485,7 +513,7 @@ test("a main-category change: the card names the main service it went by, keeps 
   assert.match(html, /Make Water heater installation service your main category/);
   assert.match(html, /Your site leads with hot water repairs, so your main category should be Water heater installation service\. If another service matters more to you, choose its category instead\./, 'the main service it went by, for the owner to correct');
   assert.match(html, /Keep Plumber as an additional category\./, 'the old one stays');
-  assert.match(html, /<strong class="card__label">Risk:<\/strong> Medium\. Your main category counts most, so you may show for different searches for a while, and Google may ask you to verify the business again; keeping the old one as an additional category softens that\.<\/p>/, 'the risk in its own section');
+  assert.match(html, /<strong class="card__label">Risk:<\/strong> Medium\. Your main category counts most, so you may drop in searches you show for now, and Google may ask you to verify the business again; keeping the old one as an additional category softens that\.<\/p>/, 'the risk in its own section');
   assert.doesNotMatch(why, /risk|On balance|worth it/i, 'the why is the reward only, and the card being there is the verdict');
   assert.match(html, /make the top 10 more often than those with a general one, and Google names categories as a ranking input/);
 });
@@ -502,20 +530,26 @@ test("every fix has a risk, by wording.md's table, which covers every kind of fi
   const kinds = new Set([...source.matchAll(/\b(?:add|gap|none)\('([a-z-]+)', (?:null|'([a-z0-9-]+)')/g)].map((match) => `${match[1]}/${match[2] ?? ''}`));
   for (const kind of kinds) {
     const [id, part] = kind.split('/');
-    assert.ok(riskOf({ id, part: part || null }), `${kind} has a risk level`);
+    if (SITE_ONLY.includes(id)) assert.equal(riskOf({ id, part: part || null }), null, `${kind} is never a card, so has no risk`);
+    else assert.ok(riskOf({ id, part: part || null }), `${kind} has a risk level`);
   }
+  const level = (id, part = null) => riskOf({ id, part });
+  assert.deepEqual([level('review-count'), level('reviews-recent'), level('rating-threshold'), level('negative-reviews-answered', 'unanswered')], ['none', 'none', 'none', 'none'], 'asking for reviews and replying risk nothing');
+  assert.deepEqual([level('profile-description'), level('profile-local-number'), level('details-match-everywhere', 'phone')], ['none', 'none', 'none'], 'nor the description or the phone');
+  assert.deepEqual([level('profile-category', 'secondaries'), level('profile-category', 'rules'), level('profile-category', 'primary')], ['low', 'low', 'medium'], 'category edits low; a new main category could cost searches');
+  assert.deepEqual([level('profile-hours', '24-hours'), level('profile-hours', 'closed')], ['medium', 'none'], 'fewer hours shown could lower visibility');
   const description = fixes[0];
   const refused = (risk) => problems(rows, [{ ...description, risk }, ...fixes.slice(1)], steps);
   assert.deepEqual(refused(description.risk), []);
   assert.ok(refused(undefined).some((line) => /has no risk/.test(line)), 'missing');
   assert.ok(refused({ level: 'high', text: 'x' }).some((line) => /has no risk/.test(line)), 'no high');
-  assert.ok(refused({ level: 'none' }).some((line) => /below low/.test(line)), 'never below its kind');
+  assert.ok(problems(rows, [fixes[0], { ...fixes[1], risk: { level: 'low', text: 'x' } }, ...fixes.slice(2)], steps).some((line) => /below medium/.test(line)), 'never below its kind');
   assert.ok(refused({ level: 'low' }).some((line) => /with no text/.test(line)), 'a sentence');
   assert.deepEqual(refused({ level: 'medium', text: 'A new name in it may need verifying again.' }), [], 'higher, saying why');
   const claim = fixes[3];
   assert.ok(problems(rows, [...fixes.slice(0, 3), { ...claim, risk: { level: 'none', text: 'x' } }], steps).some((line) => /says "None" and nothing more/.test(line)));
   const html = reportHtml({ business: 'Harbourline Plumbing', date: '18 December 2026', rows, fixes, steps });
-  assert.match(html, /<strong class="card__label">Risk:<\/strong> Low\. Google reviews each edit before it shows\.<\/p>/);
+  assert.match(html, /<strong class="card__label">Risk:<\/strong> Medium\. If the wrong listing goes, its reviews go with it\.<\/p>/);
   assert.match(html, /<strong class="card__label">Risk:<\/strong> None<\/p>/);
   assert.match(show('fixes', { rows, fixes, steps }), /\n   Risk: Medium\. If the wrong listing goes, its reviews go with it\.\n/);
 });

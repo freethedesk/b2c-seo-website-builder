@@ -12,14 +12,16 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { byTrade, decode, topRivals } from './gbp-checks.mjs';
+import { byTrade, decode, siteOnly, STATES, topRivals } from './gbp-checks.mjs';
 
 export const HELP = `usage: node scripts/gbp-report.mjs --dir <audit folder> [--show fixes|paste|steps|checked]
 Writes <dir>/report.html (the issues only) from data/checks.json, data/fixes.json and data/shots.json, and prints
 the chat's summary and menu. With --show, prints that part as plain text for the chat instead, and writes nothing:
---show checked is what passed and what couldn't be checked, which no page holds.
-It refuses (exit 1) while a row still carries "judge", a fix names a check that passed, a step Google's steps lack or a
-picture shots.json lacks, a row that is not a pass or unchecked has no fix (nothing found is ever dropped), a fix
+--show checked is what passed, what couldn't be checked and the site notes, which no page holds.
+It refuses (exit 1) while a row still carries "judge" or a state other than pass, fail, warn or unchecked, a fix names
+a check that passed, a step Google's steps lack or a picture shots.json lacks, a fix names a row whose fix is on the
+website alone (every reviews-ask-allowed row, and a row with "site_only": true: a card is a change made in the Google
+profile; the chat lists those as site notes), a fail or warning otherwise has no fix (nothing found is ever dropped), a fix
 whose fix is words typed into Google has neither "paste" nor "no_paste", a fix's risk is missing, unknown or below
 its kind's level (RISK, references/gbp/wording.md's risk table), a ready text breaks Google's limits, or a
 note, or a passed or unchecked row's saw or why, talks about the run (a service that didn't answer, a picture taken
@@ -33,19 +35,20 @@ row outlined from its "region" and "rows" (shots.md); any part with no data is l
 fixes.json: { "fixes": [{ "id", "part", "title", "saw", "why", "risk": { "level", "text" }, "how", "source": { "title",
 "url", "strength" }, "steps": ["merge", ...], "shots": ["hours", ...], "paste": [...], "no_paste": "why none" }] }: saw
 and why a sentence each, how one line or numbered steps a line each. risk's level is none, low or medium, never below
-its kind's; text is one sentence, what could go wrong, and none has none (the card says "None"). A fix covers every row with its id and part. A paste entry is
+its kind's; text is one sentence, what the change could make worse, and none has none (the card says "None"). A fix covers every row with its id and part. A paste entry is
 { "label", "text", "limit", "note", "quote" } (one block with a copy button), { "label", "items": [{ "text", "detail",
 "note" }] } (a copy button each: categories, services), or { "label", "hours": [{ "day", "opens", "closes" } or
 { "day", "closed": true }] } (hours as the editor asks for them). The order: the claim first where it fails, then
-fails, warnings and advice, each in the order fixes.json gives. The reviews card (review-count) gets the business's own
+fails, then warnings, each in the order fixes.json gives. A fail is "Fix first", a warning "Worth fixing". The reviews card (review-count) gets the business's own
 review link, built from profile.json's place.place_id, as its first ready-to-copy entry; with no Place ID, no link,
 and the card says where in the Business Profile to copy it. shots.json: { "taken_at", "viewer", "shots": [{ "name",
 "file", "where", "url", "note" }] }: a card shows the pictures its fix names, else those its check is shown by.`;
 
 const here = dirname(fileURLToPath(import.meta.url));
 const ASSETS = join(here, '../references/gbp/report');
-export const RANK = { fail: 0, warn: 1, advise: 2 };
-export const LABEL = { fail: 'Fix first', warn: 'Worth fixing', advise: 'Suggestion', pass: 'Fine', unchecked: "Couldn't check" };
+/** A card is Fix first or Worth fixing: telling the owner to do it says it's worth doing. */
+export const RANK = { fail: 0, warn: 1 };
+export const LABEL = { fail: 'Fix first', warn: 'Worth fixing', pass: 'Fine', unchecked: "Couldn't check" };
 /** What the audit leaves alone, and why: shown so nothing is silently skipped. */
 export const NOT_CHECKED = [
   ['Questions and answers', 'Google replaced them on Maps with its own AI answers in 2025: there is nothing to fill in.'],
@@ -56,7 +59,7 @@ export const NOT_CHECKED = [
   ['Keywords in reviews, replies or the description', 'Studies find they do little, and asking customers for keywords breaks Google\'s rules. The description is checked for saying plainly what and where.'],
   ['Geotagged photos, and which photo shows first', 'Tests found neither changes anything.'],
   ['A wider service area to rank in more places', 'Tests show the area doesn\'t move rank; it is listed for customers.'],
-  ['"Open 24 hours" to rank higher', 'It gains nothing, and Google says not to; a false one is flagged under Hours.'],
+  ['"Open 24 hours" to rank higher', 'It gains nothing, and Google says not to; where only the site\'s hours disagree with it, that is a note for the website.'],
   ['A perfect 5.0 rating', 'A mix reads as more trustworthy, and a 4.9 makes the top 3 more often than a 5.0.'],
   ['Reporting fair bad reviews', 'Google does not remove a review because the owner dislikes it; a reply does more.'],
 ];
@@ -64,19 +67,21 @@ export const NOT_CHECKED = [
 export const RISK_LEVELS = ['none', 'low', 'medium'];
 /**
  * Each kind of fix's risk level, as references/gbp/wording.md's risk table gives it, so a level means the same in every
- * report. [id, part, level]: part undefined is any part of the check. A fix may go higher, never lower.
+ * report: what the change could make worse, never a side effect that isn't a loss. [id, part, level]: part undefined
+ * is any part of the check; the first match counts. A fix may go higher, never lower. A check whose fix is on the
+ * website alone (SITE_ONLY) has none: it is never a card.
  */
 export const RISK = [
   ['profile-category', 'primary', 'medium'], ['profile-real', 'name', 'medium'], ['profile-real', 'name-length', 'medium'],
   ['profile-real', 'address', 'medium'], ['details-match-everywhere', 'name', 'medium'], ['details-match-everywhere', 'address', 'medium'],
   ['service-area-set', undefined, 'medium'], ['no-listing-filter', undefined, 'medium'], ['profile-real', 'duplicates', 'medium'],
   ['profile-real', 'moves', 'medium'], ['profile-category', 'secondaries', 'low'], ['profile-category', 'rules', 'low'],
-  ['profile-description', undefined, 'low'], ['review-count', undefined, 'low'], ['reviews-recent', undefined, 'low'],
-  ['rating-threshold', undefined, 'low'], ['profile-local-number', undefined, 'low'], ['details-match-everywhere', 'phone', 'low'],
-  ['profile-photos-own', undefined, 'none'], ['profile-link-tagged', undefined, 'none'], ['profile-services-attributes', undefined, 'none'],
-  ['profile-hours', undefined, 'none'], ['details-match-everywhere', 'hours', 'none'], ['profile-opening-date', undefined, 'none'],
-  ['negative-reviews-answered', undefined, 'none'], ['profile-links-own', undefined, 'none'], ['profile-claimed', undefined, 'none'],
-  ['reviews-ask-allowed', undefined, 'none'], ['reviews-clean', undefined, 'none'], ['socials-match', undefined, 'none'],
+  ['profile-hours', '24-hours', 'medium'], ['profile-description', undefined, 'none'], ['review-count', undefined, 'none'],
+  ['reviews-recent', undefined, 'none'], ['rating-threshold', undefined, 'none'], ['negative-reviews-answered', undefined, 'none'],
+  ['profile-local-number', undefined, 'none'], ['details-match-everywhere', 'phone', 'none'], ['profile-photos-own', undefined, 'none'],
+  ['profile-link-tagged', undefined, 'none'], ['profile-services-attributes', undefined, 'none'], ['profile-hours', undefined, 'none'],
+  ['details-match-everywhere', 'hours', 'none'], ['profile-opening-date', undefined, 'none'], ['profile-links-own', undefined, 'none'],
+  ['profile-claimed', undefined, 'none'], ['reviews-clean', undefined, 'none'], ['socials-match', undefined, 'none'],
 ];
 /** The level a fix's kind takes, or null for a kind the table lacks. */
 export const riskOf = (fix) => RISK.find(([id, part]) => fix.id === id && (part === undefined || (fix.part ?? null) === part))?.[2] ?? null;
@@ -151,7 +156,7 @@ const OFFERS = [
   { key: 'categories', label: 'List the categories to set', rows: [['profile-category']], words: /categor/i },
   { key: 'merges', label: 'Draft the merge, removal and ownership requests', rows: [['profile-real', 'duplicates'], ['profile-real', 'moves']], states: ['fail'], words: /merge|remov|ownership|request|message|Google.s support/i },
 ];
-const ISSUE = ['fail', 'warn', 'advise'];
+const ISSUE = ['fail', 'warn'];
 const offerHas = (offer, entry) => offer.rows.some(([id, part]) => entry.id === id && (part === undefined || entry.part === part));
 /** What a fix asks to have drafted: the words after each "Ask me to draft". */
 export const asksOf = (fix) => [...[fix.title, fix.saw, fix.why, fix.how].join('\n').matchAll(/\bAsk me to draft ([^.\n]*)/gi)].map((match) => clean(match[1]));
@@ -261,19 +266,26 @@ export function riskProblems(fix) {
   const out = [];
   const floor = riskOf(fix);
   if (floor && RISK_LEVELS.indexOf(risk.level) < RISK_LEVELS.indexOf(floor)) out.push(`${name} has risk ${risk.level}, below ${floor}, wording.md's level for its kind: never lower`);
-  if (risk.level !== 'none' && !clean(risk.text)) out.push(`${name} has a ${risk.level} risk with no text: say in one sentence what could go wrong`);
+  if (risk.level !== 'none' && !clean(risk.text)) out.push(`${name} has a ${risk.level} risk with no text: say in one sentence what the change could make worse`);
   if (risk.level === 'none' && clean(risk.text)) out.push(`${name} has risk none, which says "None" and nothing more: take out its text, or raise the level and say why`);
   return out;
 }
+
+/** A row that gets a card: a fail or warning whose fix is made in the Google profile, not on the website alone. */
+const isCard = (row) => row.state in RANK && !siteOnly(row);
+/** A fail or warning whose fix is on the website alone: no card, a site note in the chat. */
+const isSiteNote = (row) => row.state in RANK && siteOnly(row);
 
 /** Problems that stop the report: rows to judge, fixes that don't tie to a row, rows with no fix, missing words. */
 export function problems(rows, fixes, steps, shots = null) {
   const out = [];
   for (const row of rows.filter((entry) => entry.judge)) out.push(`${key(row)} still has "judge": decide it, set its state and saw, and remove judge`);
-  const open = rows.filter((row) => row.state in RANK);
+  for (const row of rows.filter((entry) => !STATES.includes(entry.state))) out.push(`${key(row)} is "${row.state}", which is no state: pass, fail, warn or unchecked`);
+  const open = rows.filter(isCard);
   const names = new Set((shots?.shots ?? []).map((shot) => shot.name));
   for (const fix of fixes) {
-    if (!open.some((row) => key(row) === key(fix))) out.push(`fix "${clean(fix.title)}" names ${key(fix)}, which has no fail, warning or advice`);
+    if (siteOnly(fix) || rows.some((row) => key(row) === key(fix) && isSiteNote(row))) out.push(`fix "${clean(fix.title)}" names ${key(fix)}, whose fix is on the website, not in the Google profile: a card is a change made in the profile, so take it out of fixes.json and give it in your hand-back as a site note`);
+    else if (!open.some((row) => key(row) === key(fix))) out.push(`fix "${clean(fix.title)}" names ${key(fix)}, which has no fail or warning`);
     for (const step of fix.steps ?? []) if (!steps[step]) out.push(`fix "${clean(fix.title)}" names step "${step}", which google-steps.md lacks`);
     for (const field of ['title', 'saw', 'why', 'how']) if (!clean(fix[field])) out.push(`fix for ${key(fix)} has no ${field}`);
     out.push(...riskProblems(fix));
@@ -292,7 +304,7 @@ export function problems(rows, fixes, steps, shots = null) {
 
 /** The fixes in the report's order, each with its state (the worst of its rows) and number. */
 export function ordered(rows, fixes) {
-  const stateOf = (fix) => rows.filter((row) => key(row) === key(fix) && row.state in RANK).map((row) => row.state).sort((a, b) => RANK[a] - RANK[b])[0];
+  const stateOf = (fix) => rows.filter((row) => key(row) === key(fix) && isCard(row)).map((row) => row.state).sort((a, b) => RANK[a] - RANK[b])[0];
   const claim = (fix) => fix.id === 'profile-claimed' && stateOf(fix) === 'fail';
   return fixes
     .map((fix, at) => ({ ...fix, state: stateOf(fix), at }))
@@ -305,7 +317,7 @@ export function ordered(rows, fixes) {
 export function offers(rows, fixes = []) {
   const asked = new Set(fixes.flatMap((fix) => asksOf(fix).map((ask) => offerFor(fix, ask)?.key)).filter(Boolean));
   return OFFERS.map((offer) => {
-    const hit = rows.filter((row) => (offer.states ?? ISSUE).includes(row.state) && offerHas(offer, row));
+    const hit = rows.filter((row) => (offer.states ?? ISSUE).includes(row.state) && !siteOnly(row) && offerHas(offer, row));
     const ready = fixes.some((fix) => offerHas(offer, fix) && (fix.paste ?? []).length);
     if ((!hit.length || ready) && !asked.has(offer.key)) return null;
     return { key: offer.key, label: offer.label };
@@ -342,8 +354,8 @@ const SCRIPT = `document.addEventListener('click', function (event) {
 const page = (title, body) => `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<meta name="robots" content="noindex">\n<title>${escape(title)}</title>\n<style>\n${style()}\n</style>\n</head>\n<body>\n<div class="report-grid">\n${body.join('\n')}\n</div>\n<script>\n${SCRIPT}\n</script>\n</body>\n</html>\n`;
 const link = (url, text) => (safeUrl(url) ? `<a href="${escape(url)}" target="_blank" rel="noopener">${escape(text)}</a>` : escape(text));
 const counts = (list) => Object.fromEntries(Object.keys(RANK).map((state) => [state, list.filter((fix) => fix.state === state).length]));
-/** "1 to fix first, 2 worth fixing, 4 suggestions", the states with none left out. */
-const tallyText = (n) => [n.fail && `${n.fail} to fix first`, n.warn && `${n.warn} worth fixing`, n.advise && plural(n.advise, 'suggestion')].filter(Boolean).join(', ');
+/** "1 to fix first, 2 worth fixing", the states with none left out. */
+const tallyText = (n) => [n.fail && `${n.fail} to fix first`, n.warn && `${n.warn} worth fixing`].filter(Boolean).join(', ');
 const host = (url) => String(url ?? '').replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/[?#].*$/, '').replace(/\/$/, '');
 
 /** How to fix it: numbered lines become lettered steps, anything else a line. */
@@ -625,6 +637,7 @@ export function summary({ business, rows, fixes, viewer = null, dropped = [] }) 
   const texts = (fix) => (fix.paste ?? []).filter((entry) => !isReviewLink(entry)).length;
   const ready = list.filter(texts).length;
   const gaps = rows.filter((row) => row.state === 'unchecked' && row.gap);
+  const site = rows.filter(isSiteNote);
   const menu = [
     ...offers(rows, fixes).map((offer) => offer.label),
     ...(ready ? ['Rewrite one of the ready-to-paste texts (say which, and how)'] : []),
@@ -637,6 +650,7 @@ export function summary({ business, rows, fixes, viewer = null, dropped = [] }) 
     ...(viewer === 'manager' ? [MANAGER_NOTE] : []),
     ...dropped.map((entry) => `"${clean(entry.service)}" left out: ${clean(entry.reason)}.`),
     ...(gaps.length ? [`Not settled by this run, and not said in the report: ${gaps.map((row) => `${key(row).replace(/\/$/, '')} (${clean(row.why)})`).join('; ')}.`] : []),
+    ...(site.length ? [`For the website, not the Google profile, so not in the report: ${site.map((row) => clean(row.saw) || clean(row.why)).join(' ')}`] : []),
     'The report: report.html in this audit\'s folder (open it in your browser; it prints cleanly).',
     'What next?',
     ...menu.map((line, index) => `${index + 1}. ${line}`),
@@ -663,7 +677,8 @@ export function show(part, { rows, fixes, steps, catalogue = null }) {
   if (part === 'checked') {
     const passed = rows.filter((row) => row.state === 'pass');
     const unseen = rows.filter((row) => row.state === 'unchecked');
-    return [`Passed (${passed.length}):`, ...passed.map((row) => `- ${name(row)}: ${clean(row.saw) || clean(row.why)}`), ...(unseen.length ? ['', `Couldn't be checked (${unseen.length}):`, ...unseen.map((row) => `- ${name(row)}: ${clean(row.why) || clean(row.saw)}`)] : []), '', 'Left out on purpose:', ...NOT_CHECKED.map(([what, why]) => `- ${what}: ${why}`)].join('\n');
+    const site = rows.filter(isSiteNote);
+    return [`Passed (${passed.length}):`, ...passed.map((row) => `- ${name(row)}: ${clean(row.saw) || clean(row.why)}`), ...(unseen.length ? ['', `Couldn't be checked (${unseen.length}):`, ...unseen.map((row) => `- ${name(row)}: ${clean(row.why) || clean(row.saw)}`)] : []), ...(site.length ? ['', `For the website, not the Google profile (${site.length}):`, ...site.map((row) => `- ${name(row)}: ${clean(row.saw) || clean(row.why)}`)] : []), '', 'Left out on purpose:', ...NOT_CHECKED.map(([what, why]) => `- ${what}: ${why}`)].join('\n');
   }
   throw new Error(`gbp-report: --show takes fixes, paste, steps or checked, not "${part}"`);
 }

@@ -19,6 +19,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The profile audit's judgement step reads one short print of what it has to decide, the rows left to judge with the
   facts each one rests on, instead of the whole checks file and the data files, so it uses fewer tokens. It still
   opens the site's pages or a review where it needs more.
+- The profile audit's cards are "Fix first" or "Worth fixing" only: what was a "Suggestion" is now "Worth fixing".
+- A card's risk now names only what the change could make worse. Asking for reviews, replying to them, the
+  description and the phone number carry none; category edits stay low.
+- The profile audit no longer advises a change that could lower where or how often Google shows the business unless
+  Google's rules plainly require it, and then its risk is medium: "Open 24 hours" isn't flagged only because the
+  website lists other hours, profile hours aren't cut to match the site, and the main category isn't changed while the
+  business already shows in the top 10 of a search.
+- A card is always a change made in the Google profile. What only the website can fix (a phone number or street
+  address the site leaves out, a social link the site lacks, the site's own review ask) is listed in the chat as a
+  site note, not in the report.
 
 ## [0.7.0] - 2026-12-18
 

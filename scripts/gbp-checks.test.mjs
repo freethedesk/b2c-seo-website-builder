@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { fixture, unclaimed } from './gbp-fixture.mjs';
-import { byTrade, checks, cited, decode, mainService, openRows, OTHER_TRADE, tradeCall } from './gbp-checks.mjs';
+import { byTrade, checks, cited, decode, mainService, openRows, OTHER_TRADE, siteOnly, tradeCall } from './gbp-checks.mjs';
 
 const catalogue = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../references/catalogue.json'), 'utf8'));
 const run = (change = () => {}) => {
@@ -82,7 +82,24 @@ test('details against the site: another phone fails; a hidden address passes', (
   assert.deepEqual(state(rows, 'details-match-everywhere', 'phone'), ['fail']);
   assert.deepEqual(state(rows, 'details-match-everywhere', 'address'), ['pass']);
   assert.deepEqual(state(rows, 'profile-local-number'), ['pass']);
-  assert.deepEqual(state(run((input) => (input.profile.place.phone = '1300 123 456')), 'profile-local-number'), ['advise']);
+  assert.deepEqual(state(run((input) => (input.profile.place.phone = '1300 123 456')), 'profile-local-number'), ['warn']);
+});
+
+test('a fix on the website alone is marked so: the site lacks the phone or street address, or asks for reviews against the rules', () => {
+  const rows = run((input) => {
+    input.site.summary.phones = [];
+    input.site.summary.addresses = [];
+    input.site.summary.asks.reward = [{ words: 'Review us for a free coffee', page: 'https://www.harbourline.example/' }];
+  });
+  const [phone] = row(rows, 'details-match-everywhere', 'phone');
+  const [address] = row(rows, 'details-match-everywhere', 'address');
+  assert.deepEqual([phone.state, phone.site_only, address.state, address.site_only], ['warn', true, 'warn', true]);
+  assert.ok(siteOnly(row(rows, 'reviews-ask-allowed')[0]), 'the site\'s review ask is never a profile fix');
+  assert.ok(!siteOnly(row(run((input) => (input.site.summary.phones = [{ phone: '0899990000', pages: [] }])), 'details-match-everywhere', 'phone')[0]), 'another number is left to judge where it belongs');
+  const out = openRows({ rows }, {}, catalogue);
+  const [cards, site] = out.split('# Settled, on the website alone');
+  assert.match(site, /\ndetails-match-everywhere\/phone: warn: /);
+  assert.doesNotMatch(cards.split('# Settled, each needing a fix')[1], /details-match-everywhere\/(phone|address)/);
 });
 
 test("every other listing's phone against the profile's and the site's: another number fails; the same, written another way, or none passes", () => {
@@ -168,11 +185,11 @@ test('a same-category rival within 60 m warns; photos and the service area follo
   const near = run((input) => input.rivals.services[0].rivals.push({ name: 'Next Door Plumbing', categories: ['Plumber'], count: 5, pin: [-32.0503, 115.7502] }));
   assert.deepEqual(state(near, 'no-listing-filter'), ['warn']);
   assert.deepEqual(state(run((input) => (input.photos.ai_or_filtered = ['the hero photo looks AI-made'])), 'profile-photos-own'), ['fail']);
-  assert.deepEqual(state(run((input) => (input.photos.team = 1)), 'profile-photos-own', 'counts'), ['advise']);
+  assert.deepEqual(state(run((input) => (input.photos.team = 1)), 'profile-photos-own', 'counts'), ['warn']);
   assert.deepEqual(state(run((input) => { input.profile.kind = 'service-area'; input.profile.panel.service_areas = ['Within 25 km of Fremantle']; }), 'service-area-set'), ['fail']);
 });
 
-test('the service area: an outline or a list shows it set; a hidden address is advised suburbs up to Google\'s 20', () => {
+test('the service area: an outline or a list shows it set; a hidden address is warned to list suburbs up to Google\'s 20', () => {
   const set = (rows) => row(rows, 'service-area-set').filter((entry) => entry.part === null);
   const hidden = (input) => {
     input.profile.kind = 'service-area';
@@ -184,13 +201,13 @@ test('the service area: an outline or a list shows it set; a hidden address is a
   });
   assert.deepEqual(set(drawn).map((entry) => entry.state), ['pass'], 'an outline: the area is set');
   assert.match(set(drawn)[0].saw, /draws the service area as an outline/);
-  assert.deepEqual(state(drawn, 'service-area-set', 'suburbs'), ['advise'], 'and its suburbs are suggested');
+  assert.deepEqual(state(drawn, 'service-area-set', 'suburbs'), ['warn'], 'and its suburbs are asked for');
 
   const listed = run((input) => {
     hidden(input);
     input.profile.panel.service_areas = ['Fremantle, Spearwood, Coogee'];
   });
-  assert.deepEqual(state(listed, 'service-area-set'), ['pass', 'advise']);
+  assert.deepEqual(state(listed, 'service-area-set'), ['pass', 'warn']);
   assert.match(row(listed, 'service-area-set', 'suburbs')[0].saw, /about 3 areas of its 20: room for 17 more/);
   const onMaps = run((input) => {
     hidden(input);
@@ -478,8 +495,8 @@ test('--open prints every row left to judge, with each field it cites, and write
       assert.equal(readFileSync(join(dir, 'data/checks.json'), 'utf8'), written, 'checks.json is left as it was');
       assert.equal(out, `${openRows(JSON.parse(written), files, catalogue)}\n`);
       assert.match(out, new RegExp(`^${rows.filter((entry) => entry.judge).length} rows to judge, of ${rows.length}\\.`));
-      const settled = rows.filter((entry) => !entry.judge && ['fail', 'warn', 'advise'].includes(entry.state));
-      for (const entry of settled) assert.ok(out.includes(`\n${entry.id}${entry.part ? `/${entry.part}` : ''}: ${entry.state}: ${entry.saw || entry.why}\n`), 'each settled fail, warning or advice is a line, for its fix');
+      const settled = rows.filter((entry) => !entry.judge && ['fail', 'warn'].includes(entry.state));
+      for (const entry of settled) assert.ok(out.includes(`\n${entry.id}${entry.part ? `/${entry.part}` : ''}: ${entry.state}: ${entry.saw || entry.why}\n`), 'each settled fail or warning is a line, for its fix or site note');
       for (const id of new Set([...rows.filter((entry) => entry.judge), ...settled].map((entry) => entry.id))) assert.ok(out.includes(`\n${id}: ${catalogue.checks.find((check) => check.id === id).why} Sources: ${rows.find((entry) => entry.id === id).sources.join(' ')}`), `${id}'s why and sources`);
       for (const entry of rows.filter((item) => item.judge)) {
         const key = `${entry.id}${entry.part ? `/${entry.part}` : ''}`;

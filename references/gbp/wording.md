@@ -1,40 +1,49 @@
 # Fixes with set wording
 
-For the `gbp-audit` agent: every fix's risk, and what the reviews card, the duplicates fix, the service-area
-suggestion and a main-category change say. Every reason or method they give rests on the sources under it; add none
+For the `gbp-audit` agent: every fix's risk, and what the reviews card, the duplicates fix, the service area and a
+main-category change say. Every reason or method they give rests on the sources under it; add none
 they don't back.
 
 ## Every fix's risk (`risk`)
 
-Every fix says what could go wrong in making it: `"risk": { "level", "text" }`. The level comes from this table, by
-the fix's rows, so "low" means the same in every report; `text` is the table's sentence, fitted to the fix where it
-needs it. Set a level higher only where this fix carries more than its kind, saying why in the sentence (a new name
-that adds keywords). There is no high: a fix that carries one isn't advised. At none, no text: the card says "None".
-The `why` carries only the reward; the card being in the report says it's worth doing.
+Every fix says what making it could make worse: `"risk": { "level", "text" }`. A risk is a loss the owner could
+suffer, never a side effect that isn't one (a delay, the odd lower rating): asking for reviews risks nothing. The level
+comes from this table, by the fix's rows, so "low" means the same in every report; `text` is the table's sentence,
+fitted to the fix where it needs it, naming what could get worse. Set a level higher only where this fix carries more
+than its kind, saying why in the sentence (a new name that adds keywords). There is no high: a fix that carries one
+isn't advised. At none, no text: the card says "None". The `why` carries only the reward; the card being in the report
+says it's worth doing.
 
-| Kind of fix | Rows | Level | What could go wrong |
+Never advise a change that could lower where or how often Google shows the business (fewer hours shown, a new main
+category) unless a Google rule plainly requires it: that guideline is the fix's `source`, and its risk is medium,
+saying what could drop. A mismatch with the website alone is no such reason: it is a site note, not a card.
+
+| Kind of fix | Rows | Level | What could get worse |
 |---|---|---|---|
-| A new main category | `profile-category/primary` | medium | Your main category counts most, so you may show for different searches for a while, and Google may ask you to verify the business again; keeping the old one as an additional category softens that. |
+| A new main category | `profile-category/primary` | medium | Your main category counts most, so you may drop in searches you show for now, and Google may ask you to verify the business again; keeping the old one as an additional category softens that. |
 | The name, address or service area | `profile-real/name`, `profile-real/name-length`, `profile-real/address`, `details-match-everywhere/name`, `details-match-everywhere/address`, `service-area-set`, `no-listing-filter` | medium | These change where or for what Google shows you, and a new name or address may need verifying again. |
 | Merging or removing a listing | `profile-real/duplicates`, `profile-real/moves` | medium | If the wrong listing goes, its reviews go with it; a merge can't be undone and can lose photos. |
 | A category that fits, added | `profile-category/secondaries` | low | Google may ask you to verify the business again after a category edit; extra categories that fit don't hurt. |
 | A category that breaks the rules, removed | `profile-category/rules` | low | Google may ask you to verify the business again after a category edit. |
-| The description | `profile-description` | low | Google reviews each edit before it shows, so the new one can take a while to appear. |
-| Asking for reviews | `review-count`, `reviews-recent`, `rating-threshold` | low | Asking everyone brings the odd lower rating, which is also what makes the reviews look real. |
-| The phone number | `profile-local-number`, `details-match-everywhere/phone` | low | Until your site and other listings show the same number, your details disagree. |
-| Photos, link tagging, attributes, hours, services, opening date, review replies, the website and booking links, claiming, the site's review ask, social profiles | `profile-photos-own`, `profile-link-tagged`, `profile-services-attributes`, `profile-hours`, `details-match-everywhere/hours`, `profile-opening-date`, `negative-reviews-answered`, `profile-links-own`, `profile-claimed`, `reviews-ask-allowed`, `reviews-clean`, `socials-match` | none | |
+| "Open 24 hours" changed to real hours, where a Google rule plainly requires it | `profile-hours/24-hours` | medium | Google shows a business higher while it's open, so you may show less in searches made outside your new hours. |
+| Reviews: asking for them, and replying | `review-count`, `reviews-recent`, `rating-threshold`, `negative-reviews-answered` | none | |
+| The description | `profile-description` | none | |
+| The phone number | `profile-local-number`, `details-match-everywhere/phone` | none | |
+| Photos, link tagging, attributes, hours, services, opening date, the website and booking links, claiming, social profiles | `profile-photos-own`, `profile-link-tagged`, `profile-services-attributes`, `profile-hours`, `details-match-everywhere/hours`, `profile-opening-date`, `profile-links-own`, `profile-claimed`, `reviews-clean`, `socials-match` | none | |
 
-A row with no part (`profile-hours`) is every part of it. `gbp-report` refuses a fix whose level is below its row's.
+A row with no part (`profile-hours`) is every part of it but those named (`profile-hours/24-hours`). `gbp-report`
+refuses a fix whose level is below its row's. The site's own review ask (`reviews-ask-allowed`) is never a card: its
+fix is on the website.
 
 Sources:
 
-- The levels: the owner's table of 18 Dec 2026; a fix the table didn't name was set to the nearest kind.
+- The levels: the owner's table of 18 Dec 2026, and their rulings of 19 Dec 2026 (risk is what could get worse:
+  reviews, the description and the phone none, category edits low; no change that could lower visibility unless
+  Google's rules plainly require it, then medium); a fix the table didn't name was set to the nearest kind.
 - Verifying again: a new name "might need" it and a new address "must" (https://support.google.com/business/answer/3039617);
   a category edit "might" (https://support.google.com/business/answer/7249669).
-- Edits reviewed first: "We review your changes before we update them live on your profile"
-  (https://support.google.com/business/answer/3039617).
-- A lower rating now and then reads as real: a mix reads as more trustworthy, and a 4.9 makes the top 3 more often than
-  a 5.0 (the report's note on a perfect 5.0, and the `rating-threshold` check's sources in `references/catalogue.json`).
+- Open hours count: listings ranked higher while open (the `profile-hours` check's sources in
+  `references/catalogue.json`).
 - A merge's losses: as under the duplicates fix below.
 
 ## The reviews card (`review-count`)
@@ -111,9 +120,9 @@ Sources:
   one owner's merge went the wrong way, dropped the photos and took 5 months
   (https://localsearchforum.com/threads/need-advice-on-how-to-remove-a-pesky-duplicate-listing.60228/).
 
-## The service-area suggestion (`service-area-set`, part `suburbs`)
+## The service area (`service-area-set`, part `suburbs`)
 
-Written where the row advises: a profile that hides its address, whose suburbs Google doesn't list or lists fewer
+Written where the row warns: a profile that hides its address, whose suburbs Google doesn't list or lists fewer
 than 20.
 
 - `title`: "List the suburbs you serve, up to 20".
@@ -139,7 +148,10 @@ Sources:
 ## Main category (`profile-category`, part `primary`)
 
 Written where the row fails: the main category isn't the most specific true one for the main service (the row's
-`main`). The main service picks the category; the rivals only check it.
+`main`). The main service picks the category; the rivals only check it. A change could cost the searches the business
+shows for now: where it is in the top 10 of any of its searches (`main.position`, and `rivals.json`'s
+`business_position` for the rest), pass the row, its `saw` saying so, unless a Google rule plainly requires the change
+(the main category now isn't true of the business).
 
 - `title`: "Make <category> your main category".
 - `saw`: the main category now, and the more specific one Google has for the main service: "Your main category is
@@ -174,4 +186,6 @@ Sources:
   suspicious (https://blog.google/products-and-platforms/products/maps/google-business-profiles-ai-fake-reviews/); a
   more specific category in the same trade is not one.
 - Keeping the old one softens the risk: plain logic, not a finding.
-- The main service picks, the rivals only check, and the old one stays: the owner's rulings of 17 Dec 2026.
+- The main service picks, the rivals only check, and the old one stays: the owner's rulings of 17 Dec 2026. No change
+  that could cost the searches it shows for now, unless Google's rules plainly require it: the owner's ruling of 19 Dec
+  2026; the top 10 is the scorecard's band.

@@ -26,7 +26,7 @@
   --accent-deep: var(--blue-800);
   --fail: #c43a3a;
   --warn: #c46a12;
-  --advise: #2f8a55;
+  --good: #2f8a55;
   --good-fill: #1f9d57;
   --warn-fill: #e3aa24;
   --crit-fill: #d45b5b;
@@ -89,7 +89,7 @@ a { color: var(--accent); }
 .sc__side { border-left: 0; background: var(--surface-2); }
 .sc__head { --sc-tone: var(--accent); justify-content: flex-end; padding-top: 11px; padding-bottom: 11px; border-top: 5px solid var(--sc-tone); }
 .sc--warn { --sc-tone: var(--warn); }
-.sc--good { --sc-tone: var(--advise); }
+.sc--good { --sc-tone: var(--good); }
 .sc--fail { --sc-tone: var(--fail); }
 .sc__kicker { font: 700 0.6rem/1.25 var(--display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--sc-tone); }
 .sc__side .sc__kicker { color: var(--accent); }
@@ -105,7 +105,7 @@ a { color: var(--accent); }
 .sc__line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .sc__val { font-size: 1.1rem; font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; color: #000; font-variant-numeric: tabular-nums; }
 .sc .tag { margin-left: 0; padding: 2px 8px; font-size: 0.58rem; vertical-align: 0; }
-.chip--ahead { --tone: var(--advise); }
+.chip--ahead { --tone: var(--good); }
 .chip--level { --tone: var(--slate-500); }
 .chip--behind { --tone: var(--fail); }
 /* Four or five searches: the same table, its side columns narrower and its figures a size down, so each search's
@@ -188,7 +188,6 @@ a { color: var(--accent); }
 .tag { display: inline-block; margin-left: 2px; padding: 3px 10px; border-radius: 999px; background: var(--tone, var(--slate-600)); color: #fff; font: 700 0.68rem/1.4 var(--display); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; vertical-align: 0.22em; }
 .tone-fail { --tone: var(--fail); }
 .tone-warn { --tone: var(--warn); }
-.tone-advise { --tone: var(--advise); }
 .card__label { display: block; margin-bottom: 2px; font-weight: 700; }
 .steps { list-style: none; counter-reset: step; margin: 0 0 14px; padding: 0; }
 .steps > li { position: relative; margin: 0 0 5px; padding-left: 26px; counter-increment: step; }
