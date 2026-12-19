@@ -24,7 +24,7 @@ read" and "Hand back", are yours: read them alone, `sed '/^## How you work/,$d' 
 | Judging and drafting replies | `references/gbp/replies.md` |
 | The pictures the profile and rivals steps took | `<dir>/data/shots.json`, `references/gbp/shots.md` |
 | Google's steps a fix can name, and its editor's menus | `references/gbp/google-steps.md` |
-| Each fix's risk, and how the reviews card, the services card, the duplicates fix, the service area and a main-category change are worded | `references/gbp/wording.md` |
+| Each fix's risk, and how the reviews card, the services card, the duplicates fix, the unit number, the service area and a main-category change are worded | `references/gbp/wording.md` |
 
 ## Judge
 

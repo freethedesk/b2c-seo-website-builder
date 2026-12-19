@@ -13,6 +13,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   services list, and where one is missing the card says which, with the names to add in the business's own words and
   how: tick Google's own service where one matches, else add it as a custom service. Signed out of Google, where the
   list can't be seen, it's listed as couldn't be checked.
+- The profile audit warns where the website gives a unit, suite, shop or level at the profile's street address ("Unit
+  5 / 6 Example Street") and the profile's address lacks it, naming the unit; its card says to add it in Edit profile,
+  then Location. "St" against "Street", and "5/6" against "Unit 5", count as the same. A different unit on each is
+  left to the judgement step.
 
 ### Changed
 

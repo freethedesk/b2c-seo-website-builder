@@ -97,6 +97,29 @@ test('details against the site: another phone fails; a hidden address passes', (
   assert.deepEqual(state(run((input) => (input.profile.place.phone = '1300 123 456')), 'profile-local-number'), ['warn']);
 });
 
+test('the address against the site: a unit the site gives and the profile lacks warns; the same unit, or none, passes', () => {
+  const at = (profile, ...site) => (input) => {
+    input.profile.place.address = profile;
+    input.site.summary.addresses = site.map((address) => ({ address, pages: ['https://www.harbourline.example/contact/'] }));
+  };
+  const lacking = row(run(at('12 Wharf St, Fremantle WA 6160', 'Unit 5 / 12 Wharf Street', 'Fremantle WA 6160')), 'details-match-everywhere', 'address');
+  assert.deepEqual(lacking.map((entry) => entry.state), ['warn']);
+  assert.match(lacking[0].saw, /The site gives Unit 5 at this address \("Unit 5 \/ 12 Wharf Street"\); the profile's address, "12 Wharf St, Fremantle WA 6160", lacks it\./);
+  assert.ok(!lacking[0].judge && !siteOnly(lacking[0]), 'a script check, fixed in the profile');
+  assert.match(row(run(at('12 Wharf St, Fremantle WA 6160', 'Level 1, Suite 2, 12 Wharf Street')), 'details-match-everywhere', 'address')[0].saw, /gives Level 1 and Suite 2 at this address .* lacks them\./);
+  for (const site of ['5/12 Wharf St', 'Shop 3, 12 Wharf St', 'U5 12 Wharf Street']) assert.deepEqual(state(run(at('12 Wharf St, Fremantle WA 6160', site)), 'details-match-everywhere', 'address'), ['warn'], site);
+  for (const [profile, site] of [
+    ['Unit 5, 12 Wharf St, Fremantle WA 6160', 'Unit 5 / 12 Wharf Street'],
+    ['5/12 Wharf St, Fremantle WA 6160', 'Unit 5, 12 Wharf Street, Fremantle'],
+    ['Suite 2/12 Wharf St, Fremantle WA 6160', 'Suite 2, 12 Wharf St'],
+    ['12 Wharf St, Fremantle WA 6160', '12 Wharf Street, Fremantle WA 6160'],
+    ['Unit 5, 12 Wharf St, Fremantle WA 6160', '12 Wharf Street'],
+  ]) assert.deepEqual(state(run(at(profile, site)), 'details-match-everywhere', 'address'), ['pass'], `${profile} against ${site}`);
+  const other = row(run(at('Unit 4, 12 Wharf St, Fremantle WA 6160', 'Unit 5 / 12 Wharf Street')), 'details-match-everywhere', 'address')[0];
+  assert.deepEqual([other.state, Boolean(other.judge)], ['fail', true], 'another unit is left to judge');
+  assert.deepEqual(state(run(at('12 Wharf St, Fremantle WA 6160', 'Unit 5 / 14 Wharf Street')), 'details-match-everywhere', 'address'), ['fail'], 'a unit at another number is another address');
+});
+
 test('a fix on the website alone is marked so: the site lacks the phone or street address, or asks for reviews against the rules', () => {
   const rows = run((input) => {
     input.site.summary.phones = [];

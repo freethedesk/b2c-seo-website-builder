@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 import { get } from '../template/scripts/capture/net.mjs';
 import { isCatchAll } from '../template/scripts/services.mjs';
-import { normPhone } from './site-nap.mjs';
+import { normPhone, STREET } from './site-nap.mjs';
 
 export const HELP = `usage: node scripts/gbp-checks.mjs --dir <audit folder> [--no-fetch]
        node scripts/gbp-checks.mjs --dir <audit folder> --trade   which rival searches are flagged, kept or left out, and nothing else
@@ -326,6 +326,36 @@ function catalogueRule(catalogue, id) {
   return { strength: check?.strength ?? null, sources: check?.sources ?? [] };
 }
 
+/** A unit, suite, shop, level or the like, by the word an address gives it: style aside, the same kinds are one. */
+const SUB_KINDS = { unit: 'unit', u: 'unit', apartment: 'unit', apt: 'unit', flat: 'unit', villa: 'unit', suite: 'suite', ste: 'suite', shop: 'shop', level: 'level', lvl: 'level', l: 'level', floor: 'level', office: 'office', bay: 'bay', factory: 'factory', warehouse: 'warehouse', tenancy: 'tenancy', kiosk: 'kiosk' };
+const SUB = /\b(Unit|Apartment|Apt|Flat|Villa|Suite|Ste|Shop|Level|Lvl|Floor|Office|Bay|Factory|Warehouse|Tenancy|Kiosk)\.?\s*(?:No\.?\s*|#\s*)?(\d+[A-Za-z]?|[A-Za-z](?![A-Za-z]))\b|\b(U|L)(\d+[A-Za-z]?)\b/gi;
+const STREET_AT = new RegExp(`(?:(\\d+[A-Za-z]?)\\s*\\/\\s*)?(\\d+[A-Za-z]?)(?:\\s*[-–]\\s*\\d+[A-Za-z]?)?\\s+([A-Za-z][\\w']*(?:\\s+[A-Za-z][\\w']*){0,2}?)\\s+${STREET}\\b`, 'i');
+const STREET_LOOSE = /(?:(\d+[A-Za-z]?)\s*\/\s*)?(\d+[A-Za-z]?)\s+([A-Za-z'][A-Za-z']+)/;
+/**
+ * An address line's street number, street name (its first word, so "St" and "Street" are one) and the units, suites,
+ * shops or levels it gives before them: "Unit 5 / 12 Wharf Street", "5/12 Wharf St" and "U5, 12 Wharf St"
+ * all give unit 5 at 12 Wharf. Each sub-premise: { kind (null for a bare "5/"), id }. Null where no street
+ * number and name show.
+ */
+export function addressParts(line) {
+  const text = clean(line);
+  const at = STREET_AT.exec(text) ?? STREET_LOOSE.exec(text);
+  if (!at) return null;
+  const subs = [];
+  const end = at.index + (at[1] ? at[0].indexOf('/') : 0);
+  for (const sub of text.slice(Math.max(0, at.index - 40), end).matchAll(SUB)) {
+    const kind = SUB_KINDS[(sub[1] ?? sub[3]).toLowerCase()];
+    const id = (sub[2] ?? sub[4]).toUpperCase();
+    if (!subs.some((seen) => seen.kind === kind && seen.id === id)) subs.push({ kind, id });
+  }
+  if (at[1] && !subs.some((seen) => seen.id === at[1].toUpperCase())) subs.push({ kind: null, id: at[1].toUpperCase() });
+  return { number: at[2].toUpperCase(), street: at[3].split(/\s+/)[0].toLowerCase(), subs };
+}
+/** The same sub-premise written another way: the same number, and the same kind or a bare "5/". */
+const sameSub = (a, b) => a.id === b.id && (a.kind === b.kind || a.kind === null || b.kind === null);
+/** A sub-premise as the report names it: "Unit 5", or "unit 5" for a bare "5/6". */
+const subName = (sub) => (sub.kind === null ? `unit ${sub.id}` : `${sub.kind[0].toUpperCase()}${sub.kind.slice(1)} ${sub.id}`);
+
 /**
  * Every row, from the data as read (each file parsed and decoded, null where missing). `links` is what fetching the
  * website and booking links found: { website: { ok, status, servedAt, error }, booking: {...} }, or null when not
@@ -431,9 +461,19 @@ export function checks({ site = null, profile = null, listings = null, rivals = 
     const siteAddresses = (site.summary.addresses ?? []).map((entry) => entry.address);
     if (!shownAddress) add('details-match-everywhere', 'address', 'pass', `No address is shown on the profile${siteAddresses.length ? `; the site shows "${siteAddresses[0]}"` : ''}.`, { where: ['profile', 'site'] });
     else {
-      const street = /(\d+[a-z]?(?:\/\d+)?)\s+([A-Za-z']+)/i.exec(shownAddress);
-      const match = street && siteAddresses.some((line) => line.includes(street[1]) && line.toLowerCase().includes(street[2].toLowerCase()));
-      if (match) add('details-match-everywhere', 'address', 'pass', `The profile's address, "${shownAddress}", is on the site.`, { where: ['profile', 'site'] });
+      // The same street number and street on the site: the profile matches unless the site gives a unit, suite, shop or
+      // level there that the profile's address lacks (warn: add it) or gives another one (left to judge).
+      const mine = addressParts(shownAddress);
+      const same = mine ? siteAddresses.filter((line) => { const theirs = addressParts(line); return theirs && theirs.number === mine.number && theirs.street === mine.street; }) : [];
+      const given = [];
+      for (const line of same) for (const sub of addressParts(line).subs) if (!given.some((seen) => sameSub(seen.sub, sub))) given.push({ sub, line });
+      const lacking = given.filter((entry) => !mine.subs.some((sub) => sameSub(sub, entry.sub)));
+      const extra = mine ? mine.subs.filter((sub) => !given.some((entry) => sameSub(entry.sub, sub))) : [];
+      if (same.length && lacking.length && !extra.length) {
+        const names = lacking.map((entry) => subName(entry.sub));
+        const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
+        add('details-match-everywhere', 'address', 'warn', `The site gives ${list} at this address ("${lacking[0].line}"); the profile's address, "${shownAddress}", lacks ${names.length > 1 ? 'them' : 'it'}.`, { where: ['profile', 'site'] });
+      } else if (same.length && (!given.length || !lacking.length)) add('details-match-everywhere', 'address', 'pass', `The profile's address, "${shownAddress}", is on the site.`, { where: ['profile', 'site'] });
       else add('details-match-everywhere', 'address', siteAddresses.length ? 'fail' : 'warn', `The profile's address is "${shownAddress}"; the site ${siteAddresses.length ? `shows ${siteAddresses.slice(0, 3).map((line) => `"${line}"`).join(', ')}` : 'shows no street address'}.`, { where: ['profile', 'site'], ...(siteAddresses.length ? { judge: 'Fail only where the two are different places, not the same address written another way.', cites: ['profile.place.address', 'site.summary.addresses'] } : { site_only: true }) });
     }
 

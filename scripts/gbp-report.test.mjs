@@ -556,6 +556,30 @@ test("a main-category change: the card names the main service it went by, keeps 
   assert.match(html, /make the top 10 more often than those with a general one, and Google names categories as a ranking input/);
 });
 
+test("a unit the profile's address lacks: the card adds it, at the address row's medium, and says nothing of hiding it", () => {
+  const { rows, fixes } = judged();
+  const address = rows.find((entry) => entry.id === 'details-match-everywhere' && entry.part === 'address');
+  Object.assign(address, { state: 'warn', saw: 'The site gives Unit 5 at this address ("Unit 5 / 12 Wharf Street"); the profile\'s address, "12 Wharf St, Fremantle WA 6160", lacks it.' });
+  const wording = readFileSync(join(root, 'references/gbp/wording.md'), 'utf8').split('## The unit number')[1].split('\n## ')[0];
+  const text = wording.match(/"(Google may ask you to verify the business again after\s+an address edit\.)"/)[1].replace(/\s+/g, ' ');
+  const fix = {
+    id: 'details-match-everywhere',
+    part: 'address',
+    title: 'Add Unit 5 to your address',
+    saw: 'Your website gives Unit 5 / 12 Wharf Street; your profile shows 12 Wharf St.',
+    why: 'Customers find the right door, and Google asks for a precise address with the unit in it.',
+    risk: { level: 'medium', text },
+    how: '1. In your Business Profile, open Edit profile, then Location, then Edit next to "Business location".\n2. Add Unit 5 to the address, as your website gives it, and Save.',
+    source: { title: 'Google: manage your business address', url: 'https://support.google.com/business/answer/2853879', strength: "Google's advice" },
+  };
+  assert.deepEqual(problems(rows, [...fixes, fix], steps), [], 'no paste needed, and medium is its level');
+  assert.ok(problems(rows, [...fixes, { ...fix, risk: { level: 'low', text } }], steps).some((line) => /below medium/.test(line)), 'never lower');
+  const html = reportHtml({ business: 'Harbourline Plumbing', date: '19 December 2026', rows, fixes: [...fixes, fix], steps });
+  assert.match(html, /Add Unit 5 to your address/);
+  assert.match(html, /Medium\. Google may ask you to verify the business again after an address edit\./);
+  assert.doesNotMatch(`${wording} ${html}`, /\bhid(e|ing)\b|remove (the|your) address|PO Box/i);
+});
+
 test("every fix has a risk, by wording.md's table, which covers every kind of fix the checks can raise", () => {
   const { rows, fixes } = judged();
   const table = readFileSync(join(root, 'references/gbp/wording.md'), 'utf8').split('## Every fix\'s risk')[1].split('\n## ')[0];

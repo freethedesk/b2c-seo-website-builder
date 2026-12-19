@@ -1,7 +1,7 @@
 # Fixes with set wording
 
 For the `gbp-audit` agent: every fix's risk, and what the reviews card, the services card, the duplicates fix, the
-service area and a main-category change say. Every reason or method they give rests on the sources under it; add none
+unit number, the service area and a main-category change say. Every reason or method they give rests on the sources under it; add none
 they don't back.
 
 ## Every fix's risk (`risk`)
@@ -151,6 +151,32 @@ Sources:
 - The merge warning: "Listings cannot be unmerged" (https://www.sterlingsky.ca/google-business-profile-flagged-duplicate/);
   one owner's merge went the wrong way, dropped the photos and took 5 months
   (https://localsearchforum.com/threads/need-advice-on-how-to-remove-a-pesky-duplicate-listing.60228/).
+
+## The unit number (`details-match-everywhere`, part `address`)
+
+Written where the row warns that the site gives a unit, suite, shop or level at the profile's street address and the
+profile's address lacks it. The fix adds it; the street address stays as it is.
+
+- `title`: "Add <the unit, as the row names it> to your address" ("Add Unit 5 to your address").
+- `saw`: the unit the site gives, and the profile's address without it, from the row's `saw`.
+- `why`: customers who come to you find the right door, and Google asks for a precise address with the suite, floor
+  or unit in it. Never a promise of ranking.
+- `risk`: medium, by the table; its text fitted to this fix: "Google may ask you to verify the business again after
+  an address edit." Leave out the table's "change where or for what Google shows you": the street address stays.
+- `how`, a line each:
+  1. In your Business Profile, open Edit profile, then Location, then Edit next to "Business location".
+  2. Add <the unit> to the address, as your website gives it, and Save.
+- `source`: Google's "Manage your business address" page (https://support.google.com/business/answer/2853879),
+  "Google's advice".
+
+Sources:
+
+- Precise, with the unit: "Use a precise, accurate address"; "Suite numbers, floors, building numbers, and so on may
+  also be included" (https://support.google.com/business/answer/3038177); "Include building, suite, and floor numbers
+  and other unit info" (https://support.google.com/business/answer/2853879).
+- Verifying again: "Adding or updating a business address may require verifying your business again"
+  (https://support.google.com/business/answer/2853879).
+- The right door: plain logic, not a finding.
 
 ## The service area (`service-area-set`, part `suburbs`)
 

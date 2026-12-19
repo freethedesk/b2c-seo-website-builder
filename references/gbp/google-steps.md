@@ -104,6 +104,8 @@ the Business Profile (search "my business" on Google):
 - Hours: Edit, then Business information, then Hours (https://support.google.com/business/answer/15300403).
 - Special hours: Edit, then Business information, then Hours, then Edit next to "Special hours", then Add a date
   (https://support.google.com/business/answer/6303076).
+- Address: Edit profile, then Location, then Edit next to "Business location"
+  (https://support.google.com/business/answer/2853879, read 19 Dec 2026).
 - Service area: Edit profile, then Location, then Edit next to "Service area"
   (https://support.google.com/business/answer/9157481).
 - Attributes: Edit profile, then More, then Edit next to the group, then Yes or No
