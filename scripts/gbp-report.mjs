@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The profile audit's report (commands/audit-gbp.md, step 7): gbp-audit/<business>/report.html for the business's
+ * The profile audit's report (commands/audit-gbp.md, its report step): gbp-audit/<business>/report.html for the business's
  * owner, the issues only, most urgent first, each a card with Google's page as a customer saw it and, where the fix is
  * words typed into Google, those words ready to copy; and the chat's summary and numbered menu, whose --show checked
  * prints what passed and what couldn't be checked. The page is one file (fonts and pictures inlined), opens from disk,
@@ -200,7 +200,7 @@ export function parseSteps(text) {
  * A note that talks about the run, not the business: a service that didn't answer, a gap, a picture taken another day.
  * Those go in the agent's hand-back; the report only ever describes the business and what is on Google.
  */
-export const RUN_TALK = /\b(?:OpenStreetMap|the (?:read|run|audit)\b|timed out|unreachable|(?:did not|didn't|could not|couldn't|would not|wouldn't) (?:be )?(?:answer|load|fill|reach|read|take|open)|(?:taken|read) (?:a day|\d+ days?|later|earlier)\b|a day (?:after|before)\b|the profile step|\bno [\w-]+\.json\b|\b(?:was|were)(?:n't| not) (?:read|fetched|looked at))/i;
+export const RUN_TALK = /\b(?:OpenStreetMap|the (?:read|run|audit)\b|timed out|unreachable|(?:did not|didn't|could not|couldn't|would not|wouldn't) (?:be )?(?:answer|load|fill|reach|read|take|open)|(?:taken|read) (?:a day|\d+ days?|later|earlier)\b|a day (?:after|before)\b|the (?:profile|rivals) step|\bno [\w-]+\.json\b|\b(?:was|were)(?:n't| not) (?:read|fetched|looked at))/i;
 
 /**
  * A picture's caption that says the business's site links to or embeds the listing shown: the audit raises a

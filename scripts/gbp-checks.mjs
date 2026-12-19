@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The profile audit's mechanical checks (commands/audit-gbp.md, step 4). From what the site and profile steps wrote
+ * The profile audit's mechanical checks (commands/audit-gbp.md, its checks step). From what the site and profile steps wrote
  * in <dir>/data/, a row for each check or part: what was seen, and pass, fail, warn, advise or unchecked (with why).
  * A row that needs judgement carries `judge`: the gbp-audit agent decides it. Node's own modules only. `--help`.
  */
@@ -15,7 +15,7 @@ import { normPhone } from './site-nap.mjs';
 export const HELP = `usage: node scripts/gbp-checks.mjs --dir <audit folder> [--no-fetch]
        node scripts/gbp-checks.mjs --dir <audit folder> --trade   which rival searches are flagged, kept or left out, and nothing else
 Reads <dir>/data/: site.json (site-nap), profile.json, listings.json, rivals.json, reviews.json, photos.json and
-services.json (the profile step). Fetches the profile's website and booking links to see they load (--no-fetch skips that: those rows are
+services.json (the profile step; rivals.json and the trade calls, the rivals step). Fetches the profile's website and booking links to see they load (--no-fetch skips that: those rows are
 unchecked). Writes <dir>/data/checks.json: { checked_at, business, rows }, a row a check or part:
 { id, part, state, saw, where, why?, judge?, gap?, judged?, main?, strength, sources }. state: pass, fail, warn, advise or unchecked
 (why says why; gap: true where the reason is the run's own, which the report doesn't print). judge: what the gbp-audit agent must decide before the report; it sets the state and saw, and removes judge.
@@ -31,7 +31,7 @@ service-area-set row's "suburbs" part. A rival search is flagged where fewer tha
 category with any of the profile's (where fewer than 5 rows' categories were read, fewer than a majority of those
 read); catch-all categories ("Service establishment", "Corporate office" and the like: template/scripts/services.mjs
 CATCH_ALL) never match, and a row with only those counts as unread. No categories read: kept. A flag is not a verdict:
-the profile step decides, and records its call in services.json (the service searched: "trade" "own" or "other",
+the rivals step decides, and records its call in services.json (the service searched: "trade" "own" or "other",
 "trade_why", "matched"; a phrase in "tried" or rivals.json's "dropped" is "other"). The call stands over the count:
 "other" is left out of every check, with those rivals.json's "dropped" lists, and named in checks.json's "dropped"
 ({ service, reason, categories? }); "own" is kept, and the profile-category/secondaries row's "judged" gives, for each
@@ -39,7 +39,7 @@ search kept that way, the categories its rivals hold that the profile lacks, wit
 evidence for the judge, who picks the one that best names that search's work and is true of the business. A flag
 with no call recorded (an older audit) is left out by the count.
 --trade prints each search kept, and why; each flagged ("flag: ... decide"); and each left out, writing nothing: the
-profile step runs it after its searches, to decide each flag and swap a search of another trade for a closer phrase
+rivals step runs it after its searches, to decide each flag and swap a search of another trade for a closer phrase
 or the next service.`;
 
 export const STATES = ['pass', 'fail', 'warn', 'advise', 'unchecked'];
@@ -113,7 +113,7 @@ export const topRivals = (set) => (set?.rivals ?? []).filter((rival) => !rival.p
 const lower = (text) => clean(text).toLowerCase();
 
 /**
- * The trade call the profile step recorded for a rival search, or null where it recorded none (an older audit): the
+ * The trade call the rivals step recorded for a rival search, or null where it recorded none (an older audit): the
  * `trade` ("own" or "other") of the service in services.json whose `search` is the search's phrase (`query`; a set
  * with none, its `service`, also matched on the service's `name`), with its `trade_why`; "other" where the phrase is
  * in a service's `tried` or in rivals.json's `dropped`.
@@ -136,14 +136,14 @@ export function tradeCall(set, services = null, dropped = []) {
  * them, primary or not) is the business's own trade: at least 3 of 5; where fewer than 5 rows' categories were read, a
  * majority of those read (2 of 3, 2 of 2, 1 of 1). Catch-alls (Google's "Service establishment" and the like, CATCH_ALL
  * in template/scripts/services.mjs) never match, and a row with only catch-alls counts as unread. Fewer is a flag, not
- * a verdict: the profile step looks at the rivals and decides (would this business's customer, searching this phrase,
+ * a verdict: the rivals step looks at the rivals and decides (would this business's customer, searching this phrase,
  * be happy to hire one of them?), and records its call in services.json (`trade`, `trade_why`, `matched`; tradeCall).
  * That call stands over the count, either way: "own" keeps a flagged search (`judged`, with the categories its rows
  * hold that the profile lacks, most held first, for the category advice), "other" leaves a search out. A flagged
  * search with no call recorded (an older audit) is left out by the count. So a web designer's "business automation"
  * search whose top 5 are automation and software firms is left out, and a home builder's "home renovations" search
- * whose rows are mostly renovation firms is kept where the profile step judged them its rivals. Kept where the
- * profile's categories or the rows' weren't read: no guess. Left out are also the searches the profile step left out
+ * whose rows are mostly renovation firms is kept where the rivals step judged them its rivals. Kept where the
+ * profile's categories or the rows' weren't read: no guess. Left out are also the searches the rivals step left out
  * itself (rivals.json's `dropped`). `newest` loses the rows of a search left out. Returns { rivals: rivals.json with the
  * searches kept, dropped: [{ service, reason, categories? }], shared: { <service>: [the categories that kept it] },
  * counts: { <service>: { matched, read } }, judged: [{ service, search, matched, why, missing: [{ category, held }]
@@ -294,7 +294,7 @@ export function checks({ site = null, profile = null, listings = null, rivals = 
   }
 
   // Filtered listings.
-  if (!found && !rivals) gap('no-listing-filter', null, 'the profile step wrote no listings.json or rivals.json');
+  if (!found && !rivals) gap('no-listing-filter', null, 'the profile and rivals steps wrote no listings.json or rivals.json');
   else {
     const sharing = others(['shares-address', 'shares-phone', 'shares-website']);
     for (const entry of sharing) add('no-listing-filter', null, 'warn', `Another business's listing shares this one's ${entry.relation.replace('shares-', '')}: ${describe(entry)}.`, { where: [entry.url ?? entry.ftid ?? 'maps'] });
@@ -380,12 +380,12 @@ export function checks({ site = null, profile = null, listings = null, rivals = 
       : ` The main service: ${main.service} (services.json's first)${main.searched ? `; the top ${main.rivals.length} for "${main.search}" have as their primary: ${theirs || 'none read'}` : `; no rival search of its own was kept`}.`;
     add('profile-category', 'primary', 'unchecked', `${seen}${mainSeen}`, { where: ['profile', 'rivals'], main, judge: `The main service (the row's "main") picks the primary: the most specific Google category that truly describes it. Pass where the profile's primary is it; else fail, worded by wording.md's Main category, the old primary kept as an additional category. The rivals' primaries ("main.primaries") are a check only: where most differ from your pick, the fix says so; they never decide. A new primary not among the categories takes a slot. ${room}` });
     add('profile-category', 'rules', 'unchecked', seen, { where: ['profile'], judge: 'Fail a category that names a feature, is there only as a keyword, or is the parent of one already chosen; else pass. A broad one Google adds itself (such as "Service establishment") may not be the owner\'s to remove: advise, never fail, on that alone.' });
-    // A search kept on the profile step's call, though few of its rivals share a category: they hold one the profile
+    // A search kept on the rivals step's call, though few of its rivals share a category: they hold one the profile
     // lacks for work the business does, which the category advice names (the row's `judged`).
     const judged = trade.judged.filter((entry) => entry.missing.length);
     const held = (entry) => entry.missing.map((item) => `${item.category} ${item.held}`).join(', ');
     const onCall = judged.length
-      ? ` Kept on the profile step's call, though few of their rivals share a category with the profile: ${judged.map((entry) => `"${entry.search}" (${entry.matched} share one${entry.why ? `; ${entry.why}` : ''}; the categories its rivals hold that the profile lacks: ${held(entry)})`).join('; ')}. For each, the counts are evidence, not the answer: advise the one category that best names that search's work and is true of the business, never a broad one only because most hold it, saying how many of that search's top 5 hold it.`
+      ? ` Kept on the rivals step's call, though few of their rivals share a category with the profile: ${judged.map((entry) => `"${entry.search}" (${entry.matched} share one${entry.why ? `; ${entry.why}` : ''}; the categories its rivals hold that the profile lacks: ${held(entry)})`).join('; ')}. For each, the counts are evidence, not the answer: advise the one category that best names that search's work and is true of the business, never a broad one only because most hold it, saying how many of that search's top 5 hold it.`
       : '';
     add('profile-category', 'secondaries', categories.length <= 1 ? 'warn' : 'unchecked', seen, { where: ['profile', 'rivals', 'site'], judge: `${categories.length <= 1 ? 'Keep the warning where the site lists other real services; advise each relevant secondary missing.' : 'Advise each relevant secondary missing, a real line of business the rivals carry and the site offers; else pass. Never a number to reach.'}${onCall} ${room}`, ...(judged.length ? { judged } : {}) });
   }
@@ -620,11 +620,11 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       else if (search.by === 'count' && search.kept) console.log(`kept "${service}": ${tally(service)}: ${shared[service].slice(0, 4).join(', ')}${shared[service].length > 4 ? ` and ${shared[service].length - 4} more` : ''}`);
       else if (search.kept) {
         const entry = judged.find((item) => item.service === service);
-        console.log(`kept "${service}" on the profile step's call: ${tally(service)}${entry?.why ? `; ${entry.why}` : ''}${entry?.missing.length ? `; its rivals hold, the profile lacks: ${entry.missing.map((item) => `${item.category} ${item.held}`).join(', ')}` : ''}`);
+        console.log(`kept "${service}" on the rivals step's call: ${tally(service)}${entry?.why ? `; ${entry.why}` : ''}${entry?.missing.length ? `; its rivals hold, the profile lacks: ${entry.missing.map((item) => `${item.category} ${item.held}`).join(', ')}` : ''}`);
       } else if (search.by === 'flag') console.log(`flag "${service}": ${tally(service)}: decide${rowsOf(service) ? `; its rows are ${rowsOf(service).join(', ')}` : ''}`);
-      else console.log(`another trade "${service}", the profile step's call: ${tally(service)}${rowsOf(service) ? `; its rows are ${rowsOf(service).join(', ')}` : ''}`);
+      else console.log(`another trade "${service}", the rivals step's call: ${tally(service)}${rowsOf(service) ? `; its rows are ${rowsOf(service).join(', ')}` : ''}`);
     }
-    for (const entry of dropped.filter((item) => !searches.some((search) => search.service === item.service))) console.log(`left out "${entry.service}" by the profile step: ${entry.reason}`);
+    for (const entry of dropped.filter((item) => !searches.some((search) => search.service === item.service))) console.log(`left out "${entry.service}" by the rivals step: ${entry.reason}`);
     process.exit(0);
   }
   const input = { site: data('site.json'), profile: data('profile.json'), listings: data('listings.json'), rivals: data('rivals.json'), reviews: data('reviews.json'), photos: data('photos.json'), services: data('services.json') };
@@ -642,7 +642,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const { dropped, judged } = byTrade(input.rivals, input.profile, input.services);
   writeFileSync(join(dir, 'data', 'checks.json'), `${JSON.stringify({ checked_at: new Date().toISOString(), business, rows, ...(dropped.length ? { dropped } : {}) }, null, 1)}\n`);
   for (const entry of dropped) console.log(`gbp-checks: search "${entry.service}" left out: ${entry.reason}`);
-  for (const entry of judged) console.log(`gbp-checks: search "${entry.service}" kept on the profile step's call (${entry.matched} rows share a category)${entry.missing.length ? `; its rivals hold, the profile lacks: ${entry.missing.map((item) => `${item.category} ${item.held}`).join(', ')}` : ''}`);
+  for (const entry of judged) console.log(`gbp-checks: search "${entry.service}" kept on the rivals step's call (${entry.matched} rows share a category)${entry.missing.length ? `; its rivals hold, the profile lacks: ${entry.missing.map((item) => `${item.category} ${item.held}`).join(', ')}` : ''}`);
   for (const row of rows.filter((entry) => entry.state !== 'pass' || entry.judge)) console.log(`gbp-checks: ${row.state.toUpperCase()} ${row.id}${row.part ? `/${row.part}` : ''}${row.judge ? ' (to judge)' : ''}: ${row.saw || row.why}`);
   const tally = Object.fromEntries(STATES.map((state) => [state, rows.filter((row) => row.state === state).length]));
   console.log(`gbp-checks: ${rows.length} rows: ${STATES.map((state) => `${tally[state]} ${state}`).join(', ')}; ${rows.filter((row) => row.judge).length} to judge -> ${join(dir, 'data', 'checks.json')}`);

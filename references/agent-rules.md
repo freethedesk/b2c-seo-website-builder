@@ -9,6 +9,13 @@ Every agent keeps these, whatever its step. Its own instructions add what is par
   reference, never the library's source (`src/components/`, `src/lib/`, `src/styles/`, `scripts/`, `node_modules/`):
   name a case they don't cover in your hand-back. Change none of those folders, nor `lint/`.
 
+## Hand back
+
+- A hand-off file (`.handoff/<your step>-for-<the next>.txt`) only where there's something to say, in short lines:
+  nothing the next step can read in `plan.json` or the files you wrote.
+- Then hand back, in about ten lines: done or not; what your instructions add; anything the run must act on or the
+  owner must know; each case the docs didn't cover; and any problem with these instructions or the tools.
+
 ## How you work
 
 - Open the files you need together, as several Read calls in one reply. Make edits that don't depend on each other in
@@ -30,10 +37,3 @@ Every agent keeps these, whatever its step. Its own instructions add what is par
 - **Dangerous HTML:** do as `check:page` says.
 - **Suburbs** are named only in the home page's area sentence; elsewhere ten at most in one place (`check:page`). A
   service page may keep a short list in the business's words.
-
-## Hand back
-
-- A hand-off file (`.handoff/<your step>-for-<the next>.txt`) only where there's something to say, in short lines:
-  nothing the next step can read in `plan.json` or the files you wrote.
-- Then hand back, in about ten lines: done or not; what your instructions add; anything the run must act on or the
-  owner must know; each case the docs didn't cover; and any problem with these instructions or the tools.

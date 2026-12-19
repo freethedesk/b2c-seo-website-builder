@@ -344,7 +344,7 @@ test("a flagged search the profile step called its own is kept, and the category
   const secondaries = row(rows, 'profile-category', 'secondaries')[0];
   assert.deepEqual(secondaries.judged[0].missing[0], { category: 'Remodeler', held: 4 });
   assert.match(secondaries.judge, /the counts are evidence, not the answer: advise the one category that best names that search's work and is true of the business, never a broad one only because most hold it/);
-  assert.match(secondaries.judge, /Kept on the profile step's call.*"home renovations" \(2 of 5 share one; it lists renovations.*Remodeler 4, Kitchen remodeler 1, Bathroom remodeler 1\)/);
+  assert.match(secondaries.judge, /Kept on the rivals step's call.*"home renovations" \(2 of 5 share one; it lists renovations.*Remodeler 4, Kitchen remodeler 1, Bathroom remodeler 1\)/);
   assert.match(row(rows, 'profile-category', 'primary')[0].saw, /"Renovations": Remodeler 4/, 'its rivals are compared like any');
   assert.equal(row(rows, 'profile-category', 'primary')[0].judged, undefined, 'the data is on the secondaries row alone');
 });
@@ -397,7 +397,7 @@ test('--trade prints each search kept, why, and each flag to decide', async () =
   try {
     assert.match(await trade(), /kept "Custom homes": 3 of 5 rows share a category: home builder\nflag "Renovations": 2 of 5 rows share a category: decide; its rows are Remodeler, Kitchen remodeler, Home builder, Bathroom remodeler, Service establishment\n/);
     writeFileSync(join(dir, 'data/services.json'), JSON.stringify(calls(OWN)));
-    assert.match(await trade(), /kept "Renovations" on the profile step's call: 2 of 5 rows share a category; it lists renovations[^;]*; a homeowner[^;]*; its rivals hold, the profile lacks: Remodeler 4, Kitchen remodeler 1, Bathroom remodeler 1\n/);
+    assert.match(await trade(), /kept "Renovations" on the rivals step's call: 2 of 5 rows share a category; it lists renovations[^;]*; a homeowner[^;]*; its rivals hold, the profile lacks: Remodeler 4, Kitchen remodeler 1, Bathroom remodeler 1\n/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

@@ -38,7 +38,7 @@ It does what a good web designer and SEO would, on every page:
 - **AI search.** AI crawlers allowed, facts AI tools can read correctly, and an `llms.txt`.
 - **Facts.** Every claim on the new site tied back to the business's own words by the full build's fact check.
 
-And much more. Its 10 specialist agents base their decisions on 110 checks that cite 388 sources. It also audits a
+And much more. Its 11 specialist agents base their decisions on 110 checks that cite 388 sources. It also audits a
 business's Google Business Profile, with a report for the owner ([the profile audit](#audit-a-google-business-profile)).
 
 ## How do you install the Claude Code plugin?
@@ -297,7 +297,7 @@ from the next session.
 | Setting | Default | What it does |
 |---|---|---|
 | Agents at once | 5 | The most agents a run has going at the same time, such as writers and fact-check parts. Claude Code allows at least 20; `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` raises that |
-| Model per step | none | `step=model` pairs, such as `write=sonnet, fact-check=opus`. Steps: `photos`, `reviews`, `plan`, `components`, `art`, `write`, `build`, `fact-check`, `legal`, and the profile audit's `profile` and `gbp-audit`. A step not listed uses its agent's own model |
+| Model per step | none | `step=model` pairs, such as `write=sonnet, fact-check=opus`. Steps: `photos`, `reviews`, `plan`, `components`, `art`, `write`, `build`, `fact-check`, `legal`, and the profile audit's `profile`, `rivals` and `gbp-audit`. A step not listed uses its agent's own model |
 | Effort per step | none | `step=effort` pairs (`low`, `medium`, `high`, `xhigh`, `max`), such as `plan=high`. A step not listed runs at its usual effort |
 | Preview page cap | 10 | The most pages a preview builds. The others wait for the full build |
 | Legal pass | offer | At the end of a full build: `offer` it (the answer defaults to no), run it `always`, or `never` |
@@ -346,7 +346,7 @@ Google is changed: every fix is made by hand.
 |---|---|
 | `.claude-plugin/` | The plugin manifest and its settings |
 | `commands/` | The slash commands: `build-site` (start here), `preview-build-site` and `audit-gbp` |
-| `agents/` | The specialist agents: `photos`, `reviews`, `plan`, `components`, `art`, `write`, `build`, `fact-check`, and the optional `legal` pass; the profile audit's `profile` and `gbp-audit` |
+| `agents/` | The specialist agents: `photos`, `reviews`, `plan`, `components`, `art`, `write`, `build`, `fact-check`, and the optional `legal` pass; the profile audit's `profile`, `rivals` and `gbp-audit` |
 | `workflows/` | `redesign-front` (the capture to the plan, for a preview or the full build), `carry-on-front` (a preview's full plan) and `make` (the components and art to the fact check, from a finished plan) |
 | `hooks/` | The hook that records each agent's token counts and times, for the estimate |
 | `scripts/` | `new-project.mjs`, which starts a project from the template (`--update <folder>` brings an older project's tools up to date), the hook's script, the profile audit's scripts (`site-nap`, `gbp-urls`, `gbp-checks`, `gbp-report`), and the tests (`node --test scripts/`). Every other tool lives in `template/scripts/`, so it shares the site's one install |

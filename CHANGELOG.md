@@ -7,6 +7,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- The profile audit's rival searches run as their own step, `rivals`, after the profile step and before the checks,
+  in a fresh agent of their own, so a typical audit uses far fewer tokens and runs faster. It reuses the snippets the
+  profile step stored in Chrome, and writes the same files as before. `step_models` and `step_efforts` take `rivals`
+  by that name; left out, it runs on its agent's own model, as the other steps do.
+- The profile audit's steps each read only their own part of the docs: the profile audit's file reference is split by
+  the step that writes each file, and the audit's agents read only the two parts of the rules every step keeps that
+  are theirs.
+
 ## [0.7.0] - 2026-12-18
 
 Feature release: a Google Business Profile audit, `/b2c-seo-website-builder:audit-gbp`, that reads a business's

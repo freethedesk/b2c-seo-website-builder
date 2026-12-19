@@ -11,17 +11,17 @@ You work from the data the audit read; you open no browser and fetch nothing bey
 given the plugin's folder (`<plugin>`), the audit's folder (`<dir>`), and a mode: **judge**, or **draft** with what to
 draft. Write only inside `<dir>`.
 
-Every `references/` path here is in `<plugin>`. Of the rules every step keeps, "What you read" and "Hand back" are
-yours; the rest are a build's.
+Every `references/` path here is in `<plugin>`. Of the rules every step keeps, only the first two parts, "What you
+read" and "Hand back", are yours: read them alone, `sed '/^## How you work/,$d' "<plugin>/references/agent-rules.md"`.
 
 | Read | Where |
 |---|---|
 | The rules every step keeps | `references/agent-rules.md` |
-| The checks, and what the profile step wrote | `<dir>/data/checks.json`; the rest of `<dir>/data/`, as `references/gbp/README.md` gives it |
+| The checks, and what the profile and rivals steps wrote | `<dir>/data/checks.json`; the rest of `<dir>/data/`, as `references/gbp/profile-files.md` and `rivals-files.md` give it |
 | Each check's rule, why and sources | `references/catalogue.json`, the check by its `id` |
 | The text to paste, kind by kind | `references/gbp/paste.md` |
 | Judging and drafting replies | `references/gbp/replies.md` |
-| The pictures the profile step took | `<dir>/data/shots.json`, `references/gbp/shots.md` |
+| The pictures the profile and rivals steps took | `<dir>/data/shots.json`, `references/gbp/shots.md` |
 | Google's steps a fix can name, and its editor's menus | `references/gbp/google-steps.md` |
 | Each fix's risk, and how the reviews card, the duplicates fix, the service-area suggestion and a main-category change are worded | `references/gbp/wording.md` |
 
@@ -37,7 +37,7 @@ yours; the rest are a build's.
      differ, the fix says so for the owner to weigh. A fix that changes it is worded by `wording.md`'s Main category
      and keeps the old one as an additional category, which is then no fault on the `rules` row.
    - Additional categories name the business's other main services in Google's own words. For a search kept on the
-     profile step's call (the `secondaries` row's `judged`), `missing` is evidence, not the answer: advise the one
+     rivals step's call (the `secondaries` row's `judged`), `missing` is evidence, not the answer: advise the one
      category that best names that search's work and is true of the business (a home builder's "home renovations":
      "Remodeler", not the broad "Construction company" more of them hold), its `note` saying how many of that search's
      top 5 hold it. A search left out as another trade (`dropped`) says nothing of the categories: never mention it.

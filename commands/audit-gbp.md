@@ -14,7 +14,7 @@ The business: `$ARGUMENTS`.
 ## Settings
 
 - Model and effort per step (`step_models`, `step_efforts`): "${user_config.step_models}" and
-  "${user_config.step_efforts}" (default blank). This audit's steps: `profile` and `gbp-audit`.
+  "${user_config.step_efforts}" (default blank). This audit's steps: `profile`, `rivals` and `gbp-audit`.
 
 ## Throughout
 
@@ -34,20 +34,24 @@ The business: `$ARGUMENTS`.
 2. **Its folder.** `gbp-audit/<business>/` in the person's current folder, `<business>` the site's domain with dots as
    hyphens (`harbourline-example`), else the name in lower case with hyphens. Make `data/` and `shots/` in it.
    Where it already holds `report.html`, ask: read the profile again (the old data replaced), or show the report it
-   has (go to step 8)?
+   has (go to step 9)?
 3. **The site.** `node "${CLAUDE_PLUGIN_ROOT}/scripts/site-nap.mjs" --dir gbp-audit/<business> <address>`. No
    website: skip it. It fails (the site doesn't load): say so, and go on without it.
 4. **The profile.** Start the `b2c-seo-website-builder:profile` agent, with the business's name, suburb, phone, site
-   and profile link as given. It writes the profile's data files (`data/profile.json`, `services.json` with up to 5
-   rival searches, `rivals.json` and the rest) and the pictures in `shots/`. Where it found no profile, or a block or
-   no browser stopped it before `profile.json`: tell the person what it said, and stop.
-5. **The checks.** `node "${CLAUDE_PLUGIN_ROOT}/scripts/gbp-checks.mjs" --dir gbp-audit/<business>`.
-6. **The judgement.** Start the `b2c-seo-website-builder:gbp-audit` agent in **judge** mode. It decides the open rows,
+   and profile link as given. It writes the profile's data files (`data/profile.json`, `services.json`, the business's
+   services best first, and the rest) and the pictures in `shots/`. Where it found no profile, or a block or no
+   browser stopped it before `profile.json`: tell the person what it said, and stop.
+5. **The rivals.** Start the `b2c-seo-website-builder:rivals` agent. It searches up to 5 of the services on Maps and
+   writes `data/rivals.json`, its call on each search in `services.json`, and each search's picture. Where the
+   profile step met a block, skip it: Google is refused for 90 minutes. Where a block or no browser stopped it, say
+   so in a line and carry on: what it didn't read stays unchecked.
+6. **The checks.** `node "${CLAUDE_PLUGIN_ROOT}/scripts/gbp-checks.mjs" --dir gbp-audit/<business>`.
+7. **The judgement.** Start the `b2c-seo-website-builder:gbp-audit` agent in **judge** mode. It decides the open rows,
    writes `data/fixes.json` with the text to paste for each fix, and runs the report.
-7. **The report.** `node "${CLAUDE_PLUGIN_ROOT}/scripts/gbp-report.mjs" --dir gbp-audit/<business>`. Where it
+8. **The report.** `node "${CLAUDE_PLUGIN_ROOT}/scripts/gbp-report.mjs" --dir gbp-audit/<business>`. Where it
    refuses, send what it printed back to the same agent to fix (twice at most), then run it again. Still refused: tell
    the person which checks couldn't be settled, and stop.
-8. **The summary.** Show what `gbp-report` printed, as it is: the issues by urgency, the report's path and the
+9. **The summary.** Show what `gbp-report` printed, as it is: the issues by urgency, the report's path and the
    numbered menu. Give the report's full path, to open in a browser.
 
 ## The menu

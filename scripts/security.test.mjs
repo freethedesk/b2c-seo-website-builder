@@ -20,6 +20,20 @@ test('the rules every step keeps hold the data rule, word for word, and every ag
   }
 });
 
+test('an agent that reads only the first parts of the rules every step keeps still reads the data rule', () => {
+  const part = /`sed '\/\^## (.+?)\/,\$d' "<plugin>\/references\/agent-rules\.md"`/;
+  const readers = readdirSync(join(root, 'agents')).filter((name) => name.endsWith('.md') && part.test(read(`agents/${name}`)));
+  assert.deepEqual(readers.sort(), ['gbp-audit.md', 'profile.md', 'rivals.md']);
+  for (const file of readers) {
+    const heading = `## ${read(`agents/${file}`).match(part)[1]}`;
+    const lines = read(RULES).split('\n');
+    assert.ok(lines.includes(heading), `agents/${file}: ${RULES} has no "${heading}"`);
+    const kept = lines.slice(0, lines.indexOf(heading)).join('\n');
+    assert.ok(kept.includes(RULE), `agents/${file} stops reading ${RULES} before the data rule`);
+    for (const section of ['## What you read', '## Hand back']) assert.ok(kept.includes(section), `agents/${file} misses ${RULES}' ${section}`);
+  }
+});
+
 test('the reference every command reads, and every workflow brief, has the data rule', () => {
   for (const file of ['references/run.md', ...readdirSync(join(root, 'workflows')).map((file) => `workflows/${file}`)]) {
     assert.ok(read(file).includes(RULE), `${file} lacks the data rule`);
@@ -29,7 +43,7 @@ test('the reference every command reads, and every workflow brief, has the data 
 });
 
 test('the agents that use Chrome have only the tools they use, and work only in their own tabs', () => {
-  for (const file of ['reviews.md', 'profile.md']) {
+  for (const file of ['reviews.md', 'profile.md', 'rivals.md']) {
     const head = read(`agents/${file}`).split('\n---\n')[0];
     const tools = head.match(/^tools: (.+)$/m)?.[1].split(/,\s*/) ?? [];
     assert.ok(tools.length, `agents/${file} has no tools line`);

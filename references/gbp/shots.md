@@ -1,7 +1,7 @@
 # The profile's pictures
 
-For the profile step: the pictures the report puts beside each issue, taken while each page is already open, as any
-customer sees it.
+For the profile and rivals steps: the pictures the report puts beside each issue, taken while each page is already
+open, as any customer sees it.
 
 ## Whose view
 
@@ -35,7 +35,7 @@ each shows.
 | `photos` | Step 4 | The photos list: its tabs and the first rows of photos |
 | `reviews` | Step 5 | The rating, its stars by count, and the first reviews |
 | `complaint-1` ... | Step 5 | Each unanswered complaint from the past year, up to 3, the review whole with no reply under it |
-| `results-<service>` | Step 6, each search | The results list from the first unpaid row, 3 or 4 rows; `<service>` in lower case with hyphens |
+| `results-<service>` | The rivals step, each search | The results list from the first unpaid row, 3 or 4 rows; `<service>` in lower case with hyphens |
 
 ## Write
 
