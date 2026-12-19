@@ -911,7 +911,7 @@
   {
    "id": "profile-services-attributes",
    "name": "The Business Profile's services and attributes are filled in",
-   "should": "The profile lists its services using Google's preset names where they fit, with no prices or phone numbers in a service's name, and every attribute that genuinely applies, such as accessibility or women-led.",
+   "should": "The profile lists its services using Google's preset names where they fit, its main services among them, with no prices or phone numbers in a service's name, and every attribute that genuinely applies, such as accessibility or women-led.",
    "why": "Google shows listings with matching attributes for searches that ask for them, and highlights matching services on the profile.",
    "measure": "Map-pack rank for the service and attribute searches; no tested size",
    "strength": "medium",

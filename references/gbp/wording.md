@@ -1,7 +1,7 @@
 # Fixes with set wording
 
-For the `gbp-audit` agent: every fix's risk, and what the reviews card, the duplicates fix, the service area and a
-main-category change say. Every reason or method they give rests on the sources under it; add none
+For the `gbp-audit` agent: every fix's risk, and what the reviews card, the services card, the duplicates fix, the
+service area and a main-category change say. Every reason or method they give rests on the sources under it; add none
 they don't back.
 
 ## Every fix's risk (`risk`)
@@ -28,6 +28,7 @@ saying what could drop. A mismatch with the website alone is no such reason: it 
 | "Open 24 hours" changed to real hours, where a Google rule plainly requires it | `profile-hours/24-hours` | medium | Google shows a business higher while it's open, so you may show less in searches made outside your new hours. |
 | Reviews: asking for them, and replying | `review-count`, `reviews-recent`, `rating-threshold`, `negative-reviews-answered` | none | |
 | The description | `profile-description` | none | |
+| A main service added to the services list | `profile-services-attributes/main` | none | |
 | The phone number | `profile-local-number`, `details-match-everywhere/phone` | none | |
 | Photos, link tagging, attributes, hours, services, opening date, the website and booking links, claiming, social profiles | `profile-photos-own`, `profile-link-tagged`, `profile-services-attributes`, `profile-hours`, `details-match-everywhere/hours`, `profile-opening-date`, `profile-links-own`, `profile-claimed`, `reviews-clean`, `socials-match` | none | |
 
@@ -89,6 +90,29 @@ Sources:
 - The biggest thing to keep improving: experts rank rating, count and recency among the ranking and conversion
   factors (Whitespark 2026: https://whitespark.ca/local-search-ranking-factors/); Google says more reviews and good
   ratings can help local ranking (https://support.google.com/business/answer/7091).
+
+## The services card (`profile-services-attributes`, part `services`)
+
+One card for the services list, id `profile-services-attributes`, part `services`, where a name breaks the rules
+(`services`) or a main service is missing (`main`): both are one edit of the list. `gbp-report` gives it the more
+urgent of their states. Attributes are a card of their own.
+
+- `title`: where a main service is missing, "Add your main services to your Google services list"; else the name's fix.
+- `saw`: each finding that applies, in one sentence: each main service missing, in the business's own words, and
+  any name with a price or phone number.
+- `why`: Google's own service names help a profile show for those services more than names you type, and Google may
+  highlight a service that matches a search.
+- `how`: in Edit services, under the right category, tick Google's own service where one matches (the bigger
+  lift); where none does, Add custom service with the name below. The audit can't see Google's own list (only the
+  owner's editor shows it), so never name one of its services.
+- `paste`: the missing services by `paste.md`'s Services entry.
+- `source`: Google's Manage services page, "Google's advice".
+
+Sources:
+
+- Preset services lift rank for them more than custom ones (https://www.sterlingsky.ca/services-in-google-business-profile-impact-ranking/,
+  https://whitespark.ca/blog/how-to-easily-boost-local-rankings-with-googles-predefined-services/); Google's steps and
+  its highlighting of a matching service (https://support.google.com/business/answer/9455399).
 
 ## The duplicates fix (`profile-real`, part `duplicates`)
 

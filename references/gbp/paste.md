@@ -16,7 +16,8 @@ Each kind, and the fix it goes with:
   don't know the local name, give the US name, its `note` ending "If your editor doesn't list it, search its first
   word". One to remove is a step in `how`, never pasted.
 - **Services** (`profile-services-attributes`, services): `items`, `text` the service's name (Google's preset name
-  where one fits, no prices), `detail` a line or two from the site's own words, up to 300 characters.
+  where one fits, no prices), `detail` a line or two from the site's own words, up to 300 characters. A main service
+  missing: its name in the business's own words from its site, never a preset name the audit can't see.
 - **Hours** (`profile-hours`, `details-match-everywhere` hours): `hours`, one row a day, Monday first: `opens` and
   `closes` ("9:00 AM", "5:00 PM"), or `closed: true`; special hours (a holiday closure) as a second entry, one row a
   date. Only hours the site or the owner states; the site's labelled "Your site's hours": which set is right is the

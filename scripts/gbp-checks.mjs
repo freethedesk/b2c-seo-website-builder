@@ -22,7 +22,9 @@ unchecked). Writes <dir>/data/checks.json: { checked_at, business, rows }, a row
 unchecked (why says why; gap: true where the reason is the run's own, which the report doesn't print). site_only: true
 where the fix is on the website alone, never in the Google profile (the site shows no phone or street address); those
 rows and every reviews-ask-allowed row (SITE_ONLY) get no card, only a site note. Too few reviews (review-count), a low
-rating (rating-threshold) and none lately (reviews-recent) share one card (REVIEWS_CARD), as their fix is the same. judge: what the gbp-audit agent must decide before the report; it sets the state and saw, and removes judge.
+rating (rating-threshold) and none lately (reviews-recent) share one card (REVIEWS_CARD), as their fix is the same; so
+do the services list's rows, a bad name (profile-services-attributes/services) and a main service missing (its "main"
+part: services.json's top 3, another trade's skipped, against the list) (SERVICES_CARD). judge: what the gbp-audit agent must decide before the report; it sets the state and saw, and removes judge.
 cites: the data fields a row to judge rests on, as <file>.<path> (profile.place.categories; a * takes each item of a list).
 A file the profile step did not write leaves its checks unchecked, never passed. Prints a line a row that is not a pass.
 The profile-category/primary row's "main": services.json's first service and, for its search, the business's own
@@ -49,7 +51,7 @@ rivals step runs it after its searches, to decide each flag and swap a search of
 or the next service.
 --open prints, for the judge, each row still carrying judge: its state, saw and judge, its main and judged, and the
 value of each field it cites, read from the data files; then each settled fail and warning, a line each, the site's
-own and the reviews card's apart; then
+own and each shared card's apart; then
 each check's why (references/catalogue.json) and sources. It never rewrites checks.json, which the judge edits in place.`;
 
 export const STATES = ['pass', 'fail', 'warn', 'unchecked'];
@@ -65,6 +67,27 @@ export const REVIEWS_CARD = ['review-count', 'rating-threshold', 'reviews-recent
 export const REVIEW_FIX = 'review-count';
 /** Is this row's or fix's check one of the reviews card's? */
 export const inReviewsCard = (row) => REVIEWS_CARD.includes(row?.id);
+/** The services card: a bad name on the services list, and a main service missing from it. One edit of the list fixes both. */
+export const SERVICES_CARD = ['profile-services-attributes/services', 'profile-services-attributes/main'];
+/**
+ * The cards rows share: where several of a card's rows fail or warn, one fix, its id and part the card's, its saw each
+ * finding, its state the most urgent. `rows`: an id (any part) or id/part.
+ */
+export const SHARED_CARDS = [
+  { name: 'reviews', id: REVIEW_FIX, part: null, rows: REVIEWS_CARD },
+  { name: 'services', id: 'profile-services-attributes', part: 'services', rows: SERVICES_CARD },
+];
+/** The shared card a row (or fix) belongs to, or null. */
+export const sharedCard = (row) => SHARED_CARDS.find((card) => card.rows.some((entry) => {
+  const [id, part] = entry.split('/');
+  return row?.id === id && (part === undefined || (row.part ?? null) === part);
+})) ?? null;
+/** Is this fix the card's own (its id, and its part where the card has one)? */
+export const ownsCard = (fix, card) => fix?.id === card.id && (card.part === null || (fix.part ?? null) === card.part);
+/** How a shared card's fix is named for the agent: "id review-count", "id profile-services-attributes, part services". */
+export const cardKey = (card) => `id ${card.id}${card.part ? `, part ${card.part}` : ''}`;
+/** The most of services.json's services the services list is checked for (the services card's main part). */
+export const MAIN_SERVICES = 3;
 /** The most categories a profile holds: 1 primary and 9 more (PlePer, Whitespark, Sterling Sky). */
 export const CATEGORY_LIMIT = 10;
 /** The most service areas a profile lists (https://support.google.com/business/answer/9157481). */
@@ -280,11 +303,13 @@ export function openRows(checks, data, catalogue = null) {
     for (const path of row.cites ?? []) out.push(`${path.replace('.', '.json ')}: ${json(cited(data, path))}`);
   }
   const line = (row) => `${key(row)}: ${row.state}: ${row.saw || row.why || ''}`;
-  const reviews = settled.filter((row) => !siteOnly(row) && inReviewsCard(row));
-  const cards = settled.filter((row) => !siteOnly(row) && !inReviewsCard(row));
+  const cards = settled.filter((row) => !siteOnly(row) && !sharedCard(row));
   const site = settled.filter(siteOnly);
   out.push('', `# Settled, each needing a fix (${cards.length})`, ...cards.map(line));
-  if (reviews.length) out.push('', `# Settled, the reviews: one fix between them, id ${REVIEW_FIX}, its saw each finding (${reviews.length})`, ...reviews.map(line));
+  for (const card of SHARED_CARDS) {
+    const shared = settled.filter((row) => !siteOnly(row) && sharedCard(row) === card);
+    if (shared.length) out.push('', `# Settled, the ${card.name}: one fix between them, ${cardKey(card)}, its saw each finding (${shared.length})`, ...shared.map(line));
+  }
   if (site.length) out.push('', `# Settled, on the website alone: no fix, a site note in your hand-back (${site.length})`, ...site.map(line));
   const ids = [...new Set([...open, ...settled].map((row) => row.id))];
   out.push('', '# The checks: why, and sources', ...ids.map((id) => {
@@ -467,18 +492,30 @@ export function checks({ site = null, profile = null, listings = null, rivals = 
     add('profile-category', 'secondaries', categories.length <= 1 ? 'warn' : 'unchecked', seen, { where: ['profile', 'rivals', 'site'], judge: `${categories.length <= 1 ? 'Keep the warning where the site lists other real services; advise each relevant secondary missing.' : 'Warn, advising each relevant secondary missing, a real line of business the rivals carry and the site offers; else pass. Never a number to reach.'}${onCall} ${room}`, cites: ['profile.place.categories', 'services.services.*.name', 'profile.place.services'], ...(judged.length ? { judged } : {}) });
   }
 
-  // Services and description.
+  // Services and description. The main services: services.json's first, a search the rivals step called another
+  // trade skipped; whether the list covers each, in other words, is the judge's.
+  const mains = (services?.services ?? []).filter((entry) => entry && typeof entry === 'object' && clean(entry.name ?? entry.search) && entry.trade !== 'other').slice(0, MAIN_SERVICES).map((entry) => clean(entry.name ?? entry.search));
   if (!place) {
     gap('profile-services-attributes', 'services', noProfile);
+    gap('profile-services-attributes', 'main', noProfile);
     gap('profile-services-attributes', 'attributes', noProfile);
   } else {
     const services = (place.services ?? []).flatMap((group) => group.services ?? []).filter(Boolean);
-    if (!services.length && !place.signed_in) none('profile-services-attributes', 'services', 'Google shows a profile\'s services only to a signed-in visitor');
+    const shownOnly = 'Google shows a profile\'s services only to a signed-in visitor';
+    if (!services.length && !place.signed_in) none('profile-services-attributes', 'services', shownOnly);
     else if (!services.length) add('profile-services-attributes', 'services', 'warn', 'The profile lists no services.', { where: ['profile'] });
     else {
       const priced = services.filter((service) => /[$£€]\s?\d|\b\d{4}\s?\d{3}\s?\d{3}\b|\b0\d[\s\d]{8,}/.test(service));
       if (priced.length) add('profile-services-attributes', 'services', 'warn', `A price or phone number in a service's name: ${priced.slice(0, 4).map((service) => `"${service}"`).join(', ')}.`, { where: ['profile'] });
       else add('profile-services-attributes', 'services', 'pass', `${plural(services.length, 'service')} listed: ${services.slice(0, 12).join(', ')}${services.length > 12 ? ' ...' : ''}.`, { where: ['profile'], judge: 'Warn where custom names stand in for Google\'s preset services that fit; else pass.', cites: ['profile.place.services', 'profile.place.categories'] });
+    }
+    const quoted = (list) => list.map((name) => `"${name}"`).join(', ');
+    if (!mains.length) gap('profile-services-attributes', 'main', 'the profile step wrote no services list (no services.json)');
+    else if (!services.length && !place.signed_in) none('profile-services-attributes', 'main', shownOnly);
+    else if (!services.length) add('profile-services-attributes', 'main', 'warn', `The services list is empty, so none of the main services is on it: ${quoted(mains)}.`, { where: ['profile', 'site'] });
+    else {
+      const list = (place.services ?? []).map((group) => `${clean(group.type) || 'no category'}: ${(group.services ?? []).filter(Boolean).join(', ')}`).join('; ');
+      add('profile-services-attributes', 'main', 'unchecked', `The main services (services.json's first ${mains.length}): ${quoted(mains)}. The profile's services list, by category: ${list}.`, { where: ['profile', 'site'], judge: 'Warn, naming each main service the list doesn\'t cover (one named another way covers it: "Scooter repair" covers "Scooter servicing and repairs"); else pass. Its fix is the services card (wording.md).', cites: ['services.services.*.name', 'profile.place.services'] });
     }
     const attributes = (place.attributes ?? []).flatMap((group) => group.items ?? []);
     if (!attributes.length) add('profile-services-attributes', 'attributes', 'warn', 'The profile shows no attributes.', { where: ['profile'] });

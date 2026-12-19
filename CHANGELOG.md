@@ -7,6 +7,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- The profile audit now checks that the business's main services, the top 3 of its services list, are on its Google
+  services list, and where one is missing the card says which, with the names to add in the business's own words and
+  how: tick Google's own service where one matches, else add it as a custom service. Signed out of Google, where the
+  list can't be seen, it's listed as couldn't be checked.
+
 ### Changed
 
 - The profile audit's rival searches run as their own step, `rivals`, after the profile step and before the checks,
@@ -32,6 +39,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The profile audit's reviews are one card: too few reviews, a low rating and no recent reviews have the same fix,
   so where any of them shows, the report has a single card listing each one that applies, as urgent as the most
   urgent of them. Replies to complaints keep a card of their own.
+- The Google services list is one card too: a name with a price or phone number and a missing main service are both
+  fixed in one edit of the list, so the report lists them on a single card. Attributes keep a card of their own.
 
 ### Fixed
 

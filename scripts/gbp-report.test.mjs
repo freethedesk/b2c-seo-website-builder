@@ -20,6 +20,7 @@ after(() => rmSync(work, { recursive: true, force: true }));
 /** A judged run: an unclaimed profile with a duplicate, an unanswered complaint and a missing description. */
 function judged() {
   const input = unclaimed(fixture());
+  input.services = { services: [{ name: 'Blocked drains', search: 'blocked drains' }, { name: 'Hot water repairs', search: 'hot water repairs' }] };
   input.listings.listings.push({ name: 'Harbourline plumbing', relation: 'duplicate', count: 3, ftid: '0xa:0xb' });
   input.reviews.low.push({ i: 50, name: 'K. Example', stars: 1, age: 'a month ago', days: 30, text: 'Leak came back <again>.', reply: null });
   const rows = checks({ ...input, catalogue }).map((row) => {
@@ -505,6 +506,25 @@ test('the reviews: too few, rated low and none lately share one card, the most u
   assert.ok(problems(judgedRows.map((row) => (inReviewsCard(row) ? { ...row, state: 'pass' } : row)), [...judgedFixes, card], steps).some((line) => /names review-count\/, which has no fail or warning/.test(line)));
   assert.ok(judgedFixes.some((fix) => fix.id === 'negative-reviews-answered'), 'a reply to a complaint keeps its own card');
   assert.match(show('checked', { rows, fixes: [...judgedFixes, card], steps }), /\nIn the one reviews card \(3\):\n- /);
+});
+
+test('the services list: a bad name and a main service missing share one card, the more urgent; a second is refused, attributes keep their own', () => {
+  const { rows: judgedRows, fixes: judgedFixes } = judged();
+  const rows = judgedRows.map((row) => (row.id === 'profile-services-attributes' && row.part !== 'attributes' ? { ...row, state: 'warn', saw: `${row.part} seen.`, why: undefined } : row));
+  const card = { id: 'profile-services-attributes', part: 'services', title: 'Add your main services to your Google services list', saw: 'Your list lacks "Blocked drains", and one name holds a price.', why: "Google's own service names help you show for them.", risk: { level: 'none' }, how: "In Edit services, tick Google's own service where one matches; else Add custom service with this name.", paste: [{ label: 'Services to add', items: [{ text: 'Blocked drains', detail: 'Blocked drains cleared the same day.' }] }], source: { title: 'Google: manage services', url: 'https://support.google.com/business/answer/9455399', strength: "Google's advice" } };
+  assert.deepEqual(problems(rows, [...judgedFixes, card], steps), [], 'one card covers both');
+  assert.ok(problems(rows, judgedFixes, steps).some((line) => /profile-services-attributes\/main is warn but no fix covers it \(the services card, id profile-services-attributes, part services/.test(line)));
+  assert.ok(problems(rows, [...judgedFixes, card, { ...card, part: 'main' }], steps).some((line) => line.includes('names profile-services-attributes/main: the services share one card')), 'the main part is no card of its own');
+  assert.ok(problems(rows, [...judgedFixes, card, { ...card }], steps).some((line) => /a second services card/.test(line)));
+  const mainOnly = rows.map((row) => (row.id === 'profile-services-attributes' && row.part === 'services' ? { ...row, state: 'pass' } : row));
+  assert.deepEqual(problems(mainOnly, [...judgedFixes, card], steps), [], 'the card stands for a missing main service alone');
+  assert.ok(problems(mainOnly, [...judgedFixes, { ...card, paste: undefined }], steps).some((line) => /is words to type into Google/.test(line)), 'its names to paste, or why not');
+  const urgent = rows.map((row) => (row.id === 'profile-services-attributes' && row.part === 'main' ? { ...row, state: 'fail' } : row));
+  assert.equal(ordered(urgent, [...judgedFixes, card]).find((fix) => fix.id === 'profile-services-attributes').state, 'fail', 'the more urgent of them');
+  assert.match(show('checked', { rows, fixes: [...judgedFixes, card], steps }), /\nIn the one services card \(2\):\n- /);
+  const attributes = rows.map((row) => (row.id === 'profile-services-attributes' && row.part === 'attributes' ? { ...row, state: 'warn', saw: 'No attributes.' } : row));
+  assert.ok(problems(attributes, [...judgedFixes, card], steps).some((line) => /profile-services-attributes\/attributes is warn but no fix covers it$/.test(line)), 'attributes are a card of their own');
+  assert.equal(riskOf({ id: 'profile-services-attributes', part: 'main' }), 'none', 'adding a service makes nothing worse');
 });
 
 test("a main-category change: the card names the main service it went by, keeps the old one, and gives the reward and the risk apart", () => {

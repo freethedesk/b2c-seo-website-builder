@@ -24,7 +24,7 @@ read" and "Hand back", are yours: read them alone, `sed '/^## How you work/,$d' 
 | Judging and drafting replies | `references/gbp/replies.md` |
 | The pictures the profile and rivals steps took | `<dir>/data/shots.json`, `references/gbp/shots.md` |
 | Google's steps a fix can name, and its editor's menus | `references/gbp/google-steps.md` |
-| Each fix's risk, and how the reviews card, the duplicates fix, the service area and a main-category change are worded | `references/gbp/wording.md` |
+| Each fix's risk, and how the reviews card, the services card, the duplicates fix, the service area and a main-category change are worded | `references/gbp/wording.md` |
 
 ## Judge
 
@@ -58,7 +58,7 @@ read" and "Hand back", are yours: read them alone, `sed '/^## How you work/,$d' 
    fix is on the website alone (the profile is right and the site lacks or differs: put the address on the site, link
    the Facebook page Google shows) is a site note: add `"site_only": true` to its row, give it no fix, and name it in
    your hand-back. `data/fixes.json`: `{ "fixes": [...] }`, one fix for each other `id` and `part` with a fail or
-   warning, the reviews rows sharing one (`wording.md`'s reviews card); a fail shows as "Fix first", a warning as "Worth fixing". The owner reads each in seconds: keep them
+   warning, the reviews rows sharing one, and the services list's rows one (`wording.md`'s reviews and services cards); a fail shows as "Fix first", a warning as "Worth fixing". The owner reads each in seconds: keep them
    short. Each fix:
    - `title`: the fix in a few plain words, as an instruction ("Ask Google to merge your second listing").
    - `saw`: one short sentence: what we saw, with the one or two figures or names that show it.

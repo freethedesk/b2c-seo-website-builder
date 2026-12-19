@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { fixture, unclaimed } from './gbp-fixture.mjs';
-import { byTrade, checks, cited, decode, mainService, openRows, OTHER_TRADE, REVIEWS_CARD, siteOnly, tradeCall } from './gbp-checks.mjs';
+import { byTrade, checks, cited, decode, mainService, openRows, OTHER_TRADE, REVIEWS_CARD, sharedCard, siteOnly, tradeCall } from './gbp-checks.mjs';
 
 const catalogue = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../references/catalogue.json'), 'utf8'));
 const run = (change = () => {}) => {
@@ -152,6 +152,34 @@ test('links: a social page as the website, a shortener as the booking link and a
 test('services: unchecked when Chrome was signed out and none showed; prices in a name warn', () => {
   assert.deepEqual(state(run((input) => (input.profile.place.services = [])), 'profile-services-attributes', 'services'), ['unchecked']);
   assert.deepEqual(state(run((input) => (input.profile.place.services = [{ type: 'Plumber', services: ['Blocked drain $149'] }])), 'profile-services-attributes', 'services'), ['warn']);
+});
+
+test('services: the main services against the list, for the judge; unchecked signed out, a gap with no profile or services.json', () => {
+  const scooters = (input) => {
+    input.services = { services: [{ name: 'Scooter servicing and repairs', search: 'scooter repair' }, { name: 'Websites for dealers', search: 'web design', trade: 'other' }, { name: 'Motorcycle servicing', search: 'motorcycle service' }, { name: 'New scooters', search: 'scooter shop' }, { name: 'Helmets', search: 'motorcycle helmets' }] };
+    Object.assign(input.profile.place, { signed_in: true, services: [{ type: 'Scooter dealer', services: ['New scooters', 'Used scooters'] }, { type: 'Tyre shop', services: ['Tyres'] }] });
+  };
+  const [main] = row(run(scooters), 'profile-services-attributes', 'main');
+  assert.equal(main.state, 'unchecked');
+  assert.match(main.judge, /naming each main service the list doesn't cover/);
+  assert.deepEqual(main.cites, ['services.services.*.name', 'profile.place.services']);
+  assert.match(main.saw, /The main services \(services\.json's first 3\): "Scooter servicing and repairs", "Motorcycle servicing", "New scooters"\./, 'the top 3, another trade skipped');
+  assert.match(main.saw, /by category: Scooter dealer: New scooters, Used scooters; Tyre shop: Tyres\./, 'the list, grouped as Google groups it');
+  assert.ok(sharedCard(main) && sharedCard(main) === sharedCard(row(run(scooters), 'profile-services-attributes', 'services')[0]), 'one card with the services row');
+  assert.equal(sharedCard(row(run(scooters), 'profile-services-attributes', 'attributes')[0]), null, 'attributes keep their own');
+
+  const signedOut = row(run((input) => (scooters(input), Object.assign(input.profile.place, { signed_in: false, services: [] }))), 'profile-services-attributes', 'main')[0];
+  assert.deepEqual([signedOut.state, signedOut.why, signedOut.gap], ['unchecked', "Google shows a profile's services only to a signed-in visitor", undefined]);
+  const empty = row(run((input) => (scooters(input), (input.profile.place.services = []))), 'profile-services-attributes', 'main')[0];
+  assert.equal(empty.state, 'warn');
+  assert.match(empty.saw, /none of the main services is on it: "Scooter servicing and repairs", "Motorcycle servicing", "New scooters"/);
+  assert.deepEqual(state(run((input) => (scooters(input), (input.profile = null))), 'profile-services-attributes', 'main'), ['unchecked']);
+  assert.equal(row(run((input) => (scooters(input), (input.profile = null))), 'profile-services-attributes', 'main')[0].gap, true);
+  assert.equal(row(run(), 'profile-services-attributes', 'main')[0].gap, true, 'no services.json, a gap');
+
+  const settled = run(scooters).map((entry) => (entry.judge ? { ...entry, judge: undefined, state: entry.part === 'main' ? 'warn' : 'pass' } : entry));
+  const out = openRows({ rows: settled }, {});
+  assert.match(out, /\n# Settled, the services: one fix between them, id profile-services-attributes, part services, its saw each finding \(1\)\nprofile-services-attributes\/main: warn: /);
 });
 
 test('reviews: rating bands, the count against each service\'s rivals, and complaints with no reply', () => {
@@ -473,7 +501,7 @@ test("the primary row carries the main service, services.json's first, and its s
 
 // --open: every row the checks can leave to judge, with the data its judge text rests on. Each variant turns on the
 // rows the fixture alone doesn't reach; together they reach every check that can carry `judge`.
-const OPEN_KEYS = ['profile-real/duplicates', 'profile-real/name', 'profile-real/name-length', 'details-match-everywhere/address', 'details-match-everywhere/name', 'details-match-everywhere/hours', 'profile-category/primary', 'profile-category/rules', 'profile-category/secondaries', 'profile-services-attributes/services', 'profile-description', 'profile-hours/closed', 'profile-hours/24-hours', 'profile-links-own/website', 'profile-links-own/booking', 'socials-match/profile', 'reviews-clean/reward', 'reviews-clean/repeated', 'negative-reviews-answered/replies', 'negative-reviews-answered/clinic-replies', 'negative-reviews-answered/identical', 'reviews-ask-allowed'];
+const OPEN_KEYS = ['profile-real/duplicates', 'profile-real/name', 'profile-real/name-length', 'details-match-everywhere/address', 'details-match-everywhere/name', 'details-match-everywhere/hours', 'profile-category/primary', 'profile-category/rules', 'profile-category/secondaries', 'profile-services-attributes/services', 'profile-services-attributes/main', 'profile-description', 'profile-hours/closed', 'profile-hours/24-hours', 'profile-links-own/website', 'profile-links-own/booking', 'socials-match/profile', 'reviews-clean/reward', 'reviews-clean/repeated', 'negative-reviews-answered/replies', 'negative-reviews-answered/clinic-replies', 'negative-reviews-answered/identical', 'reviews-ask-allowed'];
 const openVariants = () => {
   const base = (input) => {
     input.site.summary.hours_ld = ['Mo-Fr 07:00-17:00'];

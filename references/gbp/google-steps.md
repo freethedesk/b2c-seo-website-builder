@@ -99,8 +99,8 @@ the Business Profile (search "my business" on Google):
 - Description, website, opening date: Edit profile (https://support.google.com/business/answer/3039617).
 - Categories: Edit profile, then Edit next to "Business category"; "Add another category", or Remove beside an
   additional one. The primary can only be changed (https://support.google.com/business/answer/7249669).
-- Services: Edit services, then Add more services, then Add custom service
-  (https://support.google.com/business/answer/9455399).
+- Services: Edit services, then Add more services: tick one of Google's own services where it fits, else Add custom
+  service (https://support.google.com/business/answer/9455399).
 - Hours: Edit, then Business information, then Hours (https://support.google.com/business/answer/15300403).
 - Special hours: Edit, then Business information, then Hours, then Edit next to "Special hours", then Add a date
   (https://support.google.com/business/answer/6303076).
