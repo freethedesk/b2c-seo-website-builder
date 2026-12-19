@@ -21,7 +21,7 @@ saying what could drop. A mismatch with the website alone is no such reason: it 
 | Kind of fix | Rows | Level | What could get worse |
 |---|---|---|---|
 | A new main category | `profile-category/primary` | medium | Your main category counts most, so you may drop in searches you show for now, and Google may ask you to verify the business again; keeping the old one as an additional category softens that. |
-| The name, address or service area | `profile-real/name`, `profile-real/name-length`, `profile-real/address`, `details-match-everywhere/name`, `details-match-everywhere/address`, `service-area-set`, `no-listing-filter` | medium | These change where or for what Google shows you, and a new name or address may need verifying again. |
+| The name, address or service area | `profile-real/name`, `profile-real/name-length`, `details-match-everywhere/name`, `details-match-everywhere/address`, `service-area-set`, `no-listing-filter` | medium | These change where or for what Google shows you, and a new name or address may need verifying again. |
 | Merging or removing a listing | `profile-real/duplicates`, `profile-real/moves` | medium | If the wrong listing goes, its reviews go with it; a merge can't be undone and can lose photos. |
 | A category that fits, added | `profile-category/secondaries` | low | Google may ask you to verify the business again after a category edit; extra categories that fit don't hurt. |
 | A category that breaks the rules, removed | `profile-category/rules` | low | Google may ask you to verify the business again after a category edit. |
@@ -46,6 +46,10 @@ Sources:
 - Open hours count: listings ranked higher while open (the `profile-hours` check's sources in
   `references/catalogue.json`).
 - A merge's losses: as under the duplicates fix below.
+- Never hiding a shown address, of any kind: the owner's ruling of 19 Dec 2026. Hiding it costs rank
+  (https://www.sterlingsky.ca/hiding-address-google-business-ranking/,
+  https://whitespark.ca/blog/can-you-hide-your-gbp-gmb-address-without-losing-your-local-rankings/), and a profile
+  can show an address and a service area together (https://support.google.com/business/answer/9157481).
 
 ## The reviews card (`review-count`)
 

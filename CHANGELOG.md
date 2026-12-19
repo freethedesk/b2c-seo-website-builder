@@ -26,6 +26,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The profile audit's judgement step reads one short print of what it has to decide, the rows left to judge with the
   facts each one rests on, instead of the whole checks file and the data files, so it uses fewer tokens. It still
   opens the site's pages or a review where it needs more.
+- The profile audit never tells a business to hide or remove the address its profile shows, whatever it is: a home,
+  a PO Box, a mailbox or a virtual office is no longer flagged, and no card pairs the service-area suburbs with hiding
+  the address. Hiding an address costs rankings and doesn't make it eligible. Service areas are still advised beside
+  a shown address.
 - The profile audit's cards are "Fix first" or "Worth fixing" only: what was a "Suggestion" is now "Worth fixing".
 - A card's risk now names only what the change could make worse. Asking for reviews, replying to them, the
   description and the phone number carry none; category edits stay low.

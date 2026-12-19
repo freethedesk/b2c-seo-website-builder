@@ -50,6 +50,8 @@ read" and "Hand back", are yours: read them alone, `sed '/^## How you work/,$d' 
      remove it", never flatly.
    - Never advise a change that could lower where or how often Google shows the business (fewer hours shown) unless
      a Google rule plainly requires it (`wording.md`'s risk section); a mismatch with the site alone is a site note.
+   - Never advise hiding or removing the address the profile shows, whatever it is (a home, a PO Box): service areas
+     go beside it.
    - Never fail a row on a guess: where you can't tell, `unchecked`, with why.
 2. **A row without `judge`.** Change it only where the data you read plainly contradicts it (the site's pages list
    hours the site reader missed). Set `state` and `saw`, add `"changed": "<what the data shows, and why the row was

@@ -380,15 +380,9 @@ export function checks({ site = null, profile = null, listings = null, rivals = 
     else add('profile-real', 'moves', 'pass', 'No listing at an old address was found.', { where: ['maps'] });
   }
   if (!place) {
-    gap('profile-real', 'address', noProfile);
     gap('profile-real', 'name', noProfile);
   } else {
-    if (/\b(P\.?\s?O\.?\s?Box|Locked Bag|GPO Box)\b/i.test(shownAddress)) add('profile-real', 'address', 'fail', `The address shown is a mailbox: "${shownAddress}".`, { where: ['profile'] });
-    else if (!shownAddress) add('profile-real', 'address', 'pass', 'No address is shown: a service-area profile.', { where: ['profile'] });
-    else if (!profile?.street_view?.looked) add('profile-real', 'address', 'unchecked', `The address shown: "${shownAddress}".`, { why: 'Street View at the address was not looked at', gap: true, where: ['profile'] });
-    else if (profile.street_view.sign === false || profile.street_view.home) add('profile-real', 'address', 'warn', `The address shown is "${shownAddress}"; Street View shows ${profile.street_view.home ? 'what looks like a home' : 'no sign'}${profile.street_view.note ? ` (${clean(profile.street_view.note)})` : ''}. Worth confirming with the owner.`, { where: ['profile', 'Street View'] });
-    else add('profile-real', 'address', 'pass', `The address shown, "${shownAddress}", has a sign in Street View.`, { where: ['profile', 'Street View'] });
-
+    // The address shown is never flagged, whatever it is: hiding it costs rank and makes no address eligible.
     const name = clean(place.name);
     if (/\b(pty\.?\s*ltd|ltd|limited|inc|incorporated)\b/i.test(name) || /[|!*#~^@•★]/.test(name)) add('profile-real', 'name', 'warn', `The profile's name is "${name}".`, { where: ['profile'], judge: 'Keep the warning unless the signage or Street View shows the legal term or the characters.', cites: ['profile.place.name', 'profile.street_view', 'site.summary.names'] });
     else add('profile-real', 'name', 'pass', `The profile's name is "${name}".`, { where: ['profile'] });

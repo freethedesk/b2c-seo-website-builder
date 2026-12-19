@@ -22,7 +22,7 @@ Each kind, and the fix it goes with:
   `closes` ("9:00 AM", "5:00 PM"), or `closed: true`; special hours (a holiday closure) as a second entry, one row a
   date. Only hours the site or the owner states; the site's labelled "Your site's hours": which set is right is the
   owner's call.
-- **Service area** (`service-area-set`, or an address fix that says to hide the address): `items`, `text` "<suburb>
+- **Service area** (`service-area-set`): `items`, `text` "<suburb>
   <state>", `note` where the site names it and its km, nearest first, up to Google's 20. Write `data/area.json`:
   `{ "base", "within", "claimed": [{ "name", "source" }], "region" }`: the suburb it is based in, its state (`WA`),
   every suburb the site or the profile says it serves (`source`, the page or "profile", which takes in the suburbs

@@ -160,8 +160,8 @@ test('pictures: the hero shows the Maps panel, a card the pictures of its check,
   const shots = pictures(['maps-panel', 'maps-details', 'hours', 'listing-1', 'photos']);
   assert.deepEqual(shotsFor({ id: 'profile-real', part: 'duplicates' }, shots.shots).map((shot) => shot.name), ['listing-1']);
   assert.deepEqual(shotsFor({ id: 'profile-hours', part: '24-hours' }, shots.shots).map((shot) => shot.name), ['hours']);
-  assert.deepEqual(shotsFor({ id: 'profile-real', part: 'address' }, shots.shots).map((shot) => shot.name), ['maps-details']);
-  assert.deepEqual(shotsFor({ id: 'profile-real', part: 'address', shots: ['photos', 'hours'] }, shots.shots).map((shot) => shot.name), ['photos', 'hours'], 'a fix may name its own');
+  assert.deepEqual(shotsFor({ id: 'details-match-everywhere', part: 'address' }, shots.shots).map((shot) => shot.name), ['maps-details']);
+  assert.deepEqual(shotsFor({ id: 'details-match-everywhere', part: 'address', shots: ['photos', 'hours'] }, shots.shots).map((shot) => shot.name), ['photos', 'hours'], 'a fix may name its own');
   assert.deepEqual(shotsFor({ id: 'review-count', part: null }, shots.shots), [], 'the hero\'s picture is not repeated on a card');
   const html = reportHtml({ business: 'Harbourline Plumbing', date: '15 December 2026', rows, fixes, steps, shots });
   assert.equal((html.match(/<figure class="frame">/g) ?? []).length, 1, 'one on the merge card');
@@ -238,10 +238,11 @@ test('run on a folder: it writes report.html alone and prints the menu, what pas
 
 test("a fix's \"Ask me to draft\" brings its draft to the menu, and one the menu can't draft is refused", () => {
   const { rows, fixes } = judged();
-  const address = { id: 'profile-real', part: 'address', state: 'warn', saw: 'x' };
-  const fix = { id: 'profile-real', part: 'address', title: 'Show your street or your suburbs', saw: 'x', why: 'x', risk: { level: 'medium', text: 'x' }, how: 'Remove the address and set the suburbs you serve. Ask me to draft the service area.' };
+  const address = { id: 'service-area-set', part: 'suburbs', state: 'warn', saw: 'x' };
+  const fix = { id: 'service-area-set', part: 'suburbs', title: 'List the suburbs you serve, up to 20', saw: 'x', why: 'x', risk: { level: 'medium', text: 'x' }, no_paste: 'Asked for on the menu.', how: 'Add the suburbs you serve. Ask me to draft the service area.' };
   assert.deepEqual(asksOf(fix), ['the service area']);
-  assert.ok(offers([...rows, address], [...fixes, fix]).some((offer) => offer.key === 'service-area'), 'an address issue offers the service area');
+  assert.ok(offers([...rows, address], [...fixes, fix]).some((offer) => offer.key === 'service-area'), 'a service-area issue offers the service area');
+  assert.ok(!offers([...rows, { id: 'details-match-everywhere', part: 'address', state: 'fail', saw: 'x' }], fixes).some((offer) => offer.key === 'service-area'), 'an address issue alone never does');
   assert.ok(offers(rows, [...fixes, { ...fix, id: 'profile-hours', part: 'closed' }]).some((offer) => offer.key === 'service-area'), 'any fix asking for it does');
   assert.deepEqual(problems([...rows, address], [...fixes, fix], steps), []);
   const odd = { ...fix, how: 'Ask me to draft a press release.' };
@@ -361,7 +362,7 @@ test('the scorecard never makes up a figure: a missing one is left blank, and no
 
 test("the markers: each issue's row on the Maps panel outlined and numbered, from the boxes the profile step recorded", () => {
   assert.equal(rowFor({ id: 'profile-hours', part: '24-hours' }), 'hours');
-  assert.equal(rowFor({ id: 'profile-real', part: 'address' }), 'address');
+  assert.equal(rowFor({ id: 'details-match-everywhere', part: 'address' }), 'address');
   assert.equal(rowFor({ id: 'profile-real', part: 'duplicates' }), null);
   const shot = { region: [100, 50, 500, 850], rows: { hours: [120, 450, 300, 490], photo: [100, 50, 500, 250] } };
   const list = [{ id: 'profile-hours', part: '24-hours', n: 1 }, { id: 'profile-photos-own', part: 'counts', n: 2 }, { id: 'profile-description', part: null, n: 3 }, { id: 'profile-hours', part: 'regular', n: 4 }];

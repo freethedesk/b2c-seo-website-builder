@@ -81,7 +81,7 @@ or `pace` says pause and you have waited twice: `"panel": null`, and why in `unr
   outline shows, false where none does, `null` where you couldn't tell (why in `note`); `areas`, the suburbs Maps
   lists for it, each as shown, else `null`. A profile that shows its address: leave `service_area` out.
 - **Street View**, for a profile that shows an address: the place page's photos, then "Street View & 360°". `sign`:
-  the business's name shows on a sign. `home`: it looks like a house rather than a shopfront or office. Couldn't see:
+  the business's name shows on a sign. Couldn't see:
   `"looked": false`, and why in `note`.
 - **Photos**: the Photos tab, "By owner" where shown. Count the owner's photos (`by_owner`), and among them those of
   the outside, the inside, the work and the team, as far as the thumbnails tell; open the newest for its age.

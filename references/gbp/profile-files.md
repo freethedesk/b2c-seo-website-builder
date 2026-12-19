@@ -20,7 +20,7 @@ gbp-audit/<business>/
 All in `data/`. A field not seen is `null`, never guessed; a file not written leaves its checks unchecked.
 
 - `profile.json`: `{ "read_at", "url", "place": <place.js json, every field>, "panel": <panel.js json> or null,
-  "street_view": { "looked", "sign", "home", "note" }, "service_area": { "looked", "drawn", "areas", "note" },
+  "street_view": { "looked", "sign", "note" }, "service_area": { "looked", "drawn", "areas", "note" },
   "hours_list": { "looked", "might_differ", "days" },
   "viewer": "manager" | "customer" | "unknown", "kind": "storefront" | "service-area" | "hybrid", "clinic": true |
   false, "appointment_only": true | false, "services_main": [the rivals step's],

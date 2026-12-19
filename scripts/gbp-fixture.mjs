@@ -27,7 +27,7 @@ export function fixture() {
       kind: 'storefront',
       clinic: false,
       appointment_only: false,
-      street_view: { looked: true, sign: true, home: false },
+      street_view: { looked: true, sign: true },
       place: {
         name: 'Harbourline Plumbing',
         categories: ['Plumber', 'Gas installation service'],

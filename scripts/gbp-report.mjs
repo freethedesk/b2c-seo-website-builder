@@ -77,7 +77,7 @@ export const RISK_LEVELS = ['none', 'low', 'medium'];
  */
 export const RISK = [
   ['profile-category', 'primary', 'medium'], ['profile-real', 'name', 'medium'], ['profile-real', 'name-length', 'medium'],
-  ['profile-real', 'address', 'medium'], ['details-match-everywhere', 'name', 'medium'], ['details-match-everywhere', 'address', 'medium'],
+  ['details-match-everywhere', 'name', 'medium'], ['details-match-everywhere', 'address', 'medium'],
   ['service-area-set', undefined, 'medium'], ['no-listing-filter', undefined, 'medium'], ['profile-real', 'duplicates', 'medium'],
   ['profile-real', 'moves', 'medium'], ['profile-category', 'secondaries', 'low'], ['profile-category', 'rules', 'low'],
   ['profile-hours', '24-hours', 'medium'], ['profile-description', undefined, 'none'], ['review-count', undefined, 'none'],
@@ -136,9 +136,9 @@ export const DESCRIPTION_MOST = 750;
  * `id/part` that part). A card shows the pictures its fix names, else up to 2 of these, in shots.json's order.
  */
 export const SHOT_FOR = [
-  [/^maps-details$/, ['details-match-everywhere', 'profile-real/address', 'profile-local-number', 'profile-links-own', 'profile-link-tagged']],
+  [/^maps-details$/, ['details-match-everywhere', 'profile-local-number', 'profile-links-own', 'profile-link-tagged']],
   [/^hours$/, ['profile-hours', 'details-match-everywhere/hours', 'profile-opening-date']],
-  [/^street-view$/, ['profile-real/address']],
+  [/^street-view$/, ['profile-real/name']],
   [/^photos$/, ['profile-photos-own']],
   [/^results-/, ['profile-category', 'rating-threshold', 'review-count', 'reviews-recent']],
   [/^reviews$/, ['rating-threshold', 'review-count', 'reviews-recent', 'reviews-clean']],
@@ -155,7 +155,7 @@ export const HERO = 'maps-panel';
  */
 const OFFERS = [
   { key: 'review-replies', label: 'Draft a reply to each unanswered bad review', rows: [['negative-reviews-answered', 'unanswered']], states: ['fail'], words: /\brepl(y|ies)\b|\breviews?\b|complaints?/i },
-  { key: 'service-area', label: 'Write your 20 service-area suburbs, nearest first', rows: [['service-area-set'], ['profile-real', 'address'], ['details-match-everywhere', 'address']], words: /service.?areas?|suburbs?/i },
+  { key: 'service-area', label: 'Write your 20 service-area suburbs, nearest first', rows: [['service-area-set']], words: /service.?areas?|suburbs?/i },
   { key: 'description', label: 'Write a description for the profile', rows: [['profile-description']], words: /description/i },
   { key: 'categories', label: 'List the categories to set', rows: [['profile-category']], words: /categor/i },
   { key: 'merges', label: 'Draft the merge, removal and ownership requests', rows: [['profile-real', 'duplicates'], ['profile-real', 'moves']], states: ['fail'], words: /merge|remov|ownership|request|message|Google.s support/i },
@@ -562,7 +562,7 @@ export const ROW_FOR = [
   ['name', ['profile-real/name', 'details-match-everywhere/name']],
   ['rating', ['rating-threshold', 'review-count', 'reviews-recent', 'reviews-clean', 'negative-reviews-answered']],
   ['category', ['profile-category']],
-  ['address', ['profile-real/address', 'details-match-everywhere/address', 'service-area-set']],
+  ['address', ['details-match-everywhere/address', 'service-area-set']],
   ['hours', ['profile-hours', 'details-match-everywhere/hours', 'profile-opening-date']],
   ['website', ['profile-links-own', 'profile-link-tagged']],
   ['phone', ['profile-local-number', 'details-match-everywhere/phone']],

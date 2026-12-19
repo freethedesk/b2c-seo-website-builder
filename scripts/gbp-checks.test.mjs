@@ -36,10 +36,9 @@ test('the snippets\' escapes are put back', () => {
   assert.deepEqual(decode({ a: ['x<63>y<61>1<38>z<64>w<37>'] }), { a: ['x?y=1&z@w%'] });
 });
 
-test('an unclaimed profile, duplicates and an old address fail; a PO Box fails; Pty Ltd warns for judgement', () => {
+test('an unclaimed profile, duplicates and an old address fail; Pty Ltd warns for judgement', () => {
   const rows = run((input) => {
     unclaimed(input);
-    input.profile.place.address = 'PO Box 12, Fremantle WA 6959';
     input.profile.place.name = 'Harbourline Plumbing Pty Ltd';
     input.listings.listings.push({ name: 'Harbourline plumbing', relation: 'duplicate', count: 3, phone: '0412 345 679', ftid: '0xa:0xb' });
     input.listings.listings.push({ name: 'Harbourline Plumbing', relation: 'old-address', count: 9, address: '4 Old Rd, Spearwood', ftid: '0xc:0xd' });
@@ -48,10 +47,23 @@ test('an unclaimed profile, duplicates and an old address fail; a PO Box fails; 
   assert.deepEqual(state(rows, 'profile-real', 'duplicates'), ['fail']);
   assert.match(row(rows, 'profile-real', 'duplicates')[0].saw, /3 reviews/);
   assert.deepEqual(state(rows, 'profile-real', 'moves'), ['fail']);
-  assert.deepEqual(state(rows, 'profile-real', 'address'), ['fail']);
   const name = row(rows, 'profile-real', 'name')[0];
   assert.equal(name.state, 'warn');
   assert.match(name.judge, /signage/);
+});
+
+test('the address shown is never flagged: a PO Box, a home in Street View, no sign or none shown', () => {
+  const cases = [
+    (input) => (input.profile.place.address = 'PO Box 12, Fremantle WA 6959'),
+    (input) => (input.profile.street_view = { looked: true, sign: false, note: 'a house' }),
+    (input) => (input.profile.street_view = { looked: false }),
+    (input) => { input.profile.place.address = null; input.profile.kind = 'service-area'; },
+  ];
+  for (const change of cases) {
+    const rows = run(change);
+    assert.deepEqual(row(rows, 'profile-real', 'address'), [], 'no address row to fix');
+    assert.ok(!rows.some((entry) => ['fail', 'warn'].includes(entry.state) && /\bhid(e|ing)\b|remove the address/i.test(`${entry.saw} ${entry.judge ?? ''}`)), 'nothing says to hide it');
+  }
 });
 
 test('the claim link alone fails nothing: what only a manager adds passes it; no sign either way is unchecked', () => {
