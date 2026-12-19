@@ -32,7 +32,7 @@ Each answers `--help`. `<dir>` is the audit's folder, `gbp-audit/<business>/`.
 | `node "<plugin>/scripts/gbp-urls.mjs" ...` | The Maps searches for the listing hunt and the rivals, centred on the city or the base; `--batch <tabId>` as a `browser_batch` list |
 | `node "<plugin>/template/scripts/chrome-lock.mjs" ...` | The one lock on Chrome (`references/chrome.md`) |
 | `node "<plugin>/template/scripts/services.mjs" --audit <dir>` | Drafts `data/services.json` (`profile-files.md`), best first with the reasons for each; `--check` checks the finished list |
-| `node "<plugin>/scripts/gbp-checks.mjs" --dir <dir>` | The checks from the data files. Writes `data/checks.json`. `--trade` only prints each rival search kept, flagged (`flag "<search>": ... decide`) or left out |
+| `node "<plugin>/scripts/gbp-checks.mjs" --dir <dir>` | The checks from the data files. Writes `data/checks.json`. `--trade` only prints each rival search kept, flagged (`flag "<search>": ... decide`) or left out; `--open` only prints, for the judge, the rows left to judge with the data each cites, the settled rows that need a fix, and each check's why and sources |
 | `node "<plugin>/template/scripts/nearest-areas.mjs" --audit <dir>` | Ranks the suburbs in `data/area.json` by distance from the base (`--at <lat,lng>` above it), 20 at most. Writes `data/areas.json`. OpenStreetMap failing: exit 1, nothing ranked |
 | `node "<plugin>/scripts/gbp-report.mjs" --dir <dir>` | Writes `report.html` (the issues only) and prints the chat's menu; `--show fixes`, `paste`, `steps` or `checked` prints a part. It puts the business's own review link on the reviews card. Its stylesheet and fonts are in `report/` (the fonts under the SIL Open Font License, `report/OFL.txt`) |
 

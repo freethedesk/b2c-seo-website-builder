@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { fixture, unclaimed } from './gbp-fixture.mjs';
-import { byTrade, checks, decode, mainService, OTHER_TRADE, tradeCall } from './gbp-checks.mjs';
+import { byTrade, checks, cited, decode, mainService, openRows, OTHER_TRADE, tradeCall } from './gbp-checks.mjs';
 
 const catalogue = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../references/catalogue.json'), 'utf8'));
 const run = (change = () => {}) => {
@@ -434,4 +434,74 @@ test("the primary row carries the main service, services.json's first, and its s
   const none = row(run(), 'profile-category', 'primary')[0];
   assert.equal(none.main, undefined);
   assert.match(none.saw, /No services list was written/);
+});
+
+// --open: every row the checks can leave to judge, with the data its judge text rests on. Each variant turns on the
+// rows the fixture alone doesn't reach; together they reach every check that can carry `judge`.
+const OPEN_KEYS = ['profile-real/duplicates', 'profile-real/name', 'profile-real/name-length', 'details-match-everywhere/address', 'details-match-everywhere/name', 'details-match-everywhere/hours', 'profile-category/primary', 'profile-category/rules', 'profile-category/secondaries', 'profile-services-attributes/services', 'profile-description', 'profile-hours/closed', 'profile-hours/24-hours', 'profile-links-own/website', 'profile-links-own/booking', 'socials-match/profile', 'reviews-clean/reward', 'reviews-clean/repeated', 'negative-reviews-answered/replies', 'negative-reviews-answered/clinic-replies', 'negative-reviews-answered/identical', 'reviews-ask-allowed'];
+const openVariants = () => {
+  const base = (input) => {
+    input.site.summary.hours_ld = ['Mo-Fr 07:00-17:00'];
+    input.profile.notes = ['The sign at the door reads Harbourline Plumbing.'];
+    input.services = { services: [{ name: 'Plumbing', search: 'plumber' }, { name: 'Hot water repairs', search: 'hot water repairs' }] };
+    return input;
+  };
+  const a = base(fixture());
+  a.listings.listings.push({ name: 'Harbourline Plumbing Rockingham', ftid: '0xb:0xc', relation: 'second-service', count: 5, address: '3 Quay Rd, Rockingham WA 6168', note: 'its own van and staff' }, { name: 'Sam Example, Harbourline Plumbing', ftid: '0xd:0xe', relation: 'practitioner', count: 2 });
+  Object.assign(a.profile.place, { name: 'Harbourline Plumbing and Gas Fremantle Pty Ltd', address: '40 Pier Rd, Fremantle WA 6160', website: 'https://www.harbourline-plumbing.example/', booking: 'https://book.harbourline.example/fremantle' });
+  Object.assign(a.profile.place.flags, { temporarily_closed: true, open_24_hours: true });
+  a.links = { website: { ok: true, status: 200, servedAt: 'https://www.harbourline-plumbing.example/' }, booking: { ok: true, status: 200, servedAt: 'https://book.harbourline.example/fremantle' } };
+  a.profile.panel.profiles.push({ label: 'Instagram', url: 'https://www.instagram.com/harbourline_old', utm: false });
+  Object.assign(a.reviews.read, { reward_mentions: [{ words: 'got a discount for this review', age: '1 month ago' }], names_repeated: [['Sam', 20]], identical_replies: [{ text: 'Thanks so much for your kind words, we appreciate it!', count: 5 }] });
+  a.site.summary.asks.reward = [{ words: 'Leave us a review and get 10% off your next job', page: 'https://www.harbourline.example/' }];
+  const b = base(fixture());
+  b.profile.clinic = true;
+  b.site.summary.names = ['Quay Street Plumbing'];
+  return [a, b];
+};
+
+test('--open prints every row left to judge, with each field it cites, and writes nothing', async () => {
+  const judgeLines = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'gbp-checks.mjs'), 'utf8').split('export function checks(')[1].split('\n').filter((line) => /\bjudge: /.test(line));
+  assert.deepEqual(judgeLines.filter((line) => !/\bcites: /.test(line)), [], 'every check that can carry judge names the fields it cites');
+  const script = join(dirname(fileURLToPath(import.meta.url)), 'gbp-checks.mjs');
+  const seen = new Set();
+  for (const input of openVariants()) {
+    const dir = mkdtempSync(join(tmpdir(), 'gbp-open-'));
+    try {
+      mkdirSync(join(dir, 'data'));
+      const files = { site: input.site, profile: input.profile, listings: input.listings, rivals: input.rivals, reviews: input.reviews, photos: input.photos, services: input.services };
+      for (const [name, value] of Object.entries(files)) writeFileSync(join(dir, `data/${name}.json`), JSON.stringify(value));
+      const rows = checks({ ...input, catalogue });
+      const written = `${JSON.stringify({ checked_at: 'then', business: input.profile.place.name, rows }, null, 1)}\n`;
+      writeFileSync(join(dir, 'data/checks.json'), written);
+      const out = await new Promise((done, fail) => execFile('node', [script, '--dir', dir, '--open'], (error, stdout) => (error ? fail(error) : done(stdout))));
+      assert.equal(readFileSync(join(dir, 'data/checks.json'), 'utf8'), written, 'checks.json is left as it was');
+      assert.equal(out, `${openRows(JSON.parse(written), files, catalogue)}\n`);
+      assert.match(out, new RegExp(`^${rows.filter((entry) => entry.judge).length} rows to judge, of ${rows.length}\\.`));
+      const settled = rows.filter((entry) => !entry.judge && ['fail', 'warn', 'advise'].includes(entry.state));
+      for (const entry of settled) assert.ok(out.includes(`\n${entry.id}${entry.part ? `/${entry.part}` : ''}: ${entry.state}: ${entry.saw || entry.why}\n`), 'each settled fail, warning or advice is a line, for its fix');
+      for (const id of new Set([...rows.filter((entry) => entry.judge), ...settled].map((entry) => entry.id))) assert.ok(out.includes(`\n${id}: ${catalogue.checks.find((check) => check.id === id).why} Sources: ${rows.find((entry) => entry.id === id).sources.join(' ')}`), `${id}'s why and sources`);
+      for (const entry of rows.filter((item) => item.judge)) {
+        const key = `${entry.id}${entry.part ? `/${entry.part}` : ''}`;
+        seen.add(key);
+        const block = out.split('\n## ').find((part) => part.startsWith(`${key}: ${entry.state}\njudge: ${entry.judge}\n`) && (entry.cites ?? []).every((path) => part.includes(`${path.replace('.', '.json ')}: ${JSON.stringify(cited(files, path))}`)));
+        assert.ok(block, `${key} is printed with its judge text and every field it cites`);
+        assert.ok(entry.cites?.length, `${key} cites the data it rests on`);
+        for (const path of entry.cites) assert.notEqual(cited(files, path), undefined, `${key}: ${path} is a field the data has`);
+        if (entry.main) assert.ok(block.includes(`main: ${JSON.stringify(entry.main)}`), `${key} prints its main`);
+      }
+      for (const entry of rows.filter((item) => !item.judge)) assert.ok(!out.includes(`## ${entry.id}${entry.part ? `/${entry.part}` : ''}: ${entry.state}\nsaw`), 'a settled row is left out');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+  assert.deepEqual([...seen].sort(), [...OPEN_KEYS].sort(), 'the variants reach every check that can carry judge');
+});
+
+test('--open: a row the judge has decided drops out; a field the data lacks says so; cited reads lists with *', () => {
+  const data = { services: { services: [{ name: 'Plumbing' }, { name: 'Gas fitting' }] }, profile: { place: { categories: ['Plumber'] } } };
+  assert.deepEqual(cited(data, 'services.services.*.name'), ['Plumbing', 'Gas fitting']);
+  assert.equal(cited(data, 'site.summary.names'), undefined);
+  const out = openRows({ rows: [{ id: 'profile-category', part: 'rules', state: 'unchecked', saw: 'Plumber.', judge: 'Decide.', cites: ['profile.place.categories', 'site.summary.names'] }, { id: 'profile-description', part: null, state: 'pass', saw: 'Fine.' }] }, data);
+  assert.equal(out, '1 row to judge, of 2. Fields cited as <file>.json <path>.\n\n## profile-category/rules: unchecked\njudge: Decide.\nsaw: Plumber.\nprofile.json place.categories: ["Plumber"]\nsite.json summary.names: (not in the data)\n\n# Settled, each needing a fix (0)\n\n# The checks: why, and sources\nprofile-category: (no why in the catalogue) Sources: none');
 });

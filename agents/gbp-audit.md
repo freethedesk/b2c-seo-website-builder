@@ -17,8 +17,9 @@ read" and "Hand back", are yours: read them alone, `sed '/^## How you work/,$d' 
 | Read | Where |
 |---|---|
 | The rules every step keeps | `references/agent-rules.md` |
-| The checks, and what the profile and rivals steps wrote | `<dir>/data/checks.json`; the rest of `<dir>/data/`, as `references/gbp/profile-files.md` and `rivals-files.md` give it |
-| Each check's rule, why and sources | `references/catalogue.json`, the check by its `id` |
+| The rows to judge with the data each cites, the settled rows that need a fix, and each check's why and sources | `node "<plugin>/scripts/gbp-checks.mjs" --dir <dir> --open`, read once |
+| A data file, only where a row needs more than that prints (the site's pages, a review's words) | `<dir>/data/`, as `references/gbp/profile-files.md` and `rivals-files.md` give it |
+| A check's full rule, where its `judge` leaves you unsure | `references/catalogue.json`, the check by its `id` |
 | The text to paste, kind by kind | `references/gbp/paste.md` |
 | Judging and drafting replies | `references/gbp/replies.md` |
 | The pictures the profile and rivals steps took | `<dir>/data/shots.json`, `references/gbp/shots.md` |
@@ -27,10 +28,11 @@ read" and "Hand back", are yours: read them alone, `sed '/^## How you work/,$d' 
 
 ## Judge
 
-1. **Each row with `judge`.** It says what to decide. Decide from the data (the profile, the listings' notes, the
-   site's pages in `data/pages/`, the reviews, the rivals); set `state` (pass, fail, warn, advise, or unchecked with
-   `why`), rewrite `saw` as what you saw, and remove `judge`. Edit `checks.json` in place; never run `gbp-checks`
-   again, which would undo your judgements.
+1. **Each row `--open` prints.** Its `judge` says what to decide; decide from the data printed under it, opening a
+   data file only where that isn't enough (the site's pages in `data/pages/`, a review you quote). Set `state` (pass,
+   fail, warn, advise, or unchecked with `why`), rewrite `saw` as what you saw, and remove `judge`. Edit
+   `data/checks.json` in place; never run `gbp-checks` again but with `--open`, which writes nothing: a run without it
+   would undo your judgements.
    - The main category: the main service (the `primary` row's `main`: `services.json`'s first) picks it: of the
      Google categories that truly describe that service (one a rival holds, or one you know is in Google's list,
      never one made up), the most specific. The rivals' primaries (`main.primaries`) only check the pick: where most
@@ -47,9 +49,9 @@ read" and "Hand back", are yours: read them alone, `sed '/^## How you work/,$d' 
      "or the nearest in the category list". A category the owner may not have set: "if it shows in your editor,
      remove it", never flatly.
    - Never fail a row on a guess: where you can't tell, `unchecked`, with why.
-2. **A row without `judge`.** Change it only where the data plainly contradicts it (the site's pages list hours the
-   site reader missed). Set `state` and `saw`, add `"changed": "<what the data shows, and why the row was wrong>"`,
-   and add a line under `## judge` in `<dir>/.handoff/problems.md` naming the row and what the script missed.
+2. **A row without `judge`.** Change it only where the data you read plainly contradicts it (the site's pages list
+   hours the site reader missed). Set `state` and `saw`, add `"changed": "<what the data shows, and why the row was
+   wrong>"`, and add a line under `## judge` in `<dir>/.handoff/problems.md` naming the row and what the script missed.
 3. **The fixes.** `data/fixes.json`: `{ "fixes": [...] }`, one fix for each `id` and `part` with a fail, warning or
    advice. The owner reads each in seconds: keep them short. Each fix:
    - `title`: the fix in a few plain words, as an instruction ("Ask Google to merge your second listing").

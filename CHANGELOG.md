@@ -16,6 +16,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The profile audit's steps each read only their own part of the docs: the profile audit's file reference is split by
   the step that writes each file, and the audit's agents read only the two parts of the rules every step keeps that
   are theirs.
+- The profile audit's judgement step reads one short print of what it has to decide, the rows left to judge with the
+  facts each one rests on, instead of the whole checks file and the data files, so it uses fewer tokens. It still
+  opens the site's pages or a review where it needs more.
 
 ## [0.7.0] - 2026-12-18
 
