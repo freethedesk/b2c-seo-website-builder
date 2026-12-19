@@ -21,7 +21,8 @@ unchecked). Writes <dir>/data/checks.json: { checked_at, business, rows }, a row
 { id, part, state, saw, where, why?, judge?, cites?, gap?, site_only?, judged?, main?, strength, sources }. state: pass, fail, warn or
 unchecked (why says why; gap: true where the reason is the run's own, which the report doesn't print). site_only: true
 where the fix is on the website alone, never in the Google profile (the site shows no phone or street address); those
-rows and every reviews-ask-allowed row (SITE_ONLY) get no card, only a site note. judge: what the gbp-audit agent must decide before the report; it sets the state and saw, and removes judge.
+rows and every reviews-ask-allowed row (SITE_ONLY) get no card, only a site note. Too few reviews (review-count), a low
+rating (rating-threshold) and none lately (reviews-recent) share one card (REVIEWS_CARD), as their fix is the same. judge: what the gbp-audit agent must decide before the report; it sets the state and saw, and removes judge.
 cites: the data fields a row to judge rests on, as <file>.<path> (profile.place.categories; a * takes each item of a list).
 A file the profile step did not write leaves its checks unchecked, never passed. Prints a line a row that is not a pass.
 The profile-category/primary row's "main": services.json's first service and, for its search, the business's own
@@ -48,7 +49,7 @@ rivals step runs it after its searches, to decide each flag and swap a search of
 or the next service.
 --open prints, for the judge, each row still carrying judge: its state, saw and judge, its main and judged, and the
 value of each field it cites, read from the data files; then each settled fail and warning, a line each, the site's
-own apart; then
+own and the reviews card's apart; then
 each check's why (references/catalogue.json) and sources. It never rewrites checks.json, which the judge edits in place.`;
 
 export const STATES = ['pass', 'fail', 'warn', 'unchecked'];
@@ -56,6 +57,14 @@ export const STATES = ['pass', 'fail', 'warn', 'unchecked'];
 export const SITE_ONLY = ['reviews-ask-allowed'];
 /** Is this row's fix on the website alone? */
 export const siteOnly = (row) => row?.site_only === true || SITE_ONLY.includes(row?.id);
+/**
+ * The reviews card: too few reviews, a low rating, none lately. Each has the same fix, ask every customer, so where any
+ * fails or warns they share one card, its fix's id REVIEW_FIX, its saw each finding. Each stays a row of its own.
+ */
+export const REVIEWS_CARD = ['review-count', 'rating-threshold', 'reviews-recent'];
+export const REVIEW_FIX = 'review-count';
+/** Is this row's or fix's check one of the reviews card's? */
+export const inReviewsCard = (row) => REVIEWS_CARD.includes(row?.id);
 /** The most categories a profile holds: 1 primary and 9 more (PlePer, Whitespark, Sterling Sky). */
 export const CATEGORY_LIMIT = 10;
 /** The most service areas a profile lists (https://support.google.com/business/answer/9157481). */
@@ -271,9 +280,11 @@ export function openRows(checks, data, catalogue = null) {
     for (const path of row.cites ?? []) out.push(`${path.replace('.', '.json ')}: ${json(cited(data, path))}`);
   }
   const line = (row) => `${key(row)}: ${row.state}: ${row.saw || row.why || ''}`;
-  const cards = settled.filter((row) => !siteOnly(row));
+  const reviews = settled.filter((row) => !siteOnly(row) && inReviewsCard(row));
+  const cards = settled.filter((row) => !siteOnly(row) && !inReviewsCard(row));
   const site = settled.filter(siteOnly);
   out.push('', `# Settled, each needing a fix (${cards.length})`, ...cards.map(line));
+  if (reviews.length) out.push('', `# Settled, the reviews: one fix between them, id ${REVIEW_FIX}, its saw each finding (${reviews.length})`, ...reviews.map(line));
   if (site.length) out.push('', `# Settled, on the website alone: no fix, a site note in your hand-back (${site.length})`, ...site.map(line));
   const ids = [...new Set([...open, ...settled].map((row) => row.id))];
   out.push('', '# The checks: why, and sources', ...ids.map((id) => {
@@ -493,7 +504,9 @@ export function checks({ site = null, profile = null, listings = null, rivals = 
   else {
     const hours = place.hours ?? [];
     add('profile-hours', 'closed', flags.temporarily_closed ? 'fail' : 'pass', flags.temporarily_closed ? 'The profile is marked "Temporarily closed".' : 'Not marked closed.', { where: ['profile'], ...(flags.temporarily_closed ? { judge: 'Fail where the business is trading (its site says so); pass where it really is closed for now.', cites: ['profile.place.flags.temporarily_closed', 'site.summary.hours', 'site.summary.hours_ld'] } : {}) });
-    add('profile-hours', 'holiday', flags.hours_might_differ ? 'fail' : 'pass', flags.hours_might_differ ? 'Google shows its "hours might differ" warning.' : 'No "hours might differ" warning shows.', { where: ['profile'] });
+    // The panel's text before the hours list is opened can lack the label, which the opened list shows (hours_list).
+    const differ = flags.hours_might_differ === true || profile?.hours_list?.might_differ === true;
+    add('profile-hours', 'holiday', differ ? 'fail' : 'pass', differ ? `Google shows its "hours might differ" warning${flags.hours_might_differ ? '' : ' on its hours list'}.` : 'No "hours might differ" warning shows.', { where: ['profile'] });
     if (flags.open_24_hours) add('profile-hours', '24-hours', 'warn', `The profile says "Open 24 hours". The site: ${[...(site?.summary?.hours ?? []), ...(site?.summary?.hours_ld ?? [])].slice(0, 3).join('; ') || 'no hours stated'}.`, { where: ['profile', 'site'], judge: 'Pass where it is open around the clock. Where only the site\'s hours disagree, keep the warning with "site_only": true, a site note: fewer hours on the profile can cut when Google shows it. Fail only where a Google rule plainly requires the change (its risk then medium).', cites: ['profile.place.hours', 'site.summary.hours', 'site.summary.hours_ld'] });
     if (!hours.length) add('profile-hours', 'regular', profile?.appointment_only ? 'pass' : 'warn', profile?.appointment_only ? 'No regular hours: an appointment-only business may list none.' : 'The profile shows no regular hours.', { where: ['profile'] });
     else add('profile-hours', 'regular', 'pass', `Hours: ${hours.join('; ')}.`, { where: ['profile'] });

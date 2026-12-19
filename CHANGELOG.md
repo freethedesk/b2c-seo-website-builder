@@ -29,6 +29,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - A card is always a change made in the Google profile. What only the website can fix (a phone number or street
   address the site leaves out, a social link the site lacks, the site's own review ask) is listed in the chat as a
   site note, not in the report.
+- The profile audit's reviews are one card: too few reviews, a low rating and no recent reviews have the same fix,
+  so where any of them shows, the report has a single card listing each one that applies, as urgent as the most
+  urgent of them. Replies to complaints keep a card of their own.
+
+### Fixed
+
+- The profile audit now catches Google's "Hours might differ" holiday warning where it shows only once the hours
+  list is opened: the profile step looks for it there, and the holiday-hours check fails on it.
 
 ## [0.7.0] - 2026-12-18
 

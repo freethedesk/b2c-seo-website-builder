@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { fixture, unclaimed } from './gbp-fixture.mjs';
-import { byTrade, checks, cited, decode, mainService, openRows, OTHER_TRADE, siteOnly, tradeCall } from './gbp-checks.mjs';
+import { byTrade, checks, cited, decode, mainService, openRows, OTHER_TRADE, REVIEWS_CARD, siteOnly, tradeCall } from './gbp-checks.mjs';
 
 const catalogue = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../references/catalogue.json'), 'utf8'));
 const run = (change = () => {}) => {
@@ -127,6 +127,11 @@ test('hours: temporarily closed and the holiday warning fail; 24 hours waits for
   assert.deepEqual(state(rows, 'profile-hours', 'closed'), ['fail']);
   assert.deepEqual(state(rows, 'profile-hours', 'holiday'), ['fail']);
   assert.ok(row(rows, 'profile-hours', '24-hours')[0].judge);
+  const listed = run((input) => (input.profile.hours_list = { looked: true, might_differ: true, days: ['Thursday (Christmas Eve)'] }));
+  assert.deepEqual(state(listed, 'profile-hours', 'holiday'), ['fail'], 'the opened hours list shows it, the panel\'s text did not');
+  assert.match(row(listed, 'profile-hours', 'holiday')[0].saw, /on its hours list/);
+  assert.deepEqual(state(run((input) => (input.profile.hours_list = { looked: true, might_differ: false, days: [] })), 'profile-hours', 'holiday'), ['pass']);
+  assert.deepEqual(state(run((input) => (input.profile.hours_list = { looked: false, might_differ: null, days: null })), 'profile-hours', 'holiday'), ['pass']);
   assert.deepEqual(state(run((input) => (input.profile.place.hours = [])), 'profile-hours', 'regular'), ['warn']);
   assert.deepEqual(state(run((input) => { input.profile.place.hours = []; input.profile.appointment_only = true; }), 'profile-hours', 'regular'), ['pass']);
 });
@@ -173,6 +178,19 @@ test('reviews: copied replies fail, a reward warns, Google\'s notice fails, and 
   assert.deepEqual(state(rows, 'reviews-clean', 'reward'), ['warn']);
   assert.deepEqual(state(rows, 'reviews-clean', 'warning'), ['fail']);
   assert.deepEqual(state(rows, 'reviews-recent'), ['warn']);
+});
+
+test('the reviews rows the one card covers: --open lists them apart, one fix between them', () => {
+  assert.deepEqual(REVIEWS_CARD, ['review-count', 'rating-threshold', 'reviews-recent']);
+  const rows = run((input) => {
+    input.profile.place.count = 30;
+    input.reviews.read.newest_days = 120;
+  });
+  assert.deepEqual([...state(rows, 'review-count'), ...state(rows, 'reviews-recent')], ['warn', 'warn']);
+  const out = openRows({ rows }, {}, catalogue);
+  const reviews = out.split('# Settled, the reviews: one fix between them, id review-count')[1];
+  assert.match(reviews, /^, its saw each finding \(2\)\nreview-count: warn: .*\nreviews-recent: warn: /);
+  assert.doesNotMatch(out.split('# Settled, the reviews')[0], /^review-count: warn/m, 'not among the fixes of their own');
 });
 
 test('the site\'s review asks: a reward or a gate fails for judgement', () => {

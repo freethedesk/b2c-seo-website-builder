@@ -12,16 +12,17 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { byTrade, decode, siteOnly, STATES, topRivals } from './gbp-checks.mjs';
+import { byTrade, decode, inReviewsCard, REVIEW_FIX, siteOnly, STATES, topRivals } from './gbp-checks.mjs';
 
 export const HELP = `usage: node scripts/gbp-report.mjs --dir <audit folder> [--show fixes|paste|steps|checked]
 Writes <dir>/report.html (the issues only) from data/checks.json, data/fixes.json and data/shots.json, and prints
 the chat's summary and menu. With --show, prints that part as plain text for the chat instead, and writes nothing:
---show checked is what passed, what couldn't be checked and the site notes, which no page holds.
+--show checked is what passed, what couldn't be checked, the reviews card's rows and the site notes, which no page holds.
 It refuses (exit 1) while a row still carries "judge" or a state other than pass, fail, warn or unchecked, a fix names
 a check that passed, a step Google's steps lack or a picture shots.json lacks, a fix names a row whose fix is on the
 website alone (every reviews-ask-allowed row, and a row with "site_only": true: a card is a change made in the Google
-profile; the chat lists those as site notes), a fail or warning otherwise has no fix (nothing found is ever dropped), a fix
+profile; the chat lists those as site notes), the reviews come as more than one card
+(review-count, rating-threshold and reviews-recent share the one, review-count's: REVIEWS_CARD), a fail or warning otherwise has no fix (nothing found is ever dropped), a fix
 whose fix is words typed into Google has neither "paste" nor "no_paste", a fix's risk is missing, unknown or below
 its kind's level (RISK, references/gbp/wording.md's risk table), a ready text breaks Google's limits, or a
 note, or a passed or unchecked row's saw or why, talks about the run (a service that didn't answer, a picture taken
@@ -39,7 +40,8 @@ its kind's; text is one sentence, what the change could make worse, and none has
 { "label", "text", "limit", "note", "quote" } (one block with a copy button), { "label", "items": [{ "text", "detail",
 "note" }] } (a copy button each: categories, services), or { "label", "hours": [{ "day", "opens", "closes" } or
 { "day", "closed": true }] } (hours as the editor asks for them). The order: the claim first where it fails, then
-fails, then warnings, each in the order fixes.json gives. A fail is "Fix first", a warning "Worth fixing". The reviews card (review-count) gets the business's own
+fails, then warnings, each in the order fixes.json gives. A fail is "Fix first", a warning "Worth fixing". The reviews card
+(review-count) is all three reviews rows', its state the worst of them, and gets the business's own
 review link, built from profile.json's place.place_id, as its first ready-to-copy entry; with no Place ID, no link,
 and the card says where in the Business Profile to copy it. shots.json: { "taken_at", "viewer", "shots": [{ "name",
 "file", "where", "url", "note" }] }: a card shows the pictures its fix names, else those its check is shown by.`;
@@ -98,8 +100,8 @@ export const TYPED = [
   ['profile-hours', 'holiday'], ['details-match-everywhere', 'hours'], ['negative-reviews-answered', 'unanswered'],
   ['negative-reviews-answered', 'replies'], ['service-area-set'],
 ];
-/** The reviews card, and the business's own review link: Google's review box for its Place ID (ChIJ...). */
-export const REVIEW_FIX = 'review-count';
+/** The business's own review link, on the reviews card (REVIEW_FIX): Google's review box for its Place ID (ChIJ...). */
+export { REVIEW_FIX };
 export const PLACE_ID = /^ChIJ[\w-]{10,}$/;
 export const REVIEW_LINK_LABEL = 'Your review link';
 /** Where the owner copies the link when the read found no Place ID: Google's "Get more reviews" (answer/16816815). */
@@ -273,6 +275,8 @@ export function riskProblems(fix) {
 
 /** A row that gets a card: a fail or warning whose fix is made in the Google profile, not on the website alone. */
 const isCard = (row) => row.state in RANK && !siteOnly(row);
+/** The rows a fix's card covers: its own, or for the reviews card every reviews row with a card. */
+const coveredBy = (fix, rows) => rows.filter((row) => isCard(row) && (fix.id === REVIEW_FIX ? inReviewsCard(row) : key(row) === key(fix)));
 /** A fail or warning whose fix is on the website alone: no card, a site note in the chat. */
 const isSiteNote = (row) => row.state in RANK && siteOnly(row);
 
@@ -285,7 +289,9 @@ export function problems(rows, fixes, steps, shots = null) {
   const names = new Set((shots?.shots ?? []).map((shot) => shot.name));
   for (const fix of fixes) {
     if (siteOnly(fix) || rows.some((row) => key(row) === key(fix) && isSiteNote(row))) out.push(`fix "${clean(fix.title)}" names ${key(fix)}, whose fix is on the website, not in the Google profile: a card is a change made in the profile, so take it out of fixes.json and give it in your hand-back as a site note`);
-    else if (!open.some((row) => key(row) === key(fix))) out.push(`fix "${clean(fix.title)}" names ${key(fix)}, which has no fail or warning`);
+    else if (inReviewsCard(fix) && fix.id !== REVIEW_FIX) out.push(`fix "${clean(fix.title)}" names ${key(fix)}: the reviews share one card, id ${REVIEW_FIX}, its saw each finding, so fold it in there`);
+    else if (fix.id === REVIEW_FIX && fixes.filter((other) => other.id === REVIEW_FIX).length > 1) out.push(`fix "${clean(fix.title)}" is a second reviews card: the reviews share one, its saw each finding`);
+    else if (!coveredBy(fix, rows).length) out.push(`fix "${clean(fix.title)}" names ${key(fix)}, which has no fail or warning`);
     for (const step of fix.steps ?? []) if (!steps[step]) out.push(`fix "${clean(fix.title)}" names step "${step}", which google-steps.md lacks`);
     for (const field of ['title', 'saw', 'why', 'how']) if (!clean(fix[field])) out.push(`fix for ${key(fix)} has no ${field}`);
     out.push(...riskProblems(fix));
@@ -295,7 +301,7 @@ export function problems(rows, fixes, steps, shots = null) {
     if (listed(TYPED, fix) && open.some((row) => key(row) === key(fix)) && !hasPaste && !clean(fix.no_paste)) out.push(`fix "${clean(fix.title)}" is words to type into Google: give them in "paste", or say in "no_paste" why the data can't`);
     if (hasPaste && asksOf(fix).length) out.push(`fix "${clean(fix.title)}" has its words in "paste": take out "Ask me to draft"`);
   }
-  for (const row of open) if (!fixes.some((fix) => key(fix) === key(row))) out.push(`${key(row)} is ${row.state} but no fix covers it`);
+  for (const row of open) if (!fixes.some((fix) => coveredBy(fix, rows).includes(row))) out.push(`${key(row)} is ${row.state} but no fix covers it${inReviewsCard(row) ? ` (the reviews card, id ${REVIEW_FIX}, covers each reviews row)` : ''}`);
   for (const shot of shots?.shots ?? []) if (SITE_LINK.test(clean(shot.note))) out.push(`picture "${shot.name}" in data/shots.json: "${clean(shot.note)}" says the site links to or embeds the listing; the audit never raises that: take it out of the note`);
   for (const [where, note] of notesOf(fixes, shots, rows)) if (RUN_TALK.test(note)) out.push(`${where}: "${clean(note)}" is about the run, not the business: say it about the business and Google, or take it out (a row unchecked for the run's own reason: "gap": true) and say it in the hand-back`);
   for (const fix of fixes) for (const ask of asksOf(fix)) if (!offerFor(fix, ask)) out.push(`fix "${clean(fix.title)}" says "Ask me to draft ${ask}", which no draft on the menu is: the menu drafts replies to bad reviews, the service area, a description, categories or merge or removal requests`);
@@ -304,7 +310,7 @@ export function problems(rows, fixes, steps, shots = null) {
 
 /** The fixes in the report's order, each with its state (the worst of its rows) and number. */
 export function ordered(rows, fixes) {
-  const stateOf = (fix) => rows.filter((row) => key(row) === key(fix) && isCard(row)).map((row) => row.state).sort((a, b) => RANK[a] - RANK[b])[0];
+  const stateOf = (fix) => coveredBy(fix, rows).map((row) => row.state).sort((a, b) => RANK[a] - RANK[b])[0];
   const claim = (fix) => fix.id === 'profile-claimed' && stateOf(fix) === 'fail';
   return fixes
     .map((fix, at) => ({ ...fix, state: stateOf(fix), at }))
@@ -678,7 +684,8 @@ export function show(part, { rows, fixes, steps, catalogue = null }) {
     const passed = rows.filter((row) => row.state === 'pass');
     const unseen = rows.filter((row) => row.state === 'unchecked');
     const site = rows.filter(isSiteNote);
-    return [`Passed (${passed.length}):`, ...passed.map((row) => `- ${name(row)}: ${clean(row.saw) || clean(row.why)}`), ...(unseen.length ? ['', `Couldn't be checked (${unseen.length}):`, ...unseen.map((row) => `- ${name(row)}: ${clean(row.why) || clean(row.saw)}`)] : []), ...(site.length ? ['', `For the website, not the Google profile (${site.length}):`, ...site.map((row) => `- ${name(row)}: ${clean(row.saw) || clean(row.why)}`)] : []), '', 'Left out on purpose:', ...NOT_CHECKED.map(([what, why]) => `- ${what}: ${why}`)].join('\n');
+    const reviews = rows.filter((row) => isCard(row) && inReviewsCard(row));
+    return [`Passed (${passed.length}):`, ...passed.map((row) => `- ${name(row)}: ${clean(row.saw) || clean(row.why)}`), ...(unseen.length ? ['', `Couldn't be checked (${unseen.length}):`, ...unseen.map((row) => `- ${name(row)}: ${clean(row.why) || clean(row.saw)}`)] : []), ...(reviews.length > 1 ? ['', `In the one reviews card (${reviews.length}):`, ...reviews.map((row) => `- ${name(row)}: ${clean(row.saw) || clean(row.why)}`)] : []), ...(site.length ? ['', `For the website, not the Google profile (${site.length}):`, ...site.map((row) => `- ${name(row)}: ${clean(row.saw) || clean(row.why)}`)] : []), '', 'Left out on purpose:', ...NOT_CHECKED.map(([what, why]) => `- ${what}: ${why}`)].join('\n');
   }
   throw new Error(`gbp-report: --show takes fixes, paste, steps or checked, not "${part}"`);
 }

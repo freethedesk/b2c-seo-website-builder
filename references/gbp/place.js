@@ -146,7 +146,7 @@
       manager_signs: manager,
       temporarily_closed: /Temporarily closed/i.test(mainText),
       permanently_closed: /Permanently closed/i.test(mainText),
-      hours_might_differ: /hours (might|may) differ/i.test(mainText),
+      hours_might_differ: /hours (might|may) differ/i.test(hours.join(' ') + ' ' + mainText),
       fake_reviews_notice: /fake reviews|reviews? (have been|were) removed/i.test(mainText),
       reviews_paused: /(not accepting|can.t accept|paused).{0,30}reviews|reviews.{0,30}(paused|temporarily (disabled|unavailable))/i.test(mainText),
       opened: (mainText.match(/\bOpened (in )?[A-Z]?[a-z]* ?\d{4}\b/) || [null])[0],

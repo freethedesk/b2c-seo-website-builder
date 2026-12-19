@@ -7,7 +7,7 @@ import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
-import { checks, SITE_ONLY } from './gbp-checks.mjs';
+import { checks, inReviewsCard, SITE_ONLY } from './gbp-checks.mjs';
 import { fixture, unclaimed } from './gbp-fixture.mjs';
 import { asksOf, escape, LABEL, RISK, riskOf, imageData, loadShots, MANAGER_NOTE, markers, offers, ordered, parseSteps, pasteHtml, problems, rankBand, reportHtml, REVIEW_LINK_WHERE, reviewLink, rowFor, RUN_TALK, scorecard, SITE_LINK, scorecardHtml, shotsFor, show, summary, viewerOf, withReviewLink } from './gbp-report.mjs';
 
@@ -54,7 +54,7 @@ test('the report refuses while a row waits for judgement, or a row has no fix', 
   const waiting = [...rows, { id: 'profile-hours', part: '24-hours', state: 'warn', saw: '', judge: 'decide' }];
   assert.ok(problems(waiting, fixes, steps).some((line) => /still has "judge"/.test(line)));
   assert.ok(problems(waiting, fixes, steps).some((line) => /profile-hours\/24-hours is warn but no fix covers it/.test(line)));
-  assert.ok(problems(rows, [...fixes, { id: 'rating-threshold', part: null, title: 'x', saw: 'x', why: 'x', how: 'x' }], steps).some((line) => /no fail or warning/.test(line)));
+  assert.ok(problems(rows, [...fixes, { id: 'profile-hours', part: 'closed', title: 'x', saw: 'x', why: 'x', how: 'x' }], steps).some((line) => /no fail or warning/.test(line)));
   assert.ok(problems(rows, [{ ...fixes[1], steps: ['teleport'] }, ...fixes.slice(2), fixes[0]], steps).some((line) => /step "teleport"/.test(line)));
 });
 
@@ -488,6 +488,23 @@ test("the reviews card: the business's own review link from its Place ID, ready 
   assert.ok(readFileSync(join(dir, 'report.html'), 'utf8').includes(`>${link}</p>`), 'the run puts the link on the card');
   assert.match((await run('--show', 'paste')).stdout, /Your review link:\n  https:\/\/search\.google\.com\/local\/writereview\?placeid=ChIJ/);
   assert.ok(!JSON.parse(readFileSync(join(dir, 'data/fixes.json'), 'utf8')).fixes.some((fix) => fix.paste?.some((entry) => /writereview/.test(entry.text))), 'fixes.json is left as the agent wrote it');
+});
+
+test('the reviews: too few, rated low and none lately share one card, the most urgent of them; a second is refused, and replies keep their own', () => {
+  const { rows: judgedRows, fixes: judgedFixes } = judged();
+  const reviews = { 'review-count': 'warn', 'rating-threshold': 'fail', 'reviews-recent': 'warn' };
+  const rows = judgedRows.map((row) => (reviews[row.id] ? { ...row, state: reviews[row.id], saw: `${row.id} seen.` } : row));
+  const card = { id: 'review-count', part: null, title: 'Ask every customer for a Google review', saw: '30 reviews against 80 for the top plumbers, rated 3.9, the newest 4 months old.', why: 'Reviews count toward where you show.', risk: { level: 'none' }, how: '1. Ask every customer as the job ends.', source: { title: 'Google: get more reviews', url: 'https://support.google.com/business/answer/16816815', strength: "Google's advice" } };
+  assert.deepEqual(problems(rows, [...judgedFixes, card], steps), [], 'one card covers all three');
+  assert.equal(ordered(rows, [...judgedFixes, card]).find((fix) => fix.id === 'review-count').state, 'fail', 'the most urgent of them');
+  assert.ok(problems(rows, judgedFixes, steps).some((line) => /rating-threshold\/ is fail but no fix covers it \(the reviews card/.test(line)));
+  for (const id of ['rating-threshold', 'reviews-recent']) assert.ok(problems(rows, [...judgedFixes, card, { ...card, id }], steps).some((line) => line.includes(`names ${id}/: the reviews share one card`)), `${id} is no card of its own`);
+  assert.ok(problems(rows, [...judgedFixes, card, { ...card }], steps).some((line) => /a second reviews card/.test(line)));
+  const lowOnly = rows.map((row) => (row.id === 'review-count' || row.id === 'reviews-recent' ? { ...row, state: 'pass' } : row));
+  assert.deepEqual(problems(lowOnly, [...judgedFixes, card], steps), [], 'the card stands for the rating alone, with the count passed');
+  assert.ok(problems(judgedRows.map((row) => (inReviewsCard(row) ? { ...row, state: 'pass' } : row)), [...judgedFixes, card], steps).some((line) => /names review-count\/, which has no fail or warning/.test(line)));
+  assert.ok(judgedFixes.some((fix) => fix.id === 'negative-reviews-answered'), 'a reply to a complaint keeps its own card');
+  assert.match(show('checked', { rows, fixes: [...judgedFixes, card], steps }), /\nIn the one reviews card \(3\):\n- /);
 });
 
 test("a main-category change: the card names the main service it went by, keeps the old one, and gives the reward and the risk apart", () => {

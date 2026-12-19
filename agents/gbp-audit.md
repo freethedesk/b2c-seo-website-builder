@@ -58,7 +58,7 @@ read" and "Hand back", are yours: read them alone, `sed '/^## How you work/,$d' 
    fix is on the website alone (the profile is right and the site lacks or differs: put the address on the site, link
    the Facebook page Google shows) is a site note: add `"site_only": true` to its row, give it no fix, and name it in
    your hand-back. `data/fixes.json`: `{ "fixes": [...] }`, one fix for each other `id` and `part` with a fail or
-   warning; a fail shows as "Fix first", a warning as "Worth fixing". The owner reads each in seconds: keep them
+   warning, the reviews rows sharing one (`wording.md`'s reviews card); a fail shows as "Fix first", a warning as "Worth fixing". The owner reads each in seconds: keep them
    short. Each fix:
    - `title`: the fix in a few plain words, as an instruction ("Ask Google to merge your second listing").
    - `saw`: one short sentence: what we saw, with the one or two figures or names that show it.

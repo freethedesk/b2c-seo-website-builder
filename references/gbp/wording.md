@@ -48,8 +48,12 @@ Sources:
 
 ## The reviews card (`review-count`)
 
-A short playbook for the owner, in plain words: what to do, never a list of what not to do.
+A short playbook for the owner, in plain words: what to do, never a list of what not to do. One card for the reviews,
+id `review-count`, where too few (`review-count`), a low rating (`rating-threshold`) or none lately
+(`reviews-recent`) fails or warns: the fix is the same. `gbp-report` gives it the most urgent of their states.
+Replies to complaints are a card of their own.
 
+- `saw`: each of the three that applies, with its figure, in one sentence.
 - `why`: reviews are the biggest thing the business can keep improving on its profile: they count toward where it
   shows, and weigh on whether people who find it get in touch. Never "the no. 1 thing", and no promise of rank.
 - `how`: these 5 numbered steps, in this order:

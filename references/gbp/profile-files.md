@@ -21,11 +21,15 @@ All in `data/`. A field not seen is `null`, never guessed; a file not written le
 
 - `profile.json`: `{ "read_at", "url", "place": <place.js json, every field>, "panel": <panel.js json> or null,
   "street_view": { "looked", "sign", "home", "note" }, "service_area": { "looked", "drawn", "areas", "note" },
+  "hours_list": { "looked", "might_differ", "days" },
   "viewer": "manager" | "customer" | "unknown", "kind": "storefront" | "service-area" | "hybrid", "clinic": true |
   false, "appointment_only": true | false, "services_main": [the rivals step's],
   "notes": [...], "unread": [{ "what", "why" }] }`.
   `place.place_id`: the Place ID (`ChIJ...`) the review link is built from
   (`https://search.google.com/local/writereview?placeid=<Place ID>`), or `null`; not the `ftid` (`0x...:0x...`).
+  `hours_list`: the hours row opened. `might_differ`: true where any day shows "Hours might differ" (or "may
+  differ"), false where none does; `days`, each such day as shown ("Wednesday (Christmas Eve)"), else `[]`. Couldn't
+  open it: `"looked": false`, the rest `null`.
   `kind`: service-area where the profile shows no address, hybrid where it shows one and a service area. `clinic`: a
   registered health practitioner's practice (GP, dentist, physio, psychologist and the like).
 - `base.json`: `{ "lat", "lng", "from": "site" | "pin" | null, "address", "page", "why", "km_from_pin", "credit" }`,
