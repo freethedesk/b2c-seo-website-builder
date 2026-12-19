@@ -6,3 +6,6 @@ __pycache__/
 .venv/
 .env
 .env.*
+
+# Claude Code agent worktrees (another agent's copy of the repo, never committed)
+.claude/worktrees/
