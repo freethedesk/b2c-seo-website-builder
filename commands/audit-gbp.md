@@ -1,5 +1,5 @@
 ---
-description: "Audits a business's Google Business Profile as any customer sees it: finds every listing of it, checks the profile, its reviews and its rivals for each main service against Google's rules and published studies, and writes a report for the owner with each fix, why and how. Changes nothing on Google. Start here for \"check my Google profile\", \"audit my Google Business Profile\" or \"why don't I show on Google Maps\""
+description: "Audits a business's Google Business Profile as any customer sees it: finds every listing of it, checks the profile, its reviews and its rivals for each main service against Google's rules and published studies, and writes a report for the owner with each fix, why and how; with no profile, a set-up report of the profile to create. Changes nothing on Google. Start here for \"check my Google profile\", \"audit my Google Business Profile\" or \"why don't I show on Google Maps\""
 argument-hint: "[website address, Google Maps link, or business name and suburb]"
 ---
 
@@ -14,7 +14,7 @@ The business: `$ARGUMENTS`.
 ## Settings
 
 - Model and effort per step (`step_models`, `step_efforts`): "${user_config.step_models}" and
-  "${user_config.step_efforts}" (default blank). This audit's steps: `profile`, `rivals` and `gbp-audit`.
+  "${user_config.step_efforts}" (default blank). This audit's steps: `profile`, `rivals`, `gbp-audit` and `gbp-setup`.
 
 ## Throughout
 
@@ -33,18 +33,23 @@ The business: `$ARGUMENTS`.
    With no Chrome connected, say the audit needs it, and stop.
 2. **Its folder.** `gbp-audit/<business>/` in the person's current folder, `<business>` the site's domain with dots as
    hyphens (`harbourline-example`), else the name in lower case with hyphens. Make `data/` and `shots/` in it.
-   Where it already holds `report.html`, ask: read the profile again (the old data replaced), or show the report it
-   has (go to step 9)?
+   Where it already holds `report.html` or `setup.html`, ask: read the profile again (the old data replaced), or show
+   the report it has (go to step 9)?
 3. **The site.** `node "${CLAUDE_PLUGIN_ROOT}/scripts/site-nap.mjs" --dir gbp-audit/<business> <address>`. No
    website: skip it. It fails (the site doesn't load): say so, and go on without it.
 4. **The profile.** Start the `b2c-seo-website-builder:profile` agent, with the business's name, suburb, phone, site
    and profile link as given. It writes the profile's data files (`data/profile.json`, `services.json`, the business's
-   services best first, and the rest) and the pictures in `shots/`. Where it found no profile, or a block or no
-   browser stopped it before `profile.json`: tell the person what it said, and stop.
+   services best first, and the rest) and the pictures in `shots/`. Where a block or no browser stopped it before
+   `profile.json`: tell the person what it said, and stop. Where it found no profile (`"place": null`): say so in a
+   line, and that the run makes a set-up report instead, the profile to create; with no website either, there is
+   nothing to build it from: say so, and stop.
 5. **The rivals.** Start the `b2c-seo-website-builder:rivals` agent. It searches up to 5 of the services on Maps and
    writes `data/rivals.json`, its call on each search in `services.json`, and each search's picture. Where the
    profile step met a block, skip it: Google is refused for 90 minutes. Where a block or no browser stopped it, say
-   so in a line and carry on: what it didn't read stays unchecked.
+   so in a line and carry on: what it didn't read stays unchecked. No profile: go on to the set-up, then step 9.
+   - **The set-up.** Start the `b2c-seo-website-builder:gbp-setup` agent. It writes `data/setup.json` and runs
+     `node "${CLAUDE_PLUGIN_ROOT}/scripts/gbp-setup.mjs" --dir gbp-audit/<business>`, which writes `setup.html`. Run
+     that again yourself; where it refuses, send what it printed back to the same agent (twice at most).
 6. **The checks.** `node "${CLAUDE_PLUGIN_ROOT}/scripts/gbp-checks.mjs" --dir gbp-audit/<business>`.
 7. **The judgement.** Start the `b2c-seo-website-builder:gbp-audit` agent in **judge** mode. It decides the open rows,
    writes `data/fixes.json` with the text to paste for each fix, and runs the report.
@@ -52,7 +57,8 @@ The business: `$ARGUMENTS`.
    refuses, send what it printed back to the same agent to fix (twice at most), then run it again. Still refused: tell
    the person which checks couldn't be settled, and stop.
 9. **The summary.** Show what `gbp-report` printed, as it is: the issues by urgency, the report's path and the
-   numbered menu. Give the report's full path, to open in a browser.
+   numbered menu. Give the report's full path, to open in a browser. No profile: what `gbp-setup` printed, and
+   `setup.html`'s full path; there is no menu.
 
 ## The menu
 
@@ -70,5 +76,6 @@ The person answers by number or in their own words.
 ## Finish
 
 In a few lines: the report's path; the issues by how urgent; the site notes; how many checks couldn't be checked; and
-that nothing on Google was changed. Where a step met problems (`.handoff/problems.md`), or the `gbp-audit` agent handed
+that nothing on Google was changed. No profile: `setup.html`'s path, the fields not present, and that nothing was
+created on Google. Where a step met problems (`.handoff/problems.md`), or the `gbp-audit` agent handed
 back gaps the report leaves out, name them in a line each.

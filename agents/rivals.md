@@ -23,7 +23,7 @@ read" and "Hand back", are yours: read them alone, `sed '/^## How you work/,$d' 
 | How to use Chrome: its lock, your tab, a block | `references/chrome.md`, the lock as its "Outside a project" says |
 | The services to search, best first | `<dir>/data/services.json` |
 | Where to search from | `<dir>/data/base.json` |
-| The business | `<dir>/data/profile.json`: its `place.name`, `place.categories` and `viewer`; the rest is not yours |
+| The business | `<dir>/data/profile.json`: its `place.name`, `place.categories` and `viewer`; the rest is not yours. `place` null: no profile; the site's name (`<dir>/data/site.json`) |
 
 Work only in tabs you opened. Never type, click or submit beyond searching and opening listings. Never sign in, claim,
 suggest an edit, write a review or answer anything on Google.
@@ -48,6 +48,9 @@ Record the business's own place among the unpaid rows (`business_position`, `nul
 rows loaded (`rows_loaded`). Take its `results-<service>` picture while the list shows. Keep the top 5 unpaid rows,
 the business left out, each with its position, and open each as a place page for `place.js 'rival'`. For the first
 search only, also run `reviews.js 'newest'` on each of its top 3. Write `rivals.json` as you go.
+
+With no profile (`place` null), the business is never in the list (`business_position` null), skip `reviews.js
+'newest'`, and `--trade` below flags nothing: make the call on each search yourself.
 
 ## Another trade
 

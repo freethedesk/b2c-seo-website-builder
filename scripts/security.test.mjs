@@ -23,7 +23,7 @@ test('the rules every step keeps hold the data rule, word for word, and every ag
 test('an agent that reads only the first parts of the rules every step keeps still reads the data rule', () => {
   const part = /`sed '\/\^## (.+?)\/,\$d' "<plugin>\/references\/agent-rules\.md"`/;
   const readers = readdirSync(join(root, 'agents')).filter((name) => name.endsWith('.md') && part.test(read(`agents/${name}`)));
-  assert.deepEqual(readers.sort(), ['gbp-audit.md', 'profile.md', 'rivals.md']);
+  assert.deepEqual(readers.sort(), ['gbp-audit.md', 'gbp-setup.md', 'profile.md', 'rivals.md']);
   for (const file of readers) {
     const heading = `## ${read(`agents/${file}`).match(part)[1]}`;
     const lines = read(RULES).split('\n');
@@ -52,6 +52,7 @@ test('the agents that use Chrome have only the tools they use, and work only in 
     assert.match(read(`agents/${file}`), /Work only in tabs you opened/, file);
   }
   assert.ok(!read('agents/gbp-audit.md').split('\n---\n')[0].includes('mcp__'), 'the profile audit\'s judgement step has no browser');
+  assert.ok(!read('agents/gbp-setup.md').split('\n---\n')[0].includes('mcp__'), 'the profile audit\'s set-up step has no browser');
 });
 
 test('the template lockfile matches package.json and runs no install scripts', () => {

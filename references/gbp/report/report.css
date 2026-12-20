@@ -188,6 +188,14 @@ a { color: var(--accent); }
 .tag { display: inline-block; margin-left: 2px; padding: 3px 10px; border-radius: 999px; background: var(--tone, var(--slate-600)); color: #fff; font: 700 0.68rem/1.4 var(--display); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; vertical-align: 0.22em; }
 .tone-fail { --tone: var(--fail); }
 .tone-warn { --tone: var(--warn); }
+/* The set-up report's labels (scripts/gbp-setup.mjs): stated on the site, our best guess, nothing to go on. */
+.tone-confirmed { --tone: var(--good); }
+.tone-inferred { --tone: var(--accent); }
+.tone-not-present { --tone: var(--slate-500); }
+.setup__basis, .setup__note { margin: 0 0 10px; font-size: 0.92rem; color: var(--ink-2); }
+.setup__note { margin: -8px 0 0; }
+.setup__answer { font-size: 1.1rem; font-weight: 800; }
+.setup__list { margin: 10px 0 0; padding-left: 20px; font-size: 0.92rem; color: var(--ink-2); }
 .card__label { display: block; margin-bottom: 2px; font-weight: 700; }
 .steps { list-style: none; counter-reset: step; margin: 0 0 14px; padding: 0; }
 .steps > li { position: relative; margin: 0 0 5px; padding-left: 26px; counter-increment: step; }

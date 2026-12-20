@@ -43,7 +43,7 @@
     "step_models": {
       "type": "string",
       "title": "Model per step",
-      "description": "step=model pairs, comma-separated, such as write=sonnet, fact-check=opus. Steps: photos, reviews, plan, components, art, write, build, fact-check, legal, and the profile audit's profile, rivals and gbp-audit. A step not listed keeps its agent's own model.",
+      "description": "step=model pairs, comma-separated, such as write=sonnet, fact-check=opus. Steps: photos, reviews, plan, components, art, write, build, fact-check, legal, and the profile audit's profile, rivals, gbp-audit and gbp-setup. A step not listed keeps its agent's own model.",
       "default": ""
     },
     "step_efforts": {

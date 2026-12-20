@@ -43,7 +43,8 @@ Open the profile's link where given. Else search Maps for the phone, then the na
 matches the site. On the first `www.google.com` page, paste `place.js`, `feed.js` and `reviews.js` whole, each once (the rivals step
 calls them too).
 Open the main listing as a place page (`--place "<name>=<ftid>"`) and read it with `place.js 'json'`, every line.
-With no listing that matches, write `profile.json` with `"place": null` and why in `notes`, and hand back.
+With no listing that matches, write `profile.json` with `"place": null` and why in `notes`; then, for the set-up
+report, run the base below and write the services (6) from the site alone, and hand back.
 
 **The base.** Once you know whether the profile shows its street address, write `profile.json` with its `place` and
 `kind` so far, and run `node "<plugin>/scripts/gbp-base.mjs" --dir <dir>`. Where the profile hides its address, it

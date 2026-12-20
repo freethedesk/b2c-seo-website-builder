@@ -7,6 +7,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- A business with no Google Business Profile now gets a set-up report instead of a stop: `setup.html` in the audit's
+  folder, the profile to create, field by field in the order Google's set-up asks for them, each ready to copy. Each
+  field is labelled Confirmed (your site states it), Inferred (a best guess, with what it rests on) or Not present
+  (with what to put there). The categories come from what the top rivals for your main services use; the service area
+  is always the 20 nearest suburbs; the website link carries its tracking tag. It ends with the photos to add and how
+  Google's verification goes. A new step, `gbp-setup`, writes it, and takes a model in the step settings.
+
 ### Changed
 
 - The profile audit now advises every business, shop fronts and profiles that show their address included, to fill

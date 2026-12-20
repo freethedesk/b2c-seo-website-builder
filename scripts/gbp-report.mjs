@@ -362,7 +362,7 @@ const SCRIPT = `document.addEventListener('click', function (event) {
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, select); else select();
 });`;
 
-const page = (title, body) => `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<meta name="robots" content="noindex">\n<title>${escape(title)}</title>\n<style>\n${style()}\n</style>\n</head>\n<body>\n<div class="report-grid">\n${body.join('\n')}\n</div>\n<script>\n${SCRIPT}\n</script>\n</body>\n</html>\n`;
+export const page = (title, body) => `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<meta name="robots" content="noindex">\n<title>${escape(title)}</title>\n<style>\n${style()}\n</style>\n</head>\n<body>\n<div class="report-grid">\n${body.join('\n')}\n</div>\n<script>\n${SCRIPT}\n</script>\n</body>\n</html>\n`;
 const link = (url, text) => (safeUrl(url) ? `<a href="${escape(url)}" target="_blank" rel="noopener">${escape(text)}</a>` : escape(text));
 const counts = (list) => Object.fromEntries(Object.keys(RANK).map((state) => [state, list.filter((fix) => fix.state === state).length]));
 /** "1 to fix first, 2 worth fixing", the states with none left out. */
@@ -391,6 +391,10 @@ export function frameHtml(shot, { caption = true } = {}) {
 }
 
 let ids = 0;
+/** Starts the copy buttons' ids again, for a new page. */
+export const resetIds = () => {
+  ids = 0;
+};
 /** One ready text: its label, the words, and a copy button for each part a person pastes. */
 export function pasteHtml(entry, fix = {}) {
   const id = () => `paste-${++ids}`;
@@ -607,7 +611,7 @@ const mark = () => (MARK ??= existsSync(join(ASSETS, 'freethedesk.png')) ? image
 export const bylineHtml = () => `<footer class="credits"><span class="credit">${mark() ? `<img class="credit__mark" src="${mark()}" alt="freethedesk">` : ''}<span class="credit__text"><span class="credit__role">Software by</span><span class="credit__name credit__name--freethedesk">free<span class="wordmark__the">the</span>desk<span class="wordmark__dot">.</span></span></span></span></footer>`;
 
 /** The hero: the title, and on report.html the scorecard under it and the marked Maps panel beside it; the byline under. */
-function coverHtml({ business, site, profileUrl, eyebrow, second, meta, card = '', shot = '', many = false }) {
+export function coverHtml({ business, site, profileUrl, eyebrow, second, meta, card = '', shot = '', many = false }) {
   const siteLink = site ? `<a class="masthead__host" href="${escape(site)}" target="_blank" rel="noopener">${escape(host(site))}</a>` : '';
   const masthead = `<header class="masthead"><div class="masthead__top"><span class="masthead__eyebrow"><i class="masthead__dot"></i>${escape(eyebrow)}</span>${siteLink}</div><h1>${escape(business)}<span class="masthead__second">${escape(second)}</span></h1><p class="masthead__meta">${meta}${safeUrl(profileUrl) ? ` <a href="${escape(profileUrl)}" target="_blank" rel="noopener">Open the profile on Google Maps</a>.` : ''}</p></header>`;
   const inner = card || shot ? `<div class="cover hero${shot ? ' hero--shot' : ''}${many ? ' hero--many' : ''}"><div class="hero__text">${masthead}${card}</div>${shot}</div>` : `<div class="cover">${masthead}</div>`;

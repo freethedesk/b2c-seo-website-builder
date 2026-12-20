@@ -136,6 +136,12 @@ test('the command writes data/base.json and prints the centre to search from', (
   run();
   assert.equal(JSON.parse(readFileSync(join(dir, 'data/base.json'), 'utf8')).from, 'pin');
   writeFileSync(join(dir, 'data/profile.json'), JSON.stringify({ place: null }));
+  const none = run();
+  assert.equal(none.status, 0, 'no profile: the set-up report still needs a base');
+  const base = JSON.parse(readFileSync(join(dir, 'data/base.json'), 'utf8'));
+  assert.equal(base.from, 'site');
+  assert.match(base.why, /there is no Google profile/);
+  writeFileSync(join(dir, 'data/profile.json'), JSON.stringify({ notes: [] }));
   assert.equal(run().status, 2);
   rmSync(dir, { recursive: true, force: true });
 });

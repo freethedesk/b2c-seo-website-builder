@@ -25,6 +25,7 @@ Where the business is based, for the rival searches (gbp-urls.mjs --centre) and 
 (nearest-areas.mjs --audit). Reads data/profile.json (its place, with the place and kind written) and data/site.json,
 and writes data/base.json: { lat, lng, from, address, page, why }.
   Shows its address   (kind storefront or hybrid, or a place with an address): the profile's pin, "from": "pin".
+  No profile          ("place": null): the site's address, as for a hidden one, with no pin to fall back on.
   Hides its address   (kind service-area): Google's pin is the middle of the service area, not the base. The site's
                       address (--address, else its JSON-LD address, else the address the most pages carry; a PO Box
                       never) is found with Nominatim, one request (and one more for its suburb alone where the street
@@ -91,11 +92,12 @@ export async function findBase({ profile, site = null, address = null, country =
   const place = profile?.place ?? null;
   const pin = Array.isArray(place?.pin) ? point(place.pin[0], place.pin[1]) : null;
   const hidden = hidesAddress(profile);
+  const hides = place ? 'the profile hides its address' : 'there is no Google profile';
   const atPin = (why) => ({ lat: pin?.lat ?? null, lng: pin?.lng ?? null, from: pin ? 'pin' : null, address: hidden ? null : squash(place?.address) || null, page: null, why: pin ? why : `${why}; and the profile has no pin: centre the searches on the city (--city)` });
   if (!hidden) return atPin('the profile shows its address');
   const given = address && squash(address);
   const candidates = given ? [{ address: cleanAddress(given) ?? given, page: 'given (--address)' }] : siteAddresses(site);
-  if (!candidates.length) return atPin(site ? 'the profile hides its address, and the site gives none' : 'the profile hides its address, and no site was read');
+  if (!candidates.length) return atPin(site ? `${hides}, and the site gives none` : `${hides}, and no site was read`);
   const { address: wanted, page } = candidates[0];
   if (previous?.from === 'site' && previous.address === wanted && point(previous.lat, previous.lng)) return previous;
   const cc = country ?? (new RegExp(`\\b${STATES}\\b\\s*,?\\s*\\d{4}\\b`).test(wanted) ? 'au' : '');
@@ -114,7 +116,7 @@ export async function findBase({ profile, site = null, address = null, country =
     if (!at) continue;
     const off = pin ? Math.round(km(pin, at) * 10) / 10 : null;
     if (off !== null && off > FAR) return atPin(`the site's address "${wanted}" was found ${off} km from the profile's pin, over ${FAR} km: taken for another place of that name`);
-    return { ...at, from: 'site', address: wanted, page, why: `the profile hides its address: the site's address, found ${q === wanted ? '' : 'by its suburb alone '}with Nominatim`, km_from_pin: off, credit: CREDIT };
+    return { ...at, from: 'site', address: wanted, page, why: `${hides}: the site's address, found ${q === wanted ? '' : 'by its suburb alone '}with Nominatim`, km_from_pin: off, credit: CREDIT };
   }
   return atPin(`OpenStreetMap has no place for the site's address "${wanted}"`);
 }
@@ -133,8 +135,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   }
   const dir = resolve(option('--dir'));
   const profile = readJson(join(dir, 'data/profile.json'));
-  if (!profile?.place) {
-    console.error('gbp-base: data/profile.json has no place yet: write the place and kind first');
+  if (!profile || profile.place === undefined) {
+    console.error('gbp-base: data/profile.json has no place yet: write the place and kind first, or "place": null where there is no profile');
     process.exit(2);
   }
   const file = join(dir, 'data/base.json');
