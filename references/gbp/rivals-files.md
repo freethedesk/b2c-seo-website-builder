@@ -19,7 +19,7 @@ guessed; a file not written leaves its checks unchecked.
   The checks and the scorecard leave out every search called another trade; `checks.json` lists them in `dropped`,
   and its `profile-category`/`secondaries` row's `judged` lists each search kept on the call though flagged:
   `[{ "service", "search", "matched", "why", "missing": [{ "category", "held" }] }]`, the categories its top rows
-  hold that the profile lacks, most held first. Only the chat names a search left out.
+  hold that the profile lacks, most held first. Only the run notes (`.handoff/notes.md`) name a search left out.
 - `profile.json`: `services_main`, the searches kept, five at most, in order; each search not read in `unread`
   (`{ "what", "why" }`). The rest is the profile step's.
 - `shots.json`: each search's `results-<service>` picture added to `shots`, as `shots.md` gives it.

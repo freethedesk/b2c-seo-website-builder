@@ -18,6 +18,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The profile audit ends with one summary in the chat, the report's own printout (the issues by urgency, the site
+  notes, the report's path and the menu), followed only by a line for each problem the run met; the issues are no
+  longer listed twice. Notes on how the run went (read as a manager, a search left out as another trade, a check the
+  run couldn't settle) now go to `.handoff/notes.md` in the audit's folder instead of the chat. A website address or
+  a Maps link alone is now enough to start: the audit asks for the name and suburb only when it has nothing else.
 - The set-up report's categories card now has two lists: "We recommend", the main category and the extras that fit,
   and "Might fit: pick the ones you do", other categories that could fit, each with a few words on why it's there
   (a rival holds it, or your site's words suggest it). Both draw on every category the top rivals hold that the

@@ -8,7 +8,7 @@
  * data/fixes.json, data/shots.json and shots/, the profile step's data, the catalogue and
  * references/gbp/google-steps.md, and data/rivals.json for the hero's scorecard. Node's own modules only. `--help` gives the rules.
  */
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -16,7 +16,9 @@ import { byTrade, cardKey, decode, ownsCard, REVIEW_FIX, SHARED_CARDS, sharedCar
 
 export const HELP = `usage: node scripts/gbp-report.mjs --dir <audit folder> [--show fixes|paste|steps|checked]
 Writes <dir>/report.html (the issues only) from data/checks.json, data/fixes.json and data/shots.json, and prints
-the chat's summary and menu. With --show, prints that part as plain text for the chat instead, and writes nothing:
+the chat's summary and menu: the headline, the issues, the site notes, the report's path and the menu. Notes on how
+the run went (a read as a manager, a search left out, a row the run couldn't settle) go to <dir>/.handoff/notes.md
+instead, written afresh each run, never to the chat. With --show, prints that part as plain text for the chat instead, and writes nothing:
 --show checked is what passed, what couldn't be checked, a shared card's rows and the site notes, which no page holds.
 It refuses (exit 1) while a row still carries "judge" or a state other than pass, fail, warn or unchecked, a fix names
 a check that passed, a step Google's steps lack or a picture shots.json lacks, a fix names a row whose fix is on the
@@ -27,11 +29,11 @@ services and main parts the one, services': SERVICES_CARD), a fail or warning ot
 whose fix is words typed into Google has neither "paste" nor "no_paste", a fix's risk is missing, unknown or below
 its kind's level (RISK, references/gbp/wording.md's risk table), a ready text breaks Google's limits, or a
 note, or a passed or unchecked row's saw or why, talks about the run (a service that didn't answer, a picture taken
-later): they describe the business; a picture's note never says the site links to or embeds the listing shown; a row unchecked for the run's own reason carries "gap": true, and only the chat
-says why. report.html's hero: the title, the scorecard against the top 5 unpaid rivals of each search (where the
+later): they describe the business; a picture's note never says the site links to or embeds the listing shown; a row unchecked for the run's own reason carries "gap": true, and only
+.handoff/notes.md says why. report.html's hero: the title, the scorecard against the top 5 unpaid rivals of each search (where the
 business shows in each, up to 5 searches, and rivals.json's medians beside its own figures; a search of another trade,
 by the profile step's call in services.json, else gbp-checks' count (byTrade, --help there), is left out like
-rivals.json's "dropped", and only the chat names it) and
+rivals.json's "dropped", and only .handoff/notes.md names it) and
 the maps-panel picture with each issue's
 row outlined from its "region" and "rows" (shots.md); any part with no data is left out.
 fixes.json: { "fixes": [{ "id", "part", "title", "saw", "why", "risk": { "level", "text" }, "how", "source": { "title",
@@ -644,14 +646,23 @@ export function reportHtml({ business, site = null, profileUrl = null, date, row
   return page(`${business}: Google Business Profile audit`, parts);
 }
 
-/** The chat's summary and menu. */
-export function summary({ business, rows, fixes, viewer = null, dropped = [] }) {
+/** How the run went, not what the owner should do: for .handoff/notes.md, never the chat. */
+export function runNotes({ rows, viewer = null, dropped = [] }) {
+  const gaps = rows.filter((row) => row.state === 'unchecked' && row.gap);
+  return [
+    ...(viewer === 'manager' ? [MANAGER_NOTE] : []),
+    ...dropped.map((entry) => `"${clean(entry.service)}" left out: ${clean(entry.reason)}.`),
+    ...(gaps.length ? [`Not settled by this run, and not said in the report: ${gaps.map((row) => `${key(row).replace(/\/$/, '')} (${clean(row.why)})`).join('; ')}.`] : []),
+  ];
+}
+
+/** The chat's summary and menu: the headline, the issues, the site notes, the report's path and the menu. */
+export function summary({ business, rows, fixes }) {
   const list = ordered(rows, fixes);
   const passed = rows.filter((row) => row.state === 'pass').length;
   const unseen = rows.filter((row) => row.state === 'unchecked').length;
   const texts = (fix) => (fix.paste ?? []).filter((entry) => !isReviewLink(entry)).length;
   const ready = list.filter(texts).length;
-  const gaps = rows.filter((row) => row.state === 'unchecked' && row.gap);
   const site = rows.filter(isSiteNote);
   const menu = [
     ...offers(rows, fixes).map((offer) => offer.label),
@@ -662,9 +673,6 @@ export function summary({ business, rows, fixes, viewer = null, dropped = [] }) 
   return [
     `${business}'s Google profile: ${list.length ? `${plural(list.length, 'issue')} (${tallyText(counts(list))})` : 'no issues'}. Nothing was changed on Google.`,
     ...list.map((fix) => `- ${clean(fix.title)} [${LABEL[fix.state]}]${texts(fix) ? ' (text ready to paste)' : (fix.paste ?? []).length ? ' (your review link, ready to copy)' : ''}`),
-    ...(viewer === 'manager' ? [MANAGER_NOTE] : []),
-    ...dropped.map((entry) => `"${clean(entry.service)}" left out: ${clean(entry.reason)}.`),
-    ...(gaps.length ? [`Not settled by this run, and not said in the report: ${gaps.map((row) => `${key(row).replace(/\/$/, '')} (${clean(row.why)})`).join('; ')}.`] : []),
     ...(site.length ? [`For the website, not the Google profile, so not in the report: ${site.map((row) => clean(row.saw) || clean(row.why)).join(' ')}`] : []),
     'The report: report.html in this audit\'s folder (open it in your browser; it prints cleanly).',
     'What next?',
@@ -764,5 +772,11 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     process.exit(1);
   }
   writeFileSync(join(dir, 'report.html'), reportHtml({ ...input, shots, rivals, profile, services }));
+  const notes = runNotes(input);
+  const notesFile = join(dir, '.handoff/notes.md');
+  if (notes.length) {
+    mkdirSync(join(dir, '.handoff'), { recursive: true });
+    writeFileSync(notesFile, `# Run notes (gbp-report)\n\n${notes.map((line) => `- ${line}`).join('\n')}\n`);
+  } else rmSync(notesFile, { force: true });
   console.log(summary(input));
 }

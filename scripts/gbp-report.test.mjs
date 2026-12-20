@@ -9,7 +9,7 @@ import { promisify } from 'node:util';
 
 import { checks, inReviewsCard, SITE_ONLY } from './gbp-checks.mjs';
 import { fixture, unclaimed } from './gbp-fixture.mjs';
-import { asksOf, escape, LABEL, RISK, riskOf, imageData, loadShots, MANAGER_NOTE, markers, offers, ordered, parseSteps, pasteHtml, problems, rankBand, reportHtml, REVIEW_LINK_WHERE, reviewLink, rowFor, RUN_TALK, scorecard, SITE_LINK, scorecardHtml, shotsFor, show, summary, viewerOf, withReviewLink } from './gbp-report.mjs';
+import { asksOf, escape, LABEL, RISK, riskOf, imageData, loadShots, MANAGER_NOTE, markers, offers, ordered, parseSteps, pasteHtml, problems, rankBand, reportHtml, REVIEW_LINK_WHERE, reviewLink, rowFor, RUN_TALK, runNotes, scorecard, SITE_LINK, scorecardHtml, shotsFor, show, summary, viewerOf, withReviewLink } from './gbp-report.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const catalogue = JSON.parse(readFileSync(join(root, 'references/catalogue.json'), 'utf8'));
@@ -224,7 +224,8 @@ test('run on a folder: it writes report.html alone and prints the menu, what pas
   writeFileSync(join(dir, 'data/rivals.json'), JSON.stringify({ ...input.rivals, dropped: [{ service: 'business automation', reason: 'its results were another trade' }] }));
   const { stdout } = await run();
   assert.match(stdout, /4 issues/);
-  assert.match(stdout, /\n"business automation" left out: its results were another trade\.\n/, 'the chat names a search left out');
+  assert.ok(!/business automation|left out/.test(stdout), 'the chat says nothing of the run');
+  assert.match(readFileSync(join(dir, '.handoff/notes.md'), 'utf8'), /\n- "business automation" left out: its results were another trade\.\n/, 'the run notes name a search left out');
   assert.ok(!/business automation/.test(readFileSync(join(dir, 'report.html'), 'utf8')), 'the report does not');
   assert.match(stdout, /\d\. See everything that passed/);
   assert.match(readFileSync(join(dir, 'report.html'), 'utf8'), /Harbourline Plumbing: Google Business Profile audit/);
@@ -270,13 +271,14 @@ test("a fix's \"Ask me to draft\" brings its draft to the menu, and one the menu
   assert.deepEqual(offers(rows, removal).map((offer) => offer.key), ['merges']);
 });
 
-test('a read made signed in as a manager says so in the report and in the summary', () => {
+test('a read made signed in as a manager says so in the report and in the run notes', () => {
   const { rows, fixes } = judged();
   assert.equal(viewerOf({ place: { flags: { you_manage: true } } }), 'manager');
   assert.equal(viewerOf({ viewer: 'customer', panel: { you_manage: false } }), 'customer');
   const html = reportHtml({ business: 'Harbourline Plumbing', date: '15 December 2026', rows, fixes, steps, viewer: 'manager' });
   assert.ok(html.includes(escape(MANAGER_NOTE)));
-  assert.ok(summary({ business: 'Harbourline Plumbing', rows, fixes, viewer: 'manager' }).includes(MANAGER_NOTE));
+  assert.ok(!summary({ business: 'Harbourline Plumbing', rows, fixes, viewer: 'manager' }).includes(MANAGER_NOTE), 'not in the chat');
+  assert.deepEqual(runNotes({ rows, viewer: 'manager' }), [MANAGER_NOTE], 'in the run notes');
   assert.ok(!reportHtml({ business: 'Harbourline Plumbing', date: '15 December 2026', rows, fixes, steps }).includes(escape(MANAGER_NOTE)));
 });
 
@@ -392,10 +394,11 @@ test("the markers: each issue's row on the Maps panel outlined and numbered, fro
   assert.deepEqual(markers({ rows: shot.rows }, list), [], 'no region, no markers');
 });
 
-test("a row unchecked for the run's reason: the chat names it, and a passed or unchecked row's words never talk about the run", () => {
+test("a row unchecked for the run's reason: the run notes name it, the chat doesn't, and a passed or unchecked row's words never talk about the run", () => {
   const { rows } = judged();
   const all = [...rows.filter((row) => row.id !== 'socials-match'), { id: 'socials-match', part: 'profile', state: 'unchecked', saw: '', why: 'the Search panel was not read', gap: true }];
-  assert.match(summary({ business: 'Harbourline Plumbing', rows: all, fixes: [] }), /Not settled by this run, and not said in the report: socials-match\/profile \(the Search panel was not read\)\./);
+  assert.deepEqual(runNotes({ rows: all }), ['Not settled by this run, and not said in the report: socials-match/profile (the Search panel was not read).']);
+  assert.ok(!/Not settled|Search panel/.test(summary({ business: 'Harbourline Plumbing', rows: all, fixes: [] })));
   const said = all.map((row) => (row.id === 'socials-match' ? { ...row, gap: undefined, why: 'the read kept the Facebook link without its page id' } : row));
   assert.ok(problems(said, [], steps).some((line) => /socials-match\/profile in data\/checks\.json, its why: .* is about the run/.test(line)));
   for (const input of [fixture(), { ...fixture(), reviews: null, photos: null, site: null }, { ...fixture(), profile: null }]) {
@@ -411,7 +414,7 @@ test('a fix whose words the data can\'t give says what to enter', () => {
   assert.match(html, /<p class="label">What to enter<\/p><div class="paste"><p class="paste__none">Say what you do and where\.<\/p>/);
 });
 
-test('a search whose results were another trade: out of the scorecard, its query count follows, and only the chat names it', () => {
+test('a search whose results were another trade: out of the scorecard, its query count follows, and only the run notes name it', () => {
   const factories = { service: 'business automation', business_position: 1, rivals: [rival(1, 4.1, 3, ['Industrial equipment supplier']), rival(2, 5, 2, ['Machine shop'])] };
   const off = { services: [...field().services, factories] };
   const card = scorecard(off, owner);
@@ -423,7 +426,7 @@ test('a search whose results were another trade: out of the scorecard, its query
   assert.match(scorecardHtml(scorecard({ services: [field().services[0]], dropped: [{ service: 'gas fitting' }] }, owner)), /for 1 query<\/p>/);
   const { rows, fixes } = judged();
   assert.ok(!/business automation|another trade/.test(reportHtml({ business: 'Harbourline Plumbing', date: '15 December 2026', rows, fixes, steps, rivals: off, profile: owner })), 'the report says nothing of it');
-  assert.ok(!/left out/.test(summary({ business: 'Harbourline Plumbing', rows, fixes })), 'none left out, no line');
+  assert.deepEqual(runNotes({ rows, dropped: [] }), [], 'none left out, no line');
 });
 
 test("a search the profile step kept on its call, though few of its rivals share a category, is a scorecard column; one it called another trade is not", () => {

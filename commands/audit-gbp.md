@@ -26,11 +26,12 @@ The business: `$ARGUMENTS`.
 
 ## Steps
 
-1. **The business.** From `$ARGUMENTS` and, where it is missing, one question: the business's name and suburb, and
-   its website (or that it has none); a Maps link or phone number helps. Then say, once, before anything runs: the
-   audit reads public Google pages in this computer's Chrome (Claude in Chrome), at Google's own pace, so it takes a
-   while; it changes nothing on Google; a CAPTCHA, if Google shows one, is theirs to solve, and the audit stops there.
-   With no Chrome connected, say the audit needs it, and stop.
+1. **The business.** From `$ARGUMENTS`. A website address alone, or a Maps link alone, is enough: the name and
+   suburb come from the site or the profile. Only for a bare name with no suburb, or nothing at all, ask one
+   question: the business's name and suburb, and its website (or that it has none). Then say, once, before anything
+   runs: the audit reads public Google pages in this computer's Chrome (Claude in Chrome), at Google's own pace, so it
+   takes a while; it changes nothing on Google; a CAPTCHA, if Google shows one, is theirs to solve, and the audit stops
+   there. With no Chrome connected, say the audit needs it, and stop.
 2. **Its folder.** `gbp-audit/<business>/` in the person's current folder, `<business>` the site's domain with dots as
    hyphens (`harbourline-example`), else the name in lower case with hyphens. Make `data/` and `shots/` in it.
    Where it already holds `report.html` or `setup.html`, ask: read the profile again (the old data replaced), or show
@@ -56,9 +57,10 @@ The business: `$ARGUMENTS`.
 8. **The report.** `node "${CLAUDE_PLUGIN_ROOT}/scripts/gbp-report.mjs" --dir gbp-audit/<business>`. Where it
    refuses, send what it printed back to the same agent to fix (twice at most), then run it again. Still refused: tell
    the person which checks couldn't be settled, and stop.
-9. **The summary.** Show what `gbp-report` printed, as it is: the issues by urgency, the report's path and the
-   numbered menu. Give the report's full path, to open in a browser. No profile: what `gbp-setup` printed, and
-   `setup.html`'s full path; there is no menu.
+9. **The summary.** Show what `gbp-report` printed, as it is: the one summary of the audit. Give the report's full
+   path, to open in a browser. No profile: what `gbp-setup` printed, and `setup.html`'s full path; there is no menu.
+   Under it, only a line each for the problems in `.handoff/problems.md` and any gaps the `gbp-audit` agent handed
+   back. Nothing repeats the printout; how the run went stays in `.handoff/notes.md`, not the chat.
 
 ## The menu
 
@@ -72,10 +74,3 @@ The person answers by number or in their own words.
   **draft** mode, with the ask in the person's words. Show the words it hands back, and say: nothing has been posted;
   paste or set it by hand.
 - Show the menu again after each answer, until the person is done.
-
-## Finish
-
-In a few lines: the report's path; the issues by how urgent; the site notes; how many checks couldn't be checked; and
-that nothing on Google was changed. No profile: `setup.html`'s path, the fields not present, and that nothing was
-created on Google. Where a step met problems (`.handoff/problems.md`), or the `gbp-audit` agent handed
-back gaps the report leaves out, name them in a line each.
