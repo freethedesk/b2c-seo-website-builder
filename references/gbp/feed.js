@@ -4,6 +4,10 @@
 //   (0,eval)('(' + localStorage.getItem('gbp_feed') + ')')('start')                    scroll the feed ~16 s, in the page
 //   (0,eval)('(' + localStorage.getItem('gbp_feed') + ')')('read', 'harbour\\s*plumb')  rows so far, and the business's place
 //   (0,eval)('(' + localStorage.getItem('gbp_feed') + ')')('read', 'harbour', 60)      the rows from 60 on
+//   (0,eval)('(' + localStorage.getItem('gbp_feed') + ')')('boxes')                    the results picture's region
+// 'boxes' stops the scroll, scrolls the list back to its first unpaid row, and gives computer zoom's region [x0, y0,
+// x1, y1] for it and the 3 below, each row's too, in the window's pixels; ('boxes', '', <width>) scales them to the
+// frame a screenshot reported where it isn't the window's.
 // 'start' returns at once: wait in separate calls (browser_batch waits are 10 s at most), then 'read', which also
 // works without 'start' and after a stalled scroll. A city-wide feed can stall for good at 6-31 rows: record how many
 // loaded, and search from the base at 13z. A background tab can stall too: bring it forward. A Sponsored row is kept
@@ -45,6 +49,26 @@
     });
     F.end = F.end || /You.ve reached the end of the list/.test(document.body.innerText);
   };
+  if (MODE === 'boxes') {
+    clearInterval(F.timer);
+    var vw = window.innerWidth, vh = window.innerHeight, k = FROM ? FROM / vw : 1;
+    var feed = document.querySelector('div[role=feed]');
+    var unpaid = feed ? Array.prototype.filter.call(feed.querySelectorAll('div[role=article]'), function (a) { return !/\bSponsored\b/.test(a.innerText || ''); }) : [];
+    if (!unpaid.length) return 'no unpaid results rows on this page' + (feed ? ' yet: wait, then run it again' : '');
+    var rect = function (e) { var r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
+    feed.scrollTop += rect(unpaid[0])[1] - rect(feed)[1];
+    var fx = rect(feed);
+    var fit = function (b, pad) {
+      return [Math.max(0, fx[0]), Math.max(0, b[1] - pad), Math.min(vw, fx[2]), Math.min(vh, b[3] + pad)].map(function (v) { return Math.round(v * k); });
+    };
+    var rows = unpaid.slice(0, 4).map(rect);
+    var whole = rows.filter(function (b) { return b[3] <= vh; });
+    var last = (whole.length ? whole : rows)[(whole.length || 1) - 1];
+    var out = ['viewport ' + vw + 'x' + vh + (k === 1 ? '' : '; boxes scaled by ' + k.toFixed(3) + ' to the frame'),
+               'results [' + fit([0, rows[0][1], 0, last[3]], 6).join(', ') + '] (' + (whole.length || 1) + ' rows' + (whole.length ? '' : ', cut at the window\'s edge') + ')'];
+    rows.forEach(function (b, i) { out.push('row ' + (i + 1) + ' [' + fit(b, 0).join(', ') + ']' + (b[3] > vh ? ' (cut at the window\'s edge)' : '')); });
+    return out;
+  }
   if (MODE === 'start') {
     clearInterval(F.timer);
     var limit = TICKS || 16, waited = 0;

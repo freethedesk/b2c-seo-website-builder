@@ -62,8 +62,8 @@ what you saw in `notes`. Never use the editor or its controls.
 **Holiday hours.** Open the hours row (a click shows every day) and set `hours_list` in `profile.json`, as
 `profile-files.md` gives it: the panel's text before it opens can lack Google's "Hours might differ".
 
-**Pictures.** Take the pictures `shots.md` lists as you go, each while its page is open, and write `data/shots.json`
-before you hand back.
+**Pictures.** Take the pictures `shots.md` lists as you go, each while its page is open, aimed by `place.js 'boxes'`
+rather than a screenshot, and write `data/shots.json` before you hand back.
 
 ## 2. Every listing
 

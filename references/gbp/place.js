@@ -6,6 +6,11 @@
 //   (0,eval)('(' + localStorage.getItem('gbp_place') + ')')('json', 12)  the lines from 12 on (a long services list)
 //   (0,eval)('(' + localStorage.getItem('gbp_place') + ')')('rival')     one JSON line for a rival or another listing
 //   (0,eval)('(' + localStorage.getItem('gbp_place') + ')')('where')     where a Maps search landed: place, feed or none
+//   (0,eval)('(' + localStorage.getItem('gbp_place') + ')')('boxes')     where the pictures' parts are (shots.md)
+//   (0,eval)('(' + localStorage.getItem('gbp_place') + ')')('boxes', 'reviews')  the ratings scrolled up first
+//   (0,eval)('(' + localStorage.getItem('gbp_place') + ')')('boxes', 'Sam K')    that reviewer's review scrolled to
+// 'boxes' gives each part as computer zoom's region [x0, y0, x1, y1], in the window's pixels; a third argument, the
+// width of the frame a screenshot reported where it isn't the window's, scales them to it.
 // Open a place as google.com/maps/place/<name>/data=!4m2!3m1!1s<ftid>: a maps/search/<name> jump page has no record,
 // and a feed entry's !4m7 URL opens an empty place. 'json' and 'rival' straight after navigate can say "no place
 // record yet" (it comes 3-7 s late): wait 3 s and run again.
@@ -19,7 +24,7 @@
 // the whole record, where there is exactly one; else null.
 // ? = & @ % come back as <63> <61> <38> <64> <37>. A line over 900 characters comes in pieces, each after the first
 // starting "+> ". The whole record stays in window.__place.
-(function gbpPlace(MODE, FROM) {
+(function gbpPlace(MODE, FROM, FRAME) {
   try { localStorage.setItem('gbp_place', gbpPlace.toString()); } catch (e) {}
   MODE = MODE || 'json';
   var enc = function (s) { return String(s).replace(/[?=&@%]/g, function (c) { return '<' + c.charCodeAt(0) + '>'; }); };
@@ -49,6 +54,82 @@
   try { place = raw ? JSON.parse(raw.slice(raw.indexOf('\n') + 1))[6] : null; } catch (e) {}
   var main = document.querySelector('div[role=main]');
   var mainText = (main && main.innerText) || '';
+  if (MODE === 'boxes') {
+    var vw = window.innerWidth, vh = window.innerHeight, k = FRAME ? FRAME / vw : 1;
+    var rect = function (e) { var r = e && e.getBoundingClientRect(); return r && r.width > 0 && r.height > 0 ? [r.left, r.top, r.right, r.bottom] : null; };
+    var join = function (list) {
+      list = list.filter(Boolean);
+      var side = function (i, f) { return f.apply(null, list.map(function (b) { return b[i]; })); };
+      return list.length ? [side(0, Math.min), side(1, Math.min), side(2, Math.max), side(3, Math.max)] : null;
+    };
+    // Clipped to the window, padded, scaled; null when none of it shows.
+    var fit = function (b, pad) {
+      pad = pad || 0;
+      var c = b && [Math.max(0, b[0] - pad), Math.max(0, b[1] - pad), Math.min(vw, b[2] + pad), Math.min(vh, b[3] + pad)];
+      return c && c[2] > c[0] && c[3] > c[1] ? c.map(function (v) { return Math.round(v * k); }) : null;
+    };
+    var line = function (name, b, pad) {
+      var c = fit(b, pad);
+      if (!c) return name + ': ' + (b ? 'off screen' : 'not found');
+      return name + ' [' + c.join(', ') + ']' + (b[0] < 0 || b[1] < 0 || b[2] > vw || b[3] > vh ? ' (cut at the window\'s edge)' : '');
+    };
+    var all = function (sel) { return main ? Array.prototype.slice.call(main.querySelectorAll(sel)) : []; };
+    var labelled = function (re) { return all('[aria-label]').filter(function (e) { return re.test(e.getAttribute('aria-label')); }); };
+    // Scrolls the panel so e sits gap pixels below its top (the tabs stick there).
+    var lift = function (e, gap) {
+      for (var s = e && e.parentElement; s && !(s.scrollHeight > s.clientHeight + 1); s = s.parentElement);
+      if (s && rect(e) && rect(s)) s.scrollTop += rect(e)[1] - rect(s)[1] - gap;
+    };
+    var out = ['viewport ' + vw + 'x' + vh + (k === 1 ? '' : '; boxes scaled by ' + k.toFixed(3) + ' to the frame')];
+    var revs = all('[data-review-id]').filter(function (e) { return !(e.parentElement && e.parentElement.closest('[data-review-id]')); });
+    var hist = labelled(/^\s*[1-5] stars?,\s*[\d,]+ reviews?/i), summary = null;
+    if (hist.length) for (summary = hist[0].parentElement; summary && !(summary.contains(hist[hist.length - 1]) && /\d\.\d/.test(summary.innerText || '')); summary = summary.parentElement);
+    if (FROM === 'reviews' && summary) lift(summary, 60);
+    var hits = [];
+    if (FROM && FROM !== 'reviews') {
+      var who = String(FROM).toLowerCase();
+      hits = revs.filter(function (e) { return (e.getAttribute('aria-label') || (e.innerText || '').split('\n')[0]).toLowerCase().indexOf(who) >= 0; });
+      if (hits.length) lift(hits[0], 80);
+    }
+    var panel = rect(main), px = panel ? [panel[0], panel[2]] : [0, vw];
+    var wide = function (b) { return b && [px[0], b[1], px[1], b[3]]; };
+    var first = function (sels) { for (var i = 0; i < sels.length; i++) { var b = rect(all(sels[i])[0]); if (b) return b; } return null; };
+    var nameB = rect(all('h1')[0]), photo = null;
+    var size = function (b) { return (b[2] - b[0]) * (b[3] - b[1]); };
+    if (nameB) all('img, button[aria-label^="Photo"]').forEach(function (e) {
+      var b = rect(e);
+      if (b && b[3] <= nameB[1] + 4 && b[2] - b[0] > 150 && (!photo || size(b) > size(photo))) photo = b;
+    });
+    var stars = labelled(/^\s*\d(\.\d)?\s*stars?\b/i).map(rect).filter(function (b) { return b && nameB && b[1] >= nameB[1] && b[1] < nameB[3] + 90; })[0];
+    var rows = {
+      photo: photo, name: nameB, rating: stars,
+      category: first(['button[jsaction*="category"]']),
+      address: first(['[data-item-id="address"]']),
+      hours: first(['[data-item-id="oh"]', '[jsaction*="openhours"]', '[aria-label*="hours for the week"]']),
+      website: first(['a[data-item-id="authority"]']),
+      phone: first(['[data-item-id^="phone"]']),
+    };
+    var shown = {}, missing = [];
+    Object.keys(rows).forEach(function (n) {
+      rows[n] = wide(rows[n]);
+      var c = fit(rows[n]);
+      if (c) shown[n] = c; else missing.push(n + (rows[n] ? ' off screen' : ' not found'));
+    });
+    out.push(line('maps-panel', join(Object.keys(rows).map(function (n) { return rows[n]; })), 6));
+    out.push('rows ' + JSON.stringify(shown) + (missing.length ? '; ' + missing.join(', ') : ''));
+    out.push(line('maps-details', join([rows.address, rows.hours, rows.website, rows.phone]), 6));
+    var table = all('table').filter(function (t) { return /Monday/.test(t.innerText || '') && /Sunday/.test(t.innerText || ''); })[0];
+    var dayRows = labelled(/^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday),/).map(rect);
+    var list = rect(table) || join(dayRows);
+    out.push(list ? line('hours-list', list, 8) : 'hours-list: not open (click the hours row\'s middle, then boxes again)');
+    var sumB = rect(summary);
+    var whole = revs.map(rect).filter(function (b) { return b && b[1] >= Math.max(0, sumB ? sumB[3] - 2 : 0) && b[3] <= vh; });
+    out.push(sumB || whole.length ? line('reviews', join([sumB].concat(whole.slice(0, 3))), 6) : 'reviews: not on this tab');
+    if (FROM && FROM !== 'reviews') {
+      out.push(hits.length ? line('review', rect(hits[0]), 6) + (hits.length > 1 ? '; ' + hits.length + ' match: the first' : '') : 'review: no loaded review by ' + FROM);
+    }
+    return out.map(enc);
+  }
   if (MODE === 'where') {
     var feed = document.querySelector('div[role=feed]');
     var kg = decodeURIComponent(location.href).match(/16s(\/g\/[\w-]+|\/m\/[\w-]+)/);

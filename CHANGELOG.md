@@ -24,6 +24,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   shown, the suburbs beside it. An old radius still fails as before.
 - Where Google Maps draws the service area only as an outline and lists no suburbs, the audit no longer warns: the
   row reads "Couldn't check", as how many are set can't be seen, and there is no card.
+- The profile audit's profile and rivals steps aim the report's pictures by where the page says each part is, rather
+  than by screenshots taken to look around, which makes an audit cheaper. Screenshots stay for judging the photos and
+  Street View's sign.
 
 ### Removed
 
