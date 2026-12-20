@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-20
+
 Feature release: the profile audit's rival searches run as their own step, so it costs far fewer tokens, and its report
 is shorter and safer: one reviews card, one services card, two card states, risk that names only real losses, no
 advice to hide an address, and new checks for the main services and a missing unit number.
