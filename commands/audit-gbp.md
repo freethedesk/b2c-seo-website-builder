@@ -26,12 +26,13 @@ The business: `$ARGUMENTS`.
 
 ## Steps
 
-1. **The business.** From `$ARGUMENTS`. A website address alone, or a Maps link alone, is enough: the name and
-   suburb come from the site or the profile. Only for a bare name with no suburb, or nothing at all, ask one
-   question: the business's name and suburb, and its website (or that it has none). Then say, once, before anything
-   runs: the audit reads public Google pages in this computer's Chrome (Claude in Chrome), at Google's own pace, so it
-   takes a while; it changes nothing on Google; a CAPTCHA, if Google shows one, is theirs to solve, and the audit stops
-   there. With no Chrome connected, say the audit needs it, and stop.
+1. **The business.** From `$ARGUMENTS`, never a question. A website address alone, or a Maps link alone, is enough:
+   the name and suburb come from the site or the profile. Nothing usable (empty, or a bare name with no suburb, site
+   or link): say "Give the business's website, Maps link, or name and suburb:
+   `/b2c-seo-website-builder:audit-gbp <that>`", and stop. Then say, once, before anything runs: the audit reads
+   public Google pages in this computer's Chrome (Claude in Chrome), at Google's own pace, so it takes a while; it
+   changes nothing on Google; a CAPTCHA, if Google shows one, is theirs to solve, and the audit stops there. With no
+   Chrome connected, say the audit needs it, and stop.
 2. **Its folder.** `gbp-audit/<business>/` in the person's current folder, `<business>` the site's domain with dots as
    hyphens (`harbourline-example`), else the name in lower case with hyphens. Make `data/` and `shots/` in it.
    Where it already holds `report.html` or `setup.html`, ask: read the profile again (the old data replaced), or show
