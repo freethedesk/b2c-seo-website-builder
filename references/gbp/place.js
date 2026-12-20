@@ -91,6 +91,12 @@
       hits = revs.filter(function (e) { return (e.getAttribute('aria-label') || (e.innerText || '').split('\n')[0]).toLowerCase().indexOf(who) >= 0; });
       if (hits.length) lift(hits[0], 80);
     }
+    // An opened hours list runs below the window's foot: lifted whole into view first, under the floating search box,
+    // for the hours picture alone (the rows' boxes then follow it).
+    var table = all('table').filter(function (t) { return /Monday/.test(t.innerText || '') && /Sunday/.test(t.innerText || ''); })[0];
+    var dayEls = labelled(/^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday),/);
+    var listAt = rect(table) || join(dayEls.map(rect));
+    if (listAt && (listAt[3] > vh || listAt[1] < 0)) lift(table || dayEls[0], 90);
     var panel = rect(main), px = panel ? [panel[0], panel[2]] : [0, vw];
     var wide = function (b) { return b && [px[0], b[1], px[1], b[3]]; };
     var first = function (sels) { for (var i = 0; i < sels.length; i++) { var b = rect(all(sels[i])[0]); if (b) return b; } return null; };
@@ -118,9 +124,7 @@
     out.push(line('maps-panel', join(Object.keys(rows).map(function (n) { return rows[n]; })), 6));
     out.push('rows ' + JSON.stringify(shown) + (missing.length ? '; ' + missing.join(', ') : ''));
     out.push(line('maps-details', join([rows.address, rows.hours, rows.website, rows.phone]), 6));
-    var table = all('table').filter(function (t) { return /Monday/.test(t.innerText || '') && /Sunday/.test(t.innerText || ''); })[0];
-    var dayRows = labelled(/^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday),/).map(rect);
-    var list = rect(table) || join(dayRows);
+    var list = rect(table) || join(dayEls.map(rect));
     out.push(list ? line('hours-list', list, 8) : 'hours-list: not open (click the hours row\'s middle, then boxes again)');
     var sumB = rect(summary);
     var whole = revs.map(rect).filter(function (b) { return b && b[1] >= Math.max(0, sumB ? sumB[3] - 2 : 0) && b[3] <= vh; });

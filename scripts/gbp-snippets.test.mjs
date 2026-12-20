@@ -1,4 +1,4 @@
-// The Chrome snippets' 'boxes' modes (references/gbp/place.js, feed.js), run in node on a small fake page: each file
+// The Chrome snippets' 'boxes' modes and feed.js 'fetch' (references/gbp/place.js, feed.js), run in node on a small fake page: each file
 // stored as its header says, then called by its one line, as the profile and rivals steps call it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -133,6 +133,73 @@ test('feed.js boxes say so where no results list shows', () => {
   const { run } = page(el('div', { role: 'main' }, [72, 0, 480, 800]));
   run(source('feed.js'));
   assert.equal(run(call('feed', "'boxes'")), 'no unpaid results rows on this page');
+});
+
+test('place.js boxes lift an opened hours list that runs below the window into view', () => {
+  const panel = placePanel([el('table', {}, [96, 700, 460, 900], 'Monday 9 am–5 pm\nSunday Closed')]);
+  const { run } = page(panel);
+  run(source('place.js'));
+  run(call('place', "'boxes'"));
+  assert.equal(panel.children[0].scrollTop, 610);
+});
+
+// A results list, and a hidden frame whose place record is the ftid's in `records` (none: it never loads).
+function feedWithFrame(records, frameText = '') {
+  const row = (name, ftid) => {
+    const link = el('a', { href: `/maps/place/x/data=!1s${ftid}` });
+    link.href = `https://www.google.com/maps/place/x/data=!4m7!3m6!1s${ftid}!8m2`;
+    return el('div', { role: 'article' }, [72, 0, 480, 100], name, ftid ? [link] : []);
+  };
+  const feed = el('div', { role: 'feed' }, [72, 120, 480, 800], '', [
+    row('Ad Co\nSponsored', '0x1:0xa'), row('Harbour Taps', '0x1:0xb'), row('Quay Plumbing', '0x1:0xc'),
+    row('Bay Drains', null), row('Cove Pipes', '0x1:0xd'), row('Reef Gas', '0x1:0xe'),
+  ]);
+  const { ctx, run } = page(el('div', { role: 'main' }, [72, 0, 480, 800], '', [feed]));
+  const frame = { style: {}, setAttribute() {}, removed: false, remove() { this.removed = true; } };
+  Object.defineProperty(frame, 'src', {
+    set(url) {
+      const ftid = url.match(/1s(0x[0-9a-f]+:0x[0-9a-f]+)/)[1];
+      frame.contentDocument = { body: { innerText: frameText } };
+      frame.contentWindow = {
+        location: { pathname: '/maps/place/x' },
+        eval: () => () => (records[ftid] ? [JSON.stringify({ name: records[ftid], ftid })] : ['no place record yet']),
+      };
+    },
+  });
+  ctx.setTimeout = (ok) => queueMicrotask(ok);
+  ctx.document.createElement = () => frame;
+  ctx.document.body.appendChild = () => frame;
+  ctx.localStorage.setItem('gbp_place', 'function () {}');
+  run(source('feed.js'));
+  return { run, frame };
+}
+
+test('feed.js fetch reads the top unpaid rows in a hidden frame, the business left out, and marks the rest', async () => {
+  const { run, frame } = feedWithFrame({ '0x1:0xc': 'Quay Plumbing', '0x1:0xe': 'Reef Gas' });
+  const out = [...await run(call('feed', "'fetch', 'harbour', 4"))];
+  assert.deepEqual(out, [
+    'fetch: 2 of 4 read; read each MANUAL one by hand',
+    '2. {"name":"Quay Plumbing","ftid":"0x1:0xc"}',
+    '3. MANUAL Bay Drains (no ftid): open it from the list',
+    '4. MANUAL Cove Pipes 0x1:0xd: no record in the frame in 12 s',
+    '5. {"name":"Reef Gas","ftid":"0x1:0xe"}',
+  ]);
+  assert.equal(frame.removed, true);
+  assert.deepEqual([...await run(call('feed', "'fetch', 'harbour', 4"))], out);
+});
+
+test('feed.js fetch stops at a block and fetches nothing more', async () => {
+  const { run } = feedWithFrame({}, 'Our systems have detected unusual traffic');
+  const out = [...await run(call('feed', "'fetch', 'harbour', 2"))];
+  assert.equal(out[0], 'fetch: 0 of 2 read; read each MANUAL one by hand');
+  assert.match(out[1], /^BLOCK at Quay Plumbing: .*chrome\.md/);
+  assert.deepEqual(out.slice(2), ['2. MANUAL Quay Plumbing 0x1:0xc: not fetched after the stop', '3. MANUAL Bay Drains (no ftid): open it from the list']);
+});
+
+test('feed.js fetch asks for place.js where it isn\'t stored', () => {
+  const { run } = page(el('div', { role: 'main' }, [72, 0, 480, 800]));
+  run(source('feed.js'));
+  assert.equal(run(call('feed', "'fetch'")), 'place.js is not stored: paste it, then run fetch again');
 });
 
 test('the boxes one-liners are in each snippet\'s header', () => {

@@ -17,7 +17,7 @@ to the line before with nothing between, the `+> ` taken off.
 | Snippet | Reads |
 |---|---|
 | `place.js` | A Maps place page's own record: name, categories, address, phone, links, rating, count, pin, the Place ID, hours, attributes, services, the claim link, a manager's view and Google's notices (`json`); one line for a rival (`rival`); where a search landed (`where`); where the pictures' parts are on screen (`boxes`, `shots.md`). "No place record yet": wait 3 s and run it again |
-| `feed.js` | A Maps results list: scrolls it (`start`), then its rows in order, sponsored rows apart (`read`); the results picture's region (`boxes`) |
+| `feed.js` | A Maps results list: scrolls it (`start`), then its rows in order, sponsored rows apart (`read`); the results picture's region (`boxes`); the top unpaid rows' place records without opening them, each loaded in a hidden frame (`fetch`, run with `await`) |
 | `panel.js` | The Search panel (`google.com/search?kgmid=<kg>&hl=en`): its rows, and the labelled ones from its text (`fields`), service areas, links, appointment links, social profiles, description, "Own this business?", a manager's view |
 | `reviews.js` | The Reviews tab: loads them (`load`), opens each "More" (`more`), the figures (`read`), each review of 3 stars or fewer (`low`), the newest 10's ages (`newest`, run again until it gives them) |
 

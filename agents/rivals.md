@@ -46,8 +46,9 @@ Search the top services' `search` phrases in order, up to 5. For each, open `gbp
 and `'read'`.
 Record the business's own place among the unpaid rows (`business_position`, `null` where it isn't there) and how many
 rows loaded (`rows_loaded`). Take its `results-<service>` picture while the list shows, aimed by `feed.js 'boxes'`. Keep
-the top 5 unpaid rows, the business left out, each with its position, and open each as a place page for `place.js
-'rival'`. For the first search only, also run `reviews.js 'newest'` on each of its top 3. Write `rivals.json` as you go.
+the top 5 unpaid rows, the business left out, each with its position, and read each by `feed.js 'fetch'` from the list.
+Open each `MANUAL` one as a place page for `place.js 'rival'`; after a `STOP`, the rest the same way; a `BLOCK` is a
+block. For the first search only, also run `reviews.js 'newest'` on each of its top 3. Write `rivals.json` as you go.
 
 With no profile (`place` null), the business is never in the list (`business_position` null), skip `reviews.js
 'newest'`, and `--trade` below flags nothing: make the call on each search yourself.

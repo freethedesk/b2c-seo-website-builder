@@ -27,6 +27,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The profile audit's profile and rivals steps aim the report's pictures by where the page says each part is, rather
   than by screenshots taken to look around, which makes an audit cheaper. Screenshots stay for judging the photos and
   Street View's sign.
+- The profile audit's rivals step reads each search's top 5 rivals from the results list in one go, each rival's
+  page loaded out of sight in that tab, rather than opening them one by one: fewer steps, and the same categories,
+  rating, reviews and address. A rival that won't load that way is opened as before; at a consent page it opens
+  the rest as before, and at Google's unusual-traffic page it stops as before.
+
+### Fixed
+
+- The profile audit's opening-hours picture now shows every day: an opened hours list that ran past the bottom of
+  the window is scrolled into view first.
 
 ### Removed
 
