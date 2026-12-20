@@ -7,6 +7,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+Feature release: the profile audit's rival searches run as their own step, so it costs far fewer tokens, and its report
+is shorter and safer: one reviews card, one services card, two card states, risk that names only real losses, no
+advice to hide an address, and new checks for the main services and a missing unit number.
+
+### After updating, check these
+
+- **A new step takes settings.** `rivals` reads `step_models` and `step_efforts` by that name.
+- **"Suggestion" cards are gone.** A report has "Fix first" and "Worth fixing" only.
+
 ### Added
 
 - The profile audit now checks that the business's main services, the top 3 of its services list, are on its Google
