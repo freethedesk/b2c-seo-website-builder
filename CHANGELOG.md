@@ -18,6 +18,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The set-up report's categories card now has two lists: "We recommend", the main category and the extras that fit,
+  and "Might fit: pick the ones you do", other categories that could fit, each with a few words on why it's there
+  (a rival holds it, or your site's words suggest it). Both draw on every category the top rivals hold that the
+  business plausibly does, and on Google categories the site's services or tagline support though no rival holds
+  them. Each has a copy button.
 - The profile audit now advises every business, shop fronts and profiles that show their address included, to fill
   all 20 of Google's service-area suburbs, with the nearest suburbs the business serves ready to paste. The card says
   it shows customers the suburbs you cover, promises no better rankings, carries no risk, and keeps a shown address

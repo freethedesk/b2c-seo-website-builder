@@ -30,9 +30,13 @@ Confirmed: the site states it. Inferred: your best guess, `basis` saying in a fe
 nothing to go on. Guess wherever a guess is possible.
 
 - **Name**: the name the site goes by, without "Pty Ltd" or added keywords.
-- **Categories**: `main`, the primary most of the top 5 hold for the first search kept; `extra`, the other categories
-  the rivals hold that truly name this business's services, one at least for each other search kept, each `note`
-  saying how many of that search's top 5 hold it. Inferred, unless the site names the category itself.
+- **Categories**: `main`, the primary most of the top 5 hold for the first search kept; `extra`, the others you're
+  fairly sure fit, one at least for each other search kept, each `note` its reason (how many of a search's top 5 hold
+  it); `maybe`, ones that could fit but you're not sure, for the owner to pick, each `note` a few words why ("a rival
+  holds it", "your tagline says refrigeration"). Draw both from every category a rival holds that the business
+  plausibly does, and Google categories its services, tagline or text support that no rival holds, in Google's exact
+  names; where unsure a name is in Google's list, the note says so. Leave out the plain misfits. Inferred, unless the
+  site names the category itself.
 - **Visit**: `yes` only where the site shows a shop, office or showroom customers come to; else `no`. Confirmed only
   where the site says so outright.
 - **Address**: only with `yes`: the site's street address.

@@ -7,7 +7,7 @@ import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
-import { LINK_TAG, PHOTOS_PUT, setupHtml, summary, tagged, validate } from './gbp-setup.mjs';
+import { categoriesHtml, LINK_TAG, PHOTOS_PUT, setupHtml, summary, tagged, validate } from './gbp-setup.mjs';
 
 const script = join(dirname(fileURLToPath(import.meta.url)), 'gbp-setup.mjs');
 const work = mkdtempSync(join(tmpdir(), 'gbp-setup-'));
@@ -81,6 +81,41 @@ test('validation refuses a missing field, an unknown label, a guess with no basi
   const visit = setup();
   visit.fields.visit = { label: 'not-present' };
   assert.ok(validate(visit).some((line) => /visit is never not-present/.test(line)));
+});
+
+test('the categories card has the ones we recommend, then the ones that might fit, each with its note and a copy button', () => {
+  const field = setup().fields.categories;
+  assert.ok(!categoriesHtml(field).includes('Might fit'), 'no maybe list, no second heading');
+  field.maybe = [{ text: 'Safe supplier', note: 'a rival holds it' }, { text: 'Security system installer', note: 'your site mentions alarms' }];
+  assert.deepEqual(validate({ ...setup(), fields: { ...setup().fields, categories: field } }), []);
+  const html = categoriesHtml(field);
+  assert.ok(html.indexOf('We recommend') < html.indexOf('Key duplication service') && html.indexOf('Key duplication service') < html.indexOf('Might fit: pick the ones you do'), 'recommended first, then the maybes');
+  assert.ok(html.indexOf('Might fit') < html.indexOf('Safe supplier') && html.includes('your site mentions alarms'));
+  assert.equal((html.match(/class="copy"/g) ?? []).length, 4, 'a copy button for every category');
+  assert.ok(!html.includes('room for'), 'no room note while they all fit');
+  field.maybe = Array.from({ length: 9 }, (_, n) => ({ text: `Example category ${n + 1}`, note: 'a rival holds it' }));
+  assert.ok(categoriesHtml(field).includes('Google takes 9 besides the main one: room for 8 of these.'));
+  const whole = setup();
+  whole.fields.categories.maybe = [{ text: 'Safe supplier', note: 'a rival holds it' }];
+  assert.match(summary(whole), /2 recommended, 1 more that might fit/);
+});
+
+test('validation refuses a category given twice, and a maybe with no note', () => {
+  const twice = setup();
+  twice.fields.categories.maybe = [{ text: 'key duplication service', note: 'a rival holds it' }];
+  assert.ok(validate(twice).some((line) => /"key duplication service" is in maybe and is already in extra/.test(line)));
+  const main = setup();
+  main.fields.categories.maybe = [{ text: 'Locksmith', note: 'a rival holds it' }];
+  assert.ok(validate(main).some((line) => /is already the main category/.test(line)));
+  const extraMain = setup();
+  extraMain.fields.categories.extra.push({ text: 'Locksmith' });
+  assert.ok(validate(extraMain).some((line) => /"Locksmith" is in extra and is already the main category/.test(line)));
+  const bare = setup();
+  bare.fields.categories.maybe = [{ text: 'Safe supplier' }];
+  assert.ok(validate(bare).some((line) => /each maybe is \{ "text", "note" \}/.test(line)));
+  const notList = setup();
+  notList.fields.categories.maybe = 'Safe supplier';
+  assert.ok(validate(notList).some((line) => /maybe is a list/.test(line)));
 });
 
 test('the tracking tag is added once, after any query the address has', () => {

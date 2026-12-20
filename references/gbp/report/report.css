@@ -195,6 +195,7 @@ a { color: var(--accent); }
 .setup__basis, .setup__note { margin: 0 0 10px; font-size: 0.92rem; color: var(--ink-2); }
 .setup__note { margin: -8px 0 0; }
 .setup__answer { font-size: 1.1rem; font-weight: 800; }
+.setup__group { margin-top: 22px; }
 .setup__list { margin: 10px 0 0; padding-left: 20px; font-size: 0.92rem; color: var(--ink-2); }
 .card__label { display: block; margin-bottom: 2px; font-weight: 700; }
 .steps { list-style: none; counter-reset: step; margin: 0 0 14px; padding: 0; }

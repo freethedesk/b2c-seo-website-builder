@@ -61,7 +61,9 @@ setup.json: { "business", "site", "made_at", "fields": { <key>: { "label", "basi
 Google's order:
   name, phone, website, description, opening_date, address   "text". website is the site's own address: the
                                                               report adds the tracking tag (${LINK_TAG}).
-  categories                   "main", and "extra": [{ "text", "note" }], ${EXTRA_MOST} at most.
+  categories                   "main"; "extra": [{ "text", "note" }], ${EXTRA_MOST} at most, the ones we recommend;
+                               "maybe": [{ "text", "note" }], optional, ones that might fit for the owner to pick,
+                               each "note" why it is there. No category in two places, nor the main again.
   visit                        "answer": "yes" or "no", never not-present. No: a service-area profile; the address
                                is then left out.
   address                      only where visit is yes.
@@ -83,6 +85,28 @@ const hasValue = (field, kind) => {
 };
 /** Whether customers visit: the address card shows only then. */
 const visits = (setup) => setup?.fields?.visit?.answer === 'yes';
+
+const sameName = (text) => clean(text).toLowerCase();
+/** What is wrong with the categories' lists: an item with no name, a maybe with no note, a category given twice. */
+function categoryProblems(field) {
+  const out = [];
+  if (field.extra !== undefined && !Array.isArray(field.extra)) out.push('fields.categories.extra is a list');
+  if (field.maybe !== undefined && !Array.isArray(field.maybe)) out.push('fields.categories.maybe is a list');
+  const extra = Array.isArray(field.extra) ? field.extra : [];
+  const maybe = Array.isArray(field.maybe) ? field.maybe : [];
+  if (extra.some((item) => !clean(item?.text))) out.push('fields.categories: each extra is { "text", "note" }');
+  if (maybe.some((item) => !clean(item?.text) || !clean(item?.note))) out.push('fields.categories: each maybe is { "text", "note" }, the note saying why it might fit');
+  const seen = new Map([[sameName(field.main), 'the main category']]);
+  for (const [list, items] of [['extra', extra], ['maybe', maybe]]) {
+    for (const item of items) {
+      const name = sameName(item?.text);
+      if (!name) continue;
+      if (seen.has(name)) out.push(`fields.categories: "${clean(item.text)}" is in ${list} and is already ${seen.get(name)}: give each category once`);
+      else seen.set(name, `in ${list}`);
+    }
+  }
+  return out;
+}
 
 /** What is wrong with a setup.json: each line a problem; none, it can be rendered. */
 export function validate(setup) {
@@ -106,7 +130,7 @@ export function validate(setup) {
     if (field.label === 'not-present') continue;
     if (key === 'areas' && (field.items?.length ?? 0) > AREAS_MOST) out.push(`fields.areas has ${field.items.length} suburbs: Google takes ${AREAS_MOST}`);
     if (key === 'categories' && (field.extra?.length ?? 0) > EXTRA_MOST) out.push(`fields.categories has ${field.extra.length} extra categories: Google takes ${EXTRA_MOST} beside the main one`);
-    if (key === 'categories' && (field.extra ?? []).some((item) => !clean(item?.text))) out.push('fields.categories: each extra is { "text", "note" }');
+    if (key === 'categories') out.push(...categoryProblems(field));
     if (key === 'hours' && field.hours.some((day) => !clean(day?.day) || !(day.closed || (clean(day.opens) && clean(day.closes))))) out.push('fields.hours: each day has "day", and "opens" and "closes", or "closed": true');
     if (key === 'description') out.push(...pasteProblems({ id: 'profile-description', paste: [{ label: 'Description', text: field.text }] }).map((line) => `fields.description: ${line.replace(/^.*?paste 1:?\s*/, '')}`));
   }
@@ -129,6 +153,23 @@ const titleHtml = (title, label) => {
 };
 const none = (text) => `<div class="paste"><p class="paste__none">${escape(text)}</p></div>`;
 
+/**
+ * The categories card's two lists: the ones we recommend (the main one, then the extras), and the ones that might fit,
+ * each with why it is there, for the owner to pick from.
+ */
+export function categoriesHtml(field) {
+  const extra = field.extra ?? [];
+  const maybe = field.maybe ?? [];
+  const parts = ['<p class="label">We recommend</p>', pasteHtml({ label: 'Main category', items: [{ text: field.main }] })];
+  if (extra.length) parts.push(pasteHtml({ label: 'Additional categories', items: extra }));
+  if (maybe.length) {
+    const room = EXTRA_MOST - extra.length;
+    const note = maybe.length > room ? `Google takes ${EXTRA_MOST} besides the main one: room for ${room} of these.` : null;
+    parts.push('<p class="label setup__group">Might fit: pick the ones you do</p>', pasteHtml({ label: 'Add each one that names work you do', items: maybe, note }));
+  }
+  return parts.join('');
+}
+
 /** One field's card: its title and label, what the label rests on, then the words to copy or what to put there. */
 export function fieldHtml(key, field, setup) {
   const [, title, kind, put] = FIELDS.find(([name]) => name === key);
@@ -140,7 +181,7 @@ export function fieldHtml(key, field, setup) {
     const yes = field.answer === 'yes';
     body = `<div class="paste"><p class="paste__text setup__answer">${yes ? 'Yes' : 'No'}</p><p class="paste__note">${yes ? 'Your address shows on Google Maps, and customers can find their way to you.' : 'Google makes a service-area profile: your address is not shown. Google may still ask for it, to verify you.'}</p></div>`;
   } else if (kind === 'categories') {
-    body = [pasteHtml({ label: 'Main category', items: [{ text: field.main }] }), ...(field.extra?.length ? [pasteHtml({ label: 'Additional categories', items: field.extra })] : [])].join('');
+    body = categoriesHtml(field);
   } else if (kind === 'items') {
     const items = field.items.map((item) => ({ text: item.text, detail: item.detail, note: [key === 'services' ? (item.google ? "Google's own service: tick it" : 'Add it as a custom service') : '', clean(item.note)].filter(Boolean).join('. ') }));
     body = pasteHtml({ label: key === 'areas' ? `${items.length} ${items.length === 1 ? 'suburb' : 'suburbs'}, nearest first` : 'Ready to paste', items });
@@ -185,6 +226,8 @@ export function setupHtml(setup) {
   return page(`${clean(setup.business)}: Google Business Profile set-up`, parts);
 }
 
+const maybeCount = (setup) => (setup.fields.categories?.label !== 'not-present' && setup.fields.categories?.maybe?.length) || 0;
+
 /** The chat's summary. */
 export function summary(setup) {
   const by = counted(setup);
@@ -192,6 +235,7 @@ export function summary(setup) {
   return [
     `${clean(setup.business)} has no Google Business Profile yet. The set-up report lists everything to enter: ${by.confirmed.length} confirmed, ${by.inferred.length} inferred, ${by['not-present'].length + 1} not present.`,
     ...(by.inferred.length ? [`Inferred, to check: ${by.inferred.map(name).join(', ')}.`] : []),
+    ...(maybeCount(setup) ? [`Categories: ${1 + (setup.fields.categories.extra?.length ?? 0)} recommended, ${maybeCount(setup)} more that might fit, for the owner to pick.`] : []),
     `Not present, for the owner to add: ${[...by['not-present'].map(name), 'photos'].join(', ')}.`,
     'The report: setup.html in this audit\'s folder (open it in your browser; it prints cleanly). Nothing was created on Google.',
   ].join('\n');
