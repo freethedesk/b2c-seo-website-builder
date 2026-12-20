@@ -558,12 +558,10 @@ export function checks({ site = null, profile = null, listings = null, rivals = 
   if (!place) gap('profile-description', null, noProfile);
   else {
     const description = clean(place.description ?? panel?.description);
-    const problems = [];
-    if (description.length > 750) problems.push(`${description.length} characters, over Google's 750`);
-    if (/https?:\/\/|www\.|\b[a-z0-9-]+\.(com|com\.au|net|org|au)\b/i.test(description)) problems.push('a link');
-    if (/[$£€]\s?\d/.test(description)) problems.push('a price');
+    // No link, price, offer or call-to-action check: Google checks those when a description is saved, so a live one
+    // has passed. The descriptions this audit drafts are still held to them (paste.md, gbp-report).
     if (!description) add('profile-description', null, 'warn', 'The profile has no description ("From the business").', { where: ['profile'] });
-    else if (problems.length) add('profile-description', null, 'fail', `The description holds ${problems.join(', ')}: "${description.slice(0, 200)}${description.length > 200 ? '...' : ''}"`, { where: ['profile'] });
+    else if (description.length > 750) add('profile-description', null, 'fail', `The description is ${description.length} characters, over Google's 750: "${description.slice(0, 200)}..."`, { where: ['profile'] });
     else add('profile-description', null, 'pass', `The description (${description.length} characters): "${description.slice(0, 200)}${description.length > 200 ? '...' : ''}"`, { where: ['profile'], judge: 'Warn where it does not say plainly what the business does and where, or stuffs services or suburbs; else pass.', cites: ['profile.place.description', 'profile.panel.description', 'profile.place.categories', 'profile.place.address', 'profile.kind'] });
   }
 

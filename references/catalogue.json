@@ -1351,8 +1351,8 @@
   {
    "id": "profile-description",
    "name": "The Business Profile description says what and where, cleanly",
-   "should": "The profile has a description (\"From the business\") under 750 characters that says plainly what the business does and where, naming its services and suburbs without stuffing them, with no links or prices.",
-   "why": "Google's rules ban links and prices in the description, and about 75% of top-3 profiles have one, against under 40% at positions 11–20.",
+   "should": "The profile has a description (\"From the business\") under 750 characters that says plainly what the business does and where, naming its services and suburbs without stuffing them.",
+   "why": "About 75% of top-3 profiles have a description, against under 40% at positions 11–20.",
    "measure": null,
    "strength": "high",
    "where": "outside",

@@ -150,10 +150,12 @@ test("every other listing's phone against the profile's and the site's: another 
   assert.deepEqual(state(practitioner, 'details-match-everywhere', 'phone'), ['pass'], "a practitioner's own number is theirs");
 });
 
-test('the description fails a link or a price, and warns when missing; a call to action or an offer is not checked', () => {
-  assert.deepEqual(state(run((input) => (input.profile.place.description = 'Leaks fixed from $99.')), 'profile-description'), ['fail']);
-  assert.deepEqual(state(run((input) => (input.profile.place.description = 'See www.harbourline.example for more.')), 'profile-description'), ['fail']);
-  assert.deepEqual(state(run((input) => (input.profile.place.description = 'x'.repeat(760))), 'profile-description'), ['fail']);
+test('the description fails over 750 characters and warns when missing; links, prices, calls to action and offers are not checked', () => {
+  const linked = run((input) => (input.profile.place.description = 'Harbourline Plumbing fixes leaks across Fremantle from $99. See www.harbourline.example or https://harbourline.example/book.'));
+  assert.deepEqual(state(linked, 'profile-description'), ['pass'], 'Google checks links and prices when the description is saved');
+  const long = run((input) => (input.profile.place.description = 'x'.repeat(760)));
+  assert.deepEqual(state(long, 'profile-description'), ['fail']);
+  assert.match(row(long, 'profile-description')[0].saw, /760 characters, over Google's 750/);
   assert.deepEqual(state(run((input) => (input.profile.place.description = null)), 'profile-description'), ['warn']);
   const cta = run((input) => {
     input.profile.place.description = 'Harbourline Plumbing fixes leaks and hot water across Fremantle. Book now for a free quote, 10% off this month!';

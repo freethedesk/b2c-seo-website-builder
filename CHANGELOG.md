@@ -19,7 +19,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Removed
 
 - The profile description is no longer flagged for a call to action ("Book now") or an offer: Google checks those
-  when the description is saved. Links, prices and length are still checked.
+  when the description is saved. Its length is still checked.
+- The profile description is no longer flagged for a link or a price: Google checks those when the description is
+  saved, so a live one has passed. The descriptions the audit drafts for you still leave them out.
 - The audit no longer advises removing "Service establishment" or another catch-all category Google adds itself: it
   may not be in the owner's editor at all.
 
