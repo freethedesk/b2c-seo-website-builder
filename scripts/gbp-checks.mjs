@@ -33,9 +33,9 @@ categories, the primaries tallied ("primaries"); the main service picks the
 primary, the rivals only check it.
 Thresholds: rating under 4.0 fails, under 4.5 warns; a review count under half the median of any one service's
 rivals warns; a recent complaint is 3 stars or fewer in the past 365 days; the newest review over 30 days old warns;
-a profile holds 10 categories at most, so a full one is advised no addition; a profile that hides its address and
-lists fewer than Google's 20 service areas (or none, where Maps draws the area's outline) is warned to add more, in
-the service-area-set row's "suburbs" part. A rival search is flagged where fewer than 3 of its top 5 rows share a
+a profile holds 10 categories at most, so a full one is advised no addition; every profile listing fewer than Google's
+20 service areas, or none, shop-front or not, is warned to fill them, in the service-area-set row's "suburbs" part
+(unchecked where Maps draws the area's outline but Google lists no suburbs: they can't be counted). A rival search is flagged where fewer than 3 of its top 5 rows share a
 category with any of the profile's (where fewer than 5 rows' categories were read, fewer than a majority of those
 read); catch-all categories ("Service establishment", "Corporate office" and the like: template/scripts/services.mjs
 CATCH_ALL) never match, and a row with only those counts as unread. No categories read: kept. A flag is not a verdict:
@@ -134,7 +134,6 @@ export function socialKey(url) {
 }
 const SOCIAL = /(^|\.)(facebook|instagram|linkedin|youtube|tiktok|twitter|x|pinterest|yelp|truelocal|yellowpages|hipages|oneflare|localsearch|hotfrog|startlocal|wordofmouth|productreview)\.(com|com\.au|au)$/;
 const SHORT_OR_CHAT = /(^|\.)(bit\.ly|tinyurl\.com|t\.co|ow\.ly|goo\.gl|rebrand\.ly|linktr\.ee|wa\.me|whatsapp\.com|m\.me|messenger\.com|t\.me)$/;
-const REWARD_OR_CTA = /\b(call (us )?(now|today)|book (now|today)|ring (us )?(now|today)|\d+\s?% off|discount|special offer|free quote|limited time|sale\b|promo(tion)?s?\b|coupon|voucher)\b/i;
 
 /** What only a profile's manager can add, as seen from outside: each a few words, for the claimed row. */
 export function ownerSigns({ place = null, panel = null, reviews = null }) {
@@ -515,7 +514,7 @@ export function checks({ site = null, profile = null, listings = null, rivals = 
       ? ' No services list was written, so the main service is the site\'s and the profile\'s main line of work.'
       : ` The main service: ${main.service} (services.json's first)${main.searched ? `; the top ${main.rivals.length} for "${main.search}" have as their primary: ${theirs || 'none read'}` : `; no rival search of its own was kept`}.`;
     add('profile-category', 'primary', 'unchecked', `${seen}${mainSeen}`, { where: ['profile', 'rivals'], main, judge: `The main service (the row's "main") picks the primary: the most specific Google category that truly describes it. Pass where the profile's primary is it; else fail, worded by wording.md's Main category, the old primary kept as an additional category. The rivals' primaries ("main.primaries") are a check only: where most differ from your pick, the fix says so; they never decide. A new primary not among the categories takes a slot. ${room}`, cites: ['profile.place.categories', 'services.services.*.name'] });
-    add('profile-category', 'rules', 'unchecked', seen, { where: ['profile'], judge: 'Fail a category that names a feature, is there only as a keyword, or is the parent of one already chosen; else pass. A broad one Google adds itself (such as "Service establishment") may not be the owner\'s to remove: warn, never fail, on that alone.', cites: ['profile.place.categories', 'services.services.*.name'] });
+    add('profile-category', 'rules', 'unchecked', seen, { where: ['profile'], judge: 'Fail a category that names a feature, is there only as a keyword, or is the parent of one already chosen; else pass. Pass a catch-all Google adds itself (such as "Service establishment"): it is not the owner\'s to remove.', cites: ['profile.place.categories', 'services.services.*.name'] });
     // A search kept on the rivals step's call, though few of its rivals share a category: they hold one the profile
     // lacks for work the business does, which the category advice names (the row's `judged`).
     const judged = trade.judged.filter((entry) => entry.missing.length);
@@ -563,8 +562,6 @@ export function checks({ site = null, profile = null, listings = null, rivals = 
     if (description.length > 750) problems.push(`${description.length} characters, over Google's 750`);
     if (/https?:\/\/|www\.|\b[a-z0-9-]+\.(com|com\.au|net|org|au)\b/i.test(description)) problems.push('a link');
     if (/[$£€]\s?\d/.test(description)) problems.push('a price');
-    const cta = REWARD_OR_CTA.exec(description);
-    if (cta) problems.push(`"${cta[0]}"`);
     if (!description) add('profile-description', null, 'warn', 'The profile has no description ("From the business").', { where: ['profile'] });
     else if (problems.length) add('profile-description', null, 'fail', `The description holds ${problems.join(', ')}: "${description.slice(0, 200)}${description.length > 200 ? '...' : ''}"`, { where: ['profile'] });
     else add('profile-description', null, 'pass', `The description (${description.length} characters): "${description.slice(0, 200)}${description.length > 200 ? '...' : ''}"`, { where: ['profile'], judge: 'Warn where it does not say plainly what the business does and where, or stuffs services or suburbs; else pass.', cites: ['profile.place.description', 'profile.panel.description', 'profile.place.categories', 'profile.place.address', 'profile.kind'] });
@@ -625,10 +622,9 @@ export function checks({ site = null, profile = null, listings = null, rivals = 
     else add('socials-match', 'profile', 'pass', `The profile's social links are the site's own: ${panel.profiles.map((link) => link.url).join(', ')}.`, { where: ['Search panel', 'site'] });
   }
 
-  // Service area. Google seldom lists a hidden-address profile's suburbs publicly, but Maps draws its area as an
-  // outline (profile.json `service_area.drawn`): either shows it is set. Where the address is hidden and fewer than
-  // Google's 20 show (or none, under an outline), the `suburbs` part warns to list them, nearest first: it tells
-  // customers where the business works. Never for a profile that shows a street address.
+  // Service area. Every profile, shop-front or not, is warned to fill Google's 20 (the `suburbs` part): it shows
+  // customers the suburbs it covers. A shown address stays shown; the areas go beside it. Where Maps draws the area as
+  // an outline (profile.json `service_area.drawn`) but Google lists no suburbs, they can't be counted: unchecked.
   if (!place) gap('service-area-set', null, noProfile);
   else {
     const seen = profile?.service_area ?? {};
@@ -641,12 +637,12 @@ export function checks({ site = null, profile = null, listings = null, rivals = 
       const count = areas.join(', ').split(/,|\band\b/).filter((part) => part.trim()).length;
       add('service-area-set', null, 'pass', `The service area: ${areas.join('; ')} (about ${plural(count, 'area')}).`, { where: shownOn });
       const free = AREA_LIMIT - count;
-      if (!shownAddress && free > 0) add('service-area-set', 'suburbs', 'warn', `Google lists about ${plural(count, 'area')} of its ${AREA_LIMIT}: room for ${free} more. Listed: ${areas.join('; ')}.`, { where: shownOn });
+      if (free > 0) add('service-area-set', 'suburbs', 'warn', `Google lists about ${plural(count, 'area')} of its ${AREA_LIMIT}: room for ${free} more. Listed: ${areas.join('; ')}.`, { where: shownOn });
     } else if (seen.drawn) {
       add('service-area-set', null, 'pass', 'Google Maps draws the service area as an outline on the map; Google doesn\'t list its suburbs publicly.', { where: ['Google Maps'] });
-      if (!shownAddress) add('service-area-set', 'suburbs', 'warn', `Google doesn't list the service area's suburbs publicly, so how many of its ${AREA_LIMIT} are set can't be seen.`, { where: ['Google Maps'] });
-    } else if (!serviceArea) add('service-area-set', null, 'pass', 'A shop-front profile: a service area is optional.', { where: ['profile'] });
-    else if (!panel) gap('service-area-set', null, 'the Search panel, which shows the service area, was not read');
+      none('service-area-set', 'suburbs', `Google doesn't list the service area's suburbs publicly, so how many of its ${AREA_LIMIT} are set can't be seen`);
+    } else if (!panel) gap('service-area-set', null, 'the Search panel, which shows the service area, was not read');
+    else if (!serviceArea) add('service-area-set', 'suburbs', 'warn', `Google shows no service area for this profile: none of its ${AREA_LIMIT} are set.`, { where: ['Search panel', 'Google Maps'] });
     else none('service-area-set', null, 'Google shows no service area for this profile publicly');
   }
 

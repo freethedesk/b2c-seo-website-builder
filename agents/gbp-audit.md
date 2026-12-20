@@ -46,8 +46,7 @@ read" and "Hand back", are yours: read them alone, `sed '/^## How you work/,$d' 
    - Category slots: 10 at most; the row's `saw` says how many are free. Advise no more additions than that; on a full
      profile, the fix says adding one means dropping one first, never which.
    - Category names: give each as the editor's category picker names it where you know it, else the public name with
-     "or the nearest in the category list". A category the owner may not have set: "if it shows in your editor,
-     remove it", never flatly.
+     "or the nearest in the category list".
    - Never advise a change that could lower where or how often Google shows the business (fewer hours shown) unless
      a Google rule plainly requires it (`wording.md`'s risk section); a mismatch with the site alone is a site note.
    - Never advise hiding or removing the address the profile shows, whatever it is (a home, a PO Box): service areas

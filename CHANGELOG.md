@@ -7,6 +7,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- The profile audit now advises every business, shop fronts and profiles that show their address included, to fill
+  all 20 of Google's service-area suburbs, with the nearest suburbs the business serves ready to paste. The card says
+  it shows customers the suburbs you cover, promises no better rankings, carries no risk, and keeps a shown address
+  shown, the suburbs beside it. An old radius still fails as before.
+- Where Google Maps draws the service area only as an outline and lists no suburbs, the audit no longer warns: the
+  row reads "Couldn't check", as how many are set can't be seen, and there is no card.
+
+### Removed
+
+- The profile description is no longer flagged for a call to action ("Book now") or an offer: Google checks those
+  when the description is saved. Links, prices and length are still checked.
+- The audit no longer advises removing "Service establishment" or another catch-all category Google adds itself: it
+  may not be in the owner's editor at all.
+
 ## [0.7.1] - 2026-12-20
 
 Feature release: the profile audit's rival searches run as their own step, so it costs far fewer tokens, and its report

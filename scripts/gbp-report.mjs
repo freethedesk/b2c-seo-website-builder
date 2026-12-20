@@ -78,7 +78,7 @@ export const RISK_LEVELS = ['none', 'low', 'medium'];
 export const RISK = [
   ['profile-category', 'primary', 'medium'], ['profile-real', 'name', 'medium'], ['profile-real', 'name-length', 'medium'],
   ['details-match-everywhere', 'name', 'medium'], ['details-match-everywhere', 'address', 'medium'],
-  ['service-area-set', undefined, 'medium'], ['no-listing-filter', undefined, 'medium'], ['profile-real', 'duplicates', 'medium'],
+  ['service-area-set', 'suburbs', 'none'], ['service-area-set', undefined, 'medium'], ['no-listing-filter', undefined, 'medium'], ['profile-real', 'duplicates', 'medium'],
   ['profile-real', 'moves', 'medium'], ['profile-category', 'secondaries', 'low'], ['profile-category', 'rules', 'low'],
   ['profile-hours', '24-hours', 'medium'], ['profile-description', undefined, 'none'], ['review-count', undefined, 'none'],
   ['reviews-recent', undefined, 'none'], ['rating-threshold', undefined, 'none'], ['negative-reviews-answered', undefined, 'none'],

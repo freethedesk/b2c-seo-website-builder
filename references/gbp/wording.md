@@ -21,6 +21,7 @@ saying what could drop. A mismatch with the website alone is no such reason: it 
 | Kind of fix | Rows | Level | What could get worse |
 |---|---|---|---|
 | A new main category | `profile-category/primary` | medium | Your main category counts most, so you may drop in searches you show for now, and Google may ask you to verify the business again; keeping the old one as an additional category softens that. |
+| Service-area suburbs added | `service-area-set/suburbs` | none | |
 | The name, address or service area | `profile-real/name`, `profile-real/name-length`, `details-match-everywhere/name`, `details-match-everywhere/address`, `service-area-set`, `no-listing-filter` | medium | These change where or for what Google shows you, and a new name or address may need verifying again. |
 | Merging or removing a listing | `profile-real/duplicates`, `profile-real/moves` | medium | If the wrong listing goes, its reviews go with it; a merge can't be undone and can lose photos. |
 | A category that fits, added | `profile-category/secondaries` | low | Google may ask you to verify the business again after a category edit; extra categories that fit don't hurt. |
@@ -180,18 +181,16 @@ Sources:
 
 ## The service area (`service-area-set`, part `suburbs`)
 
-Written where the row warns: a profile that hides its address, whose suburbs Google doesn't list or lists fewer
-than 20.
+Written where the row warns: any profile, shop-front or not, where Google lists fewer than 20 suburbs, or none.
 
-- `title`: "List the suburbs you serve, up to 20".
-- `saw`: where Google lists none, that Maps shows the area as an outline but no suburbs, so how many are set can't be
-  seen; where it lists some, how many, and the room left of Google's 20.
-- `why`: the service area tells customers where you work, and Google asks for it to be as specific as you can make
-  it. Never a promise of ranking or traffic.
+- `title`: "Fill all 20 service-area suburbs".
+- `saw`: how many Google lists ("none"), and the room left of Google's 20.
+- `why`: it shows customers the suburbs you cover. Never a promise of ranking or traffic.
 - `how`, a line each:
   1. In your Business Profile, open Edit profile, then Location, then Edit next to "Service area".
   2. Keep the suburbs you already have, and add from this list, nearest first, until you have 20.
   3. Only suburbs you actually serve: skip any you don't.
+  4. Where your address shows, it stays: the suburbs go beside it.
 - `paste`: the suburbs by `paste.md`'s Service area entry.
 - `source`: Google's service-area page, "Google's advice".
 
@@ -200,8 +199,10 @@ Sources:
 - Up to 20, as specific as possible, for customers: "You can set up to 20 service areas"; "be as specific and
   accurate as possible" (https://support.google.com/business/answer/9157481).
 - No farther than about 2 hours' drive from the base (https://support.google.com/business/answer/3038177).
-- The count doesn't move rank (https://www.sterlingsky.ca/does-the-service-area-in-google-my-business-impact-ranking/,
+- The count doesn't move rank, and adding an area changed no rankings in Whitespark's 2024 test
+  (https://www.sterlingsky.ca/does-the-service-area-in-google-my-business-impact-ranking/,
   https://whitespark.ca/blog/do-service-areas-impact-rankings-in-2024/).
+- Every business fills all 20, risk none: the owner's ruling of 20 Dec 2026.
 
 ## Main category (`profile-category`, part `primary`)
 

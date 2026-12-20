@@ -76,10 +76,10 @@ or `pace` says pause and you have waited twice: `"panel": null`, and why in `unr
 
 ## 4. What a customer sees
 
-- **The service area**, for a profile that shows no street address: on the place page, zoom the map out until the
+- **The service area**, for every profile: on the place page, zoom the map out until the
   shaded area shows whole (or none does). `service_area`: `looked`, true once you have; `drawn`, true where the
   outline shows, false where none does, `null` where you couldn't tell (why in `note`); `areas`, the suburbs Maps
-  lists for it, each as shown, else `null`. A profile that shows its address: leave `service_area` out.
+  lists for it, each as shown, else `null`.
 - **Street View**, for a profile that shows an address: the place page's photos, then "Street View & 360°". `sign`:
   the business's name shows on a sign. Couldn't see:
   `"looked": false`, and why in `note`.

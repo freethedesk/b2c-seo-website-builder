@@ -47,7 +47,7 @@ export function fixture() {
         signed_in: false,
         flags: { claim_link: false, you_manage: false, temporarily_closed: false, permanently_closed: false, hours_might_differ: false, fake_reviews_notice: false, reviews_paused: false, opened: null, open_24_hours: false },
       },
-      panel: { service_areas: null, profiles: [{ label: 'Facebook', url: 'https://www.facebook.com/harbourlineplumbing', utm: false }], appointment_links: [], own_this_business: false, you_manage: false, description: null },
+      panel: { service_areas: [Array.from({ length: 20 }, (_, n) => `Example Suburb ${n + 1}`).join(', ')], profiles: [{ label: 'Facebook', url: 'https://www.facebook.com/harbourlineplumbing', utm: false }], appointment_links: [], own_this_business: false, you_manage: false, description: null },
     },
     listings: {
       searches: [{ query: '0412345678' }, { query: 'Harbourline Plumbing' }],

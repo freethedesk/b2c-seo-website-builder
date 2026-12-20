@@ -150,11 +150,17 @@ test("every other listing's phone against the profile's and the site's: another 
   assert.deepEqual(state(practitioner, 'details-match-everywhere', 'phone'), ['pass'], "a practitioner's own number is theirs");
 });
 
-test('the description fails a link, a price or a call to action, and warns when missing', () => {
-  assert.deepEqual(state(run((input) => (input.profile.place.description = 'Leaks fixed from $99. Call now!')), 'profile-description'), ['fail']);
+test('the description fails a link or a price, and warns when missing; a call to action or an offer is not checked', () => {
+  assert.deepEqual(state(run((input) => (input.profile.place.description = 'Leaks fixed from $99.')), 'profile-description'), ['fail']);
   assert.deepEqual(state(run((input) => (input.profile.place.description = 'See www.harbourline.example for more.')), 'profile-description'), ['fail']);
   assert.deepEqual(state(run((input) => (input.profile.place.description = 'x'.repeat(760))), 'profile-description'), ['fail']);
   assert.deepEqual(state(run((input) => (input.profile.place.description = null)), 'profile-description'), ['warn']);
+  const cta = run((input) => {
+    input.profile.place.description = 'Harbourline Plumbing fixes leaks and hot water across Fremantle. Book now for a free quote, 10% off this month!';
+    input.reviews.read.reward_mentions = [{ i: 2, stars: 5, age: 'a month ago', words: 'got a discount for this review' }];
+  });
+  assert.deepEqual(state(cta, 'profile-description'), ['pass'], 'Google checks those when the description is saved');
+  assert.deepEqual(state(cta, 'reviews-clean', 'reward'), ['warn'], 'a reward in the reviews still warns');
 });
 
 test('hours: temporarily closed and the holiday warning fail; 24 hours waits for judgement', () => {
@@ -270,11 +276,12 @@ test('a same-category rival within 60 m warns; photos and the service area follo
   assert.deepEqual(state(run((input) => { input.profile.kind = 'service-area'; input.profile.panel.service_areas = ['Within 25 km of Fremantle']; }), 'service-area-set'), ['fail']);
 });
 
-test('the service area: an outline or a list shows it set; a hidden address is warned to list suburbs up to Google\'s 20', () => {
+test('the service area: every profile is warned to fill Google\'s 20; an outline with no list is unchecked, never warned', () => {
   const set = (rows) => row(rows, 'service-area-set').filter((entry) => entry.part === null);
   const hidden = (input) => {
     input.profile.kind = 'service-area';
     input.profile.place.address = null;
+    input.profile.panel.service_areas = null;
   };
   const drawn = run((input) => {
     hidden(input);
@@ -282,7 +289,11 @@ test('the service area: an outline or a list shows it set; a hidden address is w
   });
   assert.deepEqual(set(drawn).map((entry) => entry.state), ['pass'], 'an outline: the area is set');
   assert.match(set(drawn)[0].saw, /draws the service area as an outline/);
-  assert.deepEqual(state(drawn, 'service-area-set', 'suburbs'), ['warn'], 'and its suburbs are asked for');
+  const blind = row(drawn, 'service-area-set', 'suburbs');
+  assert.deepEqual(blind.map((entry) => entry.state), ['unchecked'], 'the suburbs can\'t be counted');
+  assert.match(blind[0].why, /doesn't list the service area's suburbs publicly/);
+  assert.equal(blind[0].gap, undefined, 'Google\'s doing, not a gap in the run');
+  assert.deepEqual(checks({ ...fixture(), catalogue }).filter((entry) => entry.state === 'warn' && entry.id === 'service-area-set'), [], 'a clean profile has all 20');
 
   const listed = run((input) => {
     hidden(input);
@@ -305,17 +316,20 @@ test('the service area: an outline or a list shows it set; a hidden address is w
     hidden(input);
     input.profile.service_area = { looked: true, drawn: false, areas: null };
   });
-  assert.deepEqual(state(neither, 'service-area-set'), ['unchecked'], 'no outline and no list: as before');
+  assert.deepEqual(state(neither, 'service-area-set'), ['unchecked'], 'a hidden address with no outline and no list: Google shows nothing to count');
   assert.match(row(neither, 'service-area-set')[0].why, /no service area for this profile publicly/);
 
-  for (const change of [
-    (input) => (input.profile.service_area = { looked: true, drawn: true, areas: null }),
-    (input) => (input.profile.panel.service_areas = ['Fremantle, Spearwood, Coogee']),
-    () => {},
-  ]) {
-    const storefront = run(change);
-    assert.deepEqual(state(storefront, 'service-area-set'), ['pass'], 'a profile that shows its street address is never advised suburbs');
-  }
+  const shopNone = run((input) => (input.profile.panel.service_areas = null));
+  assert.deepEqual(state(shopNone, 'service-area-set'), ['warn'], 'a shop front with no service area is warned too');
+  assert.match(row(shopNone, 'service-area-set', 'suburbs')[0].saw, /no service area for this profile: none of its 20 are set/);
+  const shopFew = run((input) => (input.profile.panel.service_areas = ['Fremantle, Spearwood, Coogee']));
+  assert.deepEqual(state(shopFew, 'service-area-set'), ['pass', 'warn'], 'and one with a few');
+  const shopDrawn = run((input) => {
+    input.profile.panel.service_areas = null;
+    input.profile.service_area = { looked: true, drawn: true, areas: null };
+  });
+  assert.deepEqual(state(shopDrawn, 'service-area-set', 'suburbs'), ['unchecked'], 'a shop front\'s outline alone is unchecked too');
+  assert.deepEqual(state(run((input) => { input.profile.panel = null; }), 'service-area-set'), ['unchecked'], 'the panel not read: a gap');
 });
 
 test('what the profile step did not write is unchecked, never passed', () => {

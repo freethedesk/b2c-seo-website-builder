@@ -236,6 +236,22 @@ test('run on a folder: it writes report.html alone and prints the menu, what pas
   await assert.rejects(run(), /still has "judge"/);
 });
 
+test('a shop front\'s service-area suburbs: a card with the suburbs to paste, its risk none', () => {
+  const { rows, fixes } = judged();
+  const suburbs = { id: 'service-area-set', part: 'suburbs', state: 'warn', saw: 'Google shows no service area for this profile: none of its 20 are set.' };
+  const fix = {
+    id: 'service-area-set', part: 'suburbs', title: 'Fill all 20 service-area suburbs', saw: 'Google lists no service-area suburbs for you.',
+    why: 'It shows customers the suburbs you cover.', risk: { level: 'none' },
+    how: '1. In your Business Profile, open Edit profile, then Location, then Edit next to "Service area".\n2. Add these, nearest first, until you have 20.\n3. Your address stays: the suburbs go beside it.',
+    paste: [{ label: 'Service-area suburbs', items: [{ text: 'Example Suburb 1 WA', note: '0 km' }, { text: 'Example Suburb 2 WA', note: '2 km' }] }],
+    source: { title: 'Google: service areas', url: 'https://support.google.com/business/answer/9157481', strength: "Google's advice" },
+  };
+  assert.equal(riskOf(fix), 'none');
+  assert.equal(riskOf({ id: 'service-area-set', part: null }), 'medium', 'an old radius stays medium');
+  assert.deepEqual(problems([...rows, suburbs], [...fixes, fix], steps), []);
+  assert.ok(!offers([...rows, suburbs], [...fixes, fix]).some((offer) => offer.key === 'service-area'), 'ready in the report, so no draft offered');
+});
+
 test("a fix's \"Ask me to draft\" brings its draft to the menu, and one the menu can't draft is refused", () => {
   const { rows, fixes } = judged();
   const address = { id: 'service-area-set', part: 'suburbs', state: 'warn', saw: 'x' };
