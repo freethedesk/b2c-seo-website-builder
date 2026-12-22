@@ -7,6 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- In the profile audit, a Chrome snippet stored by an earlier version of the plugin, asked for something it can't do,
+  now says so ("unknown mode") and the step pastes the current one, instead of quietly giving the wrong figures.
+
 ## [0.7.2] - 2026-12-22
 
 Feature release: a business with no Google profile gets a set-up report, the profile to create field by field, and

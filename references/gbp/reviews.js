@@ -17,6 +17,7 @@
 (function gbpReviews(MODE, ARG) {
   try { localStorage.setItem('gbp_reviews', gbpReviews.toString()); } catch (e) {}
   if (!MODE) return 'stored as localStorage.gbp_reviews';
+  if (['load', 'status', 'more', 'read', 'low', 'newest'].indexOf(MODE) < 0) return 'unknown mode ' + MODE + ': paste reviews.js again';
   var enc = function (s) { return String(s).replace(/[?=&@%]/g, function (c) { return '<' + c.charCodeAt(0) + '>'; }); };
   // javascript_tool cuts a returned line past about 1,000 characters: a longer line goes in 900-character pieces.
   var pieces = function (lines) {

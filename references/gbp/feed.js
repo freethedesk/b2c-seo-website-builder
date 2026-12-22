@@ -25,6 +25,7 @@
 (function gbpFeed(MODE, BIZ, FROM, TICKS) {
   try { localStorage.setItem('gbp_feed', gbpFeed.toString()); } catch (e) {}
   if (!MODE) return 'stored as localStorage.gbp_feed';
+  if (['start', 'read', 'boxes', 'fetch'].indexOf(MODE) < 0) return 'unknown mode ' + MODE + ': paste feed.js again';
   var enc = function (s) { return String(s).replace(/[?=&@%]/g, function (c) { return '<' + c.charCodeAt(0) + '>'; }); };
   // The search itself, not the whole path: Maps adds /@lat,lng,zoom and /data=... to the address as the feed loads,
   // which must not reset the rows and ticks 'start' gathered.

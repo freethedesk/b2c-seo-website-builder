@@ -9,8 +9,10 @@ and `rivals-files.md`.
 Snippets for the browser's JavaScript tool. Paste a file whole, once (comments and line breaks kept); it stores
 itself in `www.google.com`'s `localStorage`, which every tab and step in this Chrome shares, and every later call is
 the one line its header gives: `(0,eval)('(' + localStorage.getItem('gbp_<name>') + ')')('<mode>', ...)`, `<name>`
-being `place`, `feed`, `panel` or `reviews`. A call that fails as "not a function" means it isn't stored: paste that
-file. Each returns lines of text with `? = & @ %` written `<63> <61> <38> <64> <37>`: put them back when writing the
+being `place`, `feed`, `panel` or `reviews`. A call that fails as "not a function" means it isn't stored, and one
+that answers "unknown mode" that an older copy is: paste that file, then call again. (A copy stored before that answer
+existed gives a wrong answer instead; the profile step pastes every file afresh each run, which replaces it.)
+Each returns lines of text with `? = & @ %` written `<63> <61> <38> <64> <37>`: put them back when writing the
 data files. A line over 900 characters comes in pieces: each piece after the first starts with `+> `, to be joined
 to the line before with nothing between, the `+> ` taken off.
 

@@ -34,7 +34,7 @@ Load the browser tools in one ToolSearch call. With none, write nothing and hand
 `chrome.md` says, the lock's holder `rivals-<business>` (the audit folder's last name), in a tab of your own.
 
 The profile step pasted `place.js`, `feed.js` and `reviews.js` into this Chrome minutes ago: call each by its one line
-(`README.md`). Read and paste a file only where its call says it isn't stored.
+(`README.md`). Read and paste a file only where its call fails as "not a function" or answers "unknown mode".
 
 A block: as `chrome.md` says; write what you have so far, add each search not read to `profile.json`'s `unread`, and
 hand back saying so.

@@ -27,6 +27,7 @@
 (function gbpPlace(MODE, FROM, FRAME) {
   try { localStorage.setItem('gbp_place', gbpPlace.toString()); } catch (e) {}
   MODE = MODE || 'json';
+  if (['json', 'rival', 'where', 'boxes'].indexOf(MODE) < 0) return 'unknown mode ' + MODE + ': paste place.js again';
   var enc = function (s) { return String(s).replace(/[?=&@%]/g, function (c) { return '<' + c.charCodeAt(0) + '>'; }); };
   // javascript_tool cuts a returned line past about 1,000 characters: a longer line goes in 900-character pieces.
   var pieces = function (lines) {

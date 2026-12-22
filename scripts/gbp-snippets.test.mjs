@@ -1,4 +1,4 @@
-// The Chrome snippets' 'boxes' modes and feed.js 'fetch' (references/gbp/place.js, feed.js), run in node on a small fake page: each file
+// The Chrome snippets' 'boxes' modes, feed.js 'fetch' and each one's answer to an unknown mode (references/gbp/place.js, feed.js), run in node on a small fake page: each file
 // stored as its header says, then called by its one line, as the profile and rivals steps call it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -205,4 +205,17 @@ test('feed.js fetch asks for place.js where it isn\'t stored', () => {
 test('the boxes one-liners are in each snippet\'s header', () => {
   assert.match(source('place.js'), /^\/\/ {3}\(0,eval\)\('\(' \+ localStorage\.getItem\('gbp_place'\) \+ '\)'\)\('boxes'\)/m);
   assert.match(source('feed.js'), /^\/\/ {3}\(0,eval\)\('\(' \+ localStorage\.getItem\('gbp_feed'\) \+ '\)'\)\('boxes'\)/m);
+});
+
+test('each snippet answers "unknown mode" for a mode it lacks, and knows every mode its header calls', () => {
+  for (const name of ['place', 'feed', 'panel', 'reviews']) {
+    const text = source(`${name}.js`);
+    const known = JSON.parse(text.match(/if \((\[[^\]]*\])\.indexOf\(MODE\) < 0\)/)[1].replace(/'/g, '"'));
+    const called = [...text.matchAll(new RegExp(`^//.*getItem\\('gbp_${name}'\\) \\+ '\\)'\\)\\('(\\w+)'`, 'gm'))].map((m) => m[1]);
+    assert.ok(called.length, `${name}.js: no calls in its header`);
+    assert.deepEqual([...new Set(called)].filter((mode) => !known.includes(mode)), [], `${name}.js`);
+    const { run } = page(el('div', { role: 'main' }, [72, 0, 480, 800]));
+    run(text);
+    assert.equal(run(call(name, "'nope'")), `unknown mode nope: paste ${name}.js again`);
+  }
 });
