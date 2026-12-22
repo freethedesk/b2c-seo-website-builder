@@ -17,6 +17,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - In the profile audit, a Chrome snippet stored by an earlier version of the plugin, asked for something it can't do,
   now says so ("unknown mode") and the step pastes the current one, instead of quietly giving the wrong figures.
+- The profile audit now finds where a business is based when its site's structured data gives only a suburb and
+  state (no street or postcode), and centres the rival searches on that suburb, instead of needing it typed in.
 
 ## [0.7.2] - 2026-12-22
 

@@ -69,6 +69,19 @@ test('the street not found: its suburb alone, once more; the JSON-LD address fir
   assert.equal(given.asked.length, 1, 'a suburb alone is asked once');
 });
 
+test('a JSON-LD address that gives only its suburb is the suburb to centre on, after any full address', async () => {
+  const suburbOnly = { pages: [{ url: 'https://www.example.com/', ld: [{ '@type': 'LocalBusiness', name: 'Example Aircon', address: { '@type': 'PostalAddress', addressLocality: 'Kestrel Downs', addressRegion: 'WA' } }] }], summary: { addresses: [] } };
+  assert.deepEqual(siteAddresses(suburbOnly), [{ address: 'Kestrel Downs WA', page: 'https://www.example.com/' }]);
+  const { ask, asked } = nominatim({ 'Kestrel Downs WA': [{ lat: String(home.lat), lon: String(home.lng), addresstype: 'suburb' }] });
+  const found = await base({ profile: { kind: null, place: null }, site: suburbOnly, ask });
+  assert.deepEqual([found.from, found.lat, found.lng, found.address], ['site', home.lat, home.lng, 'Kestrel Downs WA']);
+  assert.match(found.why, /there is no Google profile: the site's suburb, found with Nominatim/);
+  assert.equal(asked.length, 1, 'one request');
+  assert.match(asked[0], /countrycodes=au/, 'a state ending the address means au');
+  const withStreet = { ...suburbOnly, summary: site.summary };
+  assert.deepEqual(siteAddresses(withStreet).map((entry) => entry.address), ['7 Sample Road, Northbay WA 6001', 'Kestrel Downs WA']);
+});
+
 test('a hidden-address profile with no address on its site, not found, too far, or offline: the pin', async () => {
   const noAddress = { pages: [], summary: { addresses: [{ address: 'PO Box 9, Homeport WA 6000', pages: [] }] } };
   const none = nominatim({});

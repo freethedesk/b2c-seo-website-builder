@@ -27,13 +27,15 @@ and writes data/base.json: { lat, lng, from, address, page, why }.
   Shows its address   (kind storefront or hybrid, or a place with an address): the profile's pin, "from": "pin".
   No profile          ("place": null): the site's address, as for a hidden one, with no pin to fall back on.
   Hides its address   (kind service-area): Google's pin is the middle of the service area, not the base. The site's
-                      address (--address, else its JSON-LD address, else the address the most pages carry; a PO Box
-                      never) is found with Nominatim, one request (and one more for its suburb alone where the street
-                      isn't found), "from": "site". None on the site, not found, found over ${FAR} km from the pin, or
+                      address (--address, else its JSON-LD address, else the address the most pages carry, else a
+                      JSON-LD address that gives only its suburb, "Homeport WA"; a PO Box never) is found with
+                      Nominatim, one request (and one more for its suburb alone where the street isn't found),
+                      "from": "site". None on the site, not found, found over ${FAR} km from the pin, or
                       OpenStreetMap unreachable: the pin, "from": "pin", and why.
   No pin, and no site address found: "from": null; centre the searches on the city (--city).
   --address           what the site says where the scripts missed it, such as the suburb it says it is based in.
-  --country           the country Nominatim is held to; an Australian state and postcode in the address mean au.
+  --country           the country Nominatim is held to; an Australian state, with a postcode or ending the address,
+                      means au.
 Prints the --centre to search from. Sends the site's address to OpenStreetMap, and nothing else; a rerun with the
 same address sends nothing. Data from OpenStreetMap, © OpenStreetMap contributors, ODbL.`;
 
@@ -71,16 +73,20 @@ const ldAddress = (value) => {
   const place = [value.addressLocality, value.addressRegion, value.postalCode].filter(Boolean).join(' ');
   return [value.streetAddress, place].filter(Boolean).join(', ') || null;
 };
+/** A JSON-LD address that gives only its suburb (no street, no postcode): "Homeport WA", the suburb to centre on. */
+const ldSuburb = (value) => (value && typeof value === 'object' && value.addressLocality && !value.streetAddress && !value.postalCode
+  ? squash(`${value.addressLocality} ${value.addressRegion ?? ''}`) : null);
 
-/** The site's addresses, best first: its JSON-LD's, then the ones the most pages carry. Never a PO Box. */
+/** The site's addresses, best first: its JSON-LD's, the ones the most pages carry, then a JSON-LD suburb alone. No PO Box. */
 export function siteAddresses(site) {
   const found = [];
-  const add = (line, page) => {
-    const address = cleanAddress(line);
+  const add = (address, page) => {
     if (address && !found.some((entry) => entry.address.toLowerCase() === address.toLowerCase())) found.push({ address, page });
   };
-  for (const page of site?.pages ?? []) for (const block of page.ld ?? []) for (const value of [block.address ?? []].flat()) add(ldAddress(value), page.url);
-  for (const entry of site?.summary?.addresses ?? []) add(entry.address, entry.pages?.[0] ?? null);
+  const ld = (site?.pages ?? []).flatMap((page) => (page.ld ?? []).flatMap((block) => [block.address ?? []].flat().map((value) => ({ value, page: page.url }))));
+  for (const { value, page } of ld) add(cleanAddress(ldAddress(value)), page);
+  for (const entry of site?.summary?.addresses ?? []) add(cleanAddress(entry.address), entry.pages?.[0] ?? null);
+  for (const { value, page } of ld) add(ldSuburb(value), page);
   return found;
 }
 
@@ -100,7 +106,8 @@ export async function findBase({ profile, site = null, address = null, country =
   if (!candidates.length) return atPin(site ? `${hides}, and the site gives none` : `${hides}, and no site was read`);
   const { address: wanted, page } = candidates[0];
   if (previous?.from === 'site' && previous.address === wanted && point(previous.lat, previous.lng)) return previous;
-  const cc = country ?? (new RegExp(`\\b${STATES}\\b\\s*,?\\s*\\d{4}\\b`).test(wanted) ? 'au' : '');
+  const cc = country ?? (new RegExp(`\\b${STATES}\\b\\s*,?\\s*(?:\\d{4}\\b|$)`).test(wanted) ? 'au' : '');
+  const what = STREET_START.test(wanted) ? 'address' : 'suburb';
   const tries = [...new Set([wanted, suburbOf(wanted)].filter(Boolean))];
   for (const [n, q] of tries.entries()) {
     if (n) await pause();
@@ -116,7 +123,7 @@ export async function findBase({ profile, site = null, address = null, country =
     if (!at) continue;
     const off = pin ? Math.round(km(pin, at) * 10) / 10 : null;
     if (off !== null && off > FAR) return atPin(`the site's address "${wanted}" was found ${off} km from the profile's pin, over ${FAR} km: taken for another place of that name`);
-    return { ...at, from: 'site', address: wanted, page, why: `${hides}: the site's address, found ${q === wanted ? '' : 'by its suburb alone '}with Nominatim`, km_from_pin: off, credit: CREDIT };
+    return { ...at, from: 'site', address: wanted, page, why: `${hides}: the site's ${what}, found ${q === wanted ? '' : 'by its suburb alone '}with Nominatim`, km_from_pin: off, credit: CREDIT };
   }
   return atPin(`OpenStreetMap has no place for the site's address "${wanted}"`);
 }
