@@ -336,8 +336,9 @@ prints: the issues only, most urgent first (Fix first, then Worth fixing), each 
 a sentence or two, the risk, how to fix it, a link to its source, the part of Google's page it is about as a customer sees it, and, where the fix is words
 typed into Google (a description, categories, services, hours, service-area suburbs, replies to bad reviews), those
 words written from the business's own site and profile, with a copy button. The data behind it stays in `data/`, the
-pictures in `shots/`. A card is always a change made in the Google profile: what only the website can fix (a street
-address the site leaves out) is a site note in the chat. In the chat, a numbered menu rewrites any ready text, drafts
+pictures in `shots/`. Run it again and it makes a new report, the old one kept as `report-<its date>.html`. A card
+is always a change made in the Google profile: what only the website can fix (a street address the site leaves out)
+is a site note in the chat. In the chat, a numbered menu rewrites any ready text, drafts
 what the run left out, and shows everything that passed and what couldn't be checked. Nothing on
 Google is changed: every fix is made by hand.
 

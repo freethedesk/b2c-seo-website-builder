@@ -9,6 +9,7 @@ What the profile step writes, for the checks and the judgement step. The rivals 
 gbp-audit/<business>/
   report.html         the report, for the business's owner: the issues only, most urgent first; one file
   setup.html          instead, where there is no profile: the profile to create (scripts/gbp-setup.mjs)
+  report-<date>.html  an earlier run's report, kept by the next run (setup-<date>.html likewise), its data cleared
   data/               site.json, profile.json, listings.json, rivals.json, reviews.json, photos.json, shots.json,
                       base.json, services.json, checks.json, fixes.json; area.json and areas.json for a service area;
                       setup.json where there is no profile

@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Running the profile audit again on a business no longer asks whether to read it again or show the old report: it
+  always makes a new one. The earlier report is kept beside it under its date (`report-2026-12-19.html`, or
+  `setup-<date>.html`), and the earlier run's data and pictures are cleared so the new report uses nothing stale.
+
 ### Fixed
 
 - In the profile audit, a Chrome snippet stored by an earlier version of the plugin, asked for something it can't do,

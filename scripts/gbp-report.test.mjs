@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, test } from 'node:test';
@@ -9,7 +9,7 @@ import { promisify } from 'node:util';
 
 import { checks, inReviewsCard, SITE_ONLY } from './gbp-checks.mjs';
 import { fixture, unclaimed } from './gbp-fixture.mjs';
-import { asksOf, escape, LABEL, RISK, riskOf, imageData, loadShots, MANAGER_NOTE, markers, offers, ordered, parseSteps, pasteHtml, problems, rankBand, reportHtml, REVIEW_LINK_WHERE, reviewLink, rowFor, RUN_TALK, runNotes, scorecard, SITE_LINK, scorecardHtml, shotsFor, show, summary, viewerOf, withReviewLink } from './gbp-report.mjs';
+import { asksOf, escape, newRun, LABEL, RISK, riskOf, imageData, loadShots, MANAGER_NOTE, markers, offers, ordered, parseSteps, pasteHtml, problems, rankBand, reportHtml, REVIEW_LINK_WHERE, reviewLink, rowFor, RUN_TALK, runNotes, scorecard, SITE_LINK, scorecardHtml, shotsFor, show, summary, viewerOf, withReviewLink } from './gbp-report.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const catalogue = JSON.parse(readFileSync(join(root, 'references/catalogue.json'), 'utf8'));
@@ -633,4 +633,17 @@ test("every fix has a risk, by wording.md's table, which covers every kind of fi
   assert.match(html, /<strong class="card__label">Risk:<\/strong> Medium\. If the wrong listing goes, its reviews go with it\.<\/p>/);
   assert.match(html, /<strong class="card__label">Risk:<\/strong> None<\/p>/);
   assert.match(show('fixes', { rows, fixes, steps }), /\n   Risk: Medium\. If the wrong listing goes, its reviews go with it\.\n/);
+});
+
+test('a new run keeps the earlier reports under their dates and clears the rest of the earlier run', async () => {
+  const dir = join(work, 'again');
+  for (const sub of ['data/pages', 'shots', '.handoff']) mkdirSync(join(dir, sub), { recursive: true });
+  for (const file of ['data/checks.json', 'data/profile.json', 'shots/hours.png', '.handoff/problems.md', 'report.html', 'setup.html', 'report-2026-12-19.html']) writeFileSync(join(dir, file), 'old');
+  const day = new Date(2026, 11, 19, 15);
+  for (const file of ['report.html', 'setup.html']) utimesSync(join(dir, file), day, day);
+  assert.equal(newRun(dir), "gbp-report: the earlier run's report-2026-12-19-2.html and setup-2026-12-19.html kept; its other files cleared");
+  assert.deepEqual(readdirSync(dir).sort(), ['report-2026-12-19-2.html', 'report-2026-12-19.html', 'setup-2026-12-19.html']);
+  assert.equal(newRun(dir), 'gbp-report: no earlier report', 'a folder with no report: nothing kept, nothing more to clear');
+  const { stdout } = await promisify(execFile)('node', [join(root, 'scripts/gbp-report.mjs'), '--dir', join(work, 'none'), '--new-run']);
+  assert.equal(stdout, 'gbp-report: no earlier report\n', 'run on a folder not made yet');
 });

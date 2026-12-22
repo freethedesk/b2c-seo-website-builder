@@ -8,13 +8,15 @@
  * data/fixes.json, data/shots.json and shots/, the profile step's data, the catalogue and
  * references/gbp/google-steps.md, and data/rivals.json for the hero's scorecard. Node's own modules only. `--help` gives the rules.
  */
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { byTrade, cardKey, decode, ownsCard, REVIEW_FIX, SHARED_CARDS, sharedCard, siteOnly, STATES, topRivals } from './gbp-checks.mjs';
 
-export const HELP = `usage: node scripts/gbp-report.mjs --dir <audit folder> [--show fixes|paste|steps|checked]
+export const HELP = `usage: node scripts/gbp-report.mjs --dir <audit folder> [--show fixes|paste|steps|checked | --new-run]
+--new-run, at a run's start: an earlier run's report.html and setup.html kept as report-<its date>.html and
+setup-<its date>.html (-2, -3 on a second that day), and its data/, shots/ and .handoff/ cleared; prints what it kept.
 Writes <dir>/report.html (the issues only) from data/checks.json, data/fixes.json and data/shots.json, and prints
 the chat's summary and menu: the headline, the issues, the site notes, the report's path and the menu. Notes on how
 the run went (a read as a manager, a search left out, a row the run couldn't settle) go to <dir>/.handoff/notes.md
@@ -730,6 +732,23 @@ export function loadShots(dir, warn = () => {}) {
   return shots;
 }
 
+/** A new run in an audit folder: an earlier run's reports kept under their dates, its other files cleared. */
+export function newRun(dir) {
+  const kept = [];
+  for (const name of ['report', 'setup']) {
+    const file = join(dir, `${name}.html`);
+    if (!existsSync(file)) continue;
+    const at = statSync(file).mtime;
+    const day = [at.getFullYear(), at.getMonth() + 1, at.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+    let to = `${name}-${day}.html`;
+    for (let n = 2; existsSync(join(dir, to)); n++) to = `${name}-${day}-${n}.html`;
+    renameSync(file, join(dir, to));
+    kept.push(to);
+  }
+  for (const sub of ['data', 'shots', '.handoff']) rmSync(join(dir, sub), { recursive: true, force: true });
+  return kept.length ? `gbp-report: the earlier run's ${kept.join(' and ')} kept; its other files cleared` : 'gbp-report: no earlier report';
+}
+
 const readJson = (file) => (existsSync(file) ? decode(JSON.parse(readFileSync(file, 'utf8'))) : null);
 /** "manager" where the profile step read the owner's view, by its own word or the snippets' signs. */
 export const viewerOf = (profile) => profile?.viewer ?? (profile?.place?.flags?.you_manage || profile?.panel?.you_manage ? 'manager' : null);
@@ -741,6 +760,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     process.exit(args.includes('--help') ? 0 : 2);
   }
   const dir = resolve(args[args.indexOf('--dir') + 1]);
+  if (args.includes('--new-run')) {
+    console.log(newRun(dir));
+    process.exit(0);
+  }
   const checked = readJson(join(dir, 'data/checks.json'));
   if (!checked) {
     console.error(`gbp-report: no data/checks.json in ${dir}: run gbp-checks first`);

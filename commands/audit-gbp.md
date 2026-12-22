@@ -34,9 +34,10 @@ The business: `$ARGUMENTS`.
    changes nothing on Google; a CAPTCHA, if Google shows one, is theirs to solve, and the audit stops there. With no
    Chrome connected, say the audit needs it, and stop.
 2. **Its folder.** `gbp-audit/<business>/` in the person's current folder, `<business>` the site's domain with dots as
-   hyphens (`harbourline-example`), else the name in lower case with hyphens. Make `data/` and `shots/` in it.
-   Where it already holds `report.html` or `setup.html`, ask: read the profile again (the old data replaced), or show
-   the report it has (go to step 9)?
+   hyphens (`harbourline-example`), else the name in lower case with hyphens. Where it is there already, run
+   `node "${CLAUDE_PLUGIN_ROOT}/scripts/gbp-report.mjs" --dir gbp-audit/<business> --new-run` first: it keeps an
+   earlier report under its date (`report-2026-12-19.html`) and clears the earlier run's files. Never ask. Make
+   `data/` and `shots/` in it.
 3. **The site.** `node "${CLAUDE_PLUGIN_ROOT}/scripts/site-nap.mjs" --dir gbp-audit/<business> <address>`. No
    website: skip it. It fails (the site doesn't load): say so, and go on without it.
 4. **The profile.** Start the `b2c-seo-website-builder:profile` agent, with the business's name, suburb, phone, site
@@ -60,8 +61,8 @@ The business: `$ARGUMENTS`.
    the person which checks couldn't be settled, and stop.
 9. **The summary.** Show what `gbp-report` printed, as it is: the one summary of the audit. Give the report's full
    path, to open in a browser. No profile: what `gbp-setup` printed, and `setup.html`'s full path; there is no menu.
-   Under it, only a line each for the problems in `.handoff/problems.md` and any gaps the `gbp-audit` agent handed
-   back. Nothing repeats the printout; how the run went stays in `.handoff/notes.md`, not the chat.
+   Under it, only a line each for the problems in `.handoff/problems.md`, any gaps the `gbp-audit` agent handed
+   back, and the earlier report step 2 kept. Nothing repeats the printout; how the run went stays in `.handoff/notes.md`, not the chat.
 
 ## The menu
 
