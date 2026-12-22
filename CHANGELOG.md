@@ -7,6 +7,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+Feature release: a business with no Google profile gets a set-up report, the profile to create field by field, and
+the profile audit is cheaper and quieter: rivals read from the results list in one go, pictures aimed without
+screenshots, one summary at the end, no question at the start, and every business advised to fill all 20 suburbs.
+
+### After updating, check these
+
+- **A new step takes settings.** `gbp-setup` reads `step_models` and `step_efforts` by that name.
+
 ### Added
 
 - A business with no Google Business Profile now gets a set-up report instead of a stop: `setup.html` in the audit's
