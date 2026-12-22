@@ -22,7 +22,7 @@ read" and "Hand back", are yours: read them alone, `sed '/^## How you work/,$d' 
 | The services, best first, and the searches kept | `<dir>/data/services.json`, `<dir>/data/profile.json`'s `services_main` |
 | The top 5 for each search, and their categories (the primary first) | `<dir>/data/rivals.json` (`references/gbp/rivals-files.md`) |
 | Where the business is based | `<dir>/data/base.json` |
-| The description's and the service area's rules | `references/gbp/paste.md`, its Description and Service area |
+| The description's and the service area's rules | `references/gbp/paste.md`, its Description and Service area entries |
 
 ## Each field
 
@@ -40,14 +40,14 @@ nothing to go on. Guess wherever a guess is possible.
 - **Visit**: `yes` only where the site shows a shop, office or showroom customers come to; else `no`. Confirmed only
   where the site says so outright.
 - **Address**: only with `yes`: the site's street address.
-- **Areas**: always 20, as `paste.md`'s Service area says (`area.json`, then `nearest-areas.mjs`); confirmed only where
+- **Areas**: always 20, as `paste.md`'s Service area entry says (`area.json`, then `nearest-areas.mjs`); confirmed only where
   the site names all of them.
 - **Phone**: the site's, a local landline before a mobile, a mobile before a 13 or 1300 line.
 - **Website**: the site's home address, as `site.json` was served it.
 - **Hours**: the site's, or its JSON-LD's.
 - **Services**: every service in `services.json` not called another trade, `google: true` where Google's own service
   name plainly fits (the name then Google's), `detail` a line from the site's own words.
-- **Description**: by `paste.md`'s Description, from the site's own words. Inferred.
+- **Description**: by `paste.md`'s Description entry, from the site's own words. Inferred.
 - **Opening date**: the year or month the site gives ("since 2009").
 - **Links**: the site's booking page and its own social pages.
 
