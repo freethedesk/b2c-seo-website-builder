@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.7.3] - 2026-12-23
+
 Fixes release: a leaner profile audit, 25 checks' rows where there were 41, so fewer cards that rarely mattered and
 less to judge; a re-run makes a fresh report without asking and keeps the old one; and fixes for stale Chrome
 snippets, suburb-only addresses and rival searches that open one listing.
