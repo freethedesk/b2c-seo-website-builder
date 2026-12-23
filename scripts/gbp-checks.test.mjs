@@ -391,6 +391,21 @@ test('a search is kept where the categories weren\'t read, and the profile step\
   assert.equal(byTrade(null, own.profile).rivals, null);
 });
 
+test('a search where Maps opened one listing, no results list, is left out with the rivals step\'s reason', () => {
+  const reason = 'no results list: Maps opened one listing, Quayside Taps';
+  const input = fixture();
+  input.rivals.dropped = [{ service: 'tap repair', query: 'tap repair', reason }];
+  const { rivals, dropped } = byTrade(input.rivals, input.profile);
+  assert.deepEqual(rivals.services.map((set) => set.service), fixture().rivals.services.map((set) => set.service), 'the searches kept are untouched');
+  assert.deepEqual(dropped, [{ service: 'tap repair', reason }]);
+  const listed = fixture();
+  listed.rivals.services.push({ service: 'tap repair', query: 'tap repair', business_position: null, rivals: [] });
+  listed.rivals.dropped = [{ service: 'tap repair', query: 'tap repair', reason }];
+  const out = byTrade(listed.rivals, listed.profile);
+  assert.ok(!out.rivals.services.some((set) => set.service === 'tap repair'), 'also written to services by mistake: still left out');
+  assert.deepEqual(out.dropped, [{ service: 'tap repair', reason }], 'its reason kept, not called another trade');
+});
+
 test('another trade: a search is kept where at least 3 of its top 5 share a category with the profile', () => {
   const row = (name, position, ...categories) => ({ name, ftid: name, categories, position });
   const designer = { place: { categories: ['Website designer', 'Marketing consultant', 'Software company'] } };

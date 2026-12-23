@@ -135,6 +135,16 @@ test('feed.js boxes say so where no results list shows', () => {
   assert.equal(run(call('feed', "'boxes'")), 'no unpaid results rows on this page');
 });
 
+test('feed.js read says so first where Maps opened one listing in place of a list', () => {
+  const { run } = page(placePanel());
+  run(source('feed.js'));
+  assert.equal(run(call('feed', "'read', 'harbour'"))[0], 'no results list: Maps opened one listing, Harbour Taps (the business)');
+  assert.equal(run(call('feed', "'read', 'quay'"))[0], 'no results list: Maps opened one listing, Harbour Taps', 'another business: not marked');
+  const list = page(el('div', { role: 'main' }, [72, 0, 480, 800], '', [el('h1', {}, [72, 0, 480, 40], 'Results'), el('div', { role: 'feed' }, [72, 40, 480, 800])]));
+  list.run(source('feed.js'));
+  assert.match(list.run(call('feed', "'read'"))[0], /^feed: /, 'a results list: no such line');
+});
+
 test('place.js boxes lift an opened hours list that runs below the window into view', () => {
   const panel = placePanel([el('table', {}, [96, 700, 460, 900], 'Monday 9 am–5 pm\nSunday Closed')]);
   const { run } = page(panel);

@@ -429,6 +429,15 @@ test('a search whose results were another trade: out of the scorecard, its query
   assert.deepEqual(runNotes({ rows, dropped: [] }), [], 'none left out, no line');
 });
 
+test('a search where Maps opened one listing: no scorecard column, nothing in the report, named in the run notes alone', () => {
+  const reason = 'no results list: Maps opened one listing, Quayside Taps';
+  const landed = { ...field(), dropped: [{ service: 'tap repair', query: 'tap repair', reason }] };
+  assert.deepEqual(scorecard(landed, owner).searches.map((search) => search.service), ['plumber', 'blocked drains']);
+  const { rows, fixes } = judged();
+  assert.ok(!/tap repair|no results list/.test(reportHtml({ business: 'Harbourline Plumbing', date: '15 December 2026', rows, fixes, steps, rivals: landed, profile: owner })));
+  assert.deepEqual(runNotes({ rows, dropped: [{ service: 'tap repair', reason }] }), [`"tap repair" left out: ${reason}.`]);
+});
+
 test("a search the profile step kept on its call, though few of its rivals share a category, is a scorecard column; one it called another trade is not", () => {
   const renovators = { service: 'bathroom renovations', query: 'bathroom renovations', business_position: 9, rivals: [rival(1, 4.9, 40, ['Bathroom remodeler']), rival(2, 4.7, 25, ['Bathroom remodeler', 'Plumber']), rival(3, 4.8, 12, ['Remodeler']), rival(4, 5, 8, ['Bathroom remodeler']), rival(5, 4.6, 30, ['Plumber'])] };
   const off = { services: [field().services[0], renovators] };

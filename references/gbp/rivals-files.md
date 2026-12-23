@@ -12,14 +12,15 @@ guessed; a file not written leaves its checks unchecked.
   [{ "name", "ftid", "rating", "count", "categories", "pin", "address", "position" }] }], "newest": [{ "name", "ftid",
   "newest", "in_90_days_of_10" }], "dropped": [{ "service", "query", "reason", "categories" }] }`. The top 5 unpaid
   rows for each search, the business left out; `business_position`, its own place among the unpaid rows, or `null`
-  where it isn't in the `rows_loaded`; `newest`, the first search's top 3. `note`: where a phrase's results were
+  where it isn't in the `rows_loaded`; `newest`, the first kept search's top 3. `note`: where a phrase's results were
   another trade, what they were and the closer phrase searched instead. `dropped`: each search the rivals step left
-  out as another trade, never in `services`.
+  out, never in `services`: another trade, or one where Maps opened one listing in place of a list (its `reason`
+  `feed.js`'s "no results list" line).
   `categories`, here as in `profile.json` and `listings.json`, are as Maps' own record holds them: the primary first.
-  The checks and the scorecard leave out every search called another trade; `checks.json` lists them in `dropped`,
-  and its `profile-category`/`secondaries` row's `judged` lists each search kept on the call though flagged:
-  `[{ "service", "search", "matched", "why", "missing": [{ "category", "held" }] }]`, the categories its top rows
-  hold that the profile lacks, most held first. Only the run notes (`.handoff/notes.md`) name a search left out.
+  The checks and the scorecard leave out every search called another trade or in `dropped`; `checks.json` lists them
+  in `dropped`, and its `profile-category`/`secondaries` row's `judged` lists each search kept on the call though
+  flagged: `[{ "service", "search", "matched", "why", "missing": [{ "category", "held" }] }]`, the categories its top
+  rows hold that the profile lacks, most held first. Only the run notes (`.handoff/notes.md`) name a search left out.
 - `profile.json`: `services_main`, the searches kept, five at most, in order; each search not read in `unread`
   (`{ "what", "why" }`). The rest is the profile step's.
 - `shots.json`: each search's `results-<service>` picture added to `shots`, as `shots.md` gives it.

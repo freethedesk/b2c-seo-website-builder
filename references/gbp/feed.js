@@ -17,8 +17,9 @@
 // (unusual traffic, a CAPTCHA): nothing more is fetched. It takes 3-5 s a rival; run it with await, and if the call
 // times out run it again: it carries on and gives the same lines.
 // 'start' returns at once: wait in separate calls (browser_batch waits are 10 s at most), then 'read', which also
-// works without 'start' and after a stalled scroll. A city-wide feed can stall for good at 6-31 rows: record how many
-// loaded, and search from the base at 13z. A background tab can stall too: bring it forward. A Sponsored row is kept
+// works without 'start' and after a stalled scroll. Where Maps opened one listing in place of a list, 'read' says so
+// first ("no results list: ...", with "(the business)" where BIZ matches it). A city-wide feed can stall for good at
+// 6-31 rows: record how many loaded, and search from the base at 13z. A background tab can stall too: bring it forward. A Sponsored row is kept
 // apart and never counted as a position. Most service-area rows carry no category (left blank, never guessed).
 // ? = & @ % come back as <63> <61> <38> <64> <37>. Rows stay in window.__gbpFeed.rows as
 // {i, name, rating, count, cat, addr, ad, ftid}.
@@ -158,13 +159,17 @@
   organic.forEach(function (r) { var c = r.cat || '(none)'; cats[c] = (cats[c] || 0) + 1; });
   var top = organic.slice(0, 20).map(function (r) { return r.count; }).sort(function (a, b) { return a - b; });
   var median = top.length ? top[Math.floor((top.length - 1) / 2)] : null;
-  var out = [
+  // A search Maps answers with one place, not a list: its panel shows (a heading), no feed.
+  var main = document.querySelector('div[role=main]');
+  var one = !document.querySelector('div[role=feed]') && main && main.querySelector('h1');
+  var oneName = one ? main.getAttribute('aria-label') || one.innerText.trim() : '';
+  var out = (one ? ['no results list: Maps opened one listing, ' + enc(oneName) + (re && re.test(oneName) ? ' (the business)' : '')] : []).concat([
     'feed: ' + organic.length + ' places + ' + (F.rows.length - organic.length) + ' sponsored rows; end of list ' + F.end + '; ticks ' + F.ticks +
       (F.timer && F.ticks < (TICKS || 16) && !F.end ? ' (still scrolling)' : ''),
     'business: ' + (re ? (pos > 0 ? 'place ' + pos + ' of ' + organic.length : 'not among ' + organic.length) + (adPos > 0 ? '; its Sponsored row at ' + adPos : '') : 'no BIZ regex given'),
     'categories: ' + enc(Object.keys(cats).map(function (k) { return k + ' ' + cats[k]; }).join(', ')),
     'median reviews, first 20: ' + median + '; under 20 reviews: ' + organic.filter(function (r) { return r.count < 20; }).length,
-  ];
+  ]);
   var size = 0, i = FROM || 0;
   for (; i < F.rows.length && size < 7500; i++) {
     var r = F.rows[i];

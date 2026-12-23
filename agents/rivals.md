@@ -44,11 +44,13 @@ hand back saying so.
 Search the top services' `search` phrases in order, up to 5. For each, open `gbp-urls.mjs --centre <lat>,<lng>,13
 --service "<search>"` (`base.json`'s; where its `from` is null, `--city <its city>`), then `feed.js 'start'`, wait,
 and `'read'`.
+Where `'read'` says "no results list" (one listing opened, whoever's), drop the search: in `rivals.json`'s `dropped`,
+that line its `reason`; no rivals, picture or trade call, nothing searched in its place.
 Record the business's own place among the unpaid rows (`business_position`, `null` where it isn't there) and how many
 rows loaded (`rows_loaded`). Take its `results-<service>` picture while the list shows, aimed by `feed.js 'boxes'`. Keep
 the top 5 unpaid rows, the business left out, each with its position, and read each by `feed.js 'fetch'` from the list.
 Open each `MANUAL` one as a place page for `place.js 'rival'`; after a `STOP`, the rest the same way; a `BLOCK` is a
-block. For the first search only, also run `reviews.js 'newest'` on each of its top 3. Write `rivals.json` as you go.
+block. For the first search kept, also run `reviews.js 'newest'` on each of its top 3. Write `rivals.json` as you go.
 
 With no profile (`place` null), the business is never in the list (`business_position` null), skip `reviews.js
 'newest'`, and `--trade` below flags nothing: make the call on each search yourself.
@@ -79,4 +81,5 @@ Close your tab, then release the lock, whatever happened.
 ## Hand back
 
 In about six lines: the searches kept, in order, and the business's position in each; any kept on your call though
-flagged, and why; any another trade, and what replaced it; the pictures taken; anything unread and why; any block.
+flagged, and why; any another trade, and what replaced it; any that opened one listing; the pictures taken; anything
+unread and why; any block.
