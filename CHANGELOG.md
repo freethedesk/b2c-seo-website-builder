@@ -7,6 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Links inside a site's FAQ answers no longer put an address-like string in the page, which Google crawled as a
+  broken page.
+
 ## [0.7.3] - 2026-12-23
 
 Fixes release: a leaner profile audit, 25 checks' rows where there were 41, so fewer cards that rarely mattered and

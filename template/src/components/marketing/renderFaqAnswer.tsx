@@ -25,8 +25,9 @@ export function renderFaqAnswer(faq: FaqItem): React.ReactNode {
   for (const { start, end, href } of ranges) {
     if (start > cursor) parts.push(answer.slice(cursor, start));
     parts.push(
+      // Not the href: Next.js writes the key into the page, and Google crawls a path-like string as a link.
       <Link
-        key={`${href}-${start}`}
+        key={`faq-link-${start}`}
         href={href}
         className="text-text-action underline underline-offset-[3px] hover:opacity-70"
         {...outside(href)}
