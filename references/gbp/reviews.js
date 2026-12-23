@@ -161,20 +161,18 @@
   var norm = function (s) { return s.toLowerCase().replace(/\s+/g, ' ').replace(/[^\w ]/g, '').trim(); };
   var same = {};
   rows.forEach(function (r) { if (r.reply_text && r.reply_text.length > 20) { var k = norm(r.reply_text); same[k] = same[k] || {text: r.reply_text.slice(0, 120), count: 0, low: 0}; same[k].count++; if (r.stars <= 3) same[k].low++; } });
-  var REWARD = /\b(discount|voucher|gift ?card|free (gift|service|coffee|drink)|prize|draw|giveaway|in return for|for (a|my|our) review|% off|cash ?back|reward)/i;
   var STOP = /^(the|and|for|with|they|them|their|this|that|were|was|have|had|very|would|from|will|again|just|what|when|there|your|our|you|are|all|but|not|out|did|get|got|been|great|good|highly|recommend|recommended|service|thanks|thank|really|work|job|done|time|also|which|who|made|make|about|could|one|after|even|well|would)$/;
   var positive = rows.filter(function (r) { return r.stars >= 4 && r.text; });
-  var words = {}, names = {};
+  // The words most of the good reviews use: what customers hired the business for, where Google shows no topics.
+  var words = {};
   positive.forEach(function (r) {
-    var w = {}, n = {};
-    r.text.split(/[^A-Za-z']+/).forEach(function (t, j, arr) {
+    var w = {};
+    r.text.split(/[^A-Za-z']+/).forEach(function (t) {
       if (t.length < 4) return;
-      if (/^[A-Z][a-z]+$/.test(t) && j > 0 && !/[.!?]\s*$/.test(arr[j - 1] || '')) n[t] = 1;
       var lw = t.toLowerCase();
       if (!STOP.test(lw)) w[lw] = 1;
     });
     Object.keys(w).forEach(function (k) { words[k] = (words[k] || 0) + 1; });
-    Object.keys(n).forEach(function (k) { names[k] = (names[k] || 0) + 1; });
   });
   // Google's review topics, the chips over the list ("hot water, mentioned in 12 reviews"): what customers say they
   // hired the business for. [] where the tab shows none or Google's markup has changed.
@@ -202,12 +200,6 @@
     in_90_days: dated.filter(function (r) { return r.days <= 90; }).length,
     identical_replies: Object.keys(same).map(function (k) { return same[k]; }).filter(function (x) { return x.count > 1; }).sort(function (a, b) { return b.count - a.count; }).slice(0, 5),
     reply_slips: rows.filter(function (r) { return r.slip; }).map(function (r) { return r.i; }),
-    reward_mentions: rows.filter(function (r) { return REWARD.test(r.text); }).slice(0, 8).map(function (r) {
-      var m = REWARD.exec(r.text); var at = m ? m.index : 0;
-      return {i: r.i, stars: r.stars, age: r.age, words: r.text.slice(Math.max(0, at - 60), at + 60)};
-    }),
-    positive_with_text: positive.length,
-    names_repeated: top(names),
     words_repeated: top(words),
     topics: topics(),
   };

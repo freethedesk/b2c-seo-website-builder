@@ -18,7 +18,7 @@
 // Paths (checked 2026-10-29 to 11-11): [11] name, [13] categories (the primary first), [2]/[39]/[18] address, [178]
 // phone, [7][0] website link with its query (UTM tags show there only), [4][7]/[4][8] rating and count ([4] null: no
 // reviews), [9] pin, [10] ftid, [89] kg id, [37][1] photo count including Street View, [75] booking link,
-// [154][0][0] description, [100][1] attributes, [125][0][0][1] services, one group per Google service type,
+// [154][0][0] description, [125][0][0][1] services, one group per Google service type,
 // [203][0]/[34] hours (both can be empty while the page shows hours: then the '<Day>, ...' aria-labels are read),
 // [30] timezone. place_id, the Place ID (ChIJ...): [78] where it has a Place ID's shape; else the one ChIJ string in
 // the whole record, where there is exactly one; else null.
@@ -158,9 +158,6 @@
   var groups = (at([125, 0, 0, 1]) || []).map(function (g) {
     return {type: g[0] && g[0][0], services: ((g[1] || [])[0] || []).map(function (s) { return s && s[0] && s[0][0]; })};
   });
-  var attrs = (at([100, 1]) || []).map(function (g) {
-    return {group: g[1], items: (g[2] || []).map(function (x) { return x && x[1]; })};
-  });
   var DAYS = /^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b/;
   var hours = (at([203, 0]) || []).map(function (r) {
     var flat = [];
@@ -222,7 +219,6 @@
     booking: bookingUrl || null,
     description: at([154, 0, 0]) || null,
     hours: hours,
-    attributes: attrs,
     services: groups,
     tabs: tabs,
     signed_in: !!document.querySelector('a[aria-label*="Google Account"], a[href*="SignOutOptions"]'),
@@ -236,7 +232,6 @@
       fake_reviews_notice: /fake reviews|reviews? (have been|were) removed/i.test(mainText),
       reviews_paused: /(not accepting|can.t accept|paused).{0,30}reviews|reviews.{0,30}(paused|temporarily (disabled|unavailable))/i.test(mainText),
       opened: (mainText.match(/\bOpened (in )?[A-Z]?[a-z]* ?\d{4}\b/) || [null])[0],
-      open_24_hours: /Open 24 hours/i.test(hours.join(' ') + ' ' + mainText),
     },
   };
   var lines = Object.keys(record).map(function (k) { return enc(JSON.stringify(k) + ': ' + JSON.stringify(record[k])); });

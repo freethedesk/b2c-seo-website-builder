@@ -37,7 +37,7 @@ read" and "Hand back", are yours: read them alone, `sed '/^## How you work/,$d' 
      Google categories that truly describe that service (one a rival holds, or one you know is in Google's list,
      never one made up), the most specific. The rivals' primaries (`main.primaries`) only check the pick: where most
      differ, the fix says so for the owner to weigh. Where the business already shows in the top 10 of a search, a
-     change could cost it: pass, by `wording.md`'s Main category. A fix that changes it is worded by that section and keeps the old one as an additional category, which is then no fault on the `rules` row.
+     change could cost it: pass, by `wording.md`'s Main category. A fix that changes it is worded by that section and keeps the old one as an additional category: no fault for the `secondaries` row.
    - Additional categories name the business's other main services in Google's own words. For a search kept on the
      rivals step's call (the `secondaries` row's `judged`), `missing` is evidence, not the answer: advise the one
      category that best names that search's work and is true of the business (a home builder's "home renovations":
@@ -59,7 +59,7 @@ read" and "Hand back", are yours: read them alone, `sed '/^## How you work/,$d' 
    fix is on the website alone (the profile is right and the site lacks or differs: put the address on the site, link
    the Facebook page Google shows) is a site note: add `"site_only": true` to its row, give it no fix, and name it in
    your hand-back. `data/fixes.json`: `{ "fixes": [...] }`, one fix for each other `id` and `part` with a fail or
-   warning, the reviews rows sharing one, and the services list's rows one (`wording.md`'s reviews and services cards); a fail shows as "Fix first", a warning as "Worth fixing". The owner reads each in seconds: keep them
+   warning, the reviews rows sharing one, and the services list's row taking the services card (`wording.md`'s reviews and services cards); a fail shows as "Fix first", a warning as "Worth fixing". The owner reads each in seconds: keep them
    short. Each fix:
    - `title`: the fix in a few plain words, as an instruction ("Ask Google to merge your second listing").
    - `saw`: one short sentence: what we saw, with the one or two figures or names that show it.

@@ -9,9 +9,35 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The profile audit's categories are one row and one card: the additional categories to add, and any to remove (a
+  feature, a keyword or the parent of one already chosen). The main category is still its own.
+- The profile audit's services list is one row and one card: the main services missing from it, and names with a
+  price, phone number or slogan. It no longer asks whether a name should be one of Google's preset services, which
+  the audit can't see; the card still says to tick Google's own where one fits.
+- In the profile audit, a booking link that loads now passes. It still fails where it is a link shortener, a social
+  page, a chat link, a contact page or broken.
+- The profile audit shows fewer rows for the same findings: a listing left at an old address is now one of the
+  duplicates; the name's checks (a legal term or symbols, a long name, a name the site doesn't go by) are one row;
+  an old radius is part of the service-area row; the photo checks are one row and one card; and replies copied word
+  for word are judged with the other replies to complaints.
+
 - Running the profile audit again on a business no longer asks whether to read it again or show the old report: it
   always makes a new one. The earlier report is kept beside it under its date (`report-2026-12-19.html`, or
   `setup-<date>.html`), and the earlier run's data and pictures are cleared so the new report uses nothing stale.
+
+### Removed
+
+- The profile audit no longer guesses at bought or prompted reviews from their wording (a reward mentioned, a staff
+  name or keyword repeated). Google's own notice about fake reviews, or a pause on new ones, is still checked.
+- The profile audit no longer sets the profile's hours against the website's, or questions "Open 24 hours". Closed,
+  holiday and regular hours are still checked.
+- The profile audit no longer flags other listings that share the address, phone or website, or a same-category
+  business within 60 m. The hunt for duplicates of the business stays.
+- The profile audit no longer flags a 1300, 1800 or 13 number as the main phone.
+- The profile audit no longer flags a profile that shows no attributes.
+- The profile audit no longer checks how the website asks for reviews, and no longer reads that from the site.
+- The profile audit no longer checks the description's length: Google refuses one over 750 characters when it is
+  saved. A description the audit drafts is still held to 750.
 
 ### Fixed
 

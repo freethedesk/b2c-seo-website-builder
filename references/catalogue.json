@@ -422,8 +422,8 @@
   },
   {
    "id": "profile-hours",
-   "name": "Business Profile hours and holiday hours are set and true",
-   "should": "The Business Profile shows regular hours (an appointment-only business may list none), upcoming public holidays are set so Google shows no \"hours might differ\" warning, a business that is trading is never marked \"Temporarily closed\", and it is never \"Open 24 hours\" unless that is true.",
+   "name": "Business Profile hours and holiday hours are set",
+   "should": "The Business Profile shows regular hours (an appointment-only business may list none), upcoming public holidays are set so Google shows no \"hours might differ\" warning, and a business that is trading is never marked \"Temporarily closed\".",
    "why": "Google ranks a listing higher while it's open, and a business shown as open when it's shut collects bad reviews.",
    "measure": "Map-pack rank during open hours, on a grid check; listings ranked about 2 places higher while open in a 50-listing comparison",
    "strength": "high",
@@ -612,9 +612,9 @@
   },
   {
    "id": "reviews-clean",
-   "name": "The reviews show no sign of asks Google bans",
-   "should": "The profile shows no Google notice that fake reviews were removed and no banner saying reviews are paused, and its reviews show no sign of a banned ask: no mention of a reward, and no run of reviews repeating the same keyword or staff name.",
-   "why": "Google deletes reviews, pauses new ones and warns every buyer when it spots these patterns.",
+   "name": "Google shows no warning about the reviews",
+   "should": "The profile shows no Google notice that fake reviews were removed and no banner saying reviews are paused.",
+   "why": "Google deletes reviews, pauses new ones and warns every buyer when it spots fake or paid-for reviews.",
    "measure": "The review count holds, with no deletions or blocks; no tested size",
    "strength": "high",
    "where": "outside",
@@ -622,7 +622,6 @@
    "sources": [
     "https://support.google.com/business/answer/7400114",
     "https://www.sterlingsky.ca/review-posting-blocks-are-surging-heres-the-data-plus-the-patterns-behind-them/",
-    "https://www.sterlingsky.ca/does-the-text-of-a-google-review-affect-map-pack-rankings/",
     "https://support.google.com/business/answer/14114287",
     "https://blog.google/products-and-platforms/products/maps/google-business-profiles-ai-fake-reviews/",
     "https://blog.google/products-and-platforms/products/maps/new-ways-were-protecting-businesses-on-maps/"
@@ -893,34 +892,16 @@
    ]
   },
   {
-   "id": "no-listing-filter",
-   "name": "No other listing shares the address or sits beside it in the same category",
-   "should": "No other Business Profile shares the business's address, phone or website, and no same-category rival sits within about 60 metres.",
-   "why": "Google filters listings at one address, or close same-category neighbours, so one of them disappears for some searches.",
-   "measure": "Map-pack rank on a grid check, which shows as gaps where the listing is filtered; no tested size",
-   "strength": "low",
-   "where": "outside",
-   "audit": "gbp",
-   "sources": [
-    "https://www.sterlingsky.ca/google-local-filter/",
-    "https://www.sterlingsky.ca/physical-vs-mailing-address/",
-    "https://www.sterlingsky.ca/geogrid-tips-supercharge-gbp-efforts/",
-    "https://support.google.com/business/answer/12756178"
-   ]
-  },
-  {
    "id": "profile-services-attributes",
-   "name": "The Business Profile's services and attributes are filled in",
-   "should": "The profile lists its services using Google's preset names where they fit, its main services among them, with no prices or phone numbers in a service's name, and every attribute that genuinely applies, such as accessibility or women-led.",
-   "why": "Google shows listings with matching attributes for searches that ask for them, and highlights matching services on the profile.",
-   "measure": "Map-pack rank for the service and attribute searches; no tested size",
+   "name": "The Business Profile lists its main services, cleanly named",
+   "should": "The profile's services list holds its main services, ticking Google's own service where one fits, with no price, phone number or slogan in a service's name.",
+   "why": "Google highlights a service that matches a search on the profile, and its own service names help a profile show for them more than names typed in.",
+   "measure": "Map-pack rank for the service searches; no tested size",
    "strength": "medium",
    "where": "outside",
    "audit": "gbp",
    "sources": [
     "https://www.sterlingsky.ca/services-in-google-business-profile-impact-ranking/",
-    "https://www.sterlingsky.ca/do-google-my-business-identity-attributes-impact-ranking/",
-    "https://support.google.com/business/answer/9049526",
     "https://support.google.com/business/answer/9455399",
     "https://whitespark.ca/blog/how-to-easily-boost-local-rankings-with-googles-predefined-services/"
    ]
@@ -1000,9 +981,9 @@
   },
   {
    "id": "details-match-everywhere",
-   "name": "The hours, phone and address agree on the site and every listing",
-   "should": "The trading hours, phone number and street address read the same on the website, the Business Profile and every listing and social profile the business holds; one number, one address, one set of hours.",
-   "why": "Google's guidance asks that a profile's details match the website, Google may publish a stranger's suggested edit after 4 days when the website backs it, and a buyer who meets two phone numbers or two sets of hours rings neither.",
+   "name": "The phone and address agree on the site and every listing",
+   "should": "The phone number and street address read the same on the website, the Business Profile and every listing and social profile the business holds: one number, one address.",
+   "why": "Google's guidance asks that a profile's details match the website, Google may publish a stranger's suggested edit after 4 days when the website backs it, and a buyer who meets two phone numbers rings neither.",
    "measure": "Calls and direction requests from the profile; no tested size",
    "strength": "medium",
    "where": "outside",
@@ -1351,7 +1332,7 @@
   {
    "id": "profile-description",
    "name": "The Business Profile description says what and where, cleanly",
-   "should": "The profile has a description (\"From the business\") under 750 characters that says plainly what the business does and where, naming its services and suburbs without stuffing them.",
+   "should": "The profile has a description (\"From the business\") that says plainly what the business does and where, naming its services and suburbs without stuffing them; Google takes 750 characters at most.",
    "why": "About 75% of top-3 profiles have a description, against under 40% at positions 11–20.",
    "measure": null,
    "strength": "high",
@@ -1380,19 +1361,6 @@
    ]
   },
   {
-   "id": "profile-local-number",
-   "name": "The Business Profile shows a local phone number",
-   "should": "The Business Profile's main phone number is a local number the business answers, rather than a 13, 1300, 1800 or call-centre line.",
-   "why": "Google advises a local number instead of a central call-centre line wherever possible.",
-   "measure": null,
-   "strength": "low",
-   "where": "outside",
-   "audit": "gbp",
-   "sources": [
-    "https://support.google.com/business/answer/3038177?hl=en"
-   ]
-  },
-  {
    "id": "profile-opening-date",
    "name": "The Business Profile has its opening date set",
    "should": "The Business Profile has the date the business opened set.",
@@ -1403,21 +1371,6 @@
    "audit": "gbp",
    "sources": [
     "https://support.google.com/business/answer/3039617?hl=en"
-   ]
-  },
-  {
-   "id": "reviews-ask-allowed",
-   "name": "The website asks for reviews the way Google allows",
-   "should": "The website asks every customer for an honest review, if it asks at all: no reward, discount or prize draw for a review, and no \"Happy? Review us on Google. Not happy? Tell us\" gate that steers only happy customers to Google.",
-   "why": "Google bans both and can remove reviews, restrict the profile and show a public warning; in Australia the ACCC treats steering only happy customers to reviews as misleading.",
-   "measure": null,
-   "strength": "high",
-   "where": "site",
-   "audit": "gbp",
-   "sources": [
-    "https://support.google.com/business/answer/7400114",
-    "https://support.google.com/business/answer/10515606",
-    "https://www.accc.gov.au/business/advertising-and-promotions/online-reviews-for-product-and-services"
    ]
   },
   {

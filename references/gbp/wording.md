@@ -22,20 +22,16 @@ saying what could drop. A mismatch with the website alone is no such reason: it 
 |---|---|---|---|
 | A new main category | `profile-category/primary` | medium | Your main category counts most, so you may drop in searches you show for now, and Google may ask you to verify the business again; keeping the old one as an additional category softens that. |
 | Service-area suburbs added | `service-area-set/suburbs` | none | |
-| The name, address or service area | `profile-real/name`, `profile-real/name-length`, `details-match-everywhere/name`, `details-match-everywhere/address`, `service-area-set`, `no-listing-filter` | medium | These change where or for what Google shows you, and a new name or address may need verifying again. |
-| Merging or removing a listing | `profile-real/duplicates`, `profile-real/moves` | medium | If the wrong listing goes, its reviews go with it; a merge can't be undone and can lose photos. |
-| A category that fits, added | `profile-category/secondaries` | low | Google may ask you to verify the business again after a category edit; extra categories that fit don't hurt. |
-| A category that breaks the rules, removed | `profile-category/rules` | low | Google may ask you to verify the business again after a category edit. |
-| "Open 24 hours" changed to real hours, where a Google rule plainly requires it | `profile-hours/24-hours` | medium | Google shows a business higher while it's open, so you may show less in searches made outside your new hours. |
+| The name or address | `profile-real/name`, `details-match-everywhere/address` | medium | These change where or for what Google shows you, and a new name or address may need verifying again. |
+| Merging or removing a listing, an old address's too | `profile-real/duplicates` | medium | If the wrong listing goes, its reviews go with it; a merge can't be undone and can lose photos. |
+| Additional categories: one that fits added, one against the rules removed | `profile-category/secondaries` | low | Google may ask you to verify the business again after a category edit; extra categories that fit don't hurt. |
 | Reviews: asking for them, and replying | `review-count`, `reviews-recent`, `rating-threshold`, `negative-reviews-answered` | none | |
 | The description | `profile-description` | none | |
 | A main service added to the services list | `profile-services-attributes/main` | none | |
-| The phone number | `profile-local-number`, `details-match-everywhere/phone` | none | |
-| Photos, link tagging, attributes, hours, services, opening date, the website and booking links, claiming, social profiles | `profile-photos-own`, `profile-link-tagged`, `profile-services-attributes`, `profile-hours`, `details-match-everywhere/hours`, `profile-opening-date`, `profile-links-own`, `profile-claimed`, `reviews-clean`, `socials-match` | none | |
+| The phone number | `details-match-everywhere/phone` | none | |
+| Photos, link tagging, hours, services, opening date, the website and booking links, claiming, social profiles | `profile-photos-own`, `profile-link-tagged`, `profile-services-attributes`, `profile-hours`, `profile-opening-date`, `profile-links-own`, `profile-claimed`, `reviews-clean`, `socials-match` | none | |
 
-A row with no part (`profile-hours`) is every part of it but those named (`profile-hours/24-hours`). `gbp-report`
-refuses a fix whose level is below its row's. The site's own review ask (`reviews-ask-allowed`) is never a card: its
-fix is on the website.
+A row with no part (`profile-hours`) is every part of it. `gbp-report` refuses a fix whose level is below its row's.
 
 Sources:
 
@@ -98,13 +94,12 @@ Sources:
 
 ## The services card (`profile-services-attributes`, part `services`)
 
-One card for the services list, id `profile-services-attributes`, part `services`, where a name breaks the rules
-(`services`) or a main service is missing (`main`): both are one edit of the list. `gbp-report` gives it the more
-urgent of their states. Attributes are a card of their own.
+One card for the services list, id `profile-services-attributes`, part `services`, where its row (`main`) warns: a
+main service missing, or a name with a price, phone number or slogan. Both are one edit of the list.
 
 - `title`: where a main service is missing, "Add your main services to your Google services list"; else the name's fix.
 - `saw`: each finding that applies, in one sentence: each main service missing, in the business's own words, and
-  any name with a price or phone number.
+  any name with a price, phone number or slogan.
 - `why`: Google's own service names help a profile show for those services more than names you type, and Google may
   highlight a service that matches a search.
 - `how`: in Edit services, under the right category, tick Google's own service where one matches (the bigger
@@ -126,6 +121,7 @@ Sources:
 - `why`: a duplicate is most likely hurting the business, by a little or a lot: Google shows one listing per search
   and can hide the main one, the one with the reviews; and duplicates break Google's rules, which risks suspension.
   Say "can" and "risks", never "will".
+- An old address's listing still live is one of them: remove it, or merge it where its reviews are worth keeping.
 - `how`, for each duplicate:
   - Very few reviews, or a low rating (under 4 stars): ask Google to remove it (`"steps": ["remove"]`).
   - Reviews worth keeping: merge it into the main profile (`"steps": ["merge"]`). The warning (a merge can't be
@@ -181,7 +177,8 @@ Sources:
 
 ## The service area (`service-area-set`, part `suburbs`)
 
-Written where the row warns: any profile, shop-front or not, where Google lists fewer than 20 suburbs, or none.
+Written where the row warns: any profile, shop-front or not, where Google lists fewer than 20 suburbs, or none; or
+fails on an old radius, which the suburbs replace.
 
 - `title`: "Fill all 20 service-area suburbs".
 - `saw`: how many Google lists ("none"), and the room left of Google's 20.

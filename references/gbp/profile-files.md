@@ -47,7 +47,7 @@ All in `data/`. A field not seen is `null`, never guessed; a file not written le
   call on each (`rivals-files.md`).
 - `listings.json`: `{ "searches": [{ "query", "url", "landed" }], "listings": [{ "name", "ftid", "url", "phone",
   "website", "address", "rating", "count", "categories", "relation", "note" }] }`. `relation`: `main`, `duplicate`,
-  `second-service`, `practitioner`, `old-address`, `shares-address`, `shares-phone`, `shares-website`, `other`
+  `second-service`, `practitioner`, `old-address`, `other`
   (`find-profile.md`).
 - `reviews.json`: `{ "read": <reviews.js read>, "low": [<reviews.js low lines>], "complete": true | false, "note" }`.
 - `shots.json`: the pictures, as `shots.md` gives it.

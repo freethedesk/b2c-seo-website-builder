@@ -24,10 +24,10 @@ instead, written afresh each run, never to the chat. With --show, prints that pa
 --show checked is what passed, what couldn't be checked, a shared card's rows and the site notes, which no page holds.
 It refuses (exit 1) while a row still carries "judge" or a state other than pass, fail, warn or unchecked, a fix names
 a check that passed, a step Google's steps lack or a picture shots.json lacks, a fix names a row whose fix is on the
-website alone (every reviews-ask-allowed row, and a row with "site_only": true: a card is a change made in the Google
-profile; the chat lists those as site notes), the reviews or the services list come as more than one card
-(review-count, rating-threshold and reviews-recent share the one, review-count's: REVIEWS_CARD; the services list's
-services and main parts the one, services': SERVICES_CARD), a fail or warning otherwise has no fix (nothing found is ever dropped), a fix
+website alone (a row with "site_only": true: a card is a change made in the Google profile; the chat lists those as
+site notes), the reviews or the services list come as more than one card (review-count, rating-threshold and
+reviews-recent share the one, review-count's: REVIEWS_CARD; the services list's row, its main part, takes the one
+whose part is services: SERVICES_CARD), a fail or warning otherwise has no fix (nothing found is ever dropped), a fix
 whose fix is words typed into Google has neither "paste" nor "no_paste", a fix's risk is missing, unknown or below
 its kind's level (RISK, references/gbp/wording.md's risk table), a ready text breaks Google's limits, or a
 note, or a passed or unchecked row's saw or why, talks about the run (a service that didn't answer, a picture taken
@@ -49,7 +49,7 @@ fails, then warnings, each in the order fixes.json gives. A fail is "Fix first",
 (review-count) is all three reviews rows', its state the worst of them, and gets the business's own
 review link, built from profile.json's place.place_id, as its first ready-to-copy entry; with no Place ID, no link,
 and the card says where in the Business Profile to copy it. The services card (profile-services-attributes, part
-services) is both services-list rows', a bad name and a main service missing, its state the worse. shots.json: { "taken_at", "viewer", "shots": [{ "name",
+services) is the services list's row, a main service missing or a bad name. shots.json: { "taken_at", "viewer", "shots": [{ "name",
 "file", "where", "url", "note" }] }: a card shows the pictures its fix names, else those its check is shown by.`;
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -67,7 +67,7 @@ export const NOT_CHECKED = [
   ['Keywords in reviews, replies or the description', 'Studies find they do little, and asking customers for keywords breaks Google\'s rules. The description is checked for saying plainly what and where.'],
   ['Geotagged photos, and which photo shows first', 'Tests found neither changes anything.'],
   ['A wider service area to rank in more places', 'Tests show the area doesn\'t move rank; it is listed for customers.'],
-  ['"Open 24 hours" to rank higher', 'It gains nothing, and Google says not to; where only the site\'s hours disagree with it, that is a note for the website.'],
+  ['"Open 24 hours" to rank higher', 'It gains nothing, and Google says not to.'],
   ['A perfect 5.0 rating', 'A mix reads as more trustworthy, and a 4.9 makes the top 3 more often than a 5.0.'],
   ['Reporting fair bad reviews', 'Google does not remove a review because the owner dislikes it; a reply does more.'],
 ];
@@ -80,15 +80,12 @@ export const RISK_LEVELS = ['none', 'low', 'medium'];
  * website alone (SITE_ONLY) has none: it is never a card.
  */
 export const RISK = [
-  ['profile-category', 'primary', 'medium'], ['profile-real', 'name', 'medium'], ['profile-real', 'name-length', 'medium'],
-  ['details-match-everywhere', 'name', 'medium'], ['details-match-everywhere', 'address', 'medium'],
-  ['service-area-set', 'suburbs', 'none'], ['service-area-set', undefined, 'medium'], ['no-listing-filter', undefined, 'medium'], ['profile-real', 'duplicates', 'medium'],
-  ['profile-real', 'moves', 'medium'], ['profile-category', 'secondaries', 'low'], ['profile-category', 'rules', 'low'],
-  ['profile-hours', '24-hours', 'medium'], ['profile-description', undefined, 'none'], ['review-count', undefined, 'none'],
-  ['reviews-recent', undefined, 'none'], ['rating-threshold', undefined, 'none'], ['negative-reviews-answered', undefined, 'none'],
-  ['profile-local-number', undefined, 'none'], ['details-match-everywhere', 'phone', 'none'], ['profile-photos-own', undefined, 'none'],
-  ['profile-link-tagged', undefined, 'none'], ['profile-services-attributes', 'main', 'none'], ['profile-services-attributes', undefined, 'none'], ['profile-hours', undefined, 'none'],
-  ['details-match-everywhere', 'hours', 'none'], ['profile-opening-date', undefined, 'none'], ['profile-links-own', undefined, 'none'],
+  ['profile-category', 'primary', 'medium'], ['profile-real', 'name', 'medium'], ['details-match-everywhere', 'address', 'medium'],
+  ['service-area-set', 'suburbs', 'none'], ['profile-real', 'duplicates', 'medium'], ['profile-category', 'secondaries', 'low'],
+  ['profile-description', undefined, 'none'], ['review-count', undefined, 'none'], ['reviews-recent', undefined, 'none'],
+  ['rating-threshold', undefined, 'none'], ['negative-reviews-answered', undefined, 'none'], ['details-match-everywhere', 'phone', 'none'],
+  ['profile-photos-own', undefined, 'none'], ['profile-link-tagged', undefined, 'none'], ['profile-services-attributes', 'main', 'none'], ['profile-services-attributes', undefined, 'none'],
+  ['profile-hours', undefined, 'none'], ['profile-opening-date', undefined, 'none'], ['profile-links-own', undefined, 'none'],
   ['profile-claimed', undefined, 'none'], ['reviews-clean', undefined, 'none'], ['socials-match', undefined, 'none'],
 ];
 /** The level a fix's kind takes, or null for a kind the table lacks. */
@@ -102,9 +99,8 @@ export const riskText = (risk) => (risk?.level === 'none' ? 'None' : `${risk.lev
  */
 export const TYPED = [
   ['profile-description'], ['profile-category', 'primary'], ['profile-category', 'secondaries'],
-  ['profile-services-attributes', 'services'], ['profile-hours', 'regular'], ['profile-hours', '24-hours'],
-  ['profile-hours', 'holiday'], ['details-match-everywhere', 'hours'], ['negative-reviews-answered', 'unanswered'],
-  ['negative-reviews-answered', 'replies'], ['service-area-set'],
+  ['profile-services-attributes', 'services'], ['profile-hours', 'regular'], ['profile-hours', 'holiday'],
+  ['negative-reviews-answered', 'unanswered'], ['negative-reviews-answered', 'replies'], ['service-area-set'],
 ];
 /** The business's own review link, on the reviews card (REVIEW_FIX): Google's review box for its Place ID (ChIJ...). */
 export { REVIEW_FIX };
@@ -140,8 +136,8 @@ export const DESCRIPTION_MOST = 750;
  * `id/part` that part). A card shows the pictures its fix names, else up to 2 of these, in shots.json's order.
  */
 export const SHOT_FOR = [
-  [/^maps-details$/, ['details-match-everywhere', 'profile-local-number', 'profile-links-own', 'profile-link-tagged']],
-  [/^hours$/, ['profile-hours', 'details-match-everywhere/hours', 'profile-opening-date']],
+  [/^maps-details$/, ['details-match-everywhere', 'profile-links-own', 'profile-link-tagged']],
+  [/^hours$/, ['profile-hours', 'profile-opening-date']],
   [/^street-view$/, ['profile-real/name']],
   [/^photos$/, ['profile-photos-own']],
   [/^results-/, ['profile-category', 'rating-threshold', 'review-count', 'reviews-recent']],
@@ -149,7 +145,7 @@ export const SHOT_FOR = [
   [/^complaint-/, ['negative-reviews-answered']],
   [/^description$/, ['profile-description']],
   [/^services$/, ['profile-services-attributes']],
-  [/^listing-/, ['profile-real/duplicates', 'profile-real/moves', 'no-listing-filter']],
+  [/^listing-/, ['profile-real/duplicates']],
 ];
 /** The hero's picture, the Maps panel with each issue's row marked; never a card's own pick (SHOT_FOR names it for no check). */
 export const HERO = 'maps-panel';
@@ -162,7 +158,7 @@ const OFFERS = [
   { key: 'service-area', label: 'Write your 20 service-area suburbs, nearest first', rows: [['service-area-set']], words: /service.?areas?|suburbs?/i },
   { key: 'description', label: 'Write a description for the profile', rows: [['profile-description']], words: /description/i },
   { key: 'categories', label: 'List the categories to set', rows: [['profile-category']], words: /categor/i },
-  { key: 'merges', label: 'Draft the merge, removal and ownership requests', rows: [['profile-real', 'duplicates'], ['profile-real', 'moves']], states: ['fail'], words: /merge|remov|ownership|request|message|Google.s support/i },
+  { key: 'merges', label: 'Draft the merge, removal and ownership requests', rows: [['profile-real', 'duplicates']], states: ['fail'], words: /merge|remov|ownership|request|message|Google.s support/i },
 ];
 const ISSUE = ['fail', 'warn'];
 const offerHas = (offer, entry) => offer.rows.some(([id, part]) => entry.id === id && (part === undefined || entry.part === part));
@@ -567,13 +563,13 @@ export function scorecardHtml(card) {
  */
 export const ROW_FOR = [
   ['photo', ['profile-photos-own']],
-  ['name', ['profile-real/name', 'details-match-everywhere/name']],
+  ['name', ['profile-real/name']],
   ['rating', ['rating-threshold', 'review-count', 'reviews-recent', 'reviews-clean', 'negative-reviews-answered']],
   ['category', ['profile-category']],
   ['address', ['details-match-everywhere/address', 'service-area-set']],
-  ['hours', ['profile-hours', 'details-match-everywhere/hours', 'profile-opening-date']],
+  ['hours', ['profile-hours', 'profile-opening-date']],
   ['website', ['profile-links-own', 'profile-link-tagged']],
-  ['phone', ['profile-local-number', 'details-match-everywhere/phone']],
+  ['phone', ['details-match-everywhere/phone']],
 ];
 export const rowFor = (fix) => ROW_FOR.find(([, list]) => list.some((entry) => entry === fix.id || entry === `${fix.id}/${fix.part ?? ''}`))?.[0] ?? null;
 

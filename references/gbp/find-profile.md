@@ -42,8 +42,6 @@ Open each as a place page and read it with `place.js 'rival'`. Then decide its `
 - **second-service**: a listing Google allows: a second real location with its own staff and signage, or a separate
   department of a larger place. Name what makes it real in `note`.
 - **practitioner**: a practitioner's own listing at a clinic. Note whether it takes the practice's place in a search.
-- **shares-address**, **shares-phone**, **shares-website**: another business that shares one of these. Note its name
-  and category.
 - **other**: none of these.
 - **main**: the listing the business means as its profile; in doubt, the one with the most reviews and the site's
   link. Exactly one.

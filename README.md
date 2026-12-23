@@ -15,7 +15,7 @@ Builds professional sites optimized for SEO and UX.
 [![Claude Code plugin](https://img.shields.io/badge/Claude_Code-plugin-3b5b7a?style=flat)](https://www.freethedesk.com.au/b2c-seo-website-builder)
 [![MIT licence](https://img.shields.io/badge/licence-MIT-3b5b7a?style=flat)](LICENSE)
 [![Version 0.7.2](https://img.shields.io/badge/version-0.7.2-3b5b7a?style=flat)](.claude-plugin/plugin.json)
-[![110 sourced checks](https://img.shields.io/badge/checks-110_sourced-3b5b7a?style=flat)](references/catalogue.json)
+[![107 sourced checks](https://img.shields.io/badge/checks-107_sourced-3b5b7a?style=flat)](references/catalogue.json)
 [![Tests](https://github.com/freethedesk/b2c-seo-website-builder/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/freethedesk/b2c-seo-website-builder/actions/workflows/tests.yml)
 
 ## What does this SEO website builder do?
@@ -38,7 +38,7 @@ It does what a good web designer and SEO would, on every page:
 - **AI search.** AI crawlers allowed, facts AI tools can read correctly, and an `llms.txt`.
 - **Facts.** Every claim on the new site tied back to the business's own words by the full build's fact check.
 
-And much more. Its 11 specialist agents base their decisions on 110 checks that cite 388 sources. It also audits a
+And much more. Its 11 specialist agents base their decisions on 107 checks that cite 394 sources. It also audits a
 business's Google Business Profile, with a report for the owner ([the profile audit](#audit-a-google-business-profile)).
 
 ## How do you install the Claude Code plugin?
@@ -85,7 +85,7 @@ Run your current site through [PageSpeed Insights](https://pagespeed.web.dev/), 
 
 1. **There are no SEO secrets.** What works is already public. Google's own Search documentation sets the rules, and
    published studies and split tests measure much of the rest: from SearchPilot, Semrush and Ahrefs on search, Nielsen
-   Norman Group and Baymard on usability, and peer-reviewed papers. Each of the 110 checks links to its sources.
+   Norman Group and Baymard on usability, and peer-reviewed papers. Each of the 107 checks links to its sources.
 2. **A website has two jobs.** Get the click from a search, then turn it into a customer. Most small business sites
    manage one at best: a page Google never shows, or traffic that leaves without calling. The plugin uses numerous
    documented strategies so that every page is built for both.
@@ -103,14 +103,14 @@ Run your current site through [PageSpeed Insights](https://pagespeed.web.dev/), 
 
 ## What research backs each SEO and UX change?
 
-Every one of the plugin's 110 checks cites its sources, 388 links in all. Half of the checks cite a page of Google's
+Every one of the plugin's 107 checks cites its sources, 394 links in all. Half of the checks cite a page of Google's
 own, and the other sources include published split tests, local search research and usability studies. Each check is
 graded high, medium or low by the strength of its evidence.
 
 Grades describe the evidence, not your results. The plan names the checks behind each page, so any choice can be traced
 back to its source.
 
-[Read all 110 checks](references/catalogue.json)
+[Read all 107 checks](references/catalogue.json)
 
 ![Animated scene: a page is built block by block, and as each block lands a citation tag from a stack of study cards pins to it: clear labels, a call button up top, real reviews, plain service names, hours and area, and contact on every page. Six blocks, six sources pinned.](docs/readme/10-evidence.svg)
 
@@ -329,7 +329,7 @@ the business (duplicates and old addresses split its reviews), the profile and i
 reviews, and the top rivals for each of its five main services, from the same ranked list of its services that a
 website build makes. The checks (`"audit": "gbp"` in the catalogue) cover
 the claim, duplicates, the name, address and phone against the site, categories, hours, links, the service area,
-photos, the rating and review count against the rivals, replies to complaints, and how the site asks for reviews.
+photos, the rating and review count against the rivals, Google's notices about the reviews, and replies to complaints.
 
 It writes `gbp-audit/<business>/report.html`, one page for the owner that opens from disk, works on a phone and
 prints: the issues only, most urgent first (Fix first, then Worth fixing), each a card with what was seen and why in

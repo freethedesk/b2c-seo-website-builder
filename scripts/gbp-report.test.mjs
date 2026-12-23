@@ -248,7 +248,7 @@ test('a shop front\'s service-area suburbs: a card with the suburbs to paste, it
     source: { title: 'Google: service areas', url: 'https://support.google.com/business/answer/9157481', strength: "Google's advice" },
   };
   assert.equal(riskOf(fix), 'none');
-  assert.equal(riskOf({ id: 'service-area-set', part: null }), 'medium', 'an old radius stays medium');
+  assert.equal(riskOf({ id: 'service-area-set', part: null }), null, 'one row now: an old radius is the suburbs row\'s');
   assert.deepEqual(problems([...rows, suburbs], [...fixes, fix], steps), []);
   assert.ok(!offers([...rows, suburbs], [...fixes, fix]).some((offer) => offer.key === 'service-area'), 'ready in the report, so no draft offered');
 });
@@ -537,22 +537,20 @@ test('the reviews: too few, rated low and none lately share one card, the most u
   assert.match(show('checked', { rows, fixes: [...judgedFixes, card], steps }), /\nIn the one reviews card \(3\):\n- /);
 });
 
-test('the services list: a bad name and a main service missing share one card, the more urgent; a second is refused, attributes keep their own', () => {
+test('the services list: its one row takes the services card; a second is refused; an older audit\'s two rows share it, the more urgent', () => {
   const { rows: judgedRows, fixes: judgedFixes } = judged();
-  const rows = judgedRows.map((row) => (row.id === 'profile-services-attributes' && row.part !== 'attributes' ? { ...row, state: 'warn', saw: `${row.part} seen.`, why: undefined } : row));
+  const rows = judgedRows.map((row) => (row.id === 'profile-services-attributes' ? { ...row, state: 'warn', saw: 'Blocked drains missing; a name holds a price.', why: undefined } : row));
+  assert.deepEqual(rows.filter((row) => row.id === 'profile-services-attributes').map((row) => row.part), ['main'], 'one row');
   const card = { id: 'profile-services-attributes', part: 'services', title: 'Add your main services to your Google services list', saw: 'Your list lacks "Blocked drains", and one name holds a price.', why: "Google's own service names help you show for them.", risk: { level: 'none' }, how: "In Edit services, tick Google's own service where one matches; else Add custom service with this name.", paste: [{ label: 'Services to add', items: [{ text: 'Blocked drains', detail: 'Blocked drains cleared the same day.' }] }], source: { title: 'Google: manage services', url: 'https://support.google.com/business/answer/9455399', strength: "Google's advice" } };
-  assert.deepEqual(problems(rows, [...judgedFixes, card], steps), [], 'one card covers both');
+  assert.deepEqual(problems(rows, [...judgedFixes, card], steps), [], 'the card covers it');
   assert.ok(problems(rows, judgedFixes, steps).some((line) => /profile-services-attributes\/main is warn but no fix covers it \(the services card, id profile-services-attributes, part services/.test(line)));
   assert.ok(problems(rows, [...judgedFixes, card, { ...card, part: 'main' }], steps).some((line) => line.includes('names profile-services-attributes/main: the services share one card')), 'the main part is no card of its own');
   assert.ok(problems(rows, [...judgedFixes, card, { ...card }], steps).some((line) => /a second services card/.test(line)));
-  const mainOnly = rows.map((row) => (row.id === 'profile-services-attributes' && row.part === 'services' ? { ...row, state: 'pass' } : row));
-  assert.deepEqual(problems(mainOnly, [...judgedFixes, card], steps), [], 'the card stands for a missing main service alone');
-  assert.ok(problems(mainOnly, [...judgedFixes, { ...card, paste: undefined }], steps).some((line) => /is words to type into Google/.test(line)), 'its names to paste, or why not');
-  const urgent = rows.map((row) => (row.id === 'profile-services-attributes' && row.part === 'main' ? { ...row, state: 'fail' } : row));
-  assert.equal(ordered(urgent, [...judgedFixes, card]).find((fix) => fix.id === 'profile-services-attributes').state, 'fail', 'the more urgent of them');
-  assert.match(show('checked', { rows, fixes: [...judgedFixes, card], steps }), /\nIn the one services card \(2\):\n- /);
-  const attributes = rows.map((row) => (row.id === 'profile-services-attributes' && row.part === 'attributes' ? { ...row, state: 'warn', saw: 'No attributes.' } : row));
-  assert.ok(problems(attributes, [...judgedFixes, card], steps).some((line) => /profile-services-attributes\/attributes is warn but no fix covers it$/.test(line)), 'attributes are a card of their own');
+  assert.ok(problems(rows, [...judgedFixes, { ...card, paste: undefined }], steps).some((line) => /is words to type into Google/.test(line)), 'its names to paste, or why not');
+  const older = [...rows, { id: 'profile-services-attributes', part: 'services', state: 'fail', saw: 'A price in a name.', where: [] }];
+  assert.deepEqual(problems(older, [...judgedFixes, card], steps), [], 'an older audit\'s services row shares the card');
+  assert.equal(ordered(older, [...judgedFixes, card]).find((fix) => fix.id === 'profile-services-attributes').state, 'fail', 'the more urgent of them');
+  assert.match(show('checked', { rows: older, fixes: [...judgedFixes, card], steps }), /\nIn the one services card \(2\):\n- /);
   assert.equal(riskOf({ id: 'profile-services-attributes', part: 'main' }), 'none', 'adding a service makes nothing worse');
 });
 
@@ -625,9 +623,9 @@ test("every fix has a risk, by wording.md's table, which covers every kind of fi
   }
   const level = (id, part = null) => riskOf({ id, part });
   assert.deepEqual([level('review-count'), level('reviews-recent'), level('rating-threshold'), level('negative-reviews-answered', 'unanswered')], ['none', 'none', 'none', 'none'], 'asking for reviews and replying risk nothing');
-  assert.deepEqual([level('profile-description'), level('profile-local-number'), level('details-match-everywhere', 'phone')], ['none', 'none', 'none'], 'nor the description or the phone');
-  assert.deepEqual([level('profile-category', 'secondaries'), level('profile-category', 'rules'), level('profile-category', 'primary')], ['low', 'low', 'medium'], 'category edits low; a new main category could cost searches');
-  assert.deepEqual([level('profile-hours', '24-hours'), level('profile-hours', 'closed')], ['medium', 'none'], 'fewer hours shown could lower visibility');
+  assert.deepEqual([level('profile-description'), level('details-match-everywhere', 'phone')], ['none', 'none'], 'nor the description or the phone');
+  assert.deepEqual([level('profile-category', 'secondaries'), level('profile-category', 'primary')], ['low', 'medium'], 'category edits low; a new main category could cost searches');
+  assert.deepEqual([level('profile-hours', 'closed'), level('profile-hours', 'regular')], ['none', 'none'], 'hours set or corrected risk nothing');
   const description = fixes[0];
   const refused = (risk) => problems(rows, [{ ...description, risk }, ...fixes.slice(1)], steps);
   assert.deepEqual(refused(description.risk), []);

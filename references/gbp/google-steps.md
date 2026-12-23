@@ -108,6 +108,4 @@ the Business Profile (search "my business" on Google):
   (https://support.google.com/business/answer/2853879, read 19 Dec 2026).
 - Service area: Edit profile, then Location, then Edit next to "Service area"
   (https://support.google.com/business/answer/9157481).
-- Attributes: Edit profile, then More, then Edit next to the group, then Yes or No
-  (https://support.google.com/business/answer/9049526).
 - Photos: Photos, then Add photos (https://support.google.com/business/answer/6103862).

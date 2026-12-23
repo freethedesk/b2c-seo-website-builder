@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { hoursOf, ldBlocks, ldHours, normPhone, pagesToRead, readSite, readSitePage, reviewAsks, textOf } from './site-nap.mjs';
+import { hoursOf, ldBlocks, ldHours, normPhone, pagesToRead, readSite, readSitePage, textOf } from './site-nap.mjs';
 
 const HOME = `<!doctype html><html><head><title>Harbourline Plumbing | Fremantle Plumber</title>
 <meta property="og:site_name" content="Harbourline Plumbing">
@@ -11,9 +11,6 @@ const HOME = `<!doctype html><html><head><title>Harbourline Plumbing | Fremantle
 <nav><a href="/services/">Services</a><a href="/contact-us/">Get in touch</a><a href="/about/">About</a><a href="https://elsewhere.example/contact">Partner</a><a href="/brochure.pdf">Brochure</a></nav>
 <p>We service Fremantle, Spearwood and Coogee.</p>
 <p>Mon - Fri 7am - 5pm</p>
-<p>Happy with our work? Leave us a Google review! Not happy? Please call us first so we can make it right.</p>
-<p>Leave a review and go in the draw to win a $100 voucher.</p>
-<a href="https://g.page/r/AbC123/review">Review us</a>
 <a href="https://www.facebook.com/harbourlineplumbing/">Facebook</a><a href="https://www.facebook.com/sharer/sharer.php?u=x">Share</a>
 <iframe src="https://www.google.com/maps/embed?pb=!1m18!1s0x2a32983065003313%3A0x7559de009a06c83!2sHarbourline"></iframe>
 <!-- old address: 4 Old Rd, Spearwood WA 6163 -->
@@ -46,15 +43,6 @@ test('a page: its contact details, names, place ids, socials, hours, areas and w
   assert.equal(textOf('<p>a &amp; b</p>'), 'a & b');
 });
 
-test('how it asks for reviews: a reward, a gate, and the review link', () => {
-  const asks = readSitePage('https://www.harbourline.example/', HOME).asks;
-  assert.ok(asks.reward.some((line) => /draw to win a \$100 voucher/.test(line)));
-  assert.equal(asks.gate.length, 2);
-  assert.match(asks.gate[1], /^Not happy\? Please call/);
-  assert.deepEqual(asks.links, ['https://g.page/r/AbC123/review']);
-  assert.deepEqual(reviewAsks('We would love your honest review on Google.'), { reward: [], gate: [], links: [] });
-});
-
 test('the pages read next: its own contact-like pages, contact first, never files or other sites', () => {
   assert.deepEqual(pagesToRead(HOME, 'https://www.harbourline.example/'), ['https://www.harbourline.example/contact-us/', 'https://www.harbourline.example/about/']);
 });
@@ -69,7 +57,6 @@ test('a site read with a stand-in fetcher, and a page that fails', async () => {
   assert.equal(site.pages.length, 2);
   assert.deepEqual(site.fetched.map((entry) => entry.error ?? 'ok'), ['ok', 'ok', 'status 404']);
   assert.deepEqual(site.summary.phones[0], { phone: '0412345678', pages: ['https://www.harbourline.example/', 'https://www.harbourline.example/contact-us/'] });
-  assert.equal(site.summary.asks.gate.length, 1);
 });
 
 test('hours: a day and its times in separate cells, 24-hour times, and the JSON-LD hours apart', () => {
